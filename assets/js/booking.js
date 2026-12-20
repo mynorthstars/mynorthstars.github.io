@@ -49,6 +49,9 @@
   const currencyLabel = NS.currencyLabel || (() => 'ر.م');
   const showToast = NS.showToast || (() => {});
   const formatMoney = (myr) => formatNumber(convert(myr)) + ' ' + currencyLabel();
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Label of the selected guest option in the current language
+  const guestLabel = () => (wizGuests && wizGuests.options[state.guestsIndex] ? wizGuests.options[state.guestsIndex].textContent : '');
 
   /* ---------- Read the packages from the cards ---------- */
   const countryNameSrc = {};
@@ -105,7 +108,7 @@
     step: 1,
     pkgId: '',
     date: '',
-    guests: '2 بالغين',
+    guestsIndex: 0,
     notes: '',
     name: '',
     phone: '',
@@ -113,7 +116,10 @@
     payMode: 'full'
   };
 
-  if (wizDate) wizDate.min = new Date().toISOString().split('T')[0];
+  const todayIso = new Date().toISOString().split('T')[0];
+  if (wizDate) wizDate.min = todayIso;
+  const heroDate = document.getElementById('dateInput');
+  if (heroDate) heroDate.min = todayIso;
 
   /* ---------- Helpers ---------- */
   function showError(message) {
@@ -153,6 +159,10 @@
     return byPackage[state.pkgId + ':' + mode] || byPackage[state.pkgId] || PAYMENT.links[mode] || '';
   }
 
+  function updateSubmitLabel() {
+    if (submitBtn) submitBtn.textContent = paymentLink(state.payMode) ? tr('ادفع الآن') : tr('تأكيد الطلب');
+  }
+
   function makeRef() {
     const d = new Date();
     const stamp = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -163,7 +173,7 @@
   function syncState() {
     state.pkgId = wizPackage ? wizPackage.value : state.pkgId;
     state.date = wizDate ? wizDate.value : state.date;
-    state.guests = wizGuests ? wizGuests.value : state.guests;
+    state.guestsIndex = wizGuests ? wizGuests.selectedIndex : state.guestsIndex;
     state.notes = wizNotes ? wizNotes.value.trim() : state.notes;
     state.name = wizName ? wizName.value.trim() : state.name;
     state.phone = wizPhone ? wizPhone.value.trim() : state.phone;
@@ -182,7 +192,7 @@
       Object.assign(state, draft);
       if (wizPackage) wizPackage.value = state.pkgId;
       if (wizDate) wizDate.value = state.date;
-      if (wizGuests) wizGuests.value = state.guests;
+      if (wizGuests && state.guestsIndex != null) wizGuests.selectedIndex = state.guestsIndex;
       if (wizNotes) wizNotes.value = state.notes;
       if (wizName) wizName.value = state.name;
       if (wizPhone) wizPhone.value = state.phone;
@@ -274,7 +284,7 @@
     if (submitBtn) {
       submitBtn.classList.toggle('hidden', state.step !== 4);
       submitBtn.classList.toggle('inline-flex', state.step === 4);
-      if (state.step === 4) submitBtn.textContent = paymentLink(state.payMode) ? tr('ادفع الآن') : tr('تأكيد الطلب');
+      if (state.step === 4) updateSubmitLabel();
     }
     if (state.step === 4) renderSummary();
   }
@@ -343,7 +353,7 @@
       [tr('المدن'), p ? packageCities(p) : '–'],
       [tr('تاريخ السفر'), state.date || '–'],
       ...(q.season.label ? [[tr('الموسم'), tr(q.season.label) + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)']] : []),
-      [tr('الضيوف'), tr(state.guests)],
+      [tr('الضيوف'), guestLabel()],
       [tr('الاسم'), state.name],
       [tr('الجوال'), state.phone],
       [tr('البريد'), state.email]
@@ -352,13 +362,14 @@
     rows.push([tr('السعر التقديري'), formatMoney(total)]);
     rows.push([tr('دفعة اليوم'), formatMoney(payAmount(total))]);
     wizSummary.innerHTML = rows.map(([k, v]) =>
-      '<div class="flex items-start justify-between gap-4 px-4 py-3"><span class="text-ocean-400 shrink-0">' + k + '</span><span class="text-ocean-700 font-bold text-left" dir="auto">' + v + '</span></div>'
+      '<div class="flex items-start justify-between gap-4 px-4 py-3"><span class="text-ocean-400 shrink-0">' + escapeHtml(k) + '</span><span class="text-ocean-700 font-bold text-end" dir="auto">' + escapeHtml(v) + '</span></div>'
     ).join('') + paymentOptionsHtml();
     wizSummary.querySelectorAll('input[name="payMode"]').forEach(radio => {
       radio.addEventListener('change', () => {
         state.payMode = radio.value;
         saveDraft();
         renderSummary();
+        updateSubmitLabel();
       });
     });
   }
@@ -375,7 +386,7 @@
       '• الباقة: ' + (p ? countryName(p) + ' · ' + packageTitle(p) : '–'),
       '• المدن: ' + (p ? packageCities(p) : '–'),
       '• تاريخ السفر: ' + (state.date || '–'),
-      '• الضيوف: ' + state.guests,
+      '• الضيوف: ' + guestLabel(),
       '• الاسم: ' + state.name,
       '• الجوال: ' + state.phone,
       '• البريد: ' + state.email
@@ -502,6 +513,7 @@
       localStorage.setItem('northstar-orders', JSON.stringify(history));
     } catch (err) { /* ignore */ }
 
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (err) { /* ignore */ }
     showToast(paymentLink ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
     renderSuccess(ref, message, paymentLink);
   });
@@ -514,21 +526,20 @@
   if (searchForm) {
     searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const dest = $('#destInput') ? $('#destInput').value : '';
+      const destSelect = $('#destInput');
+      const guestsSelect = $('#guestsInput');
       const date = $('#dateInput') ? $('#dateInput').value : '';
-      const guests = $('#guestsInput') ? $('#guestsInput').value : '';
-      const countryMap = {
-        'تايلاند': 'thailand', 'إندونيسيا': 'indonesia', 'سنغافورة': 'singapore', 'تركيا': 'turkey',
-        'كوالالمبور': 'malaysia', 'لنكاوي': 'malaysia', 'بينانج': 'malaysia', 'بورنيو': 'malaysia'
-      };
-      const first = countryMap[dest] ? packages.find(p => p.country === countryMap[dest]) : null;
+      // Map by option index – option texts are translated, so never match on text
+      const destCountryByIndex = ['malaysia', 'malaysia', 'malaysia', 'malaysia', 'thailand', 'indonesia', 'singapore', 'turkey', null];
+      const country = destSelect ? destCountryByIndex[destSelect.selectedIndex] : null;
+      const first = country ? packages.find(p => p.country === country) : null;
       if (first) {
         wizPackage.value = first.id;
         state.pkgId = first.id;
         renderPackageInfo();
       }
       if (date) wizDate.value = date;
-      if (guests && wizGuests) wizGuests.value = guests;
+      if (guestsSelect && wizGuests) wizGuests.selectedIndex = guestsSelect.selectedIndex;
       syncState();
       state.step = first ? 2 : 1;
       renderStep();
@@ -555,6 +566,7 @@
     populatePackageSelect();
     renderPackageInfo();
     if (state.step === 4) renderSummary();
+    updateSubmitLabel();
   });
   document.addEventListener('currencychange', () => {
     populatePackageSelect();
