@@ -12,6 +12,16 @@ Last updated: 2026-12-21
 
 ## 🔴 Waiting on owner input (blocking automation)
 
+### 0. Resend domain verification (email sending)
+- **Done:** Resend API key stored in Credential Manager (`resend_api`) and in KV `config:resend_key`; email channel coded in the Worker; `config:report_email` = sales@northstars.my.
+- **Blocked by:** Resend only allows sending to the account's own address (team@northstars.my) until `northstars.my` is verified.
+- **Owner steps:**
+  1. Go to resend.com/domains → Add Domain → `northstars.my`.
+  2. Send the shown DNS records (SPF/DKIM TXT, MX if any) to the AI assistant.
+- **AI steps:** add the records via the Cloudflare DNS API, wait for verification,
+  then set `config:email_from` = `Northstar Travel <reports@northstars.my>` in KV.
+- **Code ready:** `sendEmail()` in `workers/northstar-api/worker.mjs`.
+
 ### 1. CallMeBot API key (personal WhatsApp sending)
 - **Goal:** the 21:00 Malaysia-time daily report arrives on WhatsApp without Meta approval.
 - **Owner steps:**

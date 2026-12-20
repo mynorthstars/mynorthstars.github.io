@@ -25,7 +25,10 @@
 //   ADMIN_PHONE            optional – recipient number, e.g. 601157829925 (or KV config:admin_phone)
 //   WHATSAPP_TEMPLATE      optional – approved template name (or KV config:whatsapp_template)
 //   CALLMEBOT_KEY          optional – CallMeBot API key (or KV config:callmebot_key)
-//   Reports are sent on EVERY configured channel at once (Meta + CallMeBot).
+//   RESEND_KEY             optional – Resend email API key (or KV config:resend_key)
+//   REPORT_EMAIL           optional – where reports/leads are emailed (or KV config:report_email)
+//   EMAIL_FROM             optional – verified Resend sender (or KV config:email_from)
+//   Reports are sent on EVERY configured channel at once (Meta + CallMeBot + email).
 
 addEventListener('fetch', event => {
   event.respondWith(handleRequest(event.request));
@@ -115,7 +118,21 @@ async function handleRequest(request) {
       const key = 'stat:quote_request';
       const current = parseInt((await ORDERS.get(key)) || '0', 10);
       await ORDERS.put(key, String(current + 1));
-      return json({ ok: true }, 200, cors);
+      // Notify the team by email as well (fails silently if not configured)
+      const NL = String.fromCharCode(10);
+      const mail = await sendEmail(
+        'طلب عرض سعر جديد – ' + (record.name || 'زائر'),
+        [
+          'طلب عرض سعر جديد من الموقع',
+          'الاسم: ' + record.name,
+          'الجوال: ' + record.phone,
+          'البريد: ' + record.email,
+          'الوجهة: ' + record.dest,
+          record.notes ? 'ملاحظات: ' + record.notes : '',
+          'موافق على العروض: ' + (record.marketing ? 'نعم' : 'لا')
+        ].filter(Boolean).join(NL)
+      );
+      return json({ ok: true, email: mail.sent }, 200, cors);
     } catch (err) {
       return json({ error: 'invalid payload' }, 400, cors);
     }
@@ -379,6 +396,25 @@ async function sendCallMeBot(text) {
   return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
 }
 
+// Email via Resend – API key from secret RESEND_KEY or KV config:resend_key
+async function sendEmail(subject, text) {
+  const apiKey = await configValue('RESEND_KEY', 'config:resend_key');
+  const to = (await configValue('REPORT_EMAIL', 'config:report_email')) || 'sales@northstars.my';
+  const from = (await configValue('EMAIL_FROM', 'config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
+  if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject, text })
+    });
+    const data = await res.json().catch(() => ({}));
+    return { channel: 'email', sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 200) };
+  } catch (err) {
+    return { channel: 'email', sent: false, reason: String(err).slice(0, 200) };
+  }
+}
+
 async function runDailyReport() {
   const day = malaysiaDate();
   const report = await buildReport(day);
@@ -388,6 +424,7 @@ async function runDailyReport() {
   const results = [];
   results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(text)));
   results.push(await sendCallMeBot(text));
+  results.push(await sendEmail('تقرير نورث ستار اليومي – ' + day, text));
 
   report.channels = results;
   report.sent = results.some(r => r.sent);
