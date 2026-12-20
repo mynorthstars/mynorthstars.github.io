@@ -40,7 +40,7 @@
         'turkey-0:deposit': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
         'turkey-1:full': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
         'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
-        'malaysia-3:full': 'https://buy.stripe.com/6oU3cx7aN9o1gsEdeEcjS0o'
+        'malaysia-3:full': 'https://buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p'
       }
     },
     depositRate: 0.2, // default booking deposit

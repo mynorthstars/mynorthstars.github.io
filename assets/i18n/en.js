@@ -305,5 +305,11 @@
   'استشارة أولية عبر واتساب': 'Initial consultation on WhatsApp',
   'تخطيط مبدئي لمسار الرحلة': 'Preliminary route planning',
   'عرض مبدئي للفنادق والأنشطة': 'Preliminary hotel and activity proposal',
-  'عرض تجريبي': 'Trial offer'
+  'عرض تجريبي': 'Trial offer',
+
+  // ---- Post-payment confirmation page ----
+  'تم الاستلام – Northstar Travel': 'Received – Northstar Travel',
+  'شكرًا لكم!': 'Thank you!',
+  'تم استلام عملية الدفع وسيتواصل معكم فريقنا خلال 24 ساعة لتأكيد الحجز وتفاصيل الرحلة. احتفظوا برقم الطلب المرجعي الذي ظهر لكم قبل الدفع.': 'Your payment was received and our team will contact you within 24 hours to confirm the booking and trip details. Keep the booking reference you saw before paying.',
+  'إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.': 'If the payment did not complete, you can try again from the booking page.'
 };
