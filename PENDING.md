@@ -17,8 +17,9 @@ Last updated: 2026-12-21
   DNS records added to Cloudflare and publicly propagated (checked via Google DNS):
   TXT `resend._domainkey`, CNAME `rsend` → rsend-apne1.forge.rmta.net,
   CNAME `send` → send.forge.rmta.net (both DNS-only); `config:email_from` =
-  `Northstar Travel <reports@northstars.my>`; `config:report_email` = the 8
-  northstars addresses (abdulrahman, ahmed, maryam, yusof, team, sales, info, contact).
+  `Northstar Travel <reports@northstars.my>`; `config:report_email` = the 9
+  recipients (abdulrahman, ahmed, maryam, yusof, team, sales, info, contact
+  @northstars.my + northstar20251@gmail.com).
 - **Blocked by:** Resend has not verified the domain yet (API returns 403
   "domain is not verified").
 - **Owner step:** open resend.com/domains and click **Verify** on northstars.my
