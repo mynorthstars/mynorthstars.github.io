@@ -11,7 +11,11 @@ Live: https://northstars.my (GitHub Pages, proxied by Cloudflare)
 
 ## Stack
 
-- Static HTML + Tailwind Play CDN (`assets/js/tailwind-config.js` = brand theme)
+- Static HTML + **precompiled Tailwind** (`assets/css/tailwind.css`, built by the
+  standalone CLI from `assets/css/input.css`). The brand theme lives in
+  `assets/js/tailwind-config.js` (single source of truth, read by `tailwind.config.js`
+  at build time). Rebuild after changing classes:
+  `tailwindcss -c tailwind.config.js -i assets/css/input.css -o assets/css/tailwind.css --minify`
 - JS modules in `assets/js/`: `site.js` (core UI), `i18n.js` (AR/EN/MS engine),
   `booking.js` (4-step wizard, packages read from the cards, seasonal pricing,
   Stripe links, payment plans/channels)
@@ -43,6 +47,46 @@ Rules:
 - Never commit or print API keys, webhook secrets or tokens.
 - Never put secrets in the website files (they are public).
 - Stripe webhook signing secret lives only in the Worker secret `STRIPE_WEBHOOK_SECRET`.
+
+## Stripe – you HAVE API access in this project
+
+A live Stripe secret key is available at
+`C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` (see the table above).
+Use it to read/create Stripe objects via `https://api.stripe.com/v1/...`
+(`Authorization: Bearer <key>`). Read it into a variable and never print it:
+
+```powershell
+$key = (Get-Content -LiteralPath 'C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key' -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+```
+
+Payment architecture in the site:
+- `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
+  (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
+- Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-3` = the RM 10 trial product).
+- The `/api/stripe-webhook` Worker endpoint records paid orders (by booking
+  reference and Checkout Session) in KV; `booking-confirmed.html` verifies
+  `?session_id=` against it.
+
+To add a payment link for a new package:
+1. Create the product/price/payment link with the Stripe API (product name in
+   Arabic, `currency=myr`, amount in cents, `metadata[package_id]` =
+   `"<package-id>:full"`, redirect URL
+   `https://northstars.my/booking-confirmed.html?session_id={CHECKOUT_SESSION_ID}`).
+2. Add the returned `buy.stripe.com/...` URL to `PAYMENT.links.byPackage`.
+3. Deposit links must be exactly 20% (the wizard falls back to WhatsApp otherwise).
+4. Commit + push.
+
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+  amount (RM 1 was GrabPay-only, RM 10 shows cards).
+- Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
+  to WhatsApp during peak seasons.
+- Test links (`buy.stripe.com/test_...`) and live links are different objects –
+  keep live ones only.
+- The Stripe webhook endpoint is configured in the Stripe dashboard/API for
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
 
 ## Infrastructure identifiers (not secrets)
 
