@@ -6,15 +6,31 @@
 //   GET  /api/admin/orders?token=xxx  admin list of orders + leads (protected)
 //   POST /api/event/:name             lightweight funnel counter
 //   POST /api/lead                    free quote form submission
+//   POST /api/visit                   country visit counter (+ daily aggregate)
+//   GET  /api/visitors               visitor totals by country
+//   POST /api/track                   funnel event (daily aggregate, country-aware)
+//   GET  /api/reports?token=xxx       daily reports (admin, protected)
+//   POST /api/reports/run?token=xxx   generate today's report now (admin)
+//
+// Scheduled: a Cloudflare Cron Trigger runs the daily report at 21:00 Malaysia
+// time (13:00 UTC) – configured via the Workers API, see agent.md.
 //
 // Bindings expected (set in Cloudflare dashboard):
 //   ORDERS                 Workers KV namespace
 //   STRIPE_WEBHOOK_SECRET  secret text (whsec_...)
 //   ADMIN_TOKEN            optional secret text; if not set, the admin token is
 //                          read from KV key 'config:admin_token' (never commit it)
+//   WHATSAPP_TOKEN         optional – Meta WhatsApp Cloud API token (or KV config:whatsapp_token)
+//   PHONE_NUMBER_ID        optional – WhatsApp Business phone number ID (or KV config:phone_number_id)
+//   ADMIN_PHONE            optional – recipient number, e.g. 601157829925 (or KV config:admin_phone)
+//   WHATSAPP_TEMPLATE      optional – approved template name (or KV config:whatsapp_template)
 
 addEventListener('fetch', event => {
   event.respondWith(handleRequest(event.request));
+});
+
+addEventListener('scheduled', event => {
+  event.waitUntil(runDailyReport());
 });
 
 async function handleRequest(request) {
@@ -116,12 +132,50 @@ async function handleRequest(request) {
   // Visitor counter by country – stores only the country code, never an IP
   if (url.pathname === '/api/visit' && request.method === 'POST') {
     const country = (request.cf && request.cf.country) || 'XX';
-    const key = 'visit:' + country;
-    const current = parseInt((await ORDERS.get(key)) || '0', 10);
-    await ORDERS.put(key, String(current + 1));
-    const total = parseInt((await ORDERS.get('visit:total')) || '0', 10);
-    await ORDERS.put('visit:total', String(total + 1));
+    await bump('visit:' + country);
+    await bump('visit:total');
+    const day = malaysiaDate();
+    await bump('d:' + day + ':c:' + country);
+    await bump('d:' + day + ':e:visit');
     return json({ ok: true, country }, 200, cors);
+  }
+
+  // Funnel events – aggregated per Malaysia day, no personal data
+  if (url.pathname === '/api/track' && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch (e) { /* ignore */ }
+    const name = String(body.event || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if (!name) return json({ error: 'missing event' }, 400, cors);
+    const day = malaysiaDate();
+    await bump('d:' + day + ':e:' + name);
+    return json({ ok: true }, 200, cors);
+  }
+
+  // Admin: daily reports (protected)
+  if (url.pathname === '/api/reports' && request.method === 'GET') {
+    if (!(await isAdmin(url, request))) return json({ error: 'unauthorized' }, 401, cors);
+    const today = malaysiaDate();
+    const list = await ORDERS.list({ prefix: 'report:' });
+    const dates = list.keys.map(k => k.name.replace('report:', '')).sort().reverse().slice(0, 30);
+    const reports = [];
+    // Live view of today's data until the scheduled report is stored
+    if (!dates.includes(today)) {
+      const live = await buildReport(today);
+      live.live = true;
+      reports.push(live);
+    }
+    for (const d of dates) {
+      const raw = await ORDERS.get('report:' + d);
+      if (raw) reports.push(JSON.parse(raw));
+    }
+    return json({ reports }, 200, cors);
+  }
+
+  // Admin: generate today's report on demand (protected)
+  if (url.pathname === '/api/reports/run' && request.method === 'POST') {
+    if (!(await isAdmin(url, request))) return json({ error: 'unauthorized' }, 401, cors);
+    const report = await runDailyReport();
+    return json(report, 200, cors);
   }
 
   if (url.pathname === '/api/visitors' && request.method === 'GET') {
@@ -140,11 +194,7 @@ async function handleRequest(request) {
 
   // Admin: list all paid orders and quote leads (protected by ADMIN_TOKEN)
   if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
-    const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
-    const expected = (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
-    if (!token || !expected || token !== expected) {
-      return json({ error: 'unauthorized' }, 401, cors);
-    }
+    if (!(await isAdmin(url, request))) return json({ error: 'unauthorized' }, 401, cors);
 
     const orders = [];
     const leads = [];
@@ -181,6 +231,147 @@ function json(data, status, headers) {
     status,
     headers: Object.assign({ 'Content-Type': 'application/json' }, headers)
   });
+}
+
+/* ---------- Shared helpers ---------- */
+
+// Current date in Malaysia (UTC+8) as YYYY-MM-DD
+function malaysiaDate(d) {
+  return new Date((d ? d.getTime() : Date.now()) + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+async function bump(key) {
+  const cur = parseInt((await ORDERS.get(key)) || '0', 10);
+  await ORDERS.put(key, String(cur + 1));
+  return cur + 1;
+}
+
+async function isAdmin(url, request) {
+  const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
+  const expected = (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
+  return !!(token && expected && token === expected);
+}
+
+// Config value from a Worker secret/var, falling back to KV (set via API, no redeploy)
+async function configValue(name, kvKey) {
+  const fromEnv = typeof globalThis[name] !== 'undefined' ? globalThis[name] : undefined;
+  if (fromEnv) return fromEnv;
+  return await ORDERS.get(kvKey);
+}
+
+/* ---------- Daily report ---------- */
+
+async function buildReport(day) {
+  const prefix = 'd:' + day + ':';
+  const list = await ORDERS.list({ prefix });
+  const events = {};
+  const countries = {};
+  for (const k of list.keys) {
+    const rest = k.name.slice(prefix.length);
+    const count = parseInt((await ORDERS.get(k.name)) || '0', 10);
+    if (rest.startsWith('c:')) countries[rest.slice(2)] = count;
+    else if (rest.startsWith('e:')) events[rest.slice(2)] = count;
+  }
+  const visits = events.visit || 0;
+  const packageClicks = events.package_click || 0;
+  const started = events.wizard_start || 0;
+  const reachedReview = events.wizard_step_4 || 0;
+  const payClicks = events.pay_click || 0;
+  const whatsappOrders = events.order_whatsapp || 0;
+  return {
+    date: day,
+    visits,
+    countries,
+    events,
+    funnel: {
+      visits,
+      packageClicks,
+      started,
+      reachedReview,
+      payClicks,
+      whatsappOrders,
+      dropAfterStart: Math.max(0, started - reachedReview),
+      dropAtPayment: Math.max(0, reachedReview - payClicks - whatsappOrders)
+    }
+  };
+}
+
+function buildReportText(r) {
+  const flag = c => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🌍');
+  const top = Object.entries(r.countries || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([c, n]) => flag(c) + ' ' + c + ': ' + n)
+    .join(' · ');
+  return [
+    '🌙 تقرير نورث ستار اليومي – ' + r.date,
+    '👣 الزيارات: ' + r.visits + (top ? ' (' + top + ')' : ''),
+    '📦 نقرات الباقات: ' + r.funnel.packageClicks,
+    '🧭 بدأوا الحجز: ' + r.funnel.started + ' · وصلوا للمراجعة: ' + r.funnel.reachedReview,
+    '💳 نقرات الدفع: ' + r.funnel.payClicks + ' · طلبات واتساب: ' + r.funnel.whatsappOrders,
+    '📉 توقفوا بعد البدء: ' + r.funnel.dropAfterStart + ' · توقفوا عند الدفع: ' + r.funnel.dropAtPayment,
+    '👉 https://northstars.my/admin.html'
+  ].join('\n');
+}
+
+async function sendWhatsApp(text) {
+  const token = await configValue('WHATSAPP_TOKEN', 'config:whatsapp_token');
+  const phoneId = await configValue('PHONE_NUMBER_ID', 'config:phone_number_id');
+  const adminPhone = await configValue('ADMIN_PHONE', 'config:admin_phone');
+  const template = await configValue('WHATSAPP_TEMPLATE', 'config:whatsapp_template');
+
+  if (!token || !phoneId || !adminPhone) {
+    return { sent: false, reason: 'whatsapp_not_configured' };
+  }
+
+  let body;
+  if (template) {
+    // Template mode (needed for messages outside a 24h customer window).
+    // The approved template must have 3 body variables: visits, payments, whatsapp orders.
+    body = {
+      messaging_product: 'whatsapp',
+      to: adminPhone,
+      type: 'template',
+      template: {
+        name: template,
+        language: { code: 'ar' },
+        components: [{
+          type: 'body',
+          parameters: [
+            { type: 'text', text: text.split('\n')[1] || '' },
+            { type: 'text', text: text.split('\n')[4] || '' },
+            { type: 'text', text: text.split('\n')[5] || '' }
+          ]
+        }]
+      }
+    };
+  } else {
+    body = {
+      messaging_product: 'whatsapp',
+      to: adminPhone,
+      type: 'text',
+      text: { body: text }
+    };
+  }
+
+  const res = await fetch('https://graph.facebook.com/v20.0/' + phoneId + '/messages', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  return { sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 300) };
+}
+
+async function runDailyReport() {
+  const day = malaysiaDate();
+  const report = await buildReport(day);
+  const send = await sendWhatsApp(buildReportText(report));
+  report.sent = !!send.sent;
+  report.sendNote = send.reason || 'sent';
+  report.generatedAt = new Date().toISOString();
+  await ORDERS.put('report:' + day, JSON.stringify(report));
+  return report;
 }
 
 function publicOrder(raw, cors) {

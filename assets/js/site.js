@@ -172,10 +172,16 @@
   // Re-label prices when the language changes (currency labels are localized)
   document.addEventListener('langchange', updateCurrencyDisplay);
 
-  // Lightweight first-party analytics (no cookies, counts only)
+  // Lightweight first-party analytics (no cookies, counts only).
+  // Events are aggregated per Malaysia day by the Worker (/api/track).
   function track(name) {
     try {
-      fetch('/api/event/' + encodeURIComponent(name), { method: 'POST', keepalive: true }).catch(() => {});
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: name }),
+        keepalive: true
+      }).catch(() => {});
     } catch (e) { /* ignore */ }
   }
 

@@ -677,6 +677,7 @@
       syncState();
       state.step = Math.min(4, state.step + 1);
       renderStep();
+      if (NS.track) NS.track('wizard_step_' + state.step);
     });
   }
 
@@ -770,7 +771,7 @@
       ? 'مرحبًا Northstar Travel 👋\nأكملت الدفع للطلب ' + ref + '.\nأرجو تأكيد الحجز. شكرًا لكم!'
       : message;
     showToast(paymentLinkUrl ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
-    if (NS.track) NS.track(paymentLinkUrl ? 'pay_online' : 'order_whatsapp');
+    if (NS.track) NS.track(paymentLinkUrl ? 'pay_click' : 'order_whatsapp');
     renderSuccess(ref, followUp, paymentLinkUrl);
   });
 
@@ -815,6 +816,7 @@
     link.addEventListener('click', () => {
       wizPackage.value = p.id;
       state.pkgId = p.id;
+      if (NS.track) NS.track('package_click');
       renderPackageInfo();
       state.step = 2;
       renderStep();

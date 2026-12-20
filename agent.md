@@ -154,6 +154,26 @@ Caveats:
 - Country names localized via `Intl.DisplayNames`; labels come from the i18n
   dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
 
+### Funnel tracking & daily reports
+- `POST /api/track` with `{event}` records daily aggregates `d:<YYYY-MM-DD>:e:<event>`
+  (Malaysia date, UTC+8). Events sent by the site: `visit`, `package_click`,
+  `wizard_start`, `wizard_step_2/3/4`, `pay_click`, `order_whatsapp`, `lang_*`.
+- `GET /api/reports?token=` (admin) – stored reports from KV `report:<date>`, plus a
+  live view of today until the scheduled report is stored.
+- `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
+  the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** the Worker has a `scheduled`
+  handler. Register the cron trigger in the Cloudflare dashboard:
+  Workers & Pages → northstar-api → Settings → Triggers → Cron Triggers → Add →
+  `0 13 * * *`. (The API rejected programmatic schedule creation.)
+- **WhatsApp sending** (optional until configured): the Worker reads
+  `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from Worker secrets/vars or
+  KV fallbacks `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`
+  (plus optional `WHATSAPP_TEMPLATE` / `config:whatsapp_template`). Set the KV
+  config values via the Cloudflare API to activate without a redeploy. A Meta
+  WhatsApp Cloud API account and an approved message template are required for
+  business-initiated messages outside the 24h window.
+
 ## Admin orders page
 
 - **File:** `admin.html` — simple password-protected table view of all orders + leads (AR/EN switchable).

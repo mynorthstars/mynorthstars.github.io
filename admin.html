@@ -122,6 +122,36 @@
         </table>
       </div>
     </div>
+
+    <!-- Daily Reports -->
+    <div class="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+      <div class="p-6 border-b border-emerald-50 flex flex-wrap items-center justify-between gap-3">
+        <h3 id="reportsTitle" class="font-display font-bold text-lg text-ocean-700">التقارير اليومية</h3>
+        <button id="runReportBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">إنشاء تقرير الآن</button>
+      </div>
+      <div class="table-container p-4">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-sand-100 text-ocean-600">
+            <tr>
+              <th id="thRDate" class="px-3 py-3 font-bold">التاريخ</th>
+              <th id="thRVisits" class="px-3 py-3 font-bold">الزيارات</th>
+              <th id="thRCountries" class="px-3 py-3 font-bold">الدول</th>
+              <th id="thRPkg" class="px-3 py-3 font-bold">نقرات الباقات</th>
+              <th id="thRStart" class="px-3 py-3 font-bold">بدأوا</th>
+              <th id="thRReview" class="px-3 py-3 font-bold">وصلوا للمراجعة</th>
+              <th id="thRPay" class="px-3 py-3 font-bold">نقرات الدفع</th>
+              <th id="thRWA" class="px-3 py-3 font-bold">طلبات واتساب</th>
+              <th id="thRSent" class="px-3 py-3 font-bold">وُصل واتساب</th>
+            </tr>
+          </thead>
+          <tbody id="reportsTable" class="text-ocean-700 divide-y divide-emerald-50">
+            <tr>
+              <td colspan="9" class="px-4 py-4 text-center text-ocean-400" id="msgReportsEmpty">جاري التحميل...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -164,7 +194,13 @@
         marketingYes: 'نعم',
         marketingNo: 'لا',
         statusPaid: 'مدفوع',
-        exportBtn: 'تصدير CSV'
+        exportBtn: 'تصدير CSV',
+        reportsTitle: 'التقارير اليومية',
+        runReportBtn: 'إنشاء تقرير الآن',
+        reportRunning: 'جاري الإنشاء...',
+        thRDate: 'التاريخ', thRVisits: 'الزيارات', thRCountries: 'الدول', thRPkg: 'نقرات الباقات', thRStart: 'بدأوا', thRReview: 'وصلوا للمراجعة', thRPay: 'نقرات الدفع', thRWA: 'طلبات واتساب', thRSent: 'وُصل واتساب',
+        msgReportsEmpty: 'لا توجد تقارير بعد',
+        reportSent: 'نعم', reportNotSent: 'لا'
       },
       en: {
         pageTitle: 'Northstar Admin – Orders & Quotes',
@@ -198,7 +234,13 @@
         marketingYes: 'Yes',
         marketingNo: 'No',
         statusPaid: 'Paid',
-        exportBtn: 'Export CSV'
+        exportBtn: 'Export CSV',
+        reportsTitle: 'Daily reports',
+        runReportBtn: 'Generate report now',
+        reportRunning: 'Generating...',
+        thRDate: 'Date', thRVisits: 'Visits', thRCountries: 'Countries', thRPkg: 'Package clicks', thRStart: 'Started', thRReview: 'Reached review', thRPay: 'Pay clicks', thRWA: 'WhatsApp orders', thRSent: 'Sent to WhatsApp',
+        msgReportsEmpty: 'No reports yet',
+        reportSent: 'Yes', reportNotSent: 'No'
       }
     };
 
@@ -254,8 +296,22 @@
       document.getElementById('thLeadDate').textContent = dict.thLeadDate;
       document.getElementById('thMarketing').textContent = dict.thMarketing;
 
+      // Reports section
+      document.getElementById('reportsTitle').textContent = dict.reportsTitle;
+      document.getElementById('runReportBtn').textContent = dict.runReportBtn;
+      document.getElementById('thRDate').textContent = dict.thRDate;
+      document.getElementById('thRVisits').textContent = dict.thRVisits;
+      document.getElementById('thRCountries').textContent = dict.thRCountries;
+      document.getElementById('thRPkg').textContent = dict.thRPkg;
+      document.getElementById('thRStart').textContent = dict.thRStart;
+      document.getElementById('thRReview').textContent = dict.thRReview;
+      document.getElementById('thRPay').textContent = dict.thRPay;
+      document.getElementById('thRWA').textContent = dict.thRWA;
+      document.getElementById('thRSent').textContent = dict.thRSent;
+
       // Re-render tables with current language labels
       render(window.__adminData || { orders: [], leads: [], counts: { orders: 0, leads: 0 } });
+      renderReports(window.__reports || []);
     }
 
     /* ---------- App state ---------- */
@@ -272,6 +328,8 @@
     const totalCount = document.getElementById('totalCount');
 
     const API_BASE = 'https://northstars.my/api/admin/orders';
+    const REPORTS_BASE = 'https://northstars.my/api/reports';
+    let adminTokenValue = '';
 
     function showSection(section) {
       if (section === 'login') {
@@ -294,8 +352,10 @@
         if (res.ok) {
           const data = await res.json();
           window.__adminData = data;
+          adminTokenValue = token;
           showSection('dashboard');
           render(data);
+          loadReports();
         } else {
           loginError.classList.remove('hidden');
         }
@@ -313,9 +373,58 @@
 
     logoutBtn.addEventListener('click', () => {
       adminToken.value = '';
+      adminTokenValue = '';
+      window.__reports = [];
       ordersTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
       leadsTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
+      document.getElementById('reportsTable').innerHTML = `<tr><td colspan="9" class="px-4 py-4 text-center text-ocean-400">${TR[currentLang].msgReportsEmpty}</td></tr>`;
       showSection('login');
+    });
+
+    /* ---------- Daily reports ---------- */
+    async function loadReports() {
+      if (!adminTokenValue) return;
+      try {
+        const res = await fetch(REPORTS_BASE + '?token=' + encodeURIComponent(adminTokenValue));
+        if (!res.ok) return;
+        const data = await res.json();
+        window.__reports = data.reports || [];
+        renderReports(window.__reports);
+      } catch (e) { /* ignore */ }
+    }
+
+    function renderReports(reports) {
+      const tbody = document.getElementById('reportsTable');
+      if (!tbody) return;
+      const dict = TR[currentLang];
+      if (!reports || !reports.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-4 text-center text-ocean-400">' + dict.msgReportsEmpty + '</td></tr>';
+        return;
+      }
+      tbody.innerHTML = reports.map(r => {
+        const f = r.funnel || {};
+        const countries = Object.keys(r.countries || {}).length;
+        const cell = (v) => '<td class="px-3 py-3">' + (v == null ? 0 : v) + '</td>';
+        return '<tr>' +
+          '<td class="px-3 py-3 font-bold" dir="ltr">' + escapeHtml(r.date) + '</td>' +
+          cell(r.visits) + cell(countries) + cell(f.packageClicks) + cell(f.started) + cell(f.reachedReview) + cell(f.payClicks) + cell(f.whatsappOrders) +
+          '<td class="px-3 py-3">' + (r.sent ? dict.reportSent : dict.reportNotSent) + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    document.getElementById('runReportBtn').addEventListener('click', async () => {
+      if (!adminTokenValue) return;
+      const btn = document.getElementById('runReportBtn');
+      btn.disabled = true;
+      btn.textContent = TR[currentLang].reportRunning;
+      try {
+        await fetch(REPORTS_BASE + '/run?token=' + encodeURIComponent(adminTokenValue), { method: 'POST' });
+        await loadReports();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = TR[currentLang].runReportBtn;
+      }
     });
 
     // Export orders + leads as a CSV backup (opens in Excel, keeps Arabic readable)
