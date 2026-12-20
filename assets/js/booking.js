@@ -82,15 +82,6 @@
     { label: 'عطلة المدارس في ماليزيا', from: '05-25', to: '06-10', multiplier: 1.15 }
   ];
 
-  /* Add-ons priced separately – appended to the order total */
-  const ADDONS = [
-    { id: 'insurance', label: tr('تأمين سفر'), price: 120, note: '(لشخص واحد, 30 يومًا)' },
-    { id: 'room-upgrade', label: tr('ترقية الغرفة'), price: 200, note: '(لليلة واحدة)' },
-    { id: 'fast-track', label: tr('Fast Track المطار'), price: 80, note: '(لكل اتجاه)' },
-    { id: 'photographer', label: tr('مصور فوتوغرافي'), price: 350, note: '(جلسة تصوير لمدة ساعتين)' },
-    { id: 'esim', label: tr('شرائح إنترنت إضافية'), price: 50, note: '(لأ_device إضافي)' }
-  ];
-
   /* Quote-lead capture (free quote form) */
   const QUOTE_ENDPOINT = '/api/lead';
 
@@ -99,6 +90,17 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
   const tr = (s) => (window.t ? window.t(s) : s);
+
+  /* Add-ons priced separately – appended to the order total.
+     Defined after tr() so the helper is initialized. */
+  const ADDONS = [
+    { id: 'insurance', label: tr('تأمين سفر'), price: 120, note: tr('(لشخص واحد، 30 يومًا)') },
+    { id: 'room-upgrade', label: tr('ترقية الغرفة'), price: 200, note: tr('(لليلة واحدة)') },
+    { id: 'fast-track', label: tr('Fast Track المطار'), price: 80, note: tr('(لكل اتجاه)') },
+    { id: 'photographer', label: tr('مصور فوتوغرافي'), price: 350, note: tr('(جلسة تصوير لمدة ساعتين)') },
+    { id: 'esim', label: tr('شرائح إنترنت إضافية'), price: 50, note: tr('(لجهاز إضافي)') }
+  ];
+
 
   const NS = window.Northstar || {};
   const formatNumber = NS.formatNumber || ((n) => n.toLocaleString('en-US'));
@@ -571,12 +573,6 @@
         });
       }
     });
-    if (wizMarketing) {
-      wizMarketing.addEventListener('change', function () {
-        state.marketingOptIn = wizMarketing.checked;
-        saveDraft();
-      });
-    }
   }
 
   /* ---------- Messages ---------- */
@@ -714,6 +710,13 @@
       state.date = wizDate.value;
       renderPackageInfo();
       if (state.step === 4) renderSummary();
+      saveDraft();
+    });
+  }
+
+  if (wizMarketing) {
+    wizMarketing.addEventListener('change', () => {
+      state.marketingOptIn = wizMarketing.checked;
       saveDraft();
     });
   }
