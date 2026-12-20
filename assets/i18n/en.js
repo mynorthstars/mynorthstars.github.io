@@ -277,5 +277,24 @@
   'زيارة المكتب': 'Visit the office',
   'الطابق 12، برج KLCC، كوالالمبور': '12th Floor, KLCC Tower, Kuala Lumpur',
   'تخطَّ إلى المحتوى': 'Skip to content',
-  'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Customer Support Executive'
+  'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Customer Support Executive',
+
+  // ---- FAQ ----
+  'أسئلة شائعة': 'FAQ',
+  'كل ما تحتاجون معرفته قبل الحجز': 'Everything you need to know before booking',
+  'هل الرحلات مناسبة للعائلات والأطفال؟': 'Are the trips suitable for families and children?',
+  'نعم، نصمم البرامج لتناسب العائلات: فنادق عائلية، أوقات مرنة، أنشطة للأطفال، ويمكن تعديل أي باقة حسب أعماركم.': 'Yes – we design programmes for families: family-friendly hotels, flexible timing, kids activities, and any package can be adjusted to your needs.',
+  'هل الطعام حلال؟': 'Is the food halal?',
+  'نعم، نختار مطاعم حلال موثوقة في كل برنامج، ويمكن تخصيص الخيارات الغذائية حسب طلبكم.': 'Yes, we choose trusted halal restaurants in every programme, and dietary options can be customised on request.',
+  'ماذا يشمل سعر الباقة؟': 'What does the package price include?',
+  'كل باقة تعرض ما تشمله بالتفصيل في بطاقتها (الطيران، الإقامة، التنقل، الجولات)، ويؤكد مستشار السفر التفاصيل النهائية قبل الحجز.': 'Each package lists exactly what it includes on its card (flights, stays, transfers, tours), and your travel consultant confirms the final details before booking.',
+  'كيف أدفع؟': 'How do I pay?',
+  'أونلاين ببطاقة الائتمان أو FPX عبر Stripe الآمن، أو بالتحويل البنكي (Maybank)، أو بالتنسيق معنا هاتفيًا. تتوفر دفعة حجز 20% وخطة تقسيط حسب الباقة.': 'Online by credit card or FPX through secure Stripe, by bank transfer (Maybank), or arrange it with us by phone. A 20% booking deposit and installments are available depending on the package.',
+  'هل يمكن تخصيص الباقة؟': 'Can the package be customised?',
+  'نعم، باقة مخصصة بالكامل: الوجهات، عدد الأيام، الفنادق، والأنشطة — أخبرونا برغباتكم وسنصمم العرض.': 'Yes, fully custom: destinations, days, hotels and activities – tell us what you want and we design the offer.',
+  'هل أحتاج تأشيرة لدخول ماليزيا؟': 'Do I need a visa for Malaysia?',
+  'تختلف متطلبات التأشيرة حسب جنسيتكم. ننصح بالتحقق من سفارة ماليزيا، أو راسلونا وسنساعدكم بالإرشاد.': 'Visa requirements depend on your nationality. We recommend checking with the Malaysian embassy, or message us and we will advise you.',
+  'لم تجدوا إجابتكم؟': 'Did not find your answer?',
+  'راسلونا على واتساب': 'Message us on WhatsApp',
+  'الأسئلة الشائعة': 'FAQ'
 };

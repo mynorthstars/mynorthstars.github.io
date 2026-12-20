@@ -277,5 +277,24 @@
   'زيارة المكتب': 'Lawat pejabat',
   'الطابق 12، برج KLCC، كوالالمبور': 'Tingkat 12, Menara KLCC, Kuala Lumpur',
   'تخطَّ إلى المحتوى': 'Langkau ke kandungan',
-  'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Eksekutif Sokongan Pelanggan'
+  'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Eksekutif Sokongan Pelanggan',
+
+  // ---- FAQ ----
+  'أسئلة شائعة': 'Soalan lazim',
+  'كل ما تحتاجون معرفته قبل الحجز': 'Semua yang perlu anda tahu sebelum menempah',
+  'هل الرحلات مناسبة للعائلات والأطفال؟': 'Adakah perjalanan sesuai untuk keluarga dan kanak-kanak?',
+  'نعم، نصمم البرامج لتناسب العائلات: فنادق عائلية، أوقات مرنة، أنشطة للأطفال، ويمكن تعديل أي باقة حسب أعماركم.': 'Ya – kami merancang program untuk keluarga: hotel mesra keluarga, jadual fleksibel, aktiviti kanak-kanak, dan mana-mana pakej boleh disesuaikan dengan keperluan anda.',
+  'هل الطعام حلال؟': 'Adakah makanan halal?',
+  'نعم، نختار مطاعم حلال موثوقة في كل برنامج، ويمكن تخصيص الخيارات الغذائية حسب طلبكم.': 'Ya, kami memilih restoran halal yang dipercayai dalam setiap program, dan pilihan pemakanan boleh disesuaikan atas permintaan.',
+  'ماذا يشمل سعر الباقة؟': 'Apa yang termasuk dalam harga pakej?',
+  'كل باقة تعرض ما تشمله بالتفصيل في بطاقتها (الطيران، الإقامة، التنقل، الجولات)، ويؤكد مستشار السفر التفاصيل النهائية قبل الحجز.': 'Setiap pakej menyenaraikan dengan jelas apa yang termasuk dalam kadnya (penerbangan, penginapan, pengangkutan, lawatan), dan perunding perjalanan mengesahkan butiran akhir sebelum tempahan.',
+  'كيف أدفع؟': 'Bagaimana saya boleh bayar?',
+  'أونلاين ببطاقة الائتمان أو FPX عبر Stripe الآمن، أو بالتحويل البنكي (Maybank)، أو بالتنسيق معنا هاتفيًا. تتوفر دفعة حجز 20% وخطة تقسيط حسب الباقة.': 'Dalam talian dengan kad kredit atau FPX melalui Stripe yang selamat, pindahan bank (Maybank), atau uruskan dengan kami melalui telefon. Deposit tempahan 20% dan ansuran tersedia bergantung pada pakej.',
+  'هل يمكن تخصيص الباقة؟': 'Bolehkah pakej disesuaikan?',
+  'نعم، باقة مخصصة بالكامل: الوجهات، عدد الأيام، الفنادق، والأنشطة — أخبرونا برغباتكم وسنصمم العرض.': 'Ya, sepenuhnya tersuai: destinasi, hari, hotel dan aktiviti – beritahu kehendak anda dan kami reka tawarannya.',
+  'هل أحتاج تأشيرة لدخول ماليزيا؟': 'Adakah saya perlukan visa ke Malaysia?',
+  'تختلف متطلبات التأشيرة حسب جنسيتكم. ننصح بالتحقق من سفارة ماليزيا، أو راسلونا وسنساعدكم بالإرشاد.': 'Keperluan visa bergantung kepada kewarganegaraan anda. Kami syorkan semak dengan kedutaan Malaysia, atau hubungi kami dan kami akan menasihati anda.',
+  'لم تجدوا إجابتكم؟': 'Tidak menemui jawapan anda?',
+  'راسلونا على واتساب': 'Hubungi kami di WhatsApp',
+  'الأسئلة الشائعة': 'Soalan lazim'
 };
