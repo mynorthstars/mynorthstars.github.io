@@ -6,6 +6,10 @@ It must NEVER contain secrets – only where to find them.
 > **Pending work:** always read `PENDING.md` at the start of a session. It lists open
 > tasks (owner-blocked and AI-doable). When you finish one, move it to the
 > "Completed" section there with the date. Never delete an item without recording why.
+>
+> **Services registry:** `USED_SERVICES.md` lists every service the project depends
+> on (GitHub, Cloudflare, Stripe, Resend, CallMeBot, WhatsApp API, Zoho…) and where
+> each credential is stored. Update it when a service is added or removed.
 
 ## Project
 
