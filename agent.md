@@ -18,7 +18,7 @@ Live: https://northstars.my (GitHub Pages, proxied by Cloudflare)
   `tailwindcss -c tailwind.config.js -i assets/css/input.css -o assets/css/tailwind.css --minify`
 - JS modules in `assets/js/`: `site.js` (core UI), `i18n.js` (AR/EN/MS engine),
   `booking.js` (4-step wizard, packages read from the cards, seasonal pricing,
-  Stripe links, payment plans/channels)
+  Stripe links, payment plans/channels, add-ons, marketing opt-in, quote-lead form)
 - Dictionaries: `assets/i18n/en.js`, `assets/i18n/ms.js` – keys are the Arabic
   source text; add new strings there when adding Arabic text to the HTML
 - Cloudflare Worker API: `workers/northstar-api/worker.mjs` (Stripe webhook +
@@ -64,7 +64,34 @@ Payment architecture in the site:
 - `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
   (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
 - Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
-  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-3` = the RM 10 trial product).
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-6` = the RM 10 trial product).
+- Current package index map (order = card order in `index.html`):
+
+| Country | Index | Package | Price | Stripe link |
+|---------|-------|---------|-------|-------------|
+| malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
+| malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
+| malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
+| malaysia | 3 | KL City Day Tour | RM 180 | **none** (WhatsApp fallback) |
+| malaysia | 4 | Airport Transfer | RM 150 | **none** (WhatsApp fallback) |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | **none** (WhatsApp fallback) |
+| malaysia | 6 | RM 10 trial product | RM 10 | live |
+| thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
+| thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
+| thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | **none** (WhatsApp fallback) |
+| indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
+| indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
+| indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | **none** (WhatsApp fallback) |
+| singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | **none** (WhatsApp fallback) |
+| turkey | 0 | Istanbul | RM 4,799 | live |
+| turkey | 1 | Trabzon | RM 4,799 | live |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | **none** (WhatsApp fallback) |
+
+**Note:** New entry products have no Stripe links yet — they fall back to WhatsApp.
+To add one, follow the procedure below.
 - The `/api/stripe-webhook` Worker endpoint records paid orders (by booking
   reference and Checkout Session) in KV; `booking-confirmed.html` verifies
   `?session_id=` against it.
@@ -87,6 +114,34 @@ Caveats:
   keep live ones only.
 - The Stripe webhook endpoint is configured in the Stripe dashboard/API for
   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+## New Revenue Features (added 2026-12-20)
+
+### Quote lead form (`#quote` section in `index.html`)
+- Free quote request form captures: name, phone, email, destination, notes,
+  marketing opt-in.
+- Submits POST to `https://northstars.my/api/lead` (Worker endpoint).
+- On success: opens WhatsApp with lead details, shows confirmation toast.
+- Worker stores lead in KV as `lead:<timestamp>-<random>` and increments
+  `stat:quote_request` counter.
+- Frontend handler in `booking.js` (`QUOTE_ENDPOINT = '/api/lead'`).
+
+### Add-ons in booking wizard (step 4)
+- Configured in `booking.js` as `ADDONS` array: insurance (RM 120), room
+  upgrade (RM 200/night), airport Fast Track (RM 80/direction), photographer
+  (RM 350), extra eSIM (RM 50).
+- Stored in `state.addons` (object keyed by addon ID), shown as checkboxes in
+  `paymentOptionsHtml()`, added to order total and WhatsApp message.
+
+### Marketing opt-in
+- Checkbox in wizard step 4 (`wizMarketing`) and quote form (`qMarketing`).
+- Stored in `state.marketingOptIn`, appended to WhatsApp order message.
+
+### Analytics pixels (placeholders in `index.html`)
+- `window.NorthstarAnalytics.metaPixelId` and `.googleTagId` — fill in your IDs.
+- `nsTrackEvent('page_view')` fires on load via `/api/event/page_view`.
+- Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
+  `quote_request` (new), viewable at `GET /api/stats`.
 
 ## Infrastructure identifiers (not secrets)
 
