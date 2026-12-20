@@ -324,6 +324,8 @@
       li.classList.toggle('text-ocean-400', !(active || done));
       li.classList.toggle('border-emerald-500', active);
       li.classList.toggle('border-transparent', !active);
+      li.classList.toggle('cursor-pointer', done);
+      li.classList.toggle('cursor-default', !done);
       const num = li.querySelector('.step-num');
       if (num) {
         num.classList.toggle('bg-emerald-600', active || done);
@@ -348,6 +350,18 @@
     }
     if (state.step === 4) renderSummary();
   }
+
+  // Completed steps in the stepper are clickable
+  stepItems.forEach(li => {
+    li.addEventListener('click', () => {
+      const target = Number(li.dataset.step);
+      if (target < state.step) {
+        syncState();
+        state.step = target;
+        renderStep();
+      }
+    });
+  });
 
   function validateStep() {
     if (state.step === 1) {
@@ -419,6 +433,9 @@
       ['Visa', 'Mastercard', 'FPX', 'Maybank'].map(m => '<span class="border border-emerald-100 rounded-md px-2 py-0.5 font-bold">' + m + '</span>').join('') +
       '</div>' +
       '<p class="text-[11px] text-ocean-400 mt-2">' + hint + '</p>' +
+      (NS.getCurrency && NS.getCurrency() !== 'MYR'
+        ? '<p class="text-[11px] text-ocean-400 mt-1">' + tr('الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.') + '</p>'
+        : '') +
       '</div>';
     if (state.payChannel === 'transfer' && PAYMENT.bank.accountNumber) {
       html += '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 text-sm">' +
@@ -639,6 +656,11 @@
       }
       if (date) wizDate.value = date;
       if (guestsSelect && wizGuests) wizGuests.selectedIndex = guestsSelect.selectedIndex;
+      const context = document.getElementById('searchContext');
+      if (context) {
+        context.textContent = tr('نتيجة بحثكم:') + ' ' + destSelect.options[destSelect.selectedIndex].text + (date ? ' · ' + date : '');
+        context.classList.remove('hidden');
+      }
       syncState();
       state.step = first ? 2 : 1;
       renderStep();

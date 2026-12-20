@@ -314,5 +314,7 @@
   'إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.': 'Jika pembayaran tidak lengkap, anda boleh mencuba lagi dari halaman tempahan.',
   'جاري تأكيد الدفع...': 'Mengesahkan pembayaran...',
   'تم تأكيد الدفع': 'Pembayaran disahkan',
-  'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'Tiada pembayaran lengkap ditemui untuk pautan ini lagi.'
+  'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'Tiada pembayaran lengkap ditemui untuk pautan ini lagi.',
+  'نتيجة بحثكم:': 'Carian anda:',
+  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'Pembayaran akhir melalui Stripe dikenakan dalam Ringgit Malaysia (MYR) – harga yang dipaparkan hanyalah anggaran.'
 };

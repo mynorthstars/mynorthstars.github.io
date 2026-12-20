@@ -314,5 +314,7 @@
   'إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.': 'If the payment did not complete, you can try again from the booking page.',
   'جاري تأكيد الدفع...': 'Verifying payment...',
   'تم تأكيد الدفع': 'Payment confirmed',
-  'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'No completed payment found for this link yet.'
+  'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'No completed payment found for this link yet.',
+  'نتيجة بحثكم:': 'Your search:',
+  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'The final Stripe payment is charged in Malaysian Ringgit (MYR) – displayed prices are estimates.'
 };
