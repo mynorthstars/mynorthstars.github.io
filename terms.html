@@ -22,9 +22,13 @@
         <img src="assets/img/logo.png" alt="شعار نورث ستار للسياحة" class="w-11 h-11 object-contain">
         <span class="font-display font-extrabold text-lg text-ocean-700">نورث ستار</span>
       </a>
-      <a href="./" class="inline-flex items-center gap-2 text-sm font-display font-bold text-emerald-600 hover:text-emerald-800 transition-colors">
-        العودة للرئيسية
-      </a>
+      <div class="flex items-center gap-4">
+        <label class="sr-only" for="langSwitcher">اللغة</label>
+        <select id="langSwitcher" data-i18n-ignore class="bg-emerald-50 text-ocean-700 text-xs font-bold rounded-full px-3 py-1.5 focus:outline-none cursor-pointer"></select>
+        <a href="./" class="inline-flex items-center gap-2 text-sm font-display font-bold text-emerald-600 hover:text-emerald-800 transition-colors">
+          العودة للرئيسية
+        </a>
+      </div>
     </div>
   </header>
 
@@ -40,12 +44,12 @@
 
       <section>
         <h2 class="font-display font-bold text-xl text-ocean-700 mb-2">2. الأسعار والعملات</h2>
-        <p>الأسعار الأساسية بالرنغت الماليزي (MYR). عرض الريال السعودي (SAR) في الموقع تقديري فقط مبني على سعر صرف تقريبي، وقد يختلف المبلغ النهائي. السعر النهائي هو المعتمد في عرض السفر المؤكد.</p>
+        <p>الأسعار الأساسية بالرنغت الماليزي (MYR). عرض الريال السعودي (SAR) في الموقع تقديري فقط مبني على سعر صرف تقريبي، وقد يختلف المبلغ النهائي. قد تختلف أسعار الفنادق حسب الموسم والتواريخ (الأعياد، عطل المدارس، رأس السنة)، ويعكس عرض السفر المؤكد السعر النهائي.</p>
       </section>
 
       <section>
         <h2 class="font-display font-bold text-xl text-ocean-700 mb-2">3. الحجز والدفع</h2>
-        <p>لا يكتمل أي حجز إلا بتأكيد التوفر وسداد الدفعة المطلوبة. تفاصيل الدفع والإلغاء والتعديل تُحدد في عرض الباقة المؤكد وتختلف حسب الفنادق والجهات الناقلة.</p>
+        <p>لا يكتمل أي حجز إلا بتأكيد التوفر وسداد الدفعة المطلوبة. قد يتم الدفع إلكترونيًا عبر بوابة Stripe الآمنة (بطاقة ائتمانية أو FPX) أو بالتحويل البنكي حسب الاتفاق. تفاصيل الدفع والإلغاء والتعديل تُحدد في عرض الباقة المؤكد وتختلف حسب الفنادق والجهات الناقلة.</p>
       </section>
 
       <section>
@@ -85,6 +89,10 @@
       </div>
     </div>
   </footer>
+
+  <script src="assets/i18n/en.js"></script>
+  <script src="assets/i18n/ms.js"></script>
+  <script src="assets/js/i18n.js"></script>
 
 </body>
 </html>

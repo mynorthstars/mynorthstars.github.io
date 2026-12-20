@@ -134,7 +134,7 @@ Pages settings.
 
 ## Notes / TODO
 
-- Legal pages are Arabic-only drafts – have them reviewed before relying on them.
+- Legal texts are drafts (AR/EN/MS) – have them reviewed by a lawyer before relying on them.
 - Social profiles other than Instagram: add when available.
 - English/Malay SEO pages: see the i18n note above.
 - Product images: replace the Unsplash photos with real trip photos.
