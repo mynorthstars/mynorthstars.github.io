@@ -279,6 +279,37 @@
       wizPackage.appendChild(group);
     });
     if (packages.some(p => p.id === current)) wizPackage.value = current;
+    renderPackageCards();
+  }
+
+  function renderPackageCards() {
+    const box = document.getElementById('wizPackageCards');
+    if (!box || !wizPackage) return;
+    box.innerHTML = '';
+    packages.forEach(p => {
+      const selected = wizPackage.value === p.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'text-start border rounded-xl px-4 py-3 transition-colors ' + (selected ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-100 hover:border-emerald-300');
+      card.setAttribute('aria-pressed', String(selected));
+      const title = document.createElement('span');
+      title.className = 'block font-display font-bold text-sm text-ocean-700';
+      title.textContent = countryName(p) + ' · ' + packageTitle(p);
+      const meta = document.createElement('span');
+      meta.className = 'flex items-center justify-between gap-2 text-xs text-ocean-400 mt-1';
+      const cities = document.createElement('span');
+      cities.textContent = packageCities(p);
+      const price = document.createElement('span');
+      price.className = 'font-bold text-emerald-600 shrink-0';
+      price.textContent = formatMoney(p.myr);
+      meta.append(cities, price);
+      card.append(title, meta);
+      card.addEventListener('click', () => {
+        wizPackage.value = p.id;
+        wizPackage.dispatchEvent(new Event('change'));
+      });
+      box.appendChild(card);
+    });
   }
 
   function renderPackageInfo() {
@@ -559,6 +590,10 @@
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       if (!validateStep()) return;
+      if (!state.started) {
+        state.started = true;
+        if (NS.track) NS.track('wizard_start');
+      }
       syncState();
       state.step = Math.min(4, state.step + 1);
       renderStep();
@@ -577,7 +612,24 @@
     wizPackage.addEventListener('change', () => {
       state.pkgId = wizPackage.value;
       renderPackageInfo();
+      renderPackageCards();
       saveDraft();
+    });
+  }
+
+  // Mobile: collapse the extra search fields behind a toggle
+  const searchMoreToggle = document.getElementById('searchMoreToggle');
+  if (searchMoreToggle) {
+    searchMoreToggle.addEventListener('click', () => {
+      let expanded = false;
+      document.querySelectorAll('#searchForm [data-collapsible]').forEach(field => {
+        field.classList.toggle('max-md:hidden');
+        expanded = !field.classList.contains('max-md:hidden');
+      });
+      const label = searchMoreToggle.querySelector('span');
+      if (label) label.textContent = tr(expanded ? 'خيارات أقل' : 'خيارات أكثر');
+      const icon = searchMoreToggle.querySelector('svg');
+      if (icon) icon.classList.toggle('rotate-180', expanded);
     });
   }
 
@@ -631,6 +683,7 @@
       ? 'مرحبًا Northstar Travel 👋\nأكملت الدفع للطلب ' + ref + '.\nأرجو تأكيد الحجز. شكرًا لكم!'
       : message;
     showToast(paymentLinkUrl ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
+    if (NS.track) NS.track(paymentLinkUrl ? 'pay_online' : 'order_whatsapp');
     renderSuccess(ref, followUp, paymentLinkUrl);
   });
 

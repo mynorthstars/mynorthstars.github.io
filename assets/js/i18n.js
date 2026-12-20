@@ -122,7 +122,10 @@
       option.className = 'text-ink';
       switcher.appendChild(option);
     });
-    switcher.addEventListener('change', () => setLocale(switcher.value));
+    switcher.addEventListener('change', () => {
+      setLocale(switcher.value);
+      if (window.Northstar && Northstar.track) Northstar.track('lang_' + switcher.value);
+    });
   }
 
   window.t = t;

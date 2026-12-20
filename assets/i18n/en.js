@@ -316,5 +316,8 @@
   'تم تأكيد الدفع': 'Payment confirmed',
   'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'No completed payment found for this link yet.',
   'نتيجة بحثكم:': 'Your search:',
-  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'The final Stripe payment is charged in Malaysian Ringgit (MYR) – displayed prices are estimates.'
+  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'The final Stripe payment is charged in Malaysian Ringgit (MYR) – displayed prices are estimates.',
+  'خيارات أكثر': 'More options',
+  'خيارات أقل': 'Fewer options',
+  'نرد عادة خلال دقائق على واتساب والهاتف.': 'We usually reply within minutes on WhatsApp and by phone.'
 };

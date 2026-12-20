@@ -58,6 +58,24 @@ export default {
       return raw ? publicOrder(raw, cors) : json({ paid: false }, 404, cors);
     }
 
+    // Lightweight funnel counters (no personal data)
+    const eventMatch = url.pathname.match(/^\/api\/event\/([A-Za-z0-9_-]+)$/);
+    if (eventMatch && request.method === 'POST') {
+      const key = 'stat:' + eventMatch[1];
+      const current = parseInt((await env.ORDERS.get(key)) || '0', 10);
+      await env.ORDERS.put(key, String(current + 1));
+      return json({ ok: true }, 200, cors);
+    }
+
+    if (url.pathname === '/api/stats' && request.method === 'GET') {
+      const list = await env.ORDERS.list({ prefix: 'stat:' });
+      const stats = {};
+      for (const k of list.keys) {
+        stats[k.name.replace('stat:', '')] = parseInt((await env.ORDERS.get(k.name)) || '0', 10);
+      }
+      return json(stats, 200, cors);
+    }
+
     return json({ error: 'not found' }, 404, cors);
   }
 };

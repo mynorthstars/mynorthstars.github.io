@@ -29,14 +29,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
 
-<!-- Tailwind CSS via CDN -->
-<link rel="preconnect" href="https://cdn.tailwindcss.com">
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Tailwind CSS (compiled) -->
+<link rel="stylesheet" href="assets/css/tailwind.css">
 
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.js"></script>
 
-<script src="assets/js/tailwind-config.js"></script>
+<!-- Brand theme is compiled into assets/css/tailwind.css -->
 
 <style>
   :root { scroll-behavior: smooth; }
@@ -178,7 +177,7 @@
 
     <div class="flex items-center gap-4">
       <!-- Social -->
-      <div class="flex items-center gap-3 border-e border-white/15 ps-4 mr-1">
+      <div class="flex items-center gap-3 border-e border-white/15 ps-4 me-1">
         <a href="https://instagram.com/northstar1_travel" target="_blank" rel="noopener" aria-label="انستغرام" class="hover:text-gold-300 transition-colors"><i data-lucide="instagram" class="w-3.5 h-3.5"></i></a>
         <!-- TODO: أضف حسابات التواصل الأخرى عند توفرها -->
       </div>
@@ -317,7 +316,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 px-4 py-3 md:py-2 rounded-xl md:rounded-full hover:bg-emerald-50 transition-colors border-t md:border-t-0 md:border-r border-emerald-100 pt-4 md:pt-2">
+      <div class="flex items-center gap-3 px-4 py-3 md:py-2 rounded-xl md:rounded-full hover:bg-emerald-50 transition-colors border-t md:border-t-0 md:border-s border-emerald-100 pt-4 md:pt-2 max-md:hidden" data-collapsible>
         <i data-lucide="users" class="w-5 h-5 text-emerald-600 shrink-0"></i>
         <div class="w-full">
           <label for="guestsInput" class="block text-[11px] text-ocean-400 font-bold">الضيوف</label>
@@ -330,7 +329,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 px-4 py-3 md:py-2 rounded-xl md:rounded-full hover:bg-emerald-50 transition-colors border-t md:border-t-0 md:border-r border-emerald-100 pt-4 md:pt-2">
+      <div class="flex items-center gap-3 px-4 py-3 md:py-2 rounded-xl md:rounded-full hover:bg-emerald-50 transition-colors border-t md:border-t-0 md:border-s border-emerald-100 pt-4 md:pt-2 max-md:hidden" data-collapsible>
         <i data-lucide="package" class="w-5 h-5 text-emerald-600 shrink-0"></i>
         <div class="w-full">
           <label for="packageInput" class="block text-[11px] text-ocean-400 font-bold">نوع الباقة</label>
@@ -342,6 +341,11 @@
           </select>
         </div>
       </div>
+
+      <button type="button" id="searchMoreToggle" class="md:hidden flex items-center justify-center gap-2 text-sm font-display font-bold text-emerald-700 py-2">
+        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+        <span>خيارات أكثر</span>
+      </button>
 
       <button type="submit" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold px-6 py-3.5 rounded-xl md:rounded-full transition-colors">
         <i data-lucide="search" class="w-5 h-5"></i>
@@ -371,7 +375,7 @@
       <div class="lift-card group bg-white rounded-2xl overflow-hidden shadow-soft">
         <div class="relative h-52 overflow-hidden">
           <img src="assets/img/dest-kl.jpg" alt="أفق مدينة كوالالمبور وبرجا بتروناس التوأمان" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-          <span class="absolute top-3 right-3 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full shadow">الأكثر طلبًا</span>
+          <span class="absolute top-3 start-3 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full shadow">الأكثر طلبًا</span>
         </div>
         <div class="p-5">
           <h3 class="font-display font-bold text-lg text-ocean-700 mb-1">كوالالمبور</h3>
@@ -386,7 +390,7 @@
       <div class="lift-card group bg-white rounded-2xl overflow-hidden shadow-soft">
         <div class="relative h-52 overflow-hidden">
           <img src="assets/img/dest-langkawi.jpg" alt="شواطئ جزيرة لنكاوي الفيروزية" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-          <span class="absolute top-3 right-3 bg-ocean-500 text-white text-xs font-display font-bold px-3 py-1 rounded-full shadow">مثالي لشهر العسل</span>
+          <span class="absolute top-3 start-3 bg-ocean-500 text-white text-xs font-display font-bold px-3 py-1 rounded-full shadow">مثالي لشهر العسل</span>
         </div>
         <div class="p-5">
           <h3 class="font-display font-bold text-lg text-ocean-700 mb-1">لنكاوي</h3>
@@ -401,7 +405,7 @@
       <div class="lift-card group bg-white rounded-2xl overflow-hidden shadow-soft">
         <div class="relative h-52 overflow-hidden">
           <img src="assets/img/dest-penang.jpg" alt="شوارع جورج تاون التاريخية في بينانج" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-          <span class="absolute top-3 right-3 bg-white/90 text-emerald-700 text-xs font-display font-bold px-3 py-1 rounded-full shadow">تراث وثقافة</span>
+          <span class="absolute top-3 start-3 bg-white/90 text-emerald-700 text-xs font-display font-bold px-3 py-1 rounded-full shadow">تراث وثقافة</span>
         </div>
         <div class="p-5">
           <h3 class="font-display font-bold text-lg text-ocean-700 mb-1">بينانج</h3>
@@ -416,7 +420,7 @@
       <div class="lift-card group bg-white rounded-2xl overflow-hidden shadow-soft">
         <div class="relative h-52 overflow-hidden">
           <img src="assets/img/dest-borneo.jpg" alt="غابات بورنيو المطيرة الاستوائية" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-          <span class="absolute top-3 right-3 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full shadow">مغامرة طبيعية</span>
+          <span class="absolute top-3 start-3 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full shadow">مغامرة طبيعية</span>
         </div>
         <div class="p-5">
           <h3 class="font-display font-bold text-lg text-ocean-700 mb-1">بورنيو</h3>
@@ -543,7 +547,7 @@
 
       <!-- Package 3: 10 days / 9 nights (featured) -->
       <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
-        <span class="absolute -top-3 right-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
+        <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i>سيلانجور · لنكاوي · بينانج · كوالالمبور</p>
         <div class="mb-1 text-xs text-sand-100/70">يبدأ من</div>
@@ -629,7 +633,7 @@
 
       <!-- Package 3: 10 أيام / 9 ليالٍ (featured) -->
       <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
-        <span class="absolute -top-3 right-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
+        <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بانكوك · فوكت · كرابي · شنغماي أو كوه ساموي</span></p>
         <div class="mb-1 text-xs text-sand-100/70">يبدأ من</div>
@@ -685,7 +689,7 @@
 
       <!-- Package 3: 10 أيام / 9 ليالٍ (featured) -->
       <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
-        <span class="absolute -top-3 right-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
+        <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>جاكرتا · بالي · بونشاك · باندونج</span></p>
         <div class="mb-1 text-xs text-sand-100/70">يبدأ من</div>
@@ -971,7 +975,8 @@
         <fieldset class="wizard-panel" data-panel="1">
           <legend class="sr-only">اختيار الباقة</legend>
           <label for="wizPackage" class="block text-sm font-bold text-ocean-700 mb-2">اختر الباقة</label>
-          <select id="wizPackage" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400"></select>
+          <select id="wizPackage" class="sr-only"></select>
+          <div id="wizPackageCards" class="grid sm:grid-cols-2 gap-2"></div>
           <div id="wizPackageInfo" class="mt-4 rounded-xl bg-sand-100 border border-emerald-50 p-4 text-sm text-ocean-600 leading-relaxed"></div>
           <p id="searchContext" class="hidden text-xs font-bold text-ocean-400 mt-3"></p>
         </fieldset>
@@ -1093,6 +1098,7 @@
           <p class="text-sand-100/60 text-sm">الطابق 12، برج KLCC، كوالالمبور</p>
         </a>
       </div>
+      <p class="text-center text-sand-100/60 text-sm mt-6">نرد عادة خلال دقائق على واتساب والهاتف.</p>
 
     </div>
   </div>
@@ -1225,7 +1231,7 @@
 </button>
 
 <!-- Toast for form alerts -->
-<div id="toast" class="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 max-w-sm bg-emerald-700 text-white rounded-xl shadow-soft px-5 py-4 flex items-start gap-3 translate-y-24 opacity-0 transition-all duration-400">
+<div id="toast" class="fixed bottom-24 md:bottom-6 end-4 md:end-6 z-50 max-w-sm bg-emerald-700 text-white rounded-xl shadow-soft px-5 py-4 flex items-start gap-3 translate-y-24 opacity-0 transition-all duration-400">
   <i data-lucide="check-circle-2" class="w-5 h-5 text-gold-300 shrink-0 mt-0.5"></i>
   <p id="toastMessage" class="text-sm leading-relaxed"></p>
 </div>

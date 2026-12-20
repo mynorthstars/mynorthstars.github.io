@@ -22,8 +22,12 @@ Live at: **https://northstars.my** (GitHub Pages + Namecheap DNS)
 - **Static site** – plain HTML, no build step, no server.
 - **Business model** (segments, package ladder, payment schemes, metrics):
   `docs/business-model.md`.
-- **Tailwind CSS** via the Play CDN; the brand theme (colors, fonts, Arabic
-  type scale) lives in one shared file: `assets/js/tailwind-config.js`.
+- **Tailwind CSS is compiled**, not the Play CDN: `assets/css/tailwind.css` is built
+  from `assets/css/input.css` with the brand theme in
+  `assets/js/tailwind-config.js` (single source of truth, read by
+  `tailwind.config.js`). Rebuild after changing HTML/JS classes:
+  `tailwindcss -c tailwind.config.js -i assets/css/input.css -o assets/css/tailwind.css --minify`
+  (Tailwind standalone CLI – no Node needed).
 - **Fonts**: Cairo (headings) + Tajawal (body) from Google Fonts.
 - **Icons**: Lucide (loaded from unpkg).
 - **Images**: self-hosted in `assets/img/` (no hotlinking).
@@ -152,6 +156,8 @@ The domain is registered at Namecheap but DNS is served by **Cloudflare**
   paid orders by booking reference and checkout session.
 - `GET /api/order/:ref` and `GET /api/order/session/:id` – public payment
   status (returns only `paid`, `ref`, `amount`, `currency`).
+- `POST /api/event/:name` – anonymous funnel counter; `GET /api/stats` – the counters
+  (e.g. `wizard_start`, `pay_online`, `order_whatsapp`, `lang_en`). No cookies, no personal data.
 
 `booking-confirmed.html` reads `?session_id={CHECKOUT_SESSION_ID}` (Stripe
 substitutes it in the redirect) and shows a verified "Payment confirmed"

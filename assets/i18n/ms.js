@@ -316,5 +316,8 @@
   'تم تأكيد الدفع': 'Pembayaran disahkan',
   'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'Tiada pembayaran lengkap ditemui untuk pautan ini lagi.',
   'نتيجة بحثكم:': 'Carian anda:',
-  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'Pembayaran akhir melalui Stripe dikenakan dalam Ringgit Malaysia (MYR) – harga yang dipaparkan hanyalah anggaran.'
+  'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'Pembayaran akhir melalui Stripe dikenakan dalam Ringgit Malaysia (MYR) – harga yang dipaparkan hanyalah anggaran.',
+  'خيارات أكثر': 'Pilihan lain',
+  'خيارات أقل': 'Kurang pilihan',
+  'نرد عادة خلال دقائق على واتساب والهاتف.': 'Kami biasanya membalas dalam beberapa minit di WhatsApp dan melalui telefon.'
 };

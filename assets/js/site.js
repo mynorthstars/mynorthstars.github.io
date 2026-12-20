@@ -172,9 +172,17 @@
   // Re-label prices when the language changes (currency labels are localized)
   document.addEventListener('langchange', updateCurrencyDisplay);
 
+  // Lightweight first-party analytics (no cookies, counts only)
+  function track(name) {
+    try {
+      fetch('/api/event/' + encodeURIComponent(name), { method: 'POST', keepalive: true }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+
   // Public API for the i18n and booking modules
   window.Northstar = {
     showToast,
+    track,
     formatNumber,
     convert,
     currencyLabel,

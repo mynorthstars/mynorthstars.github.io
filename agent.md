@@ -70,5 +70,7 @@ Rules:
 - `Invoke-RestMethod` in PS 5.1 mis-decodes UTF-8 JSON responses (Arabic looks like
   mojibake) – verify Arabic in the real browser, not in the console.
 - After editing CSS/JS, reload the preview with cache bypass before judging.
+- Tailwind is precompiled: after adding/removing classes in HTML or JS, rebuild
+  with the standalone CLI (see README) or the new classes will not exist.
 - Stripe shows FPX only to customers in Malaysia paying in MYR; cards have a
   minimum amount (RM 1 was GrabPay-only, RM 10 works).
