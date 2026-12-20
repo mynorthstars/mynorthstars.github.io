@@ -22,13 +22,11 @@
         'malaysia-1:deposit': 'https://buy.stripe.com/4gM3cx3YB1Vz7W80rScjS03',
         'malaysia-2:full': 'https://buy.stripe.com/dRm8wRfHj57Lcco0rScjS04',
         'malaysia-2:deposit': 'https://buy.stripe.com/3cI5kF3YB57Lekw0rScjS05',
-        // New entry products (no fixed Stripe links yet – fall back to WhatsApp quote)
-        'malaysia-3:full': '',       // KL City Day Tour RM 180
-        'malaysia-3:deposit': '',
-        'malaysia-4:full': '',       // Airport Transfer RM 150
-        'malaysia-4:deposit': '',
-        'malaysia-5:full': '',       // Langkawi 3-Day RM 1,200
-        'malaysia-5:deposit': '',
+        // Entry products – live links created via create-stripe-links.ps1
+        'malaysia-3:full': 'https://buy.stripe.com/14AbJ352F57Lekw3E4cjS0q',   // KL City Day Tour RM 180
+        'malaysia-4:full': 'https://buy.stripe.com/dRm3cxeDf1Vz1xK8YocjS0r',   // Airport Transfer RM 150
+        'malaysia-5:full': 'https://buy.stripe.com/eVqfZj8eR0Rv6S46QgcjS0s',   // Langkawi 3-Day RM 1,200
+        'malaysia-5:deposit': 'https://buy.stripe.com/3cI9AV0Mp2ZD90c7UkcjS0t',
         // RM 10 discovery package – KEPT UNCHANGED (shifted to index 6 by new cards)
         'malaysia-6:full': 'https://buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p',
         'thailand-0:full': 'https://buy.stripe.com/4gM4gBamZ1Vz6S4a2scjS06',
@@ -38,25 +36,25 @@
         'thailand-2:full': 'https://buy.stripe.com/cNi3cx66JdEh4JW8YocjS0a',
         'thailand-2:deposit': 'https://buy.stripe.com/eVqfZjbr3gQtgsE7UkcjS0b',
         // New entry product: Bangkok 4-Day
-        'thailand-3:full': '',
-        'thailand-3:deposit': '',
+        'thailand-3:full': 'https://buy.stripe.com/eVq6oJ66J7fTdgsfmMcjS0u',
+        'thailand-3:deposit': 'https://buy.stripe.com/6oUcN70MpeIla4g0rScjS0v',
         'indonesia-2:full': 'https://buy.stripe.com/3cI14pfHjgQtdgs0rScjS0g',
         'indonesia-2:deposit': 'https://buy.stripe.com/eVq5kFcv7gQt4JWb6wcjS0h',
         // New entry product: Bali 4-Day
-        'indonesia-3:full': '',
-        'indonesia-3:deposit': '',
+        'indonesia-3:full': 'https://buy.stripe.com/4gM9AVgLn1Vz6S45MccjS0w',
+        'indonesia-3:deposit': 'https://buy.stripe.com/28EaEZ1Qt1Vzb8ka2scjS0x',
         'singapore-0:full': 'https://buy.stripe.com/00weVfgLn1Vz7W82A0cjS0i',
         'singapore-0:deposit': 'https://buy.stripe.com/7sY14pdzbdEh90c6QgcjS0j',
         // New entry product: Singapore 3-Day
-        'singapore-1:full': '',
-        'singapore-1:deposit': '',
+        'singapore-1:full': 'https://buy.stripe.com/8x214p1QtgQtb8k7UkcjS0y',
+        'singapore-1:deposit': 'https://buy.stripe.com/28EbJ3amZ8jX6S41vWcjS0z',
         'turkey-0:full': 'https://buy.stripe.com/5kQ5kF0MpdEh6S42A0cjS0k',
         'turkey-0:deposit': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
         'turkey-1:full': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
         'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
         // New entry product: Cappadocia 4-Day
-        'turkey-2:full': '',
-        'turkey-2:deposit': ''
+        'turkey-2:full': 'https://buy.stripe.com/7sY6oJeDf1Vz7W87UkcjS0A',
+        'turkey-2:deposit': 'https://buy.stripe.com/fZu9AV2Ux0Rv0tGgqQcjS0B'
       }
     },
     depositRate: 0.2, // default booking deposit

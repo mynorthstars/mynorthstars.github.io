@@ -72,26 +72,27 @@ Payment architecture in the site:
 | malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
 | malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
 | malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
-| malaysia | 3 | KL City Day Tour | RM 180 | **none** (WhatsApp fallback) |
-| malaysia | 4 | Airport Transfer | RM 150 | **none** (WhatsApp fallback) |
-| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | **none** (WhatsApp fallback) |
+| malaysia | 3 | KL City Day Tour | RM 180 | live |
+| malaysia | 4 | Airport Transfer | RM 150 | live |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | live (+ deposit) |
 | malaysia | 6 | RM 10 trial product | RM 10 | live |
 | thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
 | thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
 | thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
-| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | **none** (WhatsApp fallback) |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | live (+ deposit) |
 | indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
 | indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
 | indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
-| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | **none** (WhatsApp fallback) |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | live (+ deposit) |
 | singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
-| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | **none** (WhatsApp fallback) |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | live (+ deposit) |
 | turkey | 0 | Istanbul | RM 4,799 | live |
 | turkey | 1 | Trabzon | RM 4,799 | live |
-| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | **none** (WhatsApp fallback) |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | live (+ deposit) |
 
-**Note:** New entry products have no Stripe links yet — they fall back to WhatsApp.
-To add one, follow the procedure below.
+**Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
+Link for each listed package via the Stripe API (key from the temp path, never printed).
+Deposits (20%) are created for packages of RM 1,000 or more.
 - The `/api/stripe-webhook` Worker endpoint records paid orders (by booking
   reference and Checkout Session) in KV; `booking-confirmed.html` verifies
   `?session_id=` against it.
