@@ -87,5 +87,5 @@ booking reference (`NS-YYMMDD-XXX`) that is attached to Stripe payments via
 1. Configure the real Maybank account details and deposit policy per package
 2. Create the Stripe invoice templates for installments and corporate clients
 3. Add package tiers and add-ons
-4. Add a webhook (serverless function) so paid orders update the dashboard automatically
+4. ~~Add a webhook (serverless function) so paid orders update the dashboard automatically~~ – done: Cloudflare Worker at `/api/stripe-webhook`
 5. Arabic/English/Malay SEO pages (`/en/`, `/ms/`)

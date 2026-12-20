@@ -34,6 +34,7 @@
       <h1 class="font-display font-extrabold text-3xl md:text-4xl text-ocean-700 mb-4">شكرًا لكم!</h1>
       <p class="text-ocean-500 leading-relaxed mb-4">تم استلام عملية الدفع وسيتواصل معكم فريقنا خلال 24 ساعة لتأكيد الحجز وتفاصيل الرحلة. احتفظوا برقم الطلب المرجعي الذي ظهر لكم قبل الدفع.</p>
       <p class="text-ocean-400 text-sm mb-10">إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.</p>
+      <p id="paymentStatus" class="hidden rounded-xl bg-emerald-50 text-emerald-700 text-sm font-bold px-5 py-3 mb-8" role="status"></p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href="https://wa.me/601157829925" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-7 py-3.5 rounded-full transition-colors">
           متابعة عبر واتساب
@@ -58,6 +59,28 @@
   <script src="assets/i18n/en.js"></script>
   <script src="assets/i18n/ms.js"></script>
   <script src="assets/js/i18n.js"></script>
+
+  <script>
+    // When Stripe sends the customer back with ?session_id=..., ask the
+    // Worker whether the payment really completed (never trusts the URL alone).
+    (function () {
+      const box = document.getElementById('paymentStatus');
+      const sessionId = new URLSearchParams(location.search).get('session_id');
+      if (!box || !sessionId || sessionId.charAt(0) === '{') return;
+      box.classList.remove('hidden');
+      box.textContent = window.t ? t('جاري تأكيد الدفع...') : '';
+      fetch('/api/order/session/' + encodeURIComponent(sessionId))
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.paid) {
+            box.textContent = (window.t ? t('تم تأكيد الدفع') : '') + ' ✓' + (data.ref ? ' ' + data.ref : '');
+          } else {
+            box.textContent = window.t ? t('لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.') : '';
+          }
+        })
+        .catch(() => box.classList.add('hidden'));
+    })();
+  </script>
 
 </body>
 </html>

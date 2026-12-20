@@ -142,6 +142,25 @@ The domain is registered at Namecheap but DNS is served by **Cloudflare**
   (Rules → Transform Rules → Modify Response Header): HSTS, CSP,
   X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy
 
+## Order API (Cloudflare Worker)
+
+`workers/northstar-api/worker.mjs` runs at `https://northstars.my/api/*`
+(Cloudflare Worker + Workers KV namespace `northstar-orders`):
+
+- `POST /api/stripe-webhook` – receives Stripe events (`checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`), verifies the signature and stores
+  paid orders by booking reference and checkout session.
+- `GET /api/order/:ref` and `GET /api/order/session/:id` – public payment
+  status (returns only `paid`, `ref`, `amount`, `currency`).
+
+`booking-confirmed.html` reads `?session_id={CHECKOUT_SESSION_ID}` (Stripe
+substitutes it in the redirect) and shows a verified "Payment confirmed"
+badge only when the Worker confirms the payment. The Stripe webhook signing
+secret is stored as a Worker secret (`STRIPE_WEBHOOK_SECRET`).
+
+Deploying a Worker change requires the Cloudflare account (wrangler or the
+Workers API); everything else on the site deploys with git push.
+
 ## Notes / TODO
 
 - Legal texts are drafts (AR/EN/MS) – have them reviewed by a lawyer before relying on them.

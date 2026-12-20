@@ -311,5 +311,8 @@
   'تم الاستلام – Northstar Travel': 'Diterima – Northstar Travel',
   'شكرًا لكم!': 'Terima kasih!',
   'تم استلام عملية الدفع وسيتواصل معكم فريقنا خلال 24 ساعة لتأكيد الحجز وتفاصيل الرحلة. احتفظوا برقم الطلب المرجعي الذي ظهر لكم قبل الدفع.': 'Pembayaran anda telah diterima dan pasukan kami akan menghubungi anda dalam masa 24 jam untuk mengesahkan tempahan dan butiran perjalanan. Simpan rujukan tempahan yang anda lihat sebelum membayar.',
-  'إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.': 'Jika pembayaran tidak lengkap, anda boleh mencuba lagi dari halaman tempahan.'
+  'إذا لم تكتمل الدفعة، يمكنكم المحاولة مرة أخرى من صفحة الحجز.': 'Jika pembayaran tidak lengkap, anda boleh mencuba lagi dari halaman tempahan.',
+  'جاري تأكيد الدفع...': 'Mengesahkan pembayaran...',
+  'تم تأكيد الدفع': 'Pembayaran disahkan',
+  'لم نعثر على عملية دفع مكتملة لهذا الرابط بعد.': 'Tiada pembayaran lengkap ditemui untuk pautan ini lagi.'
 };
