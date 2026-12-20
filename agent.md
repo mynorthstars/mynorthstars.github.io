@@ -223,6 +223,10 @@ It is hardcoded in `workers/northstar-api/worker.mjs` as `const ADMIN_TOKEN = '.
 - `Invoke-RestMethod` in PS 5.1 mis-decodes UTF-8 JSON responses (Arabic looks like
   mojibake) – verify Arabic in the real browser, not in the console.
 - After editing CSS/JS, reload the preview with cache bypass before judging.
+- JS/CSS files are cached by Cloudflare for ~10 minutes, so after a deploy the
+  browser can run OLD JS against NEW HTML (the booking wizard appeared empty
+  this way). The script tags carry a version query (`?v=20261220a`) – **bump the
+  version in every HTML file whenever JS changes**, then commit.
 - Tailwind is precompiled: after adding/removing classes in HTML or JS, rebuild
   with the standalone CLI (see README) or the new classes will not exist.
 - Stripe shows FPX only to customers in Malaysia paying in MYR; cards have a
