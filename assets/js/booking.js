@@ -12,7 +12,7 @@
   =========================================== */
   const PAYMENT = {
     links: {
-      full: '',    // Stripe Payment Link for the full amount, e.g. 'https://buy.stripe.com/xxxx'
+      full: 'https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200', // TEST/sandbox link – replace with the live Payment Link
       deposit: '', // Stripe Payment Link for the deposit
       byPackage: {
         // Optional per-package override, e.g. 'malaysia-0:full': 'https://buy.stripe.com/...'
