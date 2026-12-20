@@ -127,7 +127,10 @@
     <div class="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
       <div class="p-6 border-b border-emerald-50 flex flex-wrap items-center justify-between gap-3">
         <h3 id="reportsTitle" class="font-display font-bold text-lg text-ocean-700">التقارير اليومية</h3>
-        <button id="runReportBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">إنشاء تقرير الآن</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="shareReportBtn" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">مشاركة عبر واتساب</button>
+          <button id="runReportBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">إنشاء تقرير الآن</button>
+        </div>
       </div>
       <div class="table-container p-4">
         <table class="w-full text-sm text-left">
@@ -197,6 +200,7 @@
         exportBtn: 'تصدير CSV',
         reportsTitle: 'التقارير اليومية',
         runReportBtn: 'إنشاء تقرير الآن',
+        shareReportBtn: 'مشاركة عبر واتساب',
         reportRunning: 'جاري الإنشاء...',
         thRDate: 'التاريخ', thRVisits: 'الزيارات', thRCountries: 'الدول', thRPkg: 'نقرات الباقات', thRStart: 'بدأوا', thRReview: 'وصلوا للمراجعة', thRPay: 'نقرات الدفع', thRWA: 'طلبات واتساب', thRSent: 'وُصل واتساب',
         msgReportsEmpty: 'لا توجد تقارير بعد',
@@ -237,6 +241,7 @@
         exportBtn: 'Export CSV',
         reportsTitle: 'Daily reports',
         runReportBtn: 'Generate report now',
+        shareReportBtn: 'Share via WhatsApp',
         reportRunning: 'Generating...',
         thRDate: 'Date', thRVisits: 'Visits', thRCountries: 'Countries', thRPkg: 'Package clicks', thRStart: 'Started', thRReview: 'Reached review', thRPay: 'Pay clicks', thRWA: 'WhatsApp orders', thRSent: 'Sent to WhatsApp',
         msgReportsEmpty: 'No reports yet',
@@ -299,6 +304,7 @@
       // Reports section
       document.getElementById('reportsTitle').textContent = dict.reportsTitle;
       document.getElementById('runReportBtn').textContent = dict.runReportBtn;
+      document.getElementById('shareReportBtn').textContent = dict.shareReportBtn;
       document.getElementById('thRDate').textContent = dict.thRDate;
       document.getElementById('thRVisits').textContent = dict.thRVisits;
       document.getElementById('thRCountries').textContent = dict.thRCountries;
@@ -425,6 +431,36 @@
         btn.disabled = false;
         btn.textContent = TR[currentLang].runReportBtn;
       }
+    });
+
+    /* ---------- Share the latest report via WhatsApp ---------- */
+    const WHATSAPP_NUMBER = '601157829925'; // number shown on the website
+    function flagEmoji(code) {
+      if (!/^[A-Z]{2}$/.test(code)) return '🌍';
+      return String.fromCodePoint(...[...code].map(ch => 127397 + ch.charCodeAt(0)));
+    }
+    function buildShareText(r) {
+      const NL = String.fromCharCode(10);
+      const top = Object.entries(r.countries || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([c, n]) => flagEmoji(c) + ' ' + c + ': ' + n)
+        .join(' · ');
+      const f = r.funnel || {};
+      return [
+        '🌙 تقرير نورث ستار اليومي – ' + r.date,
+        '👣 الزيارات: ' + (r.visits || 0) + (top ? ' (' + top + ')' : ''),
+        '📦 نقرات الباقات: ' + (f.packageClicks || 0),
+        '🧭 بدأوا الحجز: ' + (f.started || 0) + ' · وصلوا للمراجعة: ' + (f.reachedReview || 0),
+        '💳 نقرات الدفع: ' + (f.payClicks || 0) + ' · طلبات واتساب: ' + (f.whatsappOrders || 0),
+        '📉 توقفوا بعد البدء: ' + (f.dropAfterStart || 0) + ' · توقفوا عند الدفع: ' + (f.dropAtPayment || 0)
+      ].join(NL);
+    }
+    document.getElementById('shareReportBtn').addEventListener('click', () => {
+      const reports = window.__reports || [];
+      if (!reports.length) return;
+      const text = buildShareText(reports[0]);
+      window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
     });
 
     // Export orders + leads as a CSV backup (opens in Excel, keeps Arabic readable)
