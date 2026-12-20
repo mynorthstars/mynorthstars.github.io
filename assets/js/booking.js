@@ -496,12 +496,16 @@
     const ref = makeRef();
     const message = buildMessage(ref);
     const link = paymentLink(state.payMode);
-    const paymentLink = link
-      ? link + (link.indexOf('?') !== -1 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ref)
-      : '';
+    // Payment Links accept client_reference_id (for reconciliation) and prefilled_email
+    let paymentLinkUrl = '';
+    if (link) {
+      const params = ['client_reference_id=' + encodeURIComponent(ref)];
+      if (state.email) params.push('prefilled_email=' + encodeURIComponent(state.email));
+      paymentLinkUrl = link + (link.indexOf('?') !== -1 ? '&' : '?') + params.join('&');
+    }
 
-    if (paymentLink) {
-      window.open(paymentLink, '_blank', 'noopener');
+    if (paymentLinkUrl) {
+      window.open(paymentLinkUrl, '_blank', 'noopener');
     } else {
       window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
     }
@@ -514,8 +518,8 @@
     } catch (err) { /* ignore */ }
 
     try { sessionStorage.removeItem(DRAFT_KEY); } catch (err) { /* ignore */ }
-    showToast(paymentLink ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
-    renderSuccess(ref, message, paymentLink);
+    showToast(paymentLinkUrl ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
+    renderSuccess(ref, message, paymentLinkUrl);
   });
 
   const restart = $('#wizRestart');
