@@ -211,6 +211,65 @@ async function handleRequest(request) {
     return json({ total, countries, countryCount: countries.length }, 200, cors);
   }
 
+  // Dynamic Stripe Checkout Session – used when no fixed Payment Link fits
+  // (peak season, deposit for packages without a deposit link, add-ons).
+  if (url.pathname === '/api/checkout' && request.method === 'POST') {
+    let body = {};
+    try { body = await request.json(); } catch (e) { /* ignore */ }
+    const pkgId = String(body.pkgId || '').slice(0, 40);
+    const ref = String(body.ref || '').slice(0, 40);
+    const mode = body.mode === 'deposit' ? 'deposit' : 'full';
+    const date = String(body.date || '');
+    const addons = Array.isArray(body.addons) ? body.addons : [];
+
+    const stripeKey = await configValue('STRIPE_KEY', 'config:stripe_key');
+    const priceRaw = await ORDERS.get('config:price_map');
+    if (!stripeKey || !priceRaw) return json({ error: 'checkout_not_configured' }, 503, cors);
+
+    const map = JSON.parse(priceRaw);
+    const base = map.packages && map.packages[pkgId];
+    if (!base) return json({ error: 'unknown_package' }, 400, cors);
+
+    // Same seasonal rules as booking.js (Malaysia travel dates)
+    let mult = 1;
+    if (base >= 50) {
+      (map.seasons || []).some(function (s) {
+        if (inDateRange(date, s.from, s.to)) { mult = s.multiplier; return true; }
+        return false;
+      });
+    }
+    let amount = base * mult;
+    addons.forEach(function (id) {
+      const p = map.addons && map.addons[id];
+      if (p) amount += p;
+    });
+    if (mode === 'deposit') amount = Math.round((amount * 0.2) / 10) * 10;
+    amount = Math.round(amount / 10) * 10;
+    if (amount < 1) return json({ error: 'invalid_amount' }, 400, cors);
+
+    const name = (map.names && map.names[pkgId]) || pkgId;
+    const form = new URLSearchParams();
+    form.set('mode', 'payment');
+    form.set('success_url', 'https://northstars.my/booking-confirmed.html?session_id={CHECKOUT_SESSION_ID}');
+    form.set('client_reference_id', ref);
+    if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
+    form.set('line_items[0][quantity]', '1');
+    form.set('line_items[0][price_data][currency]', 'myr');
+    form.set('line_items[0][price_data][unit_amount]', String(Math.round(amount * 100)));
+    form.set('line_items[0][price_data][product_data][name]', name + (mode === 'deposit' ? ' (دفعة حجز)' : ''));
+    form.set('metadata[package_id]', pkgId + ':' + mode);
+    form.set('metadata[travel_date]', date);
+
+    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + stripeKey, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return json({ error: 'stripe_error', detail: (data.error && data.error.message) || '' }, 502, cors);
+    return json({ url: data.url, id: data.id, amount }, 200, cors);
+  }
+
   // Admin: list all paid orders and quote leads (protected by ADMIN_TOKEN)
   if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
     if (!(await isAdmin(url, request))) return json({ error: 'unauthorized' }, 401, cors);
@@ -269,6 +328,16 @@ async function isAdmin(url, request) {
   const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
   const expected = (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
   return !!(token && expected && token === expected);
+}
+
+// Date range check shared with booking.js seasonal rules
+function inDateRange(dateStr, from, to) {
+  if (!dateStr) return false;
+  const md = dateStr.slice(5);
+  if (from.length === 5 && to.length === 5) {
+    return from <= to ? md >= from && md <= to : md >= from || md <= to;
+  }
+  return dateStr >= from && dateStr <= to;
 }
 
 // Config value from a Worker secret/var, falling back to KV (set via API, no redeploy)

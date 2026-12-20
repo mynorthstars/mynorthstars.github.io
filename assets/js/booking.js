@@ -264,7 +264,8 @@
 
   function updateSubmitLabel() {
     if (!submitBtn) return;
-    const canPayNow = state.payChannel === 'online' && !!paymentLink(state.payMode);
+    // Online full/deposit payments always lead to Stripe now: fixed link or dynamic checkout
+    const canPayNow = state.payChannel === 'online' && state.payMode !== 'installments';
     submitBtn.textContent = canPayNow ? tr('ادفع الآن') : tr('تأكيد الطلب');
   }
 
@@ -482,9 +483,7 @@
     if (state.payMode === 'installments') {
       hint = tr('التقسيط يتم عبر فواتير Stripe يرسلها لكم الفريق بعد تأكيد الطلب.');
     } else if (state.payChannel === 'online') {
-      hint = paymentLink(state.payMode)
-        ? tr('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.')
-        : tr('سيُرسل لكم رابط الدفع الآمن (بطاقة أو FPX) عبر واتساب بعد تأكيد الطلب.');
+      hint = tr('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.');
     } else if (state.payChannel === 'transfer') {
       hint = tr('سيتواصل معكم الفريق بتفاصيل التحويل البنكي.');
     } else {
@@ -730,7 +729,7 @@
     });
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (state.step !== 4) return;
     if (wizConsent && !wizConsent.checked) {
@@ -743,17 +742,35 @@
 
     const ref = makeRef();
     const message = buildMessage(ref);
-    const link = state.payChannel === 'online' && state.payMode !== 'installments' ? paymentLink(state.payMode) : '';
-    // Payment Links accept client_reference_id (for reconciliation) and prefilled_email
+    const canPayNow = state.payChannel === 'online' && state.payMode !== 'installments';
+    const link = canPayNow ? paymentLink(state.payMode) : '';
     let paymentLinkUrl = '';
     if (link) {
+      // Payment Links accept client_reference_id (for reconciliation) and prefilled_email
       const params = ['client_reference_id=' + encodeURIComponent(ref)];
       if (state.email) params.push('prefilled_email=' + encodeURIComponent(state.email));
       paymentLinkUrl = link + (link.indexOf('?') !== -1 ? '&' : '?') + params.join('&');
-    }
-
-    if (paymentLinkUrl) {
       window.open(paymentLinkUrl, '_blank', 'noopener');
+    } else if (canPayNow) {
+      // No fixed link fits (peak season, deposit, add-ons): create a Stripe
+      // Checkout Session with the exact amount. Open the window now so the
+      // popup blocker sees a real user gesture.
+      const pending = window.open('about:blank', '_blank');
+      try {
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pkgId: state.pkgId, date: state.date, mode: state.payMode, ref,
+            email: state.email, addons: Object.keys(state.addons).filter(k => state.addons[k])
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.url) paymentLinkUrl = data.url;
+      } catch (err) { /* fall back to WhatsApp below */ }
+      const target = paymentLinkUrl || ('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message));
+      if (pending) pending.location.href = target;
+      else window.open(target, '_blank', 'noopener');
     } else {
       window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
     }
