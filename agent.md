@@ -232,6 +232,11 @@ The repo is public: anything committed is readable by anyone.
 - Worker name: `northstar-api` (route `northstars.my/api/*`)
 - GitHub repo: `mynorthstars/mynorthstars.github.io`
 - Stripe account: NORTH STAR SERVICES (Malaysia, MYR)
+- Stripe shipping rates (used by product Payment Links):
+  - `shr_1UotoeRGnsR6KcrLDz89Qbew` – Malaysia delivery RM 10
+  - `shr_1UotoeRGnsR6KcrL6dYw4MOE` – International shipping RM 30
+- Product store: `products.html` (soya milk 250/500/1000 ml, RM 3/6/12) with Stripe buy links;
+  ideas use WhatsApp interest links. `partnership.html` = Yusof Business Partnership.
 
 ## Common operations
 

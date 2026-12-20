@@ -1,3 +1,5 @@
 [
-  { "pkg": "soya-250", "name": "حليب الصويا – 250 مل", "amount": 3 }
+  { "pkg": "soya-250",  "name": "حليب الصويا – 250 مل", "amount": 3,  "shipping": true },
+  { "pkg": "soya-500",  "name": "حليب الصويا – 500 مل", "amount": 6,  "shipping": true },
+  { "pkg": "soya-1000", "name": "حليب الصويا – 1 لتر",  "amount": 12, "shipping": true }
 ]
