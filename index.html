@@ -142,6 +142,20 @@
   /* Testimonial card snap */
   .snap-row { scroll-snap-type: x mandatory; }
   .snap-card { scroll-snap-align: start; }
+
+  /* Package card hover: lift + shadow + border highlight */
+  .package-card {
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+  }
+  .package-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 45px -15px rgba(6, 30, 24, .28);
+    border-color: #29abe2;
+  }
+  .package-card--featured:hover {
+    border-color: transparent;
+    box-shadow: 0 24px 55px -15px rgba(13, 18, 48, .6);
+  }
 </style>
 
 <!-- Structured data for search engines -->
@@ -527,7 +541,7 @@
     <div class="grid md:grid-cols-3 gap-6 items-stretch">
 
       <!-- Package 1: 7 days / 6 nights -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">7 أيام / 6 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i>سيلانجور · بينانج · كوالالمبور</p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -543,7 +557,7 @@
       </div>
 
       <!-- Package 2: 8 days / 7 nights -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">8 أيام / 7 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i>سيلانجور · لنكاوي · كوالالمبور</p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -559,7 +573,7 @@
       </div>
 
       <!-- Package 3: 10 days / 9 nights (featured) -->
-      <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
+      <div class="package-card package-card--featured bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
         <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i>سيلانجور · لنكاوي · بينانج · كوالالمبور</p>
@@ -576,7 +590,7 @@
       </div>
 
       <!-- Low-ticket entry product: KL City Day Tour -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
         </div>
@@ -593,7 +607,7 @@
       </div>
 
       <!-- Low-ticket entry product: Airport Transfer -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">استقبال وتوديع من المطار</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i><span>KLIA / KLIA2 · الفندق في كوالالمبور</span></p>
         <div class="mb-1 text-xs text-ocean-400">السعر</div>
@@ -607,7 +621,7 @@
       </div>
 
       <!-- Low-ticket entry product: Langkawi 3-Day Escape -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">هروب إلى لنكاوي – 3 أيام / 2 ليلة</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i><span>لنكاوي · شاطئ بينانغ · جسر السماء</span></p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -621,7 +635,7 @@
       </div>
 
       <!-- Package 4: RM 10 discovery plan (trial product) – KEPT UNCHANGED -->
-      <div class="md:col-span-3 relative overflow-hidden bg-ocean-700 rounded-2xl p-6 md:p-8 text-white">
+      <div class="package-card package-card--featured md:col-span-3 relative overflow-hidden bg-ocean-700 rounded-2xl p-6 md:p-8 text-white">
         <div class="absolute -top-16 -left-16 w-56 h-56 rounded-full bg-gold-400/15 blur-3xl" aria-hidden="true"></div>
         <div class="relative flex flex-col md:flex-row md:items-center gap-6">
           <div class="flex items-center gap-4 md:gap-5 flex-1">
@@ -658,7 +672,7 @@
     <div class="grid md:grid-cols-3 gap-6 items-stretch">
 
       <!-- Package 1: 7 أيام / 6 ليالٍ -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">7 أيام / 6 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بانكوك · فوكت</span></p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -674,7 +688,7 @@
       </div>
 
       <!-- Package 2: 8 أيام / 7 ليالٍ -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">8 أيام / 7 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بانكوك · فوكت · كرابي</span></p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -690,7 +704,7 @@
       </div>
 
       <!-- Package 3: 10 أيام / 9 ليالٍ (featured) -->
-      <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
+      <div class="package-card package-card--featured bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
         <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بانكوك · فوكت · كرابي · شنغماي أو كوه ساموي</span></p>
@@ -707,7 +721,7 @@
       </div>
 
       <!-- Low-ticket entry product: Bangkok 4-Day Quick Escape -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
         </div>
@@ -731,7 +745,7 @@
     <div class="grid md:grid-cols-3 gap-6 items-stretch">
 
       <!-- Package 1: 7 أيام / 6 ليالٍ -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">7 أيام / 6 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>جاكرتا · بالي</span></p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -747,7 +761,7 @@
       </div>
 
       <!-- Package 2: 8 أيام / 7 ليالٍ -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">8 أيام / 7 ليالٍ</h3>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>جاكرتا · بالي · بونشاك</span></p>
         <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
@@ -763,7 +777,7 @@
       </div>
 
       <!-- Package 3: 10 أيام / 9 ليالٍ (featured) -->
-      <div class="bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
+      <div class="package-card package-card--featured bg-ocean-600 text-white rounded-2xl p-8 relative shadow-soft flex flex-col">
         <span class="absolute -top-3 start-8 bg-gold-400 text-ocean-900 text-xs font-display font-bold px-3 py-1 rounded-full">الأكثر شمولًا</span>
         <h3 class="font-display font-bold text-xl mb-1">10 أيام / 9 ليالٍ</h3>
         <p class="text-sand-100/70 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>جاكرتا · بالي · بونشاك · باندونج</span></p>
@@ -780,7 +794,7 @@
       </div>
 
       <!-- Low-ticket entry product: Bali 4-Day Quick Escape -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
         </div>
@@ -819,7 +833,7 @@
       </div>
 
       <!-- Low-ticket entry product: Singapore 3-Day City Break -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
         </div>
@@ -844,7 +858,7 @@
     <div class="grid md:grid-cols-2 gap-6 items-stretch max-w-3xl mx-auto">
 
       <!-- Package 1: اسطنبول, 7 days / 6 nights (flight and SIM are not part of this package) -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">اسطنبول</h3>
         <p class="text-ocean-400 text-sm mb-1 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>اسطنبول</span></p>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="calendar-days" class="w-4 h-4 mt-0.5 shrink-0"></i><span>7 أيام / 6 ليالٍ</span></p>
@@ -859,7 +873,7 @@
       </div>
 
       <!-- Package 2: طرابزون, 7 days / 6 nights (flight and SIM are not part of this package) -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">طرابزون</h3>
         <p class="text-ocean-400 text-sm mb-1 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>طرابزون</span></p>
         <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="calendar-days" class="w-4 h-4 mt-0.5 shrink-0"></i><span>7 أيام / 6 ليالٍ</span></p>
@@ -874,7 +888,7 @@
       </div>
 
       <!-- Low-ticket entry product: Cappadocia 4-Day Tour -->
-      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+      <div class="package-card bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
         </div>
