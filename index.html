@@ -225,7 +225,7 @@
 
       <!-- CTA + Mobile Toggle -->
       <div class="flex items-center gap-3">
-        <a href="https://wa.me/601157829925" target="_blank" rel="noopener" class="hidden md:inline-flex items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold px-5 py-2.5 rounded-full shadow-gold transition-colors">
+        <a href="#book" class="hidden md:inline-flex items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold px-5 py-2.5 rounded-full shadow-gold transition-colors">
           <i data-lucide="calendar-check" class="w-4 h-4"></i>
           احجز الآن
         </a>
@@ -246,7 +246,7 @@
       <a href="#services" class="py-3 border-b border-emerald-50">خدماتنا</a>
       <a href="#why-us" class="py-3 border-b border-emerald-50">لماذا نحن؟</a>
       <a href="#book" class="py-3 border-b border-emerald-50">اتصل بنا</a>
-      <a href="https://wa.me/601157829925" target="_blank" rel="noopener" class="mt-3 text-center bg-gold-400 text-ocean-900 font-bold px-5 py-3 rounded-full">احجز الآن</a>
+      <a href="#book" class="mt-3 text-center bg-gold-400 text-ocean-900 font-bold px-5 py-3 rounded-full">احجز الآن</a>
     </nav>
   </div>
 </header>
@@ -555,6 +555,20 @@
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-gold-300"></i></span>استقبال وتوديع من المطار</li>
         </ul>
         <a href="#book" class="mt-auto block text-center bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Package 4: RM 1 discovery plan (trial product) -->
+      <div class="bg-white border border-dashed border-gold-500/60 rounded-2xl p-8 flex flex-col">
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">باقة الاستكشاف</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="compass" class="w-4 h-4"></i>خطة رمزية لأول مشوار</p>
+        <div class="mb-1 text-xs text-ocean-400">تبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="1">1 <span class="text-base font-bold curr-label">ر.م</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i></span>استشارة أولية عبر واتساب</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="map" class="w-4 h-4 text-emerald-600"></i></span>تخطيط مبدئي لمسار الرحلة</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="hotel" class="w-4 h-4 text-emerald-600"></i></span>عرض مبدئي للفنادق والأنشطة</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
       </div>
 
     </div>
@@ -1072,7 +1086,7 @@
 <!-- =============================== -->
 <!-- FOOTER                            -->
 <!-- =============================== -->
-<footer class="bg-ocean-900 text-sand-100 pt-16 pb-8">
+<footer class="bg-ocean-900 text-sand-100 pt-16 pb-24 md:pb-8">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
 
@@ -1175,13 +1189,25 @@
   </div>
 </footer>
 
+<!-- Sticky mobile actions -->
+<div id="mobileCta" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-sand-50/95 backdrop-blur border-t border-emerald-100 px-4 py-3 flex gap-3 transition-transform duration-300">
+  <a href="#book" class="flex-1 inline-flex items-center justify-center gap-2 bg-gold-400 text-ocean-900 font-display font-bold text-sm px-5 py-3 rounded-full">
+    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+    احجز الآن
+  </a>
+  <a href="https://wa.me/601157829925" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white font-display font-bold text-sm px-5 py-3 rounded-full">
+    <i data-lucide="message-circle" class="w-4 h-4"></i>
+    واتساب
+  </a>
+</div>
+
 <!-- Back to top -->
-<button id="backToTop" aria-label="العودة إلى الأعلى" class="fixed bottom-6 left-6 z-40 w-12 h-12 rounded-full bg-emerald-600 text-white shadow-soft flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 hover:bg-emerald-700">
+<button id="backToTop" aria-label="العودة إلى الأعلى" class="fixed bottom-24 md:bottom-6 left-4 md:left-6 z-40 w-12 h-12 rounded-full bg-emerald-600 text-white shadow-soft flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 hover:bg-emerald-700">
   <i data-lucide="arrow-up" class="w-5 h-5"></i>
 </button>
 
 <!-- Toast for form alerts -->
-<div id="toast" class="fixed bottom-6 right-6 z-50 max-w-sm bg-emerald-700 text-white rounded-xl shadow-soft px-5 py-4 flex items-start gap-3 translate-y-24 opacity-0 transition-all duration-400">
+<div id="toast" class="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 max-w-sm bg-emerald-700 text-white rounded-xl shadow-soft px-5 py-4 flex items-start gap-3 translate-y-24 opacity-0 transition-all duration-400">
   <i data-lucide="check-circle-2" class="w-5 h-5 text-gold-300 shrink-0 mt-0.5"></i>
   <p id="toastMessage" class="text-sm leading-relaxed"></p>
 </div>

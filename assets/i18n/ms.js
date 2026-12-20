@@ -296,5 +296,13 @@
   'تختلف متطلبات التأشيرة حسب جنسيتكم. ننصح بالتحقق من سفارة ماليزيا، أو راسلونا وسنساعدكم بالإرشاد.': 'Keperluan visa bergantung kepada kewarganegaraan anda. Kami syorkan semak dengan kedutaan Malaysia, atau hubungi kami dan kami akan menasihati anda.',
   'لم تجدوا إجابتكم؟': 'Tidak menemui jawapan anda?',
   'راسلونا على واتساب': 'Hubungi kami di WhatsApp',
-  'الأسئلة الشائعة': 'Soalan lazim'
+  'الأسئلة الشائعة': 'Soalan lazim',
+
+  // ---- Discovery package (RM 1 trial) ----
+  'باقة الاستكشاف': 'Pakej Jelajah',
+  'خطة رمزية لأول مشوار': 'Pelan simbolik untuk perjalanan pertama',
+  'تبدأ من': 'Bermula dari',
+  'استشارة أولية عبر واتساب': 'Konsultasi awal melalui WhatsApp',
+  'تخطيط مبدئي لمسار الرحلة': 'Perancangan awal laluan perjalanan',
+  'عرض مبدئي للفنادق والأنشطة': 'Cadangan awal hotel dan aktiviti'
 };

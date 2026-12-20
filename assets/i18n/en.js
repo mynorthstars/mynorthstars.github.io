@@ -296,5 +296,13 @@
   'تختلف متطلبات التأشيرة حسب جنسيتكم. ننصح بالتحقق من سفارة ماليزيا، أو راسلونا وسنساعدكم بالإرشاد.': 'Visa requirements depend on your nationality. We recommend checking with the Malaysian embassy, or message us and we will advise you.',
   'لم تجدوا إجابتكم؟': 'Did not find your answer?',
   'راسلونا على واتساب': 'Message us on WhatsApp',
-  'الأسئلة الشائعة': 'FAQ'
+  'الأسئلة الشائعة': 'FAQ',
+
+  // ---- Discovery package (RM 1 trial) ----
+  'باقة الاستكشاف': 'Discovery package',
+  'خطة رمزية لأول مشوار': 'A symbolic plan for your first trip',
+  'تبدأ من': 'Starting from',
+  'استشارة أولية عبر واتساب': 'Initial consultation on WhatsApp',
+  'تخطيط مبدئي لمسار الرحلة': 'Preliminary route planning',
+  'عرض مبدئي للفنادق والأنشطة': 'Preliminary hotel and activity proposal'
 };

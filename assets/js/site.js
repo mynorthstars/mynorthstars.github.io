@@ -54,6 +54,17 @@
     });
   }
 
+  /* ---------- Sticky mobile CTA (hidden while the booking section is visible) ---------- */
+  const mobileCta = document.getElementById('mobileCta');
+  const bookSection = document.getElementById('book');
+  if (mobileCta && bookSection && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        mobileCta.classList.toggle('translate-y-full', entry.isIntersecting);
+      });
+    }, { rootMargin: '0px 0px -50% 0px' }).observe(bookSection);
+  }
+
   /* ---------- Package country tabs ---------- */
   const tabButtons = document.querySelectorAll('.tab-btn');
   const tabPanels = document.querySelectorAll('.tab-panel');
@@ -95,7 +106,9 @@
 
   function convert(myr) {
     if (currentCurrency === 'MYR') return myr;
-    return Math.round(myr * (RATES[currentCurrency] || 1));
+    const value = myr * (RATES[currentCurrency] || 1);
+    // Keep cents for tiny amounts so a 1 MYR product doesn't round to zero
+    return value < 10 ? Math.round(value * 100) / 100 : Math.round(value);
   }
 
   function currencyLabel() {

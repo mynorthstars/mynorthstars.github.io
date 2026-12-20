@@ -39,7 +39,8 @@
         'turkey-0:full': 'https://buy.stripe.com/5kQ5kF0MpdEh6S42A0cjS0k',
         'turkey-0:deposit': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
         'turkey-1:full': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
-        'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n'
+        'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
+        'malaysia-3:full': 'https://buy.stripe.com/6oU3cx7aN9o1gsEdeEcjS0o'
       }
     },
     depositRate: 0.2, // default booking deposit
@@ -158,7 +159,8 @@
   }
 
   function payAmount(total) {
-    return state.payMode === 'full' ? total : depositAmount(total);
+    const deposit = depositAmount(total);
+    return state.payMode === 'full' || deposit < 1 ? total : deposit;
   }
 
   // Payment policy of the selected package (deposit rate, installments)
@@ -192,19 +194,25 @@
 
   // Package price for the chosen travel date (seasonal adjustment applied)
   function quote(base) {
-    const season = seasonFor(state.date);
+    // Seasonal rules never apply to token/symbolic amounts
+    const season = base >= 50 ? seasonFor(state.date) : { label: '', multiplier: 1 };
+    const raw = base * season.multiplier;
     return {
-      total: Math.round((base * season.multiplier) / 10) * 10,
+      total: raw < 10 ? raw : Math.round(raw / 10) * 10,
       season
     };
   }
 
   function paymentLink(mode) {
+    const current = packageById(state.pkgId);
+    const q = quote(current ? current.myr : 0);
     // Fixed-amount Payment Links cannot reflect seasonal surcharges, so in a
     // peak season the order goes through WhatsApp for a manual quote instead.
-    if (seasonFor(state.date).multiplier !== 1) return '';
+    if (q.season.label) return '';
     // The Stripe deposit links were created for exactly 20%
     if (mode === 'deposit' && schemeFor(state.pkgId).depositRate !== 0.2) return '';
+    // No deposit link for symbolic amounts that cannot be split
+    if (mode === 'deposit' && depositAmount(q.total) < 1) return '';
     const byPackage = PAYMENT.links.byPackage || {};
     return byPackage[state.pkgId + ':' + mode] || byPackage[state.pkgId] || PAYMENT.links[mode] || '';
   }
@@ -397,7 +405,7 @@
       '<p class="font-bold text-ocean-700 mb-2">' + tr('خطة الدفع') + '</p>' +
       '<div class="flex flex-col sm:flex-row flex-wrap gap-3 text-sm">' +
       radio('payMode', 'full', state.payMode === 'full', tr('دفع كامل المبلغ') + ' (' + formatMoney(total) + ')') +
-      radio('payMode', 'deposit', state.payMode === 'deposit', tr('دفعة حجز') + ' ' + depositPct + '% (' + formatMoney(deposit) + ')') +
+      (deposit >= 1 ? radio('payMode', 'deposit', state.payMode === 'deposit', tr('دفعة حجز') + ' ' + depositPct + '% (' + formatMoney(deposit) + ')') : '') +
       (canInstallments ? radio('payMode', 'installments', state.payMode === 'installments', tr('تقسيط') + ' (' + scheme.installmentMonths + ' ' + tr('دفعات') + ')') : '') +
       '</div>' +
       '<p class="font-bold text-ocean-700 mb-2 mt-4">' + tr('قناة الدفع') + '</p>' +
