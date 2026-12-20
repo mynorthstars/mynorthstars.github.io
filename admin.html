@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Northstar Admin – الطلبات والعروض</title>
+<title id="pageTitle">Northstar Admin – الطلبات والعروض</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -13,29 +13,34 @@
   .font-display { font-family: 'Cairo', sans-serif; }
   .table-container { overflow-x: auto; }
   tr:nth-child(even) { background-color: #f7f5f0; }
+  .lang-btn.active { background: #f7941d; color: #132420 !important; }
 </style>
 </head>
 <body class="bg-sand-50 text-ink font-body antialiased">
 
-<a href="/" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">العودة إلى الموقع</a>
+<a href="/" id="skipLink" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">العودة إلى الموقع</a>
 
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
   <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="font-display font-extrabold text-3xl text-ocean-700">لوحة الإدارة – الطلبات</h1>
-      <p class="text-ocean-500 text-sm">Northstar Travel – عرض جميع الحجوزات المدفوعة وطلبات العروض</p>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <h1 id="titleAdmin" class="font-display font-extrabold text-3xl text-ocean-700">لوحة الإدارة – الطلبات</h1>
+      <p id="subtitleAdmin" class="text-ocean-500 text-sm">Northstar Travel – عرض جميع الحجوزات المدفوعة وطلبات العروض</p>
     </div>
-    <a href="/" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
+    <div class="flex items-center gap-2">
+      <button id="langAR" class="lang-btn active px-3 py-1.5 rounded text-sm font-bold text-ocean-900 border border-ocean-200">AR</button>
+      <button id="langEN" class="lang-btn px-3 py-1.5 rounded text-sm font-bold text-ocean-600 border border-ocean-200">EN</button>
+    </div>
+    <a href="/" id="linkHome" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
       <i data-lucide="arrow-left" class="w-4 h-4"></i> العودة للموقع
     </a>
   </header>
 
   <!-- Login -->
   <div id="loginBox" class="max-w-md mx-auto bg-white rounded-2xl p-8 shadow-soft border border-emerald-100">
-    <h2 class="font-display font-bold text-xl text-ocean-700 mb-6">تسجيل الدخول للإدارة</h2>
+    <h2 id="loginTitle" class="font-display font-bold text-xl text-ocean-700 mb-6">تسجيل الدخول للإدارة</h2>
     <div class="mb-4">
-      <label class="block text-sm font-bold text-ocean-600 mb-1">كلمة مرور الإدارة</label>
-      <input id="adminToken" type="password" placeholder="أدخل رمز الإدارة" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+      <label id="labelToken" class="block text-sm font-bold text-ocean-600 mb-1" for="adminToken">كلمة مرور الإدارة</label>
+      <input id="adminToken" type="password" placeholder="أدخل رمز الإدارة" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400" dir="ltr">
     </div>
     <button id="loginBtn" class="w-full bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">دخول</button>
     <p id="loginError" class="hidden mt-3 text-sm font-bold text-red-600 text-center">كلمة مرور غير صحيحة</p>
@@ -45,22 +50,22 @@
   <div id="dashboardBox" class="hidden">
     <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
       <div>
-        <h2 class="font-display font-bold text-xl text-ocean-700">إحصائيات سريعة</h2>
+        <h2 id="statsTitle" class="font-display font-bold text-xl text-ocean-700">إحصائيات سريعة</h2>
       </div>
       <button id="logoutBtn" class="bg-red-600 hover:bg-red-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">تسجيل الخروج</button>
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
       <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
-        <p class="text-ocean-400 text-sm font-bold mb-1">الطلبات المدفوعة</p>
+        <p id="statOrders" class="text-ocean-400 text-sm font-bold mb-1">الطلبات المدفوعة</p>
         <p id="orderCount" class="font-display font-black text-3xl text-emerald-600">0</p>
       </div>
       <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
-        <p class="text-ocean-400 text-sm font-bold mb-1">طلبات العروض</p>
+        <p id="statLeads" class="text-ocean-400 text-sm font-bold mb-1">طلبات العروض</p>
         <p id="leadCount" class="font-display font-black text-3xl text-gold-600">0</p>
       </div>
       <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
-        <p class="text-ocean-400 text-sm font-bold mb-1">إجمالي السجل</p>
+        <p id="statTotal" class="text-ocean-400 text-sm font-bold mb-1">إجمالي السجل</p>
         <p id="totalCount" class="font-display font-black text-3xl text-ocean-700">0</p>
       </div>
     </div>
@@ -68,22 +73,22 @@
     <!-- Orders Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
       <div class="p-6 border-b border-emerald-50">
-        <h3 class="font-display font-bold text-lg text-ocean-700">الحجوزات المدفوعة</h3>
+        <h3 id="tableOrdersTitle" class="font-display font-bold text-lg text-ocean-700">الحجوزات المدفوعة</h3>
       </div>
       <div class="table-container p-4">
         <table class="w-full text-sm text-left">
           <thead class="bg-sand-100 text-ocean-600">
             <tr>
-              <th class="px-4 py-3 font-bold">رقم الطلب</th>
-              <th class="px-4 py-3 font-bold">المبلغ</th>
-              <th class="px-4 py-3 font-bold">البريد الإلكتروني</th>
-              <th class="px-4 py-3 font-bold">التاريخ</th>
-              <th class="px-4 py-3 font-bold">الحالة</th>
+              <th id="thRef" class="px-4 py-3 font-bold">رقم الطلب</th>
+              <th id="thAmount" class="px-4 py-3 font-bold">المبلغ</th>
+              <th id="thEmail" class="px-4 py-3 font-bold">البريد الإلكتروني</th>
+              <th id="thDate" class="px-4 py-3 font-bold">التاريخ</th>
+              <th id="thStatus" class="px-4 py-3 font-bold">الحالة</th>
             </tr>
           </thead>
           <tbody id="ordersTable" class="text-ocean-700 divide-y divide-emerald-50">
             <tr>
-              <td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td>
+              <td colspan="5" class="px-4 py-4 text-center text-ocean-400" id="msgOrdersEmpty">جاري التحميل...</td>
             </tr>
           </tbody>
         </table>
@@ -93,22 +98,22 @@
     <!-- Leads Table -->
     <div class="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
       <div class="p-6 border-b border-emerald-50">
-        <h3 class="font-display font-bold text-lg text-ocean-700">طلبات العروض المجانية</h3>
+        <h3 id="tableLeadsTitle" class="font-display font-bold text-lg text-ocean-700">طلبات العروض المجانية</h3>
       </div>
       <div class="table-container p-4">
         <table class="w-full text-sm text-left">
           <thead class="bg-sand-100 text-ocean-600">
             <tr>
-              <th class="px-4 py-3 font-bold">الاسم</th>
-              <th class="px-4 py-3 font-bold">الجوال</th>
-              <th class="px-4 py-3 font-bold">الوجهة</th>
-              <th class="px-4 py-3 font-bold">التاريخ</th>
-              <th class="px-4 py-3 font-bold">التسويق</th>
+              <th id="thName" class="px-4 py-3 font-bold">الاسم</th>
+              <th id="thPhone" class="px-4 py-3 font-bold">الجوال</th>
+              <th id="thDest" class="px-4 py-3 font-bold">الوجهة</th>
+              <th id="thLeadDate" class="px-4 py-3 font-bold">التاريخ</th>
+              <th id="thMarketing" class="px-4 py-3 font-bold">التسويق</th>
             </tr>
           </thead>
           <tbody id="leadsTable" class="text-ocean-700 divide-y divide-emerald-50">
             <tr>
-              <td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td>
+              <td colspan="5" class="px-4 py-4 text-center text-ocean-400" id="msgLeadsEmpty">جاري التحميل...</td>
             </tr>
           </tbody>
         </table>
@@ -121,6 +126,133 @@
 <script>
   (function () {
     'use strict';
+
+    /* ---------- i18n ---------- */
+    const TR = {
+      ar: {
+        pageTitle: 'Northstar Admin – الطلبات والعروض',
+        titleAdmin: 'لوحة الإدارة – الطلبات',
+        subtitleAdmin: 'Northstar Travel – عرض جميع الحجوزات المدفوعة وطلبات العروض',
+        linkHome: 'العودة للموقع',
+        loginTitle: 'تسجيل الدخول للإدارة',
+        labelToken: 'كلمة مرور الإدارة',
+        loginBtn: 'دخول',
+        loginError: 'كلمة مرور غير صحيحة',
+        logoutBtn: 'تسجيل الخروج',
+        statsTitle: 'إحصائيات سريعة',
+        statOrders: 'الطلبات المدفوعة',
+        statLeads: 'طلبات العروض',
+        statTotal: 'إجمالي السجل',
+        tableOrdersTitle: 'الحجوزات المدفوعة',
+        tableLeadsTitle: 'طلبات العروض المجانية',
+        thRef: 'رقم الطلب',
+        thAmount: 'المبلغ',
+        thEmail: 'البريد الإلكتروني',
+        thDate: 'التاريخ',
+        thStatus: 'الحالة',
+        thName: 'الاسم',
+        thPhone: 'الجوال',
+        thDest: 'الوجهة',
+        thLeadDate: 'التاريخ',
+        thMarketing: 'التسويق',
+        msgOrdersEmpty: 'لا توجد طلبات مدفوعة بعد',
+        msgLeadsEmpty: 'لا توجد طلبات عروض بعد',
+        msgLoading: 'جاري التحميل...',
+        marketingYes: 'نعم',
+        marketingNo: 'لا',
+        statusPaid: 'مدفوع'
+      },
+      en: {
+        pageTitle: 'Northstar Admin – Orders & Quotes',
+        titleAdmin: 'Admin Dashboard – Orders',
+        subtitleAdmin: 'Northstar Travel – View all paid bookings and quote requests',
+        linkHome: 'Back to website',
+        loginTitle: 'Admin Login',
+        labelToken: 'Admin Password',
+        loginBtn: 'Login',
+        loginError: 'Invalid password',
+        logoutBtn: 'Logout',
+        statsTitle: 'Quick Stats',
+        statOrders: 'Paid Orders',
+        statLeads: 'Quote Requests',
+        statTotal: 'Total Records',
+        tableOrdersTitle: 'Paid Bookings',
+        tableLeadsTitle: 'Free Quote Requests',
+        thRef: 'Order Ref',
+        thAmount: 'Amount',
+        thEmail: 'Email',
+        thDate: 'Date',
+        thStatus: 'Status',
+        thName: 'Name',
+        thPhone: 'Phone',
+        thDest: 'Destination',
+        thLeadDate: 'Date',
+        thMarketing: 'Marketing',
+        msgOrdersEmpty: 'No paid orders yet',
+        msgLeadsEmpty: 'No quote requests yet',
+        msgLoading: 'Loading...',
+        marketingYes: 'Yes',
+        marketingNo: 'No',
+        statusPaid: 'Paid'
+      }
+    };
+
+    let currentLang = localStorage.getItem('nsAdminLang') || 'ar';
+
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('nsAdminLang', lang);
+      const dict = TR[lang];
+      const isRTL = lang === 'ar';
+
+      // HTML direction
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+      document.body.style.direction = isRTL ? 'rtl' : 'ltr';
+      document.body.style.textAlign = isRTL ? 'right' : 'left';
+
+      // Lang buttons
+      document.getElementById('langAR').classList.toggle('active', lang === 'ar');
+      document.getElementById('langAR').classList.toggle('text-ocean-900', lang === 'ar');
+      document.getElementById('langAR').classList.toggle('text-ocean-600', lang !== 'ar');
+      document.getElementById('langEN').classList.toggle('active', lang === 'en');
+      document.getElementById('langEN').classList.toggle('text-ocean-900', lang === 'en');
+      document.getElementById('langEN').classList.toggle('text-ocean-600', lang !== 'en');
+
+      // Text nodes
+      document.getElementById('pageTitle').textContent = dict.pageTitle;
+      document.getElementById('titleAdmin').textContent = dict.titleAdmin;
+      document.getElementById('subtitleAdmin').textContent = dict.subtitleAdmin;
+      document.getElementById('linkHome').textContent = dict.linkHome;
+      document.getElementById('skipLink').textContent = dict.linkHome;
+      document.getElementById('loginTitle').textContent = dict.loginTitle;
+      document.getElementById('labelToken').textContent = dict.labelToken;
+      document.getElementById('adminToken').placeholder = dict.loginTitle === 'Admin Login' ? 'Enter admin token' : 'أدخل رمز الإدارة';
+      document.getElementById('loginBtn').textContent = dict.loginBtn;
+      document.getElementById('loginError').textContent = dict.loginError;
+      document.getElementById('logoutBtn').textContent = dict.logoutBtn;
+      document.getElementById('statsTitle').textContent = dict.statsTitle;
+      document.getElementById('statOrders').textContent = dict.statOrders;
+      document.getElementById('statLeads').textContent = dict.statLeads;
+      document.getElementById('statTotal').textContent = dict.statTotal;
+      document.getElementById('tableOrdersTitle').textContent = dict.tableOrdersTitle;
+      document.getElementById('tableLeadsTitle').textContent = dict.tableLeadsTitle;
+      document.getElementById('thRef').textContent = dict.thRef;
+      document.getElementById('thAmount').textContent = dict.thAmount;
+      document.getElementById('thEmail').textContent = dict.thEmail;
+      document.getElementById('thDate').textContent = dict.thDate;
+      document.getElementById('thStatus').textContent = dict.thStatus;
+      document.getElementById('thName').textContent = dict.thName;
+      document.getElementById('thPhone').textContent = dict.thPhone;
+      document.getElementById('thDest').textContent = dict.thDest;
+      document.getElementById('thLeadDate').textContent = dict.thLeadDate;
+      document.getElementById('thMarketing').textContent = dict.thMarketing;
+
+      // Re-render tables with current language labels
+      render(window.__adminData || { orders: [], leads: [], counts: { orders: 0, leads: 0 } });
+    }
+
+    /* ---------- App state ---------- */
     const loginBox = document.getElementById('loginBox');
     const dashboardBox = document.getElementById('dashboardBox');
     const adminToken = document.getElementById('adminToken');
@@ -150,11 +282,12 @@
       if (!token) return;
       loginError.classList.add('hidden');
       loginBtn.disabled = true;
-      loginBtn.textContent = 'جاري التحقق...';
+      loginBtn.textContent = currentLang === 'ar' ? 'جاري التحقق...' : 'Verifying...';
       try {
         const res = await fetch(`${API_BASE}?token=${encodeURIComponent(token)}`);
         if (res.ok) {
           const data = await res.json();
+          window.__adminData = data;
           showSection('dashboard');
           render(data);
         } else {
@@ -164,7 +297,7 @@
         loginError.classList.remove('hidden');
       } finally {
         loginBtn.disabled = false;
-        loginBtn.textContent = 'دخول';
+        loginBtn.textContent = currentLang === 'ar' ? 'دخول' : 'Login';
       }
     });
 
@@ -174,42 +307,45 @@
 
     logoutBtn.addEventListener('click', () => {
       adminToken.value = '';
-      ordersTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td></tr>';
-      leadsTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td></tr>';
+      ordersTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
+      leadsTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
       showSection('login');
     });
 
     async function render(data) {
+      window.__adminData = data;
       orderCount.textContent = data.counts.orders;
       leadCount.textContent = data.counts.leads;
       totalCount.textContent = data.counts.orders + data.counts.leads;
+      const dict = TR[currentLang];
+      const dateLocale = currentLang === 'ar' ? 'ar-SA' : 'en-US';
 
       // Orders
       if (data.orders.length === 0) {
-        ordersTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">لا توجد طلبات مدفوعة بعد</td></tr>';
+        ordersTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${dict.msgOrdersEmpty}</td></tr>`;
       } else {
         ordersTable.innerHTML = data.orders.map(o => `
           <tr>
             <td class="px-4 py-3 font-bold dir-ltr">${escapeHtml(o.ref)}</td>
             <td class="px-4 py-3 dir-ltr">${Number(o.amount).toLocaleString()} ${o.currency}</td>
             <td class="px-4 py-3 dir-ltr">${escapeHtml(o.email || '-')}</td>
-            <td class="px-4 py-3 dir-ltr">${new Date(o.at).toLocaleString('ar-SA')}</td>
-            <td class="px-4 py-3"><span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">مدفوع</span></td>
+            <td class="px-4 py-3 dir-ltr">${new Date(o.at).toLocaleString(dateLocale)}</td>
+            <td class="px-4 py-3"><span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">${dict.statusPaid}</span></td>
           </tr>
         `).join('');
       }
 
       // Leads
       if (data.leads.length === 0) {
-        leadsTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">لا توجد طلبات عروض بعد</td></tr>';
+        leadsTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${dict.msgLeadsEmpty}</td></tr>`;
       } else {
         leadsTable.innerHTML = data.leads.map(l => `
           <tr>
             <td class="px-4 py-3 font-bold">${escapeHtml(l.name)}</td>
             <td class="px-4 py-3 dir-ltr">${escapeHtml(l.phone)}</td>
             <td class="px-4 py-3">${escapeHtml(l.dest)}</td>
-            <td class="px-4 py-3 dir-ltr">${new Date(l.at).toLocaleString('ar-SA')}</td>
-            <td class="px-4 py-3">${l.marketing ? 'نعم' : 'لا'}</td>
+            <td class="px-4 py-3 dir-ltr">${new Date(l.at).toLocaleString(dateLocale)}</td>
+            <td class="px-4 py-3">${l.marketing ? dict.marketingYes : dict.marketingNo}</td>
           </tr>
         `).join('');
       }
@@ -222,8 +358,11 @@
       return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // Init
-    showSection('login');
+    /* ---------- Init ---------- */
+    document.getElementById('langAR').addEventListener('click', () => setLang('ar'));
+    document.getElementById('langEN').addEventListener('click', () => setLang('en'));
+
+    setLang(currentLang);
     if (window.lucide) lucide.createIcons();
   })();
 </script>
