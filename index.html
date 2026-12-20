@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Northstar Travel | نورث ستار للسياحة والسفر - رحلات فاخرة إلى ماليزيا</title>
-<meta name="description" content="Northstar Travel - وكالة سياحة فاخرة متخصصة في تنظيم رحلات مخصصة إلى ماليزيا للعائلات والمسافرين العرب، مع مرشدين ناطقين بالعربية وبرامج معتمدة حلال.">
+<title>Northstar Travel | نورث ستار للسياحة والسفر – رحلات فاخرة حول العالم</title>
+<meta name="description" content="Northstar Travel - وكالة سياحة فاخرة للمسافرين الناطقين بالعربية: رحلات مخصصة إلى ماليزيا وتايلاند وإندونيسيا وسنغافورة وتركيا وغيرها، بمرشدين ناطقين بالعربية وبرامج معتمدة حلال.">
 <meta name="theme-color" content="#0d1230">
 <link rel="canonical" href="https://northstars.my/">
+<link rel="icon" type="image/svg+xml" href="assets/img/star.svg">
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <link rel="apple-touch-icon" href="assets/img/logo.png">
 
@@ -182,6 +183,10 @@
         <button id="currMYR" type="button" aria-pressed="true" class="currency-btn px-2.5 py-1 rounded-full bg-gold-400 text-ocean-900 font-bold transition-colors">MYR</button>
         <button id="currSAR" type="button" aria-pressed="false" class="currency-btn px-2.5 py-1 rounded-full text-sand-100 font-bold transition-colors">SAR</button>
       </div>
+
+      <!-- Language -->
+      <label class="sr-only" for="langSwitcher">اللغة</label>
+      <select id="langSwitcher" data-i18n-ignore class="bg-white/10 text-sand-100 text-xs font-bold rounded-full px-3 py-1.5 focus:outline-none cursor-pointer"></select>
     </div>
   </div>
 </div>
@@ -249,12 +254,12 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-28 md:pt-24 md:pb-36">
     <div class="max-w-3xl">
       <p class="eyebrow font-display text-gold-300 font-bold tracking-wide text-sm mb-5">وجهتكم القادمة تبدأ من هنا</p>
-      <h1 class="font-display font-black text-4xl sm:text-5xl md:text-6xl leading-[1.25] mb-6">
-        اكتشفوا سحر ماليزيا:<br>
-        <span class="text-gold-300">غابات، جزر، ومدن</span> تنبض بالحياة
+      <h1 class="font-display font-black text-4xl sm:text-5xl md:text-6xl mb-7">
+        اكتشفوا العالم مع نورث ستار:<br>
+        <span class="text-gold-300">رحلات فاخرة</span> بلا حدود
       </h1>
       <p class="text-lg md:text-xl text-sand-100/90 leading-relaxed mb-10 max-w-2xl">
-        رحلات فاخرة مصممة خصيصًا للمسافر العربي، من قمم الغابات الاستوائية المطيرة إلى شواطئ لنكاوي الفيروزية وصخب مدينة كوالالمبور — مع مراعاة كاملة لثقافتكم واحتياجاتكم.
+        من أبراج كوالالمبور وجزر لنكاوي إلى تايلاند وإندونيسيا وسنغافورة وتركيا — نصمم للمسافر العربي رحلات مخصصة بمراعاة كاملة لثقافتكم واحتياجاتكم، مع مرشدين ناطقين بالعربية وبرامج معتمدة حلال.
       </p>
       <div class="flex flex-wrap gap-4">
         <a href="#search-widget" class="inline-flex items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold px-7 py-4 rounded-full shadow-gold transition-colors text-lg">
@@ -347,7 +352,7 @@
 <!-- =============================== -->
 <section id="services" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
   <div class="text-center max-w-2xl mx-auto mb-14">
-    <p class="eyebrow justify-center font-display text-gold-500 font-bold text-sm mb-3 inline-flex items-center">لماذا Northstar؟</p>
+    <p class="eyebrow justify-center font-display text-gold-600 font-bold text-sm mb-3 inline-flex items-center">لماذا Northstar؟</p>
     <h2 class="font-display font-extrabold text-3xl md:text-4xl text-ocean-700">تجربة سفر مصممة حول راحتكم</h2>
   </div>
 
@@ -403,7 +408,7 @@
     <div class="flex flex-wrap items-end justify-between gap-6 mb-12">
       <div class="max-w-xl">
         <p class="eyebrow font-display text-gold-300 font-bold text-sm mb-3">وجهات مميزة</p>
-        <h2 class="font-display font-extrabold text-3xl md:text-4xl text-white">اختاروا وجهتكم القادمة في ماليزيا</h2>
+        <h2 class="font-display font-extrabold text-3xl md:text-4xl text-white">اختاروا وجهتكم القادمة</h2>
       </div>
       <p class="text-emerald-100/70 max-w-sm text-sm leading-relaxed">من ناطحات السحاب إلى الجزر النائية، كل وجهة تحمل قصة مختلفة بانتظاركم.</p>
     </div>
@@ -503,7 +508,7 @@
 <!-- =============================== -->
 <section id="packages" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
   <div class="text-center max-w-2xl mx-auto mb-10">
-    <p class="eyebrow justify-center font-display text-gold-500 font-bold text-sm mb-3 inline-flex items-center">باقات مصممة بعناية</p>
+    <p class="eyebrow justify-center font-display text-gold-600 font-bold text-sm mb-3 inline-flex items-center">باقات مصممة بعناية</p>
     <h2 class="font-display font-extrabold text-3xl md:text-4xl text-ocean-700">باقات السفر الشاملة</h2>
     <p class="text-ocean-500 mt-4 leading-relaxed">كل باقة تشمل الطيران والإقامة والتنقل والجولات، لتصلوا وتستمتعوا دون أي عناء.</p>
   </div>
@@ -785,7 +790,7 @@
 <!-- =============================== -->
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
   <div class="text-center max-w-2xl mx-auto mb-12">
-    <p class="eyebrow justify-center font-display text-gold-500 font-bold text-sm mb-3 inline-flex items-center">آراء عملائنا</p>
+    <p class="eyebrow justify-center font-display text-gold-600 font-bold text-sm mb-3 inline-flex items-center">آراء عملائنا</p>
     <h2 class="font-display font-extrabold text-3xl md:text-4xl text-ocean-700">قصص حقيقية من مسافرين مثلكم</h2>
   </div>
 
@@ -848,56 +853,148 @@
 <!-- =============================== -->
 <!-- BOOKING CTA / CONTACT FORM        -->
 <!-- =============================== -->
+<!-- =============================== -->
+<!-- BOOKING JOURNEY (4 steps)        -->
+<!-- =============================== -->
 <section id="book" class="bg-ocean-800 py-20">
-  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-    <p class="eyebrow justify-center font-display text-gold-300 font-bold text-sm mb-3 inline-flex items-center">جاهزون لرحلتكم القادمة؟</p>
-    <h2 class="font-display font-extrabold text-3xl md:text-4xl text-white mb-5">دعونا نصمم رحلتكم المثالية إلى ماليزيا</h2>
-    <p class="text-sand-100/70 mb-10 max-w-xl mx-auto leading-relaxed">أخبرونا برغباتكم وسيتواصل معكم أحد مستشاري السفر خلال 24 ساعة لتصميم برنامج مخصص بالكامل.</p>
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-10">
+      <p class="eyebrow justify-center font-display text-gold-300 font-bold text-sm mb-3 inline-flex items-center">جاهزون لرحلتكم القادمة؟</p>
+      <h2 class="font-display font-extrabold text-3xl md:text-4xl text-white mb-4">احجزوا رحلتكم في أربع خطوات</h2>
+      <p class="text-sand-100/70 max-w-xl mx-auto leading-relaxed">اختر باقة، حدد التواريخ، واترك بياناتكم — ونتكفل بالباقي معكم خطوة بخطوة.</p>
+    </div>
 
-    <form id="bookingForm" class="bg-white rounded-2xl p-6 md:p-8 grid sm:grid-cols-2 gap-4 text-right">
-      <div class="sm:col-span-1">
-        <label class="block text-xs font-bold text-ocean-500 mb-1.5" for="nameField">الاسم الكامل</label>
-        <input id="nameField" required type="text" placeholder="مثال: أحمد السالم" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+    <div class="bg-white rounded-2xl shadow-soft overflow-hidden text-start">
+
+      <!-- Stepper -->
+      <ol id="wizardStepper" class="grid grid-cols-4 text-center font-display font-bold text-xs sm:text-sm border-b border-emerald-100 select-none">
+        <li data-step="1" class="step-item px-1 sm:px-2 py-4 text-emerald-600 border-b-2 border-emerald-500">
+          <span class="step-num inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-600 text-white mb-1.5">1</span>
+          <span class="block">الباقة</span>
+        </li>
+        <li data-step="2" class="step-item px-1 sm:px-2 py-4 text-ocean-400 border-b-2 border-transparent">
+          <span class="step-num inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 mb-1.5">2</span>
+          <span class="block">التفاصيل</span>
+        </li>
+        <li data-step="3" class="step-item px-1 sm:px-2 py-4 text-ocean-400 border-b-2 border-transparent">
+          <span class="step-num inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 mb-1.5">3</span>
+          <span class="block">بياناتكم</span>
+        </li>
+        <li data-step="4" class="step-item px-1 sm:px-2 py-4 text-ocean-400 border-b-2 border-transparent">
+          <span class="step-num inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 mb-1.5">4</span>
+          <span class="block">المراجعة</span>
+        </li>
+      </ol>
+
+      <!-- Wizard -->
+      <form id="bookingWizard" class="p-5 md:p-8" novalidate>
+
+        <!-- Step 1: package -->
+        <fieldset class="wizard-panel" data-panel="1">
+          <legend class="sr-only">اختيار الباقة</legend>
+          <label for="wizPackage" class="block text-sm font-bold text-ocean-700 mb-2">اختر الباقة</label>
+          <select id="wizPackage" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400"></select>
+          <div id="wizPackageInfo" class="mt-4 rounded-xl bg-sand-100 border border-emerald-50 p-4 text-sm text-ocean-600 leading-relaxed"></div>
+        </fieldset>
+
+        <!-- Step 2: trip details -->
+        <fieldset class="wizard-panel hidden" data-panel="2">
+          <legend class="sr-only">تفاصيل الرحلة</legend>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="wizDate" class="block text-sm font-bold text-ocean-700 mb-2">تاريخ السفر</label>
+              <input id="wizDate" type="date" required class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+            </div>
+            <div>
+              <label for="wizGuests" class="block text-sm font-bold text-ocean-700 mb-2">عدد الضيوف</label>
+              <select id="wizGuests" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+                <option>2 بالغين</option>
+                <option>عائلة (2 بالغين + أطفال)</option>
+                <option>4 بالغين</option>
+                <option>مجموعة (+6)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="wizNotes" class="block text-sm font-bold text-ocean-700 mb-2">ملاحظات إضافية (اختياري)</label>
+              <textarea id="wizNotes" rows="3" placeholder="أخبرونا عن رغباتكم الخاصة..." class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Step 3: contact -->
+        <fieldset class="wizard-panel hidden" data-panel="3">
+          <legend class="sr-only">بيانات التواصل</legend>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="wizName" class="block text-sm font-bold text-ocean-700 mb-2">الاسم الكامل</label>
+              <input id="wizName" type="text" required placeholder="مثال: أحمد السالم" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+            </div>
+            <div>
+              <label for="wizPhone" class="block text-sm font-bold text-ocean-700 mb-2">رقم الجوال (واتساب)</label>
+              <input id="wizPhone" type="tel" required dir="ltr" pattern="[0-9+()\-\s]{7,}" placeholder="+966 5X XXX XXXX" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+            </div>
+            <div>
+              <label for="wizEmail" class="block text-sm font-bold text-ocean-700 mb-2">البريد الإلكتروني</label>
+              <input id="wizEmail" type="email" required dir="ltr" placeholder="name@example.com" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Step 4: review -->
+        <fieldset class="wizard-panel hidden" data-panel="4">
+          <legend class="sr-only">مراجعة الطلب</legend>
+          <div id="wizSummary" class="rounded-xl border border-emerald-100 divide-y divide-emerald-50 text-sm"></div>
+          <label class="flex items-start gap-2.5 mt-5 text-sm text-ocean-600">
+            <input id="wizConsent" type="checkbox" required class="mt-1 accent-emerald-600">
+            <span>أوافق على <a href="terms.html" class="text-emerald-600 underline">الشروط والأحكام</a> و<a href="privacy.html" class="text-emerald-600 underline">سياسة الخصوصية</a>.</span>
+          </label>
+        </fieldset>
+
+        <p id="wizError" class="hidden text-sm font-bold text-red-600 mt-4" role="alert"></p>
+
+        <!-- Navigation -->
+        <div class="flex items-center justify-between gap-3 mt-8">
+          <button type="button" id="wizBack" class="hidden items-center gap-2 font-display font-bold text-sm px-6 py-3 rounded-full border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors">
+            السابق
+          </button>
+          <div class="flex-1"></div>
+          <button type="button" id="wizNext" class="inline-flex items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold text-sm px-8 py-3 rounded-full transition-colors">
+            التالي
+          </button>
+          <button type="submit" id="wizSubmit" class="hidden items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-8 py-3 rounded-full transition-colors">
+            تأكيد الطلب
+          </button>
+        </div>
+      </form>
+
+      <!-- Success -->
+      <div id="wizardSuccess" class="hidden p-8 md:p-12 text-center">
+        <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-5">
+          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+        </div>
+        <h3 class="font-display font-extrabold text-2xl text-ocean-700 mb-2">تم استلام طلبكم!</h3>
+        <p class="text-ocean-500 mb-1">رقم الحجز المرجعي</p>
+        <p id="wizRef" dir="ltr" class="font-display font-black text-xl text-emerald-600 tracking-wider mb-5">NS-000000-XXX</p>
+        <p id="wizSuccessNote" class="text-ocean-500 text-sm max-w-md mx-auto leading-relaxed mb-7">سيتواصل معكم مستشار السفر لتأكيد التوفر والسعر النهائي. يمكنكم متابعة الطلب عبر واتساب في أي وقت.</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a id="wizWhatsApp" href="https://wa.me/601157829925" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-7 py-3.5 rounded-full transition-colors">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            متابعة عبر واتساب
+          </a>
+          <a id="wizPay" href="#" target="_blank" rel="noopener" class="hidden items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold text-sm px-7 py-3.5 rounded-full transition-colors">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            ادفع الآن
+          </a>
+          <button type="button" id="wizRestart" class="inline-flex items-center gap-2 border border-emerald-200 text-emerald-700 hover:bg-emerald-50 font-display font-bold text-sm px-7 py-3.5 rounded-full transition-colors">
+            حجز جديد
+          </button>
+        </div>
       </div>
-      <div class="sm:col-span-1">
-        <label class="block text-xs font-bold text-ocean-500 mb-1.5" for="phoneField">رقم الجوال (واتساب)</label>
-        <input id="phoneField" required type="tel" dir="ltr" placeholder="+966 5X XXX XXXX" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400 text-right">
-      </div>
-      <div class="sm:col-span-1">
-        <label class="block text-xs font-bold text-ocean-500 mb-1.5" for="emailField">البريد الإلكتروني</label>
-        <input id="emailField" required type="email" dir="ltr" placeholder="name@example.com" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400 text-right">
-      </div>
-      <div class="sm:col-span-1">
-        <label class="block text-xs font-bold text-ocean-500 mb-1.5" for="pkgField">الباقة المفضلة</label>
-        <select id="pkgField" class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
-          <option>ماليزيا: 7 أيام / 6 ليالٍ (من 4,900 ر.م)</option>
-          <option>ماليزيا: 8 أيام / 7 ليالٍ (من 5,900 ر.م)</option>
-          <option>ماليزيا: 10 أيام / 9 ليالٍ (من 7,900 ر.م)</option>
-          <option>تايلاند: 7 أيام / 6 ليالٍ (من 5,199 ر.م)</option>
-          <option>تايلاند: 8 أيام / 7 ليالٍ (من 5,999 ر.م)</option>
-          <option>تايلاند: 10 أيام / 9 ليالٍ (من 9,599 ر.م)</option>
-          <option>إندونيسيا: 7 أيام / 6 ليالٍ (من 5,299 ر.م)</option>
-          <option>إندونيسيا: 8 أيام / 7 ليالٍ (من 6,199 ر.م)</option>
-          <option>إندونيسيا: 10 أيام / 9 ليالٍ (من 8,599 ر.م)</option>
-          <option>سنغافورة: 5 أيام / 4 ليالٍ (من 5,699 ر.م)</option>
-          <option>تركيا: اسطنبول، 7 أيام / 6 ليالٍ (من 4,799 ر.م)</option>
-          <option>تركيا: طرابزون، 7 أيام / 6 ليالٍ (من 4,799 ر.م)</option>
-          <option>باقة مخصصة</option>
-        </select>
-      </div>
-      <div class="sm:col-span-2">
-        <label class="block text-xs font-bold text-ocean-500 mb-1.5" for="msgField">ملاحظات إضافية</label>
-        <textarea id="msgField" rows="3" placeholder="أخبرونا عن رغباتكم الخاصة..." class="w-full border border-emerald-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400"></textarea>
-      </div>
-      <div class="sm:col-span-2">
-        <button type="submit" class="w-full bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-4 rounded-xl transition-colors flex items-center justify-center gap-2">
-          <i data-lucide="send" class="w-5 h-5"></i>
-          إرسال الطلب
-        </button>
-      </div>
-    </form>
+
+    </div>
   </div>
 </section>
+
 
 </main>
 
@@ -914,7 +1011,7 @@
           <img src="assets/img/logo.png" alt="شعار نورث ستار للسياحة" class="w-12 h-12 object-contain">
           <span class="font-display font-extrabold text-lg text-white">نورث ستار</span>
         </div>
-        <p class="text-sand-100/60 text-sm leading-relaxed mb-3">وكالة سياحة فاخرة متخصصة في تصميم رحلات مخصصة إلى ماليزيا للمسافرين الناطقين بالعربية، بخبرة محلية موثوقة منذ أكثر من عقد.</p>
+        <p class="text-sand-100/60 text-sm leading-relaxed mb-3">وكالة سياحة فاخرة للمسافرين الناطقين بالعربية، مقرها كوالالمبور، تصمم رحلات مخصصة إلى ماليزيا وجنوب شرق آسيا وتركيا وأكثر.</p>
         <p class="text-sand-100/60 text-sm mb-4" dir="ltr">@northstar1_travel</p>
         <div class="flex items-center gap-3">
           <a href="https://instagram.com/northstar1_travel" target="_blank" rel="noopener" aria-label="انستغرام" class="w-9 h-9 rounded-full bg-white/5 hover:bg-gold-400 hover:text-ocean-900 flex items-center justify-center transition-colors"><i data-lucide="instagram" class="w-4 h-4"></i></a>
@@ -1005,267 +1102,10 @@
   <p id="toastMessage" class="text-sm leading-relaxed"></p>
 </div>
 
-<script>
-  // Initialize Lucide Icons (guarded: the page keeps working if the CDN is unreachable)
-  if (window.lucide) lucide.createIcons();
-
-  /* ===========================================
-     STICKY NAV SCROLL EFFECT
-  =========================================== */
-  const header = document.getElementById('mainHeader');
-  const backToTop = document.getElementById('backToTop');
-
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
-
-    if (window.scrollY > 600) {
-      backToTop.classList.remove('opacity-0', 'pointer-events-none');
-    } else {
-      backToTop.classList.add('opacity-0', 'pointer-events-none');
-    }
-  });
-
-  backToTop.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  /* ===========================================
-     MOBILE MENU TOGGLE
-  =========================================== */
-  const menuToggle = document.getElementById('menuToggle');
-  const mobileMenu = document.getElementById('mobileMenu');
-  const menuIconOpen = document.getElementById('menuIconOpen');
-  const menuIconClose = document.getElementById('menuIconClose');
-  let menuIsOpen = false;
-
-  function toggleMenu() {
-    menuIsOpen = !menuIsOpen;
-    menuToggle.setAttribute('aria-expanded', menuIsOpen ? 'true' : 'false');
-
-    if (menuIsOpen) {
-      mobileMenu.style.maxHeight = mobileMenu.scrollHeight + 'px';
-      mobileMenu.classList.remove('opacity-0');
-      menuIconOpen.classList.add('hidden');
-      menuIconClose.classList.remove('hidden');
-    } else {
-      mobileMenu.style.maxHeight = '0px';
-      mobileMenu.classList.add('opacity-0');
-      menuIconOpen.classList.remove('hidden');
-      menuIconClose.classList.add('hidden');
-    }
-  }
-
-  menuToggle.addEventListener('click', toggleMenu);
-
-  // Escape closes the menu; keep its height right when the window resizes
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && menuIsOpen) toggleMenu();
-  });
-  window.addEventListener('resize', () => {
-    if (menuIsOpen) mobileMenu.style.maxHeight = mobileMenu.scrollHeight + 'px';
-  });
-
-  // Close mobile menu when a link is clicked
-  document.querySelectorAll('#mobileMenu a').forEach(link => {
-    link.addEventListener('click', () => {
-      if (menuIsOpen) toggleMenu();
-    });
-  });
-
-  /* ===========================================
-     PACKAGE TAB FILTERING
-  =========================================== */
-  const tabButtons = document.querySelectorAll('.tab-btn');
-  const tabPanels = document.querySelectorAll('.tab-panel');
-
-  tabButtons.forEach(btn => {
-    btn.type = 'button';
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
-  });
-  tabPanels.forEach(panel => panel.setAttribute('role', 'tabpanel'));
-
-  tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-tab');
-
-      tabButtons.forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-
-      tabPanels.forEach(panel => {
-        if (panel.id === 'panel-' + target) {
-          panel.classList.remove('hidden');
-        } else {
-          panel.classList.add('hidden');
-        }
-      });
-    });
-  });
-
-  /* ===========================================
-     CURRENCY TOGGLE (MYR / SAR)
-  =========================================== */
-  const currMYRBtn = document.getElementById('currMYR');
-  const currSARBtn = document.getElementById('currSAR');
-  const MYR_TO_SAR_RATE = 0.85; // approximate MYR→SAR rate, display only – update when needed
-  let currentCurrency = 'MYR';
-
-  function formatNumber(num) {
-    return num.toLocaleString('en-US');
-  }
-
-  function convert(myr) {
-    return currentCurrency === 'MYR' ? myr : Math.round(myr * MYR_TO_SAR_RATE);
-  }
-
-  function currencyLabel() {
-    return currentCurrency === 'MYR' ? 'ر.م' : 'ر.س';
-  }
-
-  // Package prices inside the booking select, remembered so they survive currency changes
-  const pkgField = document.getElementById('pkgField');
-  const pkgOptions = [...pkgField.options].map(el => {
-    const match = el.textContent.match(/ \(من ([\d,]+) ر\.م\)$/);
-    return {
-      el,
-      base: match ? el.textContent.replace(match[0], '') : el.textContent,
-      myr: match ? parseInt(match[1].replace(/,/g, ''), 10) : null
-    };
-  });
-
-  function updateCurrencyDisplay() {
-    // Price badges on the cards
-    document.querySelectorAll('.currency-value').forEach(el => {
-      const myrAmount = parseFloat(el.getAttribute('data-myr'));
-      if (isNaN(myrAmount)) return;
-
-      // Wrap the number in its own span once, so the label span is never touched
-      const leadingText = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim() !== '');
-      if (leadingText) {
-        const span = document.createElement('span');
-        span.className = 'curr-amount';
-        leadingText.replaceWith(span);
-      }
-      const amountEl = el.querySelector('.curr-amount');
-      if (amountEl) amountEl.textContent = formatNumber(convert(myrAmount)) + ' ';
-
-      const label = el.querySelector('.curr-label');
-      if (label) label.textContent = currencyLabel();
-    });
-
-    // Package prices in the booking form
-    pkgOptions.forEach(o => {
-      o.el.textContent = o.base + (o.myr ? ' (من ' + formatNumber(convert(o.myr)) + ' ' + currencyLabel() + ')' : '');
-    });
-  }
-
-  function setCurrency(currency) {
-    currentCurrency = currency;
-    [currMYRBtn, currSARBtn].forEach(btn => {
-      const active = btn === (currency === 'MYR' ? currMYRBtn : currSARBtn);
-      btn.classList.toggle('bg-gold-400', active);
-      btn.classList.toggle('text-ocean-900', active);
-      btn.classList.toggle('text-sand-100', !active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-    updateCurrencyDisplay();
-  }
-
-  currMYRBtn.addEventListener('click', () => setCurrency('MYR'));
-  currSARBtn.addEventListener('click', () => setCurrency('SAR'));
-
-  /* ===========================================
-     TOAST NOTIFICATION HELPER
-  =========================================== */
-  const toast = document.getElementById('toast');
-  const toastMessage = document.getElementById('toastMessage');
-  let toastTimer;
-
-  function showToast(message) {
-    toastMessage.textContent = message;
-    toast.classList.remove('translate-y-24', 'opacity-0');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.add('translate-y-24', 'opacity-0');
-    }, 4000);
-  }
-
-  /* ===========================================
-     FORM SUBMISSIONS (DEMO ALERTS)
-  =========================================== */
-  /* ===========================================
-     FORMS -> WHATSAPP
-     The site is static, so every form hands the
-     request over to the business's WhatsApp.
-  =========================================== */
-  const WA_NUMBER = '601157829925';
-  const searchForm = document.getElementById('searchForm');
-  const bookingForm = document.getElementById('bookingForm');
-
-  function openWhatsApp(message) {
-    window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
-  }
-
-  // Never allow a past travel date
-  const dateInput = document.getElementById('dateInput');
-  if (dateInput) dateInput.min = new Date().toISOString().split('T')[0];
-
-  searchForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const lines = [
-      'مرحبًا Northstar Travel 👋',
-      'أرغب بالاستفسار عن رحلة:',
-      '• الوجهة: ' + document.getElementById('destInput').value
-    ];
-    if (dateInput && dateInput.value) lines.push('• تاريخ السفر: ' + dateInput.value);
-    lines.push('• الضيوف: ' + document.getElementById('guestsInput').value);
-    lines.push('• الباقة: ' + document.getElementById('packageInput').value);
-    openWhatsApp(lines.join('\n'));
-    showToast('تم فتح واتساب لإكمال استفساركم.');
-  });
-
-  bookingForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('nameField').value.trim();
-    const lines = [
-      'مرحبًا Northstar Travel 👋',
-      'أرغب بحجز رحلة:',
-      '• الاسم: ' + name,
-      '• الجوال: ' + document.getElementById('phoneField').value.trim(),
-      '• البريد: ' + document.getElementById('emailField').value.trim(),
-      '• الباقة: ' + pkgField.options[pkgField.selectedIndex].textContent
-    ];
-    const notes = document.getElementById('msgField').value.trim();
-    if (notes) lines.push('• ملاحظات: ' + notes);
-    openWhatsApp(lines.join('\n'));
-    showToast('شكرًا ' + name + '! تم فتح واتساب لإرسال طلبكم.');
-    bookingForm.reset();
-  });
-
-  /* ===========================================
-     PACKAGE CTA -> PRESELECT THE PACKAGE
-     Panel order matches the booking select order:
-     malaysia(3), thailand(3), indonesia(3), singapore(1), turkey(2)
-  =========================================== */
-  const panelOptionOffset = { malaysia: 0, thailand: 3, indonesia: 6, singapore: 9, turkey: 10 };
-  document.querySelectorAll('.tab-panel').forEach(panel => {
-    const offset = panelOptionOffset[panel.id.replace('panel-', '')];
-    if (offset === undefined) return;
-    panel.querySelectorAll('a[href="#book"]').forEach((link, i) => {
-      link.addEventListener('click', () => {
-        if (pkgField.options[offset + i]) pkgField.selectedIndex = offset + i;
-      });
-    });
-  });
-</script>
-
+<script src="assets/js/site.js"></script>
+<script src="assets/i18n/en.js"></script>
+<script src="assets/i18n/ms.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/booking.js"></script>
 </body>
 </html>

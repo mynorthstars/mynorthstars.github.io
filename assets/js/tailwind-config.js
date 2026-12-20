@@ -9,8 +9,8 @@ tailwind.config = {
             200: '#99dff5',
             400: '#29abe2',
             500: '#1f8fc0',
-            600: '#1a7aa3',
-            700: '#166686',
+            600: '#146a8e',
+            700: '#105a78',
             800: '#12526a',
             900: '#0d3d4f',
           },
@@ -40,6 +40,20 @@ tailwind.config = {
             200: '#f3ecd9',
           },
           ink: '#132420',
+        },
+        /* Arabic-first type scale: Tailwind's default line-heights are too
+           tight for Arabic script (tall ascenders, deep descenders). */
+        fontSize: {
+          xs: ['0.75rem', '1.2rem'],
+          sm: ['0.875rem', '1.5rem'],
+          base: ['1rem', '1.75rem'],
+          lg: ['1.125rem', '1.9rem'],
+          xl: ['1.25rem', '2.05rem'],
+          '2xl': ['1.5rem', '2.3rem'],
+          '3xl': ['1.875rem', '2.7rem'],
+          '4xl': ['2.25rem', '3.1rem'],
+          '5xl': ['3rem', '4rem'],
+          '6xl': ['3.75rem', '4.9rem'],
         },
         fontFamily: {
           display: ['Cairo', 'sans-serif'],

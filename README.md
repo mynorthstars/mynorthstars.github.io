@@ -1,8 +1,8 @@
 # Northstar Travel website
 
 Marketing site for **Northstar Travel** (نورث ستار للسياحة والسفر), a travel
-agency in Kuala Lumpur that designs halal-friendly trips to Malaysia and
-neighbouring countries for Arabic-speaking travellers.
+agency in Kuala Lumpur that designs halal-friendly trips for Arabic-speaking
+travellers across Malaysia, Southeast Asia, Turkey and beyond.
 
 Live at: **https://northstars.my** (GitHub Pages + Namecheap DNS)
 
@@ -10,9 +10,9 @@ Live at: **https://northstars.my** (GitHub Pages + Namecheap DNS)
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Main one-page site (hero, services, destinations, packages, booking) |
-| `privacy.html` | Privacy policy |
-| `terms.html` | Terms and conditions |
+| `index.html` | Main one-page site (hero, services, destinations, packages, booking wizard) |
+| `privacy.html` | Privacy policy (Arabic) |
+| `terms.html` | Terms and conditions (Arabic) |
 | `404.html` | Not-found page (GitHub Pages serves it automatically) |
 | `robots.txt`, `sitemap.xml` | Search-engine files |
 | `CNAME` | Custom domain (`northstars.my`) for GitHub Pages |
@@ -20,22 +20,68 @@ Live at: **https://northstars.my** (GitHub Pages + Namecheap DNS)
 ## Architecture
 
 - **Static site** – plain HTML, no build step, no server.
-- **Tailwind CSS** via the Play CDN; the brand theme (colors, fonts) lives in
-  one shared file: `assets/js/tailwind-config.js`. Edit it once, all pages follow.
+- **Tailwind CSS** via the Play CDN; the brand theme (colors, fonts, Arabic
+  type scale) lives in one shared file: `assets/js/tailwind-config.js`.
 - **Fonts**: Cairo (headings) + Tajawal (body) from Google Fonts.
 - **Icons**: Lucide (loaded from unpkg).
 - **Images**: self-hosted in `assets/img/` (no hotlinking).
-- **Forms** (`search`, `booking`): the site is static, so on submit they build a
-  pre-filled message and open the business WhatsApp
-  (`wa.me/601157829925`). No data is stored anywhere.
-- **Prices**: base currency is MYR. The SAR toggle converts with the
-  `MYR_TO_SAR_RATE` constant in the script at the bottom of `index.html`
-  (display only – update it when the rate changes).
+
+### JavaScript modules
+
+| File | Responsibility |
+| --- | --- |
+| `assets/js/site.js` | Header, mobile menu, package tabs, currency toggle, toast. Exposes `window.Northstar`. |
+| `assets/js/i18n.js` | Language engine (AR/EN/MS), persisted in localStorage, dispatches `langchange`. |
+| `assets/i18n/en.js`, `ms.js` | Translation dictionaries (keyed by the Arabic source text). |
+| `assets/js/booking.js` | 4-step booking wizard, package data from the cards, payment handoff. |
+
+### Languages (i18n)
+
+Arabic is the source language and the HTML is written in Arabic. The engine
+translates text nodes and attributes (placeholder, aria-label, title, alt) by
+looking up the Arabic source in the active dictionary, and flips the layout
+direction per locale.
+
+To **add a locale**: add it to `LOCALES` in `assets/js/i18n.js`, create
+`assets/i18n/<code>.js` with the same keys, and add the script tag to the pages.
+The switcher in the top bar builds itself from the registry.
+
+Note: translations are client-side, so search engines still index the Arabic
+version only. Per-language pages (`/en/`, `/ms/`) would be the next SEO step.
+
+### Booking journey
+
+Hero search → package cards → 4-step wizard (package → dates → contact →
+review/payment) → success screen with a booking reference. The wizard reads
+its package list from the rendered cards, so **editing a package card updates
+the wizard automatically**. Drafts are kept in sessionStorage; submitted
+orders are appended to `localStorage['northstar-orders']`.
+
+## Payments (Stripe Malaysia – FPX + cards)
+
+The payment layer is wired but **needs your Stripe account** to go live.
+`booking.js` starts with a `PAYMENT` config:
+
+1. Create a Stripe account for Malaysia (business details, Maybank account
+   for payouts).
+2. Enable **FPX** and **card** payments in the Stripe dashboard (MYR).
+3. Create two **Payment Links** (Products → Payment Links): one for the full
+   amount, one for the 20% deposit. Payment Links need no server.
+4. Paste the links into `PAYMENT.links.full` and `PAYMENT.links.deposit` in
+   `assets/js/booking.js`.
+
+When links are set, the wizard opens the secure Stripe checkout with the
+booking reference attached (`client_reference_id`). Until then, the wizard
+hands the order over to WhatsApp. A Maybank manual-transfer option appears in
+the review step if `PAYMENT.bank.accountNumber` is filled in. The
+`MYR_TO_SAR_RATE` display rate is in `site.js`; the deposit rate is in
+`booking.js`.
 
 ## Editing
 
-- Texts, packages, prices, testimonials: `index.html`.
-- Brand colors / fonts: `assets/js/tailwind-config.js`.
+- Texts, packages, prices, testimonials: `index.html` (then update the
+  dictionaries if you add new Arabic strings).
+- Brand colors / fonts / type scale: `assets/js/tailwind-config.js`.
 - Images: drop files into `assets/img/` and reference them relatively.
 - The WhatsApp number appears in several links – search for `601157829925`.
 
@@ -69,8 +115,9 @@ Pages settings.
 
 ## Notes / TODO
 
-- English version: planned (the site is Arabic-only for now).
+- Legal pages are Arabic-only drafts – have them reviewed before relying on them.
 - Social profiles other than Instagram: add when available.
-- Legal texts are generic drafts – have them reviewed before relying on them.
+- English/Malay SEO pages: see the i18n note above.
+- Product images: replace the Unsplash photos with real trip photos.
 - GitHub token for pushing is stored in Windows Credential Manager
   (helper: `manager-core`); the helper script lives outside this repo.

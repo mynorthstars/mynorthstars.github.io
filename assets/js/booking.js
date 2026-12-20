@@ -1,0 +1,498 @@
+// Northstar Travel – booking journey (4-step wizard)
+// Packages are read from the rendered cards, so the package section
+// remains the single source of truth for titles, cities and prices.
+(function () {
+  'use strict';
+
+  /* ===========================================
+     PAYMENT CONFIG
+     Fill these in after setting up Stripe Malaysia
+     (FPX + cards, MYR). Empty values fall back to
+     the WhatsApp handoff. See README > Payments.
+  =========================================== */
+  const PAYMENT = {
+    links: {
+      full: '',    // Stripe Payment Link for the full amount, e.g. 'https://buy.stripe.com/xxxx'
+      deposit: ''  // Stripe Payment Link for the deposit
+    },
+    depositRate: 0.2, // 20% booking deposit
+    bank: {           // manual transfer fallback (Maybank)
+      bankName: 'Maybank',
+      accountName: '',   // e.g. 'Northstar Travel Sdn Bhd'
+      accountNumber: ''  // leave empty to hide bank details
+    }
+  };
+
+  const WA_NUMBER = '601157829925';
+  const DRAFT_KEY = 'northstar-booking-draft';
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const tr = (s) => (window.t ? window.t(s) : s);
+
+  const NS = window.Northstar || {};
+  const formatNumber = NS.formatNumber || ((n) => n.toLocaleString('en-US'));
+  const convert = NS.convert || ((n) => n);
+  const currencyLabel = NS.currencyLabel || (() => 'ر.م');
+  const showToast = NS.showToast || (() => {});
+  const formatMoney = (myr) => formatNumber(convert(myr)) + ' ' + currencyLabel();
+
+  /* ---------- Read the packages from the cards ---------- */
+  const countryNameSrc = {};
+  $$('.tab-btn').forEach(btn => {
+    countryNameSrc[btn.getAttribute('data-tab')] = btn.textContent.trim();
+  });
+
+  const packages = [];
+  $$('.tab-panel').forEach(panel => {
+    const country = panel.id.replace('panel-', '');
+    $$('.currency-value', panel).forEach((priceEl, i) => {
+      const card = priceEl.closest('[class*="rounded-2xl"]');
+      if (!card) return;
+      const titleEl = $('h3', card);
+      const citiesEl = $('h3 ~ p, p', card);
+      packages.push({
+        id: country + '-' + i,
+        country,
+        card,
+        titleSrc: titleEl ? titleEl.textContent.trim() : '',
+        citiesSrc: citiesEl ? citiesEl.textContent.trim() : '',
+        myr: parseFloat(priceEl.getAttribute('data-myr'))
+      });
+    });
+  });
+
+  const packageById = (id) => packages.find(p => p.id === id);
+  const packageTitle = (p) => tr(p.titleSrc);
+  const packageCities = (p) => tr(p.citiesSrc);
+  const countryName = (p) => tr(countryNameSrc[p.country] || p.country);
+
+  /* ---------- Wizard elements ---------- */
+  const form = $('#bookingWizard');
+  if (!form) return;
+
+  const panels = $$('.wizard-panel', form);
+  const stepItems = $$('#wizardStepper [data-step]');
+  const wizPackage = $('#wizPackage');
+  const wizDate = $('#wizDate');
+  const wizGuests = $('#wizGuests');
+  const wizNotes = $('#wizNotes');
+  const wizName = $('#wizName');
+  const wizPhone = $('#wizPhone');
+  const wizEmail = $('#wizEmail');
+  const wizSummary = $('#wizSummary');
+  const wizConsent = $('#wizConsent');
+  const nextBtn = $('#wizNext');
+  const backBtn = $('#wizBack');
+  const submitBtn = $('#wizSubmit');
+  const errorEl = $('#wizError');
+  const successPanel = $('#wizardSuccess');
+
+  const state = {
+    step: 1,
+    pkgId: '',
+    date: '',
+    guests: '2 بالغين',
+    notes: '',
+    name: '',
+    phone: '',
+    email: '',
+    payMode: 'full'
+  };
+
+  if (wizDate) wizDate.min = new Date().toISOString().split('T')[0];
+
+  /* ---------- Helpers ---------- */
+  function showError(message) {
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.classList.toggle('hidden', !message);
+  }
+
+  function payAmount(total) {
+    return state.payMode === 'deposit' ? Math.round((total * PAYMENT.depositRate) / 10) * 10 : total;
+  }
+
+  function makeRef() {
+    const d = new Date();
+    const stamp = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
+    return 'NS-' + stamp + '-' + rand;
+  }
+
+  function syncState() {
+    state.pkgId = wizPackage ? wizPackage.value : state.pkgId;
+    state.date = wizDate ? wizDate.value : state.date;
+    state.guests = wizGuests ? wizGuests.value : state.guests;
+    state.notes = wizNotes ? wizNotes.value.trim() : state.notes;
+    state.name = wizName ? wizName.value.trim() : state.name;
+    state.phone = wizPhone ? wizPhone.value.trim() : state.phone;
+    state.email = wizEmail ? wizEmail.value.trim() : state.email;
+    saveDraft();
+  }
+
+  function saveDraft() {
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+      if (!draft || !draft.pkgId) return;
+      Object.assign(state, draft);
+      if (wizPackage) wizPackage.value = state.pkgId;
+      if (wizDate) wizDate.value = state.date;
+      if (wizGuests) wizGuests.value = state.guests;
+      if (wizNotes) wizNotes.value = state.notes;
+      if (wizName) wizName.value = state.name;
+      if (wizPhone) wizPhone.value = state.phone;
+      if (wizEmail) wizEmail.value = state.email;
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- Package select ---------- */
+  function populatePackageSelect() {
+    if (!wizPackage) return;
+    const current = wizPackage.value || state.pkgId;
+    wizPackage.innerHTML = '';
+    const byCountry = {};
+    packages.forEach(p => (byCountry[p.country] = byCountry[p.country] || []).push(p));
+    Object.entries(byCountry).forEach(([country, list]) => {
+      const group = document.createElement('optgroup');
+      group.label = tr(countryNameSrc[country] || country);
+      list.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.id;
+        option.textContent = packageTitle(p) + ' – ' + formatMoney(p.myr);
+        group.appendChild(option);
+      });
+      wizPackage.appendChild(group);
+    });
+    if (packages.some(p => p.id === current)) wizPackage.value = current;
+  }
+
+  function renderPackageInfo() {
+    const box = $('#wizPackageInfo');
+    const p = packageById(wizPackage ? wizPackage.value : state.pkgId);
+    if (!box) return;
+    if (!p) {
+      box.textContent = tr('اختر باقة لعرض تفاصيلها.');
+      return;
+    }
+    box.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'flex flex-wrap items-center justify-between gap-3';
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.className = 'text-ocean-700 block';
+    title.textContent = countryName(p) + ' · ' + packageTitle(p);
+    const cities = document.createElement('span');
+    cities.textContent = packageCities(p);
+    info.append(title, cities);
+    const price = document.createElement('div');
+    price.className = 'font-display font-black text-lg text-emerald-600';
+    price.textContent = formatMoney(p.myr);
+    row.append(info, price);
+    box.appendChild(row);
+  }
+
+  /* ---------- Steps ---------- */
+  function renderStep() {
+    panels.forEach(p => p.classList.toggle('hidden', Number(p.dataset.panel) !== state.step));
+    stepItems.forEach(li => {
+      const n = Number(li.dataset.step);
+      const active = n === state.step;
+      const done = n < state.step;
+      li.classList.toggle('text-emerald-600', active || done);
+      li.classList.toggle('text-ocean-400', !(active || done));
+      li.classList.toggle('border-emerald-500', active);
+      li.classList.toggle('border-transparent', !active);
+      const num = li.querySelector('.step-num');
+      if (num) {
+        num.classList.toggle('bg-emerald-600', active || done);
+        num.classList.toggle('text-white', active || done);
+        num.classList.toggle('bg-emerald-50', !(active || done));
+        num.classList.toggle('text-emerald-600', !(active || done));
+        num.textContent = done ? '✓' : String(n);
+      }
+    });
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', state.step === 1);
+      backBtn.classList.toggle('inline-flex', state.step !== 1);
+    }
+    if (nextBtn) {
+      nextBtn.classList.toggle('hidden', state.step === 4);
+      nextBtn.classList.toggle('inline-flex', state.step !== 4);
+    }
+    if (submitBtn) {
+      submitBtn.classList.toggle('hidden', state.step !== 4);
+      submitBtn.classList.toggle('inline-flex', state.step === 4);
+    }
+    if (state.step === 4) renderSummary();
+  }
+
+  function validateStep() {
+    if (state.step === 1) {
+      if (!wizPackage || !wizPackage.value) {
+        showError(tr('الرجاء اختيار الباقة أولًا.'));
+        return false;
+      }
+    }
+    if (state.step === 2) {
+      if (!wizDate.value) {
+        showError(tr('الرجاء تحديد تاريخ السفر.'));
+        wizDate.reportValidity();
+        return false;
+      }
+      if (wizDate.value < wizDate.min) {
+        showError(tr('لا يمكن اختيار تاريخ في الماضي.'));
+        return false;
+      }
+    }
+    if (state.step === 3) {
+      for (const field of [wizName, wizPhone, wizEmail]) {
+        if (!field.reportValidity()) return false;
+      }
+    }
+    showError('');
+    return true;
+  }
+
+  /* ---------- Summary ---------- */
+  function paymentOptionsHtml() {
+    const p = packageById(state.pkgId);
+    const total = p ? p.myr : 0;
+    let html = '<div class="px-4 py-4 bg-sand-50">' +
+      '<p class="font-bold text-ocean-700 mb-3">طريقة الدفع</p>' +
+      '<div class="flex flex-col sm:flex-row gap-3 text-sm">' +
+      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="full" class="accent-emerald-600"' + (state.payMode === 'full' ? ' checked' : '') + '> دفع كامل المبلغ (' + formatMoney(total) + ')</label>' +
+      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="deposit" class="accent-emerald-600"' + (state.payMode === 'deposit' ? ' checked' : '') + '> دفعة حجز ' + Math.round(PAYMENT.depositRate * 100) + '% (' + formatMoney(payAmount(total)) + ')</label>' +
+      '</div></div>';
+    if (PAYMENT.bank.accountNumber) {
+      html += '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 text-sm">' +
+        '<p class="font-bold text-ocean-700 mb-2">أو التحويل البنكي</p>' +
+        '<p>' + PAYMENT.bank.bankName + ' · ' + PAYMENT.bank.accountName + '</p>' +
+        '<p dir="ltr" class="font-bold">' + PAYMENT.bank.accountNumber + '</p></div>';
+    }
+    return html;
+  }
+
+  function renderSummary() {
+    const p = packageById(state.pkgId);
+    const total = p ? p.myr : 0;
+    const rows = [
+      [tr('الباقة'), p ? countryName(p) + ' · ' + packageTitle(p) : '–'],
+      [tr('المدن'), p ? packageCities(p) : '–'],
+      [tr('تاريخ السفر'), state.date || '–'],
+      [tr('الضيوف'), tr(state.guests)],
+      [tr('الاسم'), state.name],
+      [tr('الجوال'), state.phone],
+      [tr('البريد'), state.email]
+    ];
+    if (state.notes) rows.push([tr('ملاحظات'), state.notes]);
+    rows.push([tr('السعر التقديري'), formatMoney(total)]);
+    rows.push([tr('دفعة اليوم'), formatMoney(payAmount(total))]);
+    wizSummary.innerHTML = rows.map(([k, v]) =>
+      '<div class="flex items-start justify-between gap-4 px-4 py-3"><span class="text-ocean-400 shrink-0">' + k + '</span><span class="text-ocean-700 font-bold text-left" dir="auto">' + v + '</span></div>'
+    ).join('') + paymentOptionsHtml();
+    wizSummary.querySelectorAll('input[name="payMode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        state.payMode = radio.value;
+        saveDraft();
+        renderSummary();
+      });
+    });
+  }
+
+  /* ---------- Messages ---------- */
+  function buildMessage(ref) {
+    const p = packageById(state.pkgId);
+    const total = p ? p.myr : 0;
+    const lines = [
+      'مرحبًا Northstar Travel 👋',
+      'أرغب بتأكيد طلب حجز:',
+      '• رقم الطلب: ' + ref,
+      '• الباقة: ' + (p ? countryName(p) + ' · ' + packageTitle(p) : '–'),
+      '• المدن: ' + (p ? packageCities(p) : '–'),
+      '• تاريخ السفر: ' + (state.date || '–'),
+      '• الضيوف: ' + state.guests,
+      '• الاسم: ' + state.name,
+      '• الجوال: ' + state.phone,
+      '• البريد: ' + state.email
+    ];
+    if (state.notes) lines.push('• ملاحظات: ' + state.notes);
+    lines.push('• السعر التقديري: ' + formatMoney(total));
+    lines.push('• دفعة اليوم (' + (state.payMode === 'deposit' ? Math.round(PAYMENT.depositRate * 100) + '%' : '100%') + '): ' + formatMoney(payAmount(total)));
+    return lines.join('\n');
+  }
+
+  /* ---------- Success ---------- */
+  function renderSuccess(ref, message, paymentLink) {
+    form.classList.add('hidden');
+    const stepper = $('#wizardStepper');
+    if (stepper) stepper.classList.add('hidden');
+    successPanel.classList.remove('hidden');
+    $('#wizRef').textContent = ref;
+
+    const wa = $('#wizWhatsApp');
+    if (wa) wa.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message);
+
+    const payBtn = $('#wizPay');
+    if (payBtn) {
+      payBtn.classList.toggle('hidden', !paymentLink);
+      payBtn.classList.toggle('inline-flex', !!paymentLink);
+      if (paymentLink) payBtn.href = paymentLink;
+    }
+
+    const note = $('#wizSuccessNote');
+    if (note) {
+      note.textContent = paymentLink
+        ? tr('أكملوا الدفع عبر الرابط الآمن (FPX أو بطاقة) لتثبيت الحجز، وسيتواصل معكم مستشار السفر لتأكيد التفاصيل النهائية.')
+        : tr('سيتواصل معكم مستشار السفر عبر واتساب لتأكيد التوفر والسعر النهائي وطريقة الدفع. احتفظوا برقم الطلب المرجعي.');
+    }
+
+    if (window.lucide) lucide.createIcons();
+    successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function resetWizard() {
+    state.step = 1;
+    state.pkgId = '';
+    state.date = '';
+    state.notes = '';
+    state.name = '';
+    state.phone = '';
+    state.email = '';
+    state.payMode = 'full';
+    form.reset();
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+    successPanel.classList.add('hidden');
+    const stepper = $('#wizardStepper');
+    if (stepper) stepper.classList.remove('hidden');
+    form.classList.remove('hidden');
+    populatePackageSelect();
+    renderPackageInfo();
+    renderStep();
+  }
+
+  /* ---------- Navigation & submission ---------- */
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (!validateStep()) return;
+      syncState();
+      state.step = Math.min(4, state.step + 1);
+      renderStep();
+    });
+  }
+
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      showError('');
+      state.step = Math.max(1, state.step - 1);
+      renderStep();
+    });
+  }
+
+  if (wizPackage) {
+    wizPackage.addEventListener('change', () => {
+      state.pkgId = wizPackage.value;
+      renderPackageInfo();
+      saveDraft();
+    });
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (state.step !== 4) return;
+    if (wizConsent && !wizConsent.checked) {
+      showError(tr('الرجاء الموافقة على الشروط والأحكام للمتابعة.'));
+      wizConsent.focus();
+      return;
+    }
+    showError('');
+    syncState();
+
+    const ref = makeRef();
+    const message = buildMessage(ref);
+    const link = state.payMode === 'deposit' ? PAYMENT.links.deposit : PAYMENT.links.full;
+    const paymentLink = link
+      ? link + (link.indexOf('?') !== -1 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ref)
+      : '';
+
+    if (paymentLink) {
+      window.open(paymentLink, '_blank', 'noopener');
+    } else {
+      window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
+    }
+
+    try {
+      const history = JSON.parse(localStorage.getItem('northstar-orders') || '[]');
+      history.push({ ref, at: new Date().toISOString(), package: state.pkgId, date: state.date, name: state.name, amount: payAmount(packageById(state.pkgId) ? packageById(state.pkgId).myr : 0) });
+      localStorage.setItem('northstar-orders', JSON.stringify(history));
+    } catch (err) { /* ignore */ }
+
+    showToast(paymentLink ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
+    renderSuccess(ref, message, paymentLink);
+  });
+
+  const restart = $('#wizRestart');
+  if (restart) restart.addEventListener('click', resetWizard);
+
+  /* ---------- Prefill from the search widget ---------- */
+  const searchForm = $('#searchForm');
+  if (searchForm) {
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dest = $('#destInput') ? $('#destInput').value : '';
+      const date = $('#dateInput') ? $('#dateInput').value : '';
+      const guests = $('#guestsInput') ? $('#guestsInput').value : '';
+      const countryMap = {
+        'تايلاند': 'thailand', 'إندونيسيا': 'indonesia', 'سنغافورة': 'singapore', 'تركيا': 'turkey',
+        'كوالالمبور': 'malaysia', 'لنكاوي': 'malaysia', 'بينانج': 'malaysia', 'بورنيو': 'malaysia'
+      };
+      const first = countryMap[dest] ? packages.find(p => p.country === countryMap[dest]) : null;
+      if (first) {
+        wizPackage.value = first.id;
+        state.pkgId = first.id;
+        renderPackageInfo();
+      }
+      if (date) wizDate.value = date;
+      if (guests && wizGuests) wizGuests.value = guests;
+      syncState();
+      state.step = first ? 2 : 1;
+      renderStep();
+      document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  /* ---------- Prefill from the package cards ---------- */
+  packages.forEach(p => {
+    const link = $('a[href="#book"]', p.card);
+    if (!link) return;
+    link.addEventListener('click', () => {
+      wizPackage.value = p.id;
+      state.pkgId = p.id;
+      renderPackageInfo();
+      state.step = 2;
+      renderStep();
+      saveDraft();
+    });
+  });
+
+  /* ---------- React to language / currency changes ---------- */
+  document.addEventListener('langchange', () => {
+    populatePackageSelect();
+    renderPackageInfo();
+    if (state.step === 4) renderSummary();
+  });
+  document.addEventListener('currencychange', () => {
+    populatePackageSelect();
+    renderPackageInfo();
+    if (state.step === 4) renderSummary();
+  });
+
+  /* ---------- Init ---------- */
+  populatePackageSelect();
+  restoreDraft();
+  renderPackageInfo();
+  renderStep();
+})();
