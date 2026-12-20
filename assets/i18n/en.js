@@ -431,5 +431,12 @@
   'كونسيرج شهر العسل': 'Honeymoon concierge',
   'ترتيبات رومانسية كاملة: فنادق، مطاعم، وجلسة تصوير.': 'Complete romantic arrangements: hotels, dinners and a photo session.',
   'بطاقات الهدايا': 'Gift cards',
-  'أهدوا رحلة أو خدمة لمن تحبون، بقيمة تختارونها.': 'Gift a trip or a service to someone you love, at a value you choose.'
+  'أهدوا رحلة أو خدمة لمن تحبون، بقيمة تختارونها.': 'Gift a trip or a service to someone you love, at a value you choose.',
+  'مرشدة سياحية للنساء فقط': 'Female-only tour guide',
+  'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.': 'A professional Arabic-speaking female guide for women-only groups and family trips.',
+  '/ لليوم': '/ per day',
+  'مرشد لمدوني الطعام العالميين': 'Guide for international food bloggers',
+  'جولات تذوق وتصوير في مطاعم كوالالمبور مع خبير محلي لمدوني الطعام وصناع المحتوى من خارج ماليزيا.': 'Tasting and shooting tours of Kuala Lumpur restaurants with a local expert for visiting food bloggers and creators.',
+  'باقة منشئي المحتوى': 'Content creator package',
+  'مواقع تصوير مميزة، مرشد يعرف أفضل الزوايا والأوقات، وتنسيق كامل ليوم تصوير.': 'Standout shooting spots, a guide who knows the best angles and times, and full coordination for a shoot day.'
 };

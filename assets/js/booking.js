@@ -60,7 +60,8 @@
         'services-1:full': 'https://buy.stripe.com/5kQ6oJ52FeIl90c2A0cjS0D',   // Private driver day
         'services-2:full': 'https://buy.stripe.com/7sYfZjfHjbw92BO3E4cjS0E',   // Trip planning
         'services-3:full': 'https://buy.stripe.com/9B65kFdzb9o12BO3E4cjS0F',   // eSIM
-        'services-4:full': 'https://buy.stripe.com/14AfZj1Qt2ZDccob6wcjS0G'    // Travel insurance
+        'services-4:full': 'https://buy.stripe.com/14AfZj1Qt2ZDccob6wcjS0G',   // Travel insurance
+        'services-5:full': 'https://buy.stripe.com/6oUdRb2UxgQt7W84I8cjS0H'    // Female-only guide day
       }
     },
     depositRate: 0.2, // default booking deposit
