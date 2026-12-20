@@ -9,3 +9,6 @@ desktop.ini
 
 # Local preview / temp
 *.log
+
+# Local scratch file (not part of the site)
+stripe_backup_code.txt
