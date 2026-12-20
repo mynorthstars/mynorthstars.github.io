@@ -168,13 +168,15 @@ Caveats:
   `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
   The account also needed a workers.dev subdomain (`northstars-my`), created via
   `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
-- **WhatsApp sending** (optional until configured): the Worker reads
-  `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from Worker secrets/vars or
-  KV fallbacks `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`
-  (plus optional `WHATSAPP_TEMPLATE` / `config:whatsapp_template`). Set the KV
-  config values via the Cloudflare API to activate without a redeploy. A Meta
-  WhatsApp Cloud API account and an approved message template are required for
-  business-initiated messages outside the 24h window.
+- **WhatsApp sending** (optional until configured): the Worker sends on EVERY
+  configured channel at once and records each result in the report (`channels`):
+  - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
+    Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` / `config:whatsapp_template`).
+  - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
+    or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
+    the CallMeBot number from your own WhatsApp to receive an API key.
+  Set the KV config values via the Cloudflare API to activate without a redeploy.
 
 ### PENDING owner actions (as of 2026-12-21)
 

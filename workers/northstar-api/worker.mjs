@@ -24,6 +24,8 @@
 //   PHONE_NUMBER_ID        optional – WhatsApp Business phone number ID (or KV config:phone_number_id)
 //   ADMIN_PHONE            optional – recipient number, e.g. 601157829925 (or KV config:admin_phone)
 //   WHATSAPP_TEMPLATE      optional – approved template name (or KV config:whatsapp_template)
+//   CALLMEBOT_KEY          optional – CallMeBot API key (or KV config:callmebot_key)
+//   Reports are sent on EVERY configured channel at once (Meta + CallMeBot).
 
 addEventListener('fetch', event => {
   event.respondWith(handleRequest(event.request));
@@ -363,12 +365,33 @@ async function sendWhatsApp(text) {
   return { sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 300) };
 }
 
+// CallMeBot – personal WhatsApp gateway (activates with an API key, no Meta approval)
+async function sendCallMeBot(text) {
+  const apiKey = await configValue('CALLMEBOT_KEY', 'config:callmebot_key');
+  const adminPhone = await configValue('ADMIN_PHONE', 'config:admin_phone');
+  if (!apiKey || !adminPhone) {
+    return { channel: 'callmebot', sent: false, reason: 'callmebot_not_configured' };
+  }
+  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent('+' + adminPhone) +
+    '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(apiKey);
+  const res = await fetch(url);
+  const body = await res.text().catch(() => '');
+  return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
+}
+
 async function runDailyReport() {
   const day = malaysiaDate();
   const report = await buildReport(day);
-  const send = await sendWhatsApp(buildReportText(report));
-  report.sent = !!send.sent;
-  report.sendNote = send.reason || 'sent';
+  const text = buildReportText(report);
+
+  // Send on every configured channel at the same time
+  const results = [];
+  results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(text)));
+  results.push(await sendCallMeBot(text));
+
+  report.channels = results;
+  report.sent = results.some(r => r.sent);
+  report.sendNote = results.map(r => r.channel + ': ' + (r.sent ? 'sent' : (r.reason || 'failed'))).join(' | ');
   report.generatedAt = new Date().toISOString();
   await ORDERS.put('report:' + day, JSON.stringify(report));
   return report;
