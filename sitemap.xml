@@ -16,4 +16,12 @@
     <loc>https://northstars.my/travel-guide.html</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://northstars.my/products.html</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://northstars.my/partnership.html</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
