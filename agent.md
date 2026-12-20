@@ -162,10 +162,12 @@ Caveats:
   live view of today until the scheduled report is stored.
 - `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
   the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
-- **Scheduled report (21:00 Malaysia = 13:00 UTC):** the Worker has a `scheduled`
-  handler. Register the cron trigger in the Cloudflare dashboard:
-  Workers & Pages → northstar-api → Settings → Triggers → Cron Triggers → Add →
-  `0 13 * * *`. (The API rejected programmatic schedule creation.)
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** configured via the API –
+  cron trigger `0 13 * * *` on `northstar-api`. To change it:
+  `PUT /accounts/<account>/workers/scripts/northstar-api/schedules` with body
+  `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
+  The account also needed a workers.dev subdomain (`northstars-my`), created via
+  `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
 - **WhatsApp sending** (optional until configured): the Worker reads
   `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from Worker secrets/vars or
   KV fallbacks `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`
@@ -176,13 +178,9 @@ Caveats:
 
 ### PENDING owner actions (as of 2026-12-21)
 
-- [ ] **Cron Trigger for the 21:00 MYT daily report** – dashboard:
-      Workers & Pages → northstar-api → Settings → Triggers → Cron Triggers →
-      Add → `0 13 * * *`. Re-verified 2026-12-21 with the Global API Key:
-      `GET .../workers/scripts/northstar-api/schedules` works, but every `PUT`
-      returns error 10026 (even `{"crons":[]}` or valid JSON from a file), so the
-      API cannot set it – do it in the dashboard. Until then, reports are
-      generated on demand from `admin.html`.
+- [x] **Cron Trigger for the 21:00 MYT daily report** – done via API
+      (`0 13 * * *`). Lesson: the schedules endpoint needs the body
+      `[{"cron":"..."}]` and a workers.dev subdomain on the account.
 - [ ] **WhatsApp Cloud API credentials** – token, phone number ID, admin phone,
       and an approved template. Once available, store them in KV
       `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`,
