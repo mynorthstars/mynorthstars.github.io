@@ -52,7 +52,10 @@
       <div>
         <h2 id="statsTitle" class="font-display font-bold text-xl text-ocean-700">إحصائيات سريعة</h2>
       </div>
-      <button id="logoutBtn" class="bg-red-600 hover:bg-red-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">تسجيل الخروج</button>
+      <div class="flex items-center gap-3">
+        <button id="exportBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">تصدير CSV</button>
+        <button id="logoutBtn" class="bg-red-600 hover:bg-red-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">تسجيل الخروج</button>
+      </div>
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
@@ -160,7 +163,8 @@
         msgLoading: 'جاري التحميل...',
         marketingYes: 'نعم',
         marketingNo: 'لا',
-        statusPaid: 'مدفوع'
+        statusPaid: 'مدفوع',
+        exportBtn: 'تصدير CSV'
       },
       en: {
         pageTitle: 'Northstar Admin – Orders & Quotes',
@@ -193,7 +197,8 @@
         msgLoading: 'Loading...',
         marketingYes: 'Yes',
         marketingNo: 'No',
-        statusPaid: 'Paid'
+        statusPaid: 'Paid',
+        exportBtn: 'Export CSV'
       }
     };
 
@@ -231,6 +236,7 @@
       document.getElementById('loginBtn').textContent = dict.loginBtn;
       document.getElementById('loginError').textContent = dict.loginError;
       document.getElementById('logoutBtn').textContent = dict.logoutBtn;
+      document.getElementById('exportBtn').textContent = dict.exportBtn;
       document.getElementById('statsTitle').textContent = dict.statsTitle;
       document.getElementById('statOrders').textContent = dict.statOrders;
       document.getElementById('statLeads').textContent = dict.statLeads;
@@ -310,6 +316,26 @@
       ordersTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
       leadsTable.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">${currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
       showSection('login');
+    });
+
+    // Export orders + leads as a CSV backup (opens in Excel, keeps Arabic readable)
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const d = window.__adminData;
+      if (!d) return;
+      const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const rows = [['type', 'ref_or_name', 'amount_or_phone', 'email', 'detail', 'date']];
+      (d.orders || []).forEach(o => rows.push(['order', o.ref, o.amount, o.email, o.currency, o.at]));
+      (d.leads || []).forEach(l => rows.push(['lead', l.name, l.phone, l.email, l.dest, l.at]));
+      const BOM = String.fromCharCode(0xFEFF);
+      const NEWLINE = String.fromCharCode(13, 10);
+      const csv = BOM + rows.map(r => r.map(esc).join(',')).join(NEWLINE);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'northstar-orders-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
     });
 
     async function render(data) {
