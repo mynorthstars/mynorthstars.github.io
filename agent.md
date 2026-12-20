@@ -156,6 +156,37 @@ Caveats:
 - What it shows: paid orders (`order:*`) and quote leads (`lead:*`), sorted newest first, with counts.
 - Not public — without the correct token it returns 401.
 
+### Admin login troubleshooting
+
+| Problem | Cause | Fix |
+|---------|-------|-----|
+| "كلمة مرور غير صحيحة" (wrong password) | Typed token doesn't match `ADMIN_TOKEN` in Worker | Re-enter carefully. Token is case-sensitive. Copy-paste from this doc if unsure. |
+| Page keeps showing login after entering token | Worker not updated or token mismatch | The token is hardcoded in `worker.mjs` as `const ADMIN_TOKEN = '...'`. Confirm it matches what you type. If you changed it, redeploy the Worker. |
+| `401 unauthorized` from API | Token missing or wrong | Add `?token=YOUR_TOKEN` to the URL, or check the Worker has the latest code. |
+| Page loads but tables empty | No orders/leads yet | Normal if nobody has booked or requested a quote. Counts will show `0`. |
+| Admin page won't load at all | GitHub Pages not deployed or DNS issue | Verify `https://northstars.my/admin.html` returns HTML. If 404, check git push completed. |
+
+### If you lost or forgot the admin token
+
+The current token is:
+
+```
+ADMIN_TOKEN = f5vq6GmwNHtDKubohIgWVn9X
+```
+
+It is hardcoded in `workers/northstar-api/worker.mjs` as `const ADMIN_TOKEN = '...'`.
+
+**To recover:**
+1. Open `workers/northstar-api/worker.mjs` and find the `ADMIN_TOKEN` line.
+2. If you want a new token, replace it with a new 24-character string (letters + numbers).
+3. Commit + push to GitHub (`git add -A; git commit -m "..."; git push`).
+4. Redeploy the Worker to Cloudflare (upload `worker.mjs` via Cloudflare API or wrangler).
+5. Use the new token at `https://northstars.my/admin.html`.
+
+**To avoid losing it again:**
+- Copy the token into a safe place (password manager, notes app, or printed paper).
+- Do not share it publicly — anyone with the token can see your customer orders and leads.
+
 ## Infrastructure identifiers (not secrets)
 
 - Cloudflare zone `northstars.my`: `c590dec8a10975f4d9741dcd6fdedeb5`
