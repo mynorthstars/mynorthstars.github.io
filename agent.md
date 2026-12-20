@@ -3,6 +3,10 @@
 This file helps any AI tool (in any chat) work on this repo safely and consistently.
 It must NEVER contain secrets – only where to find them.
 
+> **Pending work:** always read `PENDING.md` at the start of a session. It lists open
+> tasks (owner-blocked and AI-doable). When you finish one, move it to the
+> "Completed" section there with the date. Never delete an item without recording why.
+
 ## Project
 
 Northstar Travel (نورث ستار للسياحة والسفر) – marketing + booking website for an
@@ -178,18 +182,11 @@ Caveats:
     the CallMeBot number from your own WhatsApp to receive an API key.
   Set the KV config values via the Cloudflare API to activate without a redeploy.
 
-### PENDING owner actions (as of 2026-12-21)
+### PENDING owner actions
 
-- [x] **Cron Trigger for the 21:00 MYT daily report** – done via API
-      (`0 13 * * *`). Lesson: the schedules endpoint needs the body
-      `[{"cron":"..."}]` and a workers.dev subdomain on the account.
-- [ ] **WhatsApp Cloud API credentials** – token, phone number ID, admin phone,
-      and an approved template. Once available, store them in KV
-      `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`,
-      `config:whatsapp_template` (no redeploy needed) or as Worker secrets.
-- [ ] **MOTAC licence number** – add to the footer once issued (never a placeholder).
-- [ ] **Affiliate IDs** – Booking.com / Klook / Agoda; paste into the marked slots
-      in `travel-guide.html`.
+Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
+WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
+Business Profile, real photos/reviews, cron verification, more SEO pages.
 
 ## Admin orders page
 
