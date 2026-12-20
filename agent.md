@@ -143,6 +143,19 @@ Caveats:
 - Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
   `quote_request` (new), viewable at `GET /api/stats`.
 
+## Admin orders page
+
+- **File:** `admin.html` — simple password-protected table view of all orders + leads.
+- **Worker endpoint:** `GET https://northstars.my/api/admin/orders?token=xxx`
+- **Protection:** `ADMIN_TOKEN` secret must be set in the Cloudflare Worker.
+  Set it once via wrangler or Cloudflare dashboard:
+  ```
+  wrangler secret put ADMIN_TOKEN
+  ```
+  Then enter the same token in the admin page login box.
+- What it shows: paid orders (`order:*`) and quote leads (`lead:*`), sorted newest first, with counts.
+- Not public — without the correct token it returns 401.
+
 ## Infrastructure identifiers (not secrets)
 
 - Cloudflare zone `northstars.my`: `c590dec8a10975f4d9741dcd6fdedeb5`

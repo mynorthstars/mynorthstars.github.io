@@ -102,6 +102,41 @@ export default {
       return json(stats, 200, cors);
     }
 
+    // Admin: list all paid orders and quote leads (protected by ADMIN_TOKEN)
+    if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
+      const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
+      if (!token || token !== env.ADMIN_TOKEN) {
+        return json({ error: 'unauthorized' }, 401, cors);
+      }
+
+      const orders = [];
+      const leads = [];
+
+      const orderList = await env.ORDERS.list({ prefix: 'order:' });
+      for (const key of orderList.keys) {
+        const raw = await env.ORDERS.get(key.name);
+        if (raw) {
+          const r = JSON.parse(raw);
+          orders.push({ ref: r.ref, sessionId: r.sessionId, amount: r.amount, currency: r.currency, email: r.email, at: r.at, type: 'order' });
+        }
+      }
+
+      const leadList = await env.ORDERS.list({ prefix: 'lead:' });
+      for (const key of leadList.keys) {
+        const raw = await env.ORDERS.get(key.name);
+        if (raw) {
+          const r = JSON.parse(raw);
+          leads.push({ name: r.name, phone: r.phone, email: r.email, dest: r.dest, notes: r.notes, marketing: r.marketing, at: r.at, type: 'lead' });
+        }
+      }
+
+      // Sort newest first
+      orders.sort((a, b) => new Date(b.at) - new Date(a.at));
+      leads.sort((a, b) => new Date(b.at) - new Date(a.at));
+
+      return json({ orders, leads, counts: { orders: orders.length, leads: leads.length } }, 200, cors);
+    }
+
     return json({ error: 'not found' }, 404, cors);
   }
 };

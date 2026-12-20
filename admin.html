@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Northstar Admin – الطلبات والعروض</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tailwind.css">
+<style>
+  body { font-family: 'Tajawal', sans-serif; background-color: #fdfbf6; color: #132420; }
+  .font-display { font-family: 'Cairo', sans-serif; }
+  .table-container { overflow-x: auto; }
+  tr:nth-child(even) { background-color: #f7f5f0; }
+</style>
+</head>
+<body class="bg-sand-50 text-ink font-body antialiased">
+
+<a href="/" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">العودة إلى الموقع</a>
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="font-display font-extrabold text-3xl text-ocean-700">لوحة الإدارة – الطلبات</h1>
+      <p class="text-ocean-500 text-sm">Northstar Travel – عرض جميع الحجوزات المدفوعة وطلبات العروض</p>
+    </div>
+    <a href="/" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> العودة للموقع
+    </a>
+  </header>
+
+  <!-- Login -->
+  <div id="loginBox" class="max-w-md mx-auto bg-white rounded-2xl p-8 shadow-soft border border-emerald-100">
+    <h2 class="font-display font-bold text-xl text-ocean-700 mb-6">تسجيل الدخول للإدارة</h2>
+    <div class="mb-4">
+      <label class="block text-sm font-bold text-ocean-600 mb-1">كلمة مرور الإدارة</label>
+      <input id="adminToken" type="password" placeholder="أدخل رمز الإدارة" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+    </div>
+    <button id="loginBtn" class="w-full bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">دخول</button>
+    <p id="loginError" class="hidden mt-3 text-sm font-bold text-red-600 text-center">كلمة مرور غير صحيحة</p>
+  </div>
+
+  <!-- Dashboard (hidden until login) -->
+  <div id="dashboardBox" class="hidden">
+    <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+      <div>
+        <h2 class="font-display font-bold text-xl text-ocean-700">إحصائيات سريعة</h2>
+      </div>
+      <button id="logoutBtn" class="bg-red-600 hover:bg-red-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">تسجيل الخروج</button>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+        <p class="text-ocean-400 text-sm font-bold mb-1">الطلبات المدفوعة</p>
+        <p id="orderCount" class="font-display font-black text-3xl text-emerald-600">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+        <p class="text-ocean-400 text-sm font-bold mb-1">طلبات العروض</p>
+        <p id="leadCount" class="font-display font-black text-3xl text-gold-600">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+        <p class="text-ocean-400 text-sm font-bold mb-1">إجمالي السجل</p>
+        <p id="totalCount" class="font-display font-black text-3xl text-ocean-700">0</p>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+      <div class="p-6 border-b border-emerald-50">
+        <h3 class="font-display font-bold text-lg text-ocean-700">الحجوزات المدفوعة</h3>
+      </div>
+      <div class="table-container p-4">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-sand-100 text-ocean-600">
+            <tr>
+              <th class="px-4 py-3 font-bold">رقم الطلب</th>
+              <th class="px-4 py-3 font-bold">المبلغ</th>
+              <th class="px-4 py-3 font-bold">البريد الإلكتروني</th>
+              <th class="px-4 py-3 font-bold">التاريخ</th>
+              <th class="px-4 py-3 font-bold">الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable" class="text-ocean-700 divide-y divide-emerald-50">
+            <tr>
+              <td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Leads Table -->
+    <div class="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+      <div class="p-6 border-b border-emerald-50">
+        <h3 class="font-display font-bold text-lg text-ocean-700">طلبات العروض المجانية</h3>
+      </div>
+      <div class="table-container p-4">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-sand-100 text-ocean-600">
+            <tr>
+              <th class="px-4 py-3 font-bold">الاسم</th>
+              <th class="px-4 py-3 font-bold">الجوال</th>
+              <th class="px-4 py-3 font-bold">الوجهة</th>
+              <th class="px-4 py-3 font-bold">التاريخ</th>
+              <th class="px-4 py-3 font-bold">التسويق</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTable" class="text-ocean-700 divide-y divide-emerald-50">
+            <tr>
+              <td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.js"></script>
+<script>
+  (function () {
+    'use strict';
+    const loginBox = document.getElementById('loginBox');
+    const dashboardBox = document.getElementById('dashboardBox');
+    const adminToken = document.getElementById('adminToken');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const ordersTable = document.getElementById('ordersTable');
+    const leadsTable = document.getElementById('leadsTable');
+    const orderCount = document.getElementById('orderCount');
+    const leadCount = document.getElementById('leadCount');
+    const totalCount = document.getElementById('totalCount');
+
+    const API_BASE = 'https://northstars.my/api/admin/orders';
+
+    function showSection(section) {
+      if (section === 'login') {
+        loginBox.classList.remove('hidden');
+        dashboardBox.classList.add('hidden');
+      } else {
+        loginBox.classList.add('hidden');
+        dashboardBox.classList.remove('hidden');
+      }
+    }
+
+    loginBtn.addEventListener('click', async () => {
+      const token = adminToken.value.trim();
+      if (!token) return;
+      loginError.classList.add('hidden');
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'جاري التحقق...';
+      try {
+        const res = await fetch(`${API_BASE}?token=${encodeURIComponent(token)}`);
+        if (res.ok) {
+          const data = await res.json();
+          showSection('dashboard');
+          render(data);
+        } else {
+          loginError.classList.remove('hidden');
+        }
+      } catch (err) {
+        loginError.classList.remove('hidden');
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'دخول';
+      }
+    });
+
+    adminToken.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') loginBtn.click();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      adminToken.value = '';
+      ordersTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td></tr>';
+      leadsTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">جاري التحميل...</td></tr>';
+      showSection('login');
+    });
+
+    async function render(data) {
+      orderCount.textContent = data.counts.orders;
+      leadCount.textContent = data.counts.leads;
+      totalCount.textContent = data.counts.orders + data.counts.leads;
+
+      // Orders
+      if (data.orders.length === 0) {
+        ordersTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">لا توجد طلبات مدفوعة بعد</td></tr>';
+      } else {
+        ordersTable.innerHTML = data.orders.map(o => `
+          <tr>
+            <td class="px-4 py-3 font-bold dir-ltr">${escapeHtml(o.ref)}</td>
+            <td class="px-4 py-3 dir-ltr">${Number(o.amount).toLocaleString()} ${o.currency}</td>
+            <td class="px-4 py-3 dir-ltr">${escapeHtml(o.email || '-')}</td>
+            <td class="px-4 py-3 dir-ltr">${new Date(o.at).toLocaleString('ar-SA')}</td>
+            <td class="px-4 py-3"><span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">مدفوع</span></td>
+          </tr>
+        `).join('');
+      }
+
+      // Leads
+      if (data.leads.length === 0) {
+        leadsTable.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-ocean-400">لا توجد طلبات عروض بعد</td></tr>';
+      } else {
+        leadsTable.innerHTML = data.leads.map(l => `
+          <tr>
+            <td class="px-4 py-3 font-bold">${escapeHtml(l.name)}</td>
+            <td class="px-4 py-3 dir-ltr">${escapeHtml(l.phone)}</td>
+            <td class="px-4 py-3">${escapeHtml(l.dest)}</td>
+            <td class="px-4 py-3 dir-ltr">${new Date(l.at).toLocaleString('ar-SA')}</td>
+            <td class="px-4 py-3">${l.marketing ? 'نعم' : 'لا'}</td>
+          </tr>
+        `).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(s) {
+      if (s == null) return '';
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Init
+    showSection('login');
+    if (window.lucide) lucide.createIcons();
+  })();
+</script>
+</body>
+</html>
