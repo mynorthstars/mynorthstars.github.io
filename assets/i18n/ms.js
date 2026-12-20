@@ -354,6 +354,10 @@
   'عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...': 'Bilangan hari, pengembara, majlis (bulan madu, keluarga, perniagaan)...',
   'طلب عرض سعر مجاني': 'Minta sebut harga percuma',
   'تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.': 'Dihantar! Kami akan menghubungi anda melalui WhatsApp tidak lama lagi.',
+  'جاري الإرسال...': 'Menghantar...',
+  'الرجاء إدخال اسم صحيح (حرفان على الأقل).': 'Sila masukkan nama yang sah (sekurang-kurangnya 2 aksara).',
+  'الرجاء إدخال رقم جوال صحيح مع رمز الدولة (مثال: +966 5X XXX XXXX).': 'Sila masukkan nombor telefon yang sah dengan kod negara (cth. +966 5X XXX XXXX).',
+  'الرجاء إدخال بريد إلكتروني صحيح.': 'Sila masukkan alamat e-mel yang sah.',
   'غير محددة': 'Belum pasti',
 
   // ---- Entry packages ----

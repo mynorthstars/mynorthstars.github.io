@@ -354,6 +354,10 @@
   'عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...': 'Number of days, travellers, occasion (honeymoon, family, business)...',
   'طلب عرض سعر مجاني': 'Request a free quote',
   'تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.': 'Sent! We will contact you on WhatsApp soon.',
+  'جاري الإرسال...': 'Sending...',
+  'الرجاء إدخال اسم صحيح (حرفان على الأقل).': 'Please enter a valid name (at least 2 characters).',
+  'الرجاء إدخال رقم جوال صحيح مع رمز الدولة (مثال: +966 5X XXX XXXX).': 'Please enter a valid mobile number with country code (e.g. +966 5X XXX XXXX).',
+  'الرجاء إدخال بريد إلكتروني صحيح.': 'Please enter a valid email address.',
   'غير محددة': 'Not sure',
 
   // ---- Entry packages ----

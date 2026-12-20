@@ -1304,7 +1304,9 @@
       <p class="text-sand-100/70 mt-4 leading-relaxed">أرسلوا بياناتكم وسيتواصل معكم مستشار السفر خلال دقائق بعرض سعر مخصص — بدون التزام بالدفع.</p>
     </div>
 
-    <form id="quoteForm" class="bg-white rounded-2xl p-6 md:p-8 shadow-soft">
+    <form id="quoteForm" class="bg-white rounded-2xl p-6 md:p-8 shadow-soft" novalidate>
+      <!-- Anti-spam honeypot: hidden from humans, bots fill it in -->
+      <input id="qCompany" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <label for="qName" class="block text-[11px] text-ocean-400 font-bold mb-1">الاسم الكامل</label>
@@ -1345,6 +1347,7 @@
         <i data-lucide="send" class="w-5 h-5"></i>
         طلب عرض سعر مجاني
       </button>
+      <p id="qError" class="hidden mt-4 text-sm font-bold text-red-600" role="alert"></p>
       <p id="qSuccess" class="hidden mt-4 text-center text-emerald-600 font-bold text-sm">تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.</p>
     </form>
   </div>
@@ -1659,10 +1662,10 @@
   <p id="toastMessage" class="text-sm leading-relaxed"></p>
 </div>
 
-<script src="assets/js/site.js?v=20261221d"></script>
-<script src="assets/i18n/en.js?v=20261221d"></script>
-<script src="assets/i18n/ms.js?v=20261221d"></script>
-<script src="assets/js/i18n.js?v=20261221d"></script>
-<script src="assets/js/booking.js?v=20261221d"></script>
+<script src="assets/js/site.js?v=20261221e"></script>
+<script src="assets/i18n/en.js?v=20261221e"></script>
+<script src="assets/i18n/ms.js?v=20261221e"></script>
+<script src="assets/js/i18n.js?v=20261221e"></script>
+<script src="assets/js/booking.js?v=20261221e"></script>
 </body>
 </html>

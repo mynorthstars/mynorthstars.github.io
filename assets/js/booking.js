@@ -824,25 +824,81 @@
     });
   });
 
-  /* ---------- Free quote lead form ---------- */
+  /* ---------- Free quote lead form (validated) ---------- */
   const quoteForm = document.getElementById('quoteForm');
   const qSubmit = document.getElementById('qSubmit');
   const qSuccess = document.getElementById('qSuccess');
+  const qError = document.getElementById('qError');
+
+  function clearQuoteErrors() {
+    if (qError) { qError.textContent = ''; qError.classList.add('hidden'); }
+    ['qName', 'qPhone', 'qEmail'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.style.borderColor = '';
+    });
+  }
+
+  function showQuoteError(msg, field) {
+    if (qError) { qError.textContent = msg; qError.classList.remove('hidden'); }
+    if (field) {
+      field.style.borderColor = '#dc2626';
+      field.focus();
+    }
+  }
+
   if (quoteForm && qSubmit) {
     quoteForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      clearQuoteErrors();
+
       const name = document.getElementById('qName').value.trim();
-      const phone = document.getElementById('qPhone').value.trim();
+      const rawPhone = document.getElementById('qPhone').value.trim();
       const email = document.getElementById('qEmail').value.trim();
       const dest = document.getElementById('qDest').value;
       const notes = document.getElementById('qNotes').value.trim();
       const marketing = document.getElementById('qMarketing').checked;
+      const honey = document.getElementById('qCompany');
+
+      // Anti-spam honeypot: humans never see this field, so a filled value means a bot
+      if (honey && honey.value) {
+        quoteForm.reset();
+        if (qSuccess) {
+          qSuccess.classList.remove('hidden');
+          setTimeout(() => qSuccess.classList.add('hidden'), 5000);
+        }
+        return;
+      }
+
+      // Logical validation before anything is sent
+      if (name.length < 2) {
+        showQuoteError(tr('الرجاء إدخال اسم صحيح (حرفان على الأقل).'), document.getElementById('qName'));
+        return;
+      }
+      const phone = rawPhone.replace(/[\s\-().]/g, '');
+      if (!/^\+?\d{7,15}$/.test(phone)) {
+        showQuoteError(tr('الرجاء إدخال رقم جوال صحيح مع رمز الدولة (مثال: +966 5X XXX XXXX).'), document.getElementById('qPhone'));
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        showQuoteError(tr('الرجاء إدخال بريد إلكتروني صحيح.'), document.getElementById('qEmail'));
+        return;
+      }
 
       qSubmit.disabled = true;
       const originalLabel = qSubmit.innerHTML;
-      qSubmit.innerHTML = 'جاري الإرسال...';
+      qSubmit.innerHTML = tr('جاري الإرسال...');
 
-      const payload = { name, phone, email, dest, notes, marketing, at: new Date().toISOString() };
+      const payload = { name, phone, email, dest, notes, marketing, at: new Date().toISOString(), source: 'quote-form' };
+      const waMsg = 'طلب عرض سعر جديد 📋\n• الاسم: ' + name + '\n• الجوال: ' + phone + '\n• البريد: ' + email + '\n• الوجهة: ' + dest + (notes ? '\n• ملاحظات: ' + notes : '') + '\n• موافق على العروض: ' + (marketing ? 'نعم' : 'لا');
+
+      const done = () => {
+        qSubmit.innerHTML = originalLabel;
+        qSubmit.disabled = false;
+        if (qSuccess) {
+          qSuccess.classList.remove('hidden');
+          setTimeout(() => qSuccess.classList.add('hidden'), 5000);
+        }
+      };
 
       try {
         const res = await fetch(QUOTE_ENDPOINT, {
@@ -850,28 +906,15 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          // Also open WhatsApp with the lead details so the team can contact immediately
-          const waMsg = 'طلب عرض سعر جديد 📋\n• الاسم: ' + name + '\n• الجوال: ' + phone + '\n• البريد: ' + email + '\n• الوجهة: ' + dest + (notes ? '\n• ملاحظات: ' + notes : '') + '\n• موافق على العروض: ' + (marketing ? 'نعم' : 'لا');
-          window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waMsg), '_blank', 'noopener');
-          quoteForm.reset();
-          qSubmit.innerHTML = originalLabel;
-          qSubmit.disabled = false;
-          qSuccess.classList.remove('hidden');
-          setTimeout(() => { qSuccess.classList.add('hidden'); }, 5000);
-          if (NS.track) NS.track('quote_request');
-        } else {
-          qSubmit.innerHTML = originalLabel;
-          qSubmit.disabled = false;
-          alert('فشل الإرسال، يرجى المحاولة لاحقًا أو راسلونا على واتساب.');
-        }
-      } catch (err) {
-        qSubmit.innerHTML = originalLabel;
-        qSubmit.disabled = false;
-        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('طلب عرض سعر جديد 📋\n• الاسم: ' + name + '\n• الجوال: ' + phone + '\n• البريد: ' + email + '\n• الوجهة: ' + dest + (notes ? '\n• ملاحظات: ' + notes : '') + '\n• موافق على العروض: ' + (marketing ? 'نعم' : 'لا')), '_blank', 'noopener');
+        // Whatever the server says, hand the lead to WhatsApp so it is never lost
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waMsg), '_blank', 'noopener');
         quoteForm.reset();
-        qSuccess.classList.remove('hidden');
-        setTimeout(() => { qSuccess.classList.add('hidden'); }, 5000);
+        done();
+        if (res.ok && NS.track) NS.track('quote_request');
+      } catch (err) {
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waMsg), '_blank', 'noopener');
+        quoteForm.reset();
+        done();
       }
     });
   }
