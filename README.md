@@ -128,11 +128,19 @@ git push
 Pages rebuilds automatically within a minute. HTTPS is enforced in the repo's
 Pages settings.
 
-## DNS (Namecheap)
+## DNS (Cloudflare)
 
-- `northstars.my` → A records `185.199.108.153`, `185.199.109.153`,
-  `185.199.110.153`, `185.199.111.153`
-- `www.northstars.my` → CNAME `mynorthstars.github.io`
+The domain is registered at Namecheap but DNS is served by **Cloudflare**
+(nameservers `chase.ns.cloudflare.com`, `fish.ns.cloudflare.com`).
+
+- `northstars.my` → 4 A records for GitHub Pages, **proxied** (orange cloud) through Cloudflare
+- `www.northstars.my` → CNAME `mynorthstars.github.io`, proxied
+- Email (Zoho): MX `mx/mx2/mx3.zoho.com`, SPF, Zoho verification TXT, DKIM
+  (`northstars._domainkey`), DMARC (`_dmarc`, currently `p=none`)
+- SSL/TLS mode: **Full (strict)**, Always Use HTTPS on, HSTS enabled
+- Security headers are set with a Cloudflare **Transform Rule**
+  (Rules → Transform Rules → Modify Response Header): HSTS, CSP,
+  X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy
 
 ## Notes / TODO
 
