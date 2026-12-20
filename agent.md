@@ -178,8 +178,11 @@ Caveats:
 
 - [ ] **Cron Trigger for the 21:00 MYT daily report** – dashboard:
       Workers & Pages → northstar-api → Settings → Triggers → Cron Triggers →
-      Add → `0 13 * * *`. The API refused this; it must be done in the dashboard.
-      Until then, reports are generated on demand from `admin.html`.
+      Add → `0 13 * * *`. Re-verified 2026-12-21 with the Global API Key:
+      `GET .../workers/scripts/northstar-api/schedules` works, but every `PUT`
+      returns error 10026 (even `{"crons":[]}` or valid JSON from a file), so the
+      API cannot set it – do it in the dashboard. Until then, reports are
+      generated on demand from `admin.html`.
 - [ ] **WhatsApp Cloud API credentials** – token, phone number ID, admin phone,
       and an approved template. Once available, store them in KV
       `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`,
