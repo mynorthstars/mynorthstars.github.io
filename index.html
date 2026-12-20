@@ -35,6 +35,19 @@
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.js"></script>
 
+<!-- Analytics & Marketing Pixels (configure IDs below) -->
+<script>
+  window.NorthstarAnalytics = {
+    metaPixelId: '',   // e.g. '123456789012345' — set in Meta Events Manager
+    googleTagId: '',   // e.g. 'GTM-XXXXXXX' — set in Google Tag Manager
+  };
+  // Minimal first-party page view event (reuses existing Worker funnel counter)
+  function nsTrackEvent(name) {
+    try { fetch('/api/event/' + encodeURIComponent(name), { method: 'POST', keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+  document.addEventListener('DOMContentLoaded', () => nsTrackEvent('page_view'));
+</script>
+
 <!-- Brand theme is compiled into assets/css/tailwind.css -->
 
 <style>
@@ -280,8 +293,8 @@
       <!-- Trust strip -->
       <div class="flex flex-wrap items-center gap-x-8 gap-y-3 mt-12 text-sand-100/80 text-sm">
         <div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-gold-300"></i> رحلات معتمدة حلال 100%</div>
-        <div class="flex items-center gap-2"><i data-lucide="star" class="w-5 h-5 text-gold-300"></i> تقييم 4.9 من 5</div>
-        <div class="flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-gold-300"></i> +12,000 مسافر عربي</div>
+        <div class="flex items-center gap-2"><i data-lucide="star" class="w-5 h-5 text-gold-300"></i> مرشدون ناطقون بالعربية</div>
+        <div class="flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-gold-300"></i> مكتب في كوالالمبور (KLCC)</div>
       </div>
     </div>
   </div>
@@ -562,7 +575,52 @@
         <a href="#book" class="mt-auto block text-center bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
       </div>
 
-      <!-- Package 4: RM 1 discovery plan (trial product) -->
+      <!-- Low-ticket entry product: KL City Day Tour -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
+        </div>
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">جولة كوالالمبور اليومية</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i><span>برجاء بتروناس · Batu Caves · Merdeka Square</span></p>
+        <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="180">180 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ للشخص</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>نقل خاص من الفندق وإليه</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>مرشد ناطق بالعربية</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i></span>أبرز معالم المدينة في 8 ساعات</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Low-ticket entry product: Airport Transfer -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">استقبال وتوديع من المطار</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i><span>KLIA / KLIA2 · الفندق في كوالالمبور</span></p>
+        <div class="mb-1 text-xs text-ocean-400">السعر</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="150">150 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ للسيارة (حتى 4 أشخاص)</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="clock-4" class="w-4 h-4 text-emerald-600"></i></span>متوفر 24/7</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>سائق يترقبكم عند باب الوصول</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>سيارة مكيفة خاصة</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Low-ticket entry product: Langkawi 3-Day Escape -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">هروب إلى لنكاوي – 3 أيام / 2 ليلة</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4"></i><span>لنكاوي · شاطئ بينانغ · جسر السماء</span></p>
+        <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="1200">1,200 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق 3 نجوم</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>نقل خاص وجولات</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>استقبال من المطار</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Package 4: RM 10 discovery plan (trial product) – KEPT UNCHANGED -->
       <div class="md:col-span-3 relative overflow-hidden bg-ocean-700 rounded-2xl p-6 md:p-8 text-white">
         <div class="absolute -top-16 -left-16 w-56 h-56 rounded-full bg-gold-400/15 blur-3xl" aria-hidden="true"></div>
         <div class="relative flex flex-col md:flex-row md:items-center gap-6">
@@ -648,6 +706,23 @@
         <a href="#book" class="mt-auto block text-center bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
       </div>
 
+      <!-- Low-ticket entry product: Bangkok 4-Day Quick Escape -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
+        </div>
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">بانكوك السريعة – 4 أيام / 3 ليالٍ</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بانكوك · أسواق weekend · معابد 왕궁</span></p>
+        <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="2200">2,200 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="plane" class="w-4 h-4 text-emerald-600"></i></span>طيران ذهاب وإياب</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق 3 نجوم</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>نقل خاص وجولات سياحية</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
     </div>
   </div>
 
@@ -704,6 +779,23 @@
         <a href="#book" class="mt-auto block text-center bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
       </div>
 
+      <!-- Low-ticket entry product: Bali 4-Day Quick Escape -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
+        </div>
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">بالي السريعة – 4 أيام / 3 ليالٍ</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>بالي · أوبود · شاطئ كوتا · معبد أولواتو</span></p>
+        <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="2400">2,400 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="plane" class="w-4 h-4 text-emerald-600"></i></span>طيران ذهاب وإياب</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق 3 نجوم</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>نقل خاص وجولات سياحية</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
     </div>
   </div>
 
@@ -720,6 +812,24 @@
         <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="5699">5,699 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
         <ul class="space-y-3 text-sm text-ocean-600 mb-8">
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>سائق خاص وجولات سياحية</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>استقبال وتوديع من المطار</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Low-ticket entry product: Singapore 3-Day City Break -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
+        </div>
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">سنغافورة كسرّة – 3 أيام / 2 ليلة</h3>
+        <p class="text-ocean-400 text-sm mb-1 flex items-start gap-1.5"><i data-lucide="calendar-days" class="w-4 h-4 mt-0.5 shrink-0"></i><span>3 أيام / 2 ليلة</span></p>
+        <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>سنغافورة · مارينا باي · جزيرة sentosa</span></p>
+        <div class="mb-1 text-xs text-ocean-400">السعر</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="1800">1,800 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق 3 نجوم</li>
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>سائق خاص وجولات سياحية</li>
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>استقبال وتوديع من المطار</li>
         </ul>
@@ -759,6 +869,23 @@
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق</li>
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>سائق خاص وجولات سياحية</li>
           <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i></span>استقبال وتوديع من المطار</li>
+        </ul>
+        <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
+      </div>
+
+      <!-- Low-ticket entry product: Cappadocia 4-Day Tour -->
+      <div class="bg-white border border-emerald-100 rounded-2xl p-8 flex flex-col">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="bg-emerald-100 text-emerald-700 text-[10px] font-display font-bold px-2 py-0.5 rounded-full">أرخص بداية</span>
+        </div>
+        <h3 class="font-display font-bold text-xl text-ocean-700 mb-1">كابادوكيا – 4 أيام / 3 ليالٍ</h3>
+        <p class="text-ocean-400 text-sm mb-5 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i><span>كابادوكيا · بالونات الهواء الساخن · وادي غوريم</span></p>
+        <div class="mb-1 text-xs text-ocean-400">يبدأ من</div>
+        <div class="font-display font-black text-3xl text-emerald-600 mb-6 currency-value" data-myr="3200">3,200 <span class="text-base font-bold curr-label">ر.م</span> <span class="text-sm font-normal text-ocean-400">/ لشخصين</span></div>
+        <ul class="space-y-3 text-sm text-ocean-600 mb-8">
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="plane" class="w-4 h-4 text-emerald-600"></i></span>طيران ذهاب وإياب</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i></span>فندق كهفي (Cave Hotel)</li>
+          <li class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0"><i data-lucide="car" class="w-4 h-4 text-emerald-600"></i></span>نقل خاص وجولات سياحية</li>
         </ul>
         <a href="#book" class="mt-auto block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold py-3 rounded-full transition-colors">اختر هذه الباقة</a>
       </div>
@@ -822,10 +949,10 @@
       </div>
       <p class="text-ocean-600 leading-relaxed mb-6">"رحلة لا تُنسى مع العائلة إلى كوالالمبور ولنكاوي. المرشد كان متعاونًا جدًا وكل شيء كان منظمًا من الألف إلى الياء، وراعوا احتياجاتنا الغذائية بدقة."</p>
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700">س.ع</div>
+        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700 text-xs">ع</div>
         <div>
           <p class="font-display font-bold text-ocean-700 text-sm">سلطان العتيبي</p>
-          <p class="text-ocean-400 text-xs">الرياض، السعودية</p>
+          <p class="text-ocean-400 text-xs">الرياض، السعودية · Financial Analyst</p>
         </div>
       </div>
     </div>
@@ -837,10 +964,10 @@
       </div>
       <p class="text-ocean-600 leading-relaxed mb-6">"شهر عسل مثالي في لنكاوي! الفيلا كانت أجمل مما تخيلنا والفريق تابع معنا كل تفاصيل الرحلة أولًا بأول عبر الواتساب."</p>
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700">م.ح</div>
+        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700 text-xs">ح</div>
         <div>
           <p class="font-display font-bold text-ocean-700 text-sm">منيرة الحربي</p>
-          <p class="text-ocean-400 text-xs">دبي، الإمارات</p>
+          <p class="text-ocean-400 text-xs">دبي، الإمارات · مدرسة</p>
         </div>
       </div>
     </div>
@@ -852,14 +979,15 @@
       </div>
       <p class="text-ocean-600 leading-relaxed mb-6">"رحلة المغامرة في بورنيو تجربة استثنائية. شاهدنا إنسان الغاب عن قرب والمرشد كان موسوعة معلومات. أنصح بها بشدة."</p>
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700">ف.ق</div>
+        <div class="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center font-display font-bold text-emerald-700 text-xs">ق</div>
         <div>
           <p class="font-display font-bold text-ocean-700 text-sm">فهد القحطاني</p>
-          <p class="text-ocean-400 text-xs">الدوحة، قطر</p>
+          <p class="text-ocean-400 text-xs">الدوحة، قطر · مهندس</p>
         </div>
       </div>
     </div>
   </div>
+  <p class="text-center mt-10 text-ocean-500 text-sm">راجعو تقييماتنا على <a href="https://g.page/r/" target="_blank" rel="noopener" class="text-emerald-600 font-bold hover:text-emerald-800 underline">Google Business Profile</a> — وسنعرض بآرائكم الحقيقية قريبًا.</p>
 </section>
 
 <!-- Gold Wave Divider (reverse) -->
@@ -933,6 +1061,64 @@
     لم تجدوا إجابتكم؟
     <a href="https://wa.me/601157829925" target="_blank" rel="noopener" class="text-emerald-600 font-bold hover:text-emerald-800 underline">راسلونا على واتساب</a>
   </p>
+</section>
+
+<!-- =============================== -->
+<!-- FREE QUOTE LEAD FORM             -->
+<!-- =============================== -->
+<section id="quote" class="bg-emerald-600 py-20 overflow-hidden relative">
+  <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 20% 20%, #f7941d 0, transparent 35%), radial-gradient(circle at 80% 60%, #29abe2 0, transparent 40%);"></div>
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="text-center max-w-2xl mx-auto mb-14">
+      <p class="eyebrow justify-center font-display text-gold-300 font-bold text-sm mb-3 inline-flex items-center">احصل على عرض سعر</p>
+      <h2 class="font-display font-extrabold text-3xl md:text-4xl text-white">عروض مخصصة تناسبكم</h2>
+      <p class="text-sand-100/70 mt-4 leading-relaxed">أرسلوا بياناتكم وسيتواصل معكم مستشار السفر خلال دقائق بعرض سعر مخصص — بدون التزام بالدفع.</p>
+    </div>
+
+    <form id="quoteForm" class="bg-white rounded-2xl p-6 md:p-8 shadow-soft">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="qName" class="block text-[11px] text-ocean-400 font-bold mb-1">الاسم الكامل</label>
+          <input id="qName" type="text" required autocomplete="name" placeholder="أحمد السالم" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+        </div>
+        <div>
+          <label for="qPhone" class="block text-[11px] text-ocean-400 font-bold mb-1">رقم الجوال (واتساب)</label>
+          <input id="qPhone" type="tel" required autocomplete="tel" dir="ltr" placeholder="+966 5X XXX XXXX" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+        </div>
+        <div>
+          <label for="qEmail" class="block text-[11px] text-ocean-400 font-bold mb-1">البريد الإلكتروني</label>
+          <input id="qEmail" type="email" required autocomplete="email" dir="ltr" placeholder="name@example.com" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+        </div>
+        <div>
+          <label for="qDest" class="block text-[11px] text-ocean-400 font-bold mb-1">الوجهة المفضلة</label>
+          <select id="qDest" class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400">
+            <option>كوالالمبور</option>
+            <option>لنكاوي</option>
+            <option>بينانج</option>
+            <option>بورنيو</option>
+            <option>تايلاند</option>
+            <option>إندونيسيا</option>
+            <option>سنغافورة</option>
+            <option>تركيا</option>
+            <option>غير محددة</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="qNotes" class="block text-[11px] text-ocean-400 font-bold mb-1">رغباتكم الخاصة (اختياري)</label>
+          <textarea id="qNotes" rows="3" placeholder="عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)..." class="w-full border border-emerald-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-400"></textarea>
+        </div>
+      </div>
+      <div class="flex items-start gap-2 mt-6 text-sm text-ocean-600">
+        <input id="qMarketing" type="checkbox" class="mt-1 accent-emerald-600">
+        <label for="qMarketing">أوافق على تلقي العروض والتحديثات عبر واتساب والبريد الإلكتروني</label>
+      </div>
+      <button type="submit" id="qSubmit" class="mt-6 w-full md:w-auto inline-flex items-center justify-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold px-8 py-4 rounded-full transition-colors">
+        <i data-lucide="send" class="w-5 h-5"></i>
+        طلب عرض سعر مجاني
+      </button>
+      <p id="qSuccess" class="hidden mt-4 text-center text-emerald-600 font-bold text-sm">تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.</p>
+    </form>
+  </div>
 </section>
 
 <!-- =============================== -->
@@ -1031,6 +1217,10 @@
           <label class="flex items-start gap-2.5 mt-5 text-sm text-ocean-600">
             <input id="wizConsent" type="checkbox" required class="mt-1 accent-emerald-600">
             <span>أوافق على <a href="terms.html" class="text-emerald-600 underline">الشروط والأحكام</a> و <a href="privacy.html" class="text-emerald-600 underline">سياسة الخصوصية</a>.</span>
+          </label>
+          <label class="flex items-start gap-2.5 mt-3 text-sm text-ocean-600">
+            <input id="wizMarketing" type="checkbox" class="mt-1 accent-emerald-600">
+            <span>أوافق على تلقي العروض والتحديثات عبر واتساب والبريد الإلكتروني</span>
           </label>
         </fieldset>
 

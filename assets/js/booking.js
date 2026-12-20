@@ -22,25 +22,41 @@
         'malaysia-1:deposit': 'https://buy.stripe.com/4gM3cx3YB1Vz7W80rScjS03',
         'malaysia-2:full': 'https://buy.stripe.com/dRm8wRfHj57Lcco0rScjS04',
         'malaysia-2:deposit': 'https://buy.stripe.com/3cI5kF3YB57Lekw0rScjS05',
+        // New entry products (no fixed Stripe links yet – fall back to WhatsApp quote)
+        'malaysia-3:full': '',       // KL City Day Tour RM 180
+        'malaysia-3:deposit': '',
+        'malaysia-4:full': '',       // Airport Transfer RM 150
+        'malaysia-4:deposit': '',
+        'malaysia-5:full': '',       // Langkawi 3-Day RM 1,200
+        'malaysia-5:deposit': '',
+        // RM 10 discovery package – KEPT UNCHANGED (shifted to index 6 by new cards)
+        'malaysia-6:full': 'https://buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p',
         'thailand-0:full': 'https://buy.stripe.com/4gM4gBamZ1Vz6S4a2scjS06',
         'thailand-0:deposit': 'https://buy.stripe.com/14A6oJ66Jas53FS6QgcjS07',
         'thailand-1:full': 'https://buy.stripe.com/28E00l9iV57L90c6QgcjS08',
         'thailand-1:deposit': 'https://buy.stripe.com/bJe6oJ9iVdEhfoA5MccjS09',
         'thailand-2:full': 'https://buy.stripe.com/cNi3cx66JdEh4JW8YocjS0a',
         'thailand-2:deposit': 'https://buy.stripe.com/eVqfZjbr3gQtgsE7UkcjS0b',
-        'indonesia-0:full': 'https://buy.stripe.com/aFa3cx9iV7fT7W8fmMcjS0c',
-        'indonesia-0:deposit': 'https://buy.stripe.com/bJedRbdzbas51xK8YocjS0d',
-        'indonesia-1:full': 'https://buy.stripe.com/28E4gBdzb2ZD0tGfmMcjS0e',
-        'indonesia-1:deposit': 'https://buy.stripe.com/7sYfZjcv76bPdgsgqQcjS0f',
+        // New entry product: Bangkok 4-Day
+        'thailand-3:full': '',
+        'thailand-3:deposit': '',
         'indonesia-2:full': 'https://buy.stripe.com/3cI14pfHjgQtdgs0rScjS0g',
         'indonesia-2:deposit': 'https://buy.stripe.com/eVq5kFcv7gQt4JWb6wcjS0h',
+        // New entry product: Bali 4-Day
+        'indonesia-3:full': '',
+        'indonesia-3:deposit': '',
         'singapore-0:full': 'https://buy.stripe.com/00weVfgLn1Vz7W82A0cjS0i',
         'singapore-0:deposit': 'https://buy.stripe.com/7sY14pdzbdEh90c6QgcjS0j',
+        // New entry product: Singapore 3-Day
+        'singapore-1:full': '',
+        'singapore-1:deposit': '',
         'turkey-0:full': 'https://buy.stripe.com/5kQ5kF0MpdEh6S42A0cjS0k',
         'turkey-0:deposit': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
         'turkey-1:full': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
         'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
-        'malaysia-3:full': 'https://buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p'
+        // New entry product: Cappadocia 4-Day
+        'turkey-2:full': '',
+        'turkey-2:deposit': ''
       }
     },
     depositRate: 0.2, // default booking deposit
@@ -65,6 +81,18 @@
     { label: 'عيد الفطر', from: '2027-03-18', to: '2027-03-25', multiplier: 1.25 },
     { label: 'عطلة المدارس في ماليزيا', from: '05-25', to: '06-10', multiplier: 1.15 }
   ];
+
+  /* Add-ons priced separately – appended to the order total */
+  const ADDONS = [
+    { id: 'insurance', label: tr('تأمين سفر'), price: 120, note: '(لشخص واحد, 30 يومًا)' },
+    { id: 'room-upgrade', label: tr('ترقية الغرفة'), price: 200, note: '(لليلة واحدة)' },
+    { id: 'fast-track', label: tr('Fast Track المطار'), price: 80, note: '(لكل اتجاه)' },
+    { id: 'photographer', label: tr('مصور فوتوغرافي'), price: 350, note: '(جلسة تصوير لمدة ساعتين)' },
+    { id: 'esim', label: tr('شرائح إنترنت إضافية'), price: 50, note: '(لأ_device إضافي)' }
+  ];
+
+  /* Quote-lead capture (free quote form) */
+  const QUOTE_ENDPOINT = '/api/lead';
 
   const WA_NUMBER = '601157829925';
   const DRAFT_KEY = 'northstar-booking-draft';
@@ -125,6 +153,7 @@
   const wizName = $('#wizName');
   const wizPhone = $('#wizPhone');
   const wizEmail = $('#wizEmail');
+  const wizMarketing = $('#wizMarketing');
   const wizSummary = $('#wizSummary');
   const wizConsent = $('#wizConsent');
   const nextBtn = $('#wizNext');
@@ -143,7 +172,9 @@
     phone: '',
     email: '',
     payMode: 'full',      // full | deposit | installments
-    payChannel: 'online'  // online | transfer | call
+    payChannel: 'online', // online | transfer | call
+    addons: {},           // addonId -> true/false
+    marketingOptIn: false // opt-in for marketing messages
   };
 
   const todayIso = new Date().toISOString().split('T')[0];
@@ -197,9 +228,13 @@
     // Seasonal rules never apply to token/symbolic amounts
     const season = base >= 50 ? seasonFor(state.date) : { label: '', multiplier: 1 };
     const raw = base * season.multiplier;
+    const addonTotal = ADDONS.reduce((sum, a) => (state.addons[a.id] ? sum + a.price : sum), 0);
+    const total = Math.round((raw + addonTotal) / 10) * 10;
     return {
-      total: raw < 10 ? raw : Math.round(raw / 10) * 10,
-      season
+      total,
+      season,
+      base: raw,
+      addonTotal
     };
   }
 
@@ -468,6 +503,24 @@
         ? '<p class="text-[11px] text-ocean-400 mt-1">' + tr('الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.') + '</p>'
         : '') +
       '</div>';
+
+    // Add-ons
+    let addonHtml = '';
+    if (ADDONS.length) {
+      addonHtml = '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 mt-4">' +
+        '<p class="font-bold text-ocean-700 mb-3">' + tr('خدمات إضافية') + '</p>' +
+        '<div class="grid sm:grid-cols-2 gap-3 text-sm">';
+      ADDONS.forEach(function (a) {
+        const checked = state.addons[a.id] ? ' checked' : '';
+        addonHtml += '<label class="flex items-start gap-3 cursor-pointer border border-emerald-100 rounded-xl p-3 hover:bg-emerald-50 transition-colors">' +
+          '<input type="checkbox" name="addon-' + a.id + '" value="true" class="mt-1 accent-emerald-600 shrink-0"' + checked + '>' +
+          '<div class="flex-1"><div class="font-bold text-ocean-700">' + a.label + '</div>' +
+          '<div class="text-[11px] text-ocean-400">' + a.note + '</div>' +
+          '<div class="text-emerald-600 font-bold mt-1">' + formatMoney(a.price) + '</div></div></label>';
+      });
+      addonHtml += '</div></div>';
+    }
+    html += addonHtml;
     if (state.payChannel === 'transfer' && PAYMENT.bank.accountNumber) {
       html += '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 text-sm">' +
         '<p class="font-bold text-ocean-700 mb-2">' + tr('التحويل البنكي') + '</p>' +
@@ -494,6 +547,7 @@
     if (state.notes) rows.push([tr('ملاحظات'), state.notes]);
     rows.push([tr('السعر التقديري'), formatMoney(total)]);
     rows.push([tr('دفعة اليوم'), formatMoney(payAmount(total))]);
+    if (q.addonTotal > 0) rows.push([tr('الخدمات الإضافية'), formatMoney(q.addonTotal)]);
     wizSummary.innerHTML = rows.map(([k, v]) =>
       '<div class="flex items-start justify-between gap-4 px-4 py-3"><span class="text-ocean-400 shrink-0">' + escapeHtml(k) + '</span><span class="text-ocean-700 font-bold text-end" dir="auto">' + escapeHtml(v) + '</span></div>'
     ).join('') + paymentOptionsHtml();
@@ -506,6 +560,23 @@
         updateSubmitLabel();
       });
     });
+    ADDONS.forEach(function (a) {
+      var cb = wizSummary.querySelector('input[name="addon-' + a.id + '"]');
+      if (cb) {
+        cb.addEventListener('change', function () {
+          state.addons[a.id] = cb.checked;
+          saveDraft();
+          renderSummary();
+          updateSubmitLabel();
+        });
+      }
+    });
+    if (wizMarketing) {
+      wizMarketing.addEventListener('change', function () {
+        state.marketingOptIn = wizMarketing.checked;
+        saveDraft();
+      });
+    }
   }
 
   /* ---------- Messages ---------- */
@@ -527,10 +598,15 @@
     ];
     if (state.notes) lines.push('• ملاحظات: ' + state.notes);
     if (q.season.label) lines.push('• الموسم: ' + q.season.label + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)');
+    ADDONS.forEach(function (a) {
+      if (state.addons[a.id]) lines.push('• إضافة: ' + a.label + ' (' + formatMoney(a.price) + ')');
+    });
+    if (q.addonTotal > 0) lines.push('• إجمالي الإضافات: ' + formatMoney(q.addonTotal));
     lines.push('• السعر التقديري: ' + formatMoney(total));
     lines.push('• دفعة اليوم (' + (state.payMode === 'full' ? '100%' : Math.round(schemeFor(state.pkgId).depositRate * 100) + '%') + '): ' + formatMoney(payAmount(total)));
     lines.push('• خطة الدفع: ' + (state.payMode === 'full' ? 'دفع كامل' : state.payMode === 'deposit' ? 'دفعة حجز' : 'تقسيط'));
     lines.push('• قناة الدفع المفضلة: ' + (state.payChannel === 'online' ? 'الدفع الإلكتروني' : state.payChannel === 'transfer' ? 'التحويل البنكي' : 'اتصال هاتفي / زيارة المكتب'));
+    if (state.marketingOptIn) lines.push('• موافق على تلقي العروض والتحديثات: نعم');
     return lines.join('\n');
   }
 
@@ -672,7 +748,7 @@
     try {
       const history = JSON.parse(localStorage.getItem('northstar-orders') || '[]');
       const booked = packageById(state.pkgId);
-      history.push({ ref, at: new Date().toISOString(), package: state.pkgId, date: state.date, name: state.name, amount: payAmount(quote(booked ? booked.myr : 0).total) });
+      history.push({ ref, at: new Date().toISOString(), package: state.pkgId, date: state.date, name: state.name, amount: payAmount(quote(booked ? booked.myr : 0).total), addons: state.addons });
       localStorage.setItem('northstar-orders', JSON.stringify(history));
     } catch (err) { /* ignore */ }
 
@@ -734,6 +810,58 @@
       saveDraft();
     });
   });
+
+  /* ---------- Free quote lead form ---------- */
+  const quoteForm = document.getElementById('quoteForm');
+  const qSubmit = document.getElementById('qSubmit');
+  const qSuccess = document.getElementById('qSuccess');
+  if (quoteForm && qSubmit) {
+    quoteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('qName').value.trim();
+      const phone = document.getElementById('qPhone').value.trim();
+      const email = document.getElementById('qEmail').value.trim();
+      const dest = document.getElementById('qDest').value;
+      const notes = document.getElementById('qNotes').value.trim();
+      const marketing = document.getElementById('qMarketing').checked;
+
+      qSubmit.disabled = true;
+      const originalLabel = qSubmit.innerHTML;
+      qSubmit.innerHTML = 'جاري الإرسال...';
+
+      const payload = { name, phone, email, dest, notes, marketing, at: new Date().toISOString() };
+
+      try {
+        const res = await fetch(QUOTE_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          // Also open WhatsApp with the lead details so the team can contact immediately
+          const waMsg = 'طلب عرض سعر جديد 📋\n• الاسم: ' + name + '\n• الجوال: ' + phone + '\n• البريد: ' + email + '\n• الوجهة: ' + dest + (notes ? '\n• ملاحظات: ' + notes : '') + '\n• موافق على العروض: ' + (marketing ? 'نعم' : 'لا');
+          window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(waMsg), '_blank', 'noopener');
+          quoteForm.reset();
+          qSubmit.innerHTML = originalLabel;
+          qSubmit.disabled = false;
+          qSuccess.classList.remove('hidden');
+          setTimeout(() => { qSuccess.classList.add('hidden'); }, 5000);
+          if (NS.track) NS.track('quote_request');
+        } else {
+          qSubmit.innerHTML = originalLabel;
+          qSubmit.disabled = false;
+          alert('فشل الإرسال، يرجى المحاولة لاحقًا أو راسلونا على واتساب.');
+        }
+      } catch (err) {
+        qSubmit.innerHTML = originalLabel;
+        qSubmit.disabled = false;
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('طلب عرض سعر جديد 📋\n• الاسم: ' + name + '\n• الجوال: ' + phone + '\n• البريد: ' + email + '\n• الوجهة: ' + dest + (notes ? '\n• ملاحظات: ' + notes : '') + '\n• موافق على العروض: ' + (marketing ? 'نعم' : 'لا')), '_blank', 'noopener');
+        quoteForm.reset();
+        qSuccess.classList.remove('hidden');
+        setTimeout(() => { qSuccess.classList.add('hidden'); }, 5000);
+      }
+    });
+  }
 
   /* ---------- React to language / currency changes ---------- */
   document.addEventListener('langchange', () => {

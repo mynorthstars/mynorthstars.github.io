@@ -67,6 +67,32 @@ export default {
       return json({ ok: true }, 200, cors);
     }
 
+    // Lead capture: free quote form submissions
+    if (url.pathname === '/api/lead' && request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const record = {
+          name: body.name || '',
+          phone: body.phone || '',
+          email: body.email || '',
+          dest: body.dest || '',
+          notes: body.notes || '',
+          marketing: !!body.marketing,
+          at: body.at || new Date().toISOString(),
+          source: 'website-quote-form'
+        };
+        const id = 'lead:' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        await env.ORDERS.put(id, JSON.stringify(record));
+        // Increment lead counter
+        const key = 'stat:quote_request';
+        const current = parseInt((await env.ORDERS.get(key)) || '0', 10);
+        await env.ORDERS.put(key, String(current + 1));
+        return json({ ok: true }, 200, cors);
+      } catch (err) {
+        return json({ error: 'invalid payload' }, 400, cors);
+      }
+    }
+
     if (url.pathname === '/api/stats' && request.method === 'GET') {
       const list = await env.ORDERS.list({ prefix: 'stat:' });
       const stats = {};

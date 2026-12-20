@@ -16,15 +16,33 @@ Keep this file updated as the business evolves; the website reads its configurat
 
 ## 2. Package ladder
 
-Today every destination has three durations. The rational upgrade is **tiers within
-each destination**:
+Every destination now carries a mix of **entry products** (low-ticket, trust-building)
+and **core packages** (multi-day). The RM 10 "باقة الاستكشاف" trial product is kept
+unchanged as a symbolic first step.
+
+**Entry products** (low price point, designed to convert researchers into leads):
+- KL City Day Tour – RM 180 / person
+- Airport Transfer (KLIA↔hotel) – RM 150 / car
+- Langkawi 3-Day Escape – RM 1,200 / two persons
+- Bangkok 4-Day Quick Escape – RM 2,200 / two persons
+- Bali 4-Day Quick Escape – RM 2,400 / two persons
+- Singapore 3-Day City Break – RM 1,800 / two persons
+- Cappadocia 4-Day Tour – RM 3,200 / two persons
+
+**Core packages** per destination: 7-day / 8-day / 10-day durations.
+
+The rational upgrade within each destination is **tiers**:
 
 - **Essential** – 3-star stays, shared transfers, classic tours
 - **Comfort** – 4-star stays, private car, selected dinners (current default)
 - **Premium** – 5-star stays, private guide, upgraded experiences
 
-Plus **add-ons** priced separately: room upgrade, extra guide day, meal plan,
-airport fast-track.
+Plus **add-ons** priced separately and shown as checkboxes in the booking wizard:
+- Travel insurance (RM 120/person)
+- Room upgrade (RM 200/night)
+- Airport Fast Track (RM 80/direction)
+- Photographer session (RM 350)
+- Extra eSIM / SIM (RM 50)
 
 Implementation: add cards to `index.html` – the wizard reads the package list from
 the cards automatically, and new Payment Links can be mapped per package in
@@ -37,6 +55,8 @@ the cards automatically, and new Payment Links can be mapped per package in
   holidays +15%) applied by travel date – configured in `SEASONS` in `booking.js`.
 - Seasonal dates can never be paid with a fixed-amount Stripe link (the link amount
   would be stale) – those orders route to WhatsApp for a manual quote.
+  *Next step: replace fixed links with dynamic Stripe Checkout Sessions via the
+  Worker so peak-season traffic can pay online.*
 - Prices are per two travellers; child pricing is a planned add-on.
 
 ## 4. Payment schemes
@@ -86,6 +106,11 @@ booking reference (`NS-YYMMDD-XXX`) that is attached to Stripe payments via
 
 1. Configure the real Maybank account details and deposit policy per package
 2. Create the Stripe invoice templates for installments and corporate clients
-3. Add package tiers and add-ons
-4. ~~Add a webhook (serverless function) so paid orders update the dashboard automatically~~ – done: Cloudflare Worker at `/api/stripe-webhook`
-5. Arabic/English/Malay SEO pages (`/en/`, `/ms/`)
+3. Add package tiers (Essential / Comfort / Premium) and add-ons – **done (cards + wizard checkboxes)**
+4. Add free quote lead form (`/api/lead`) + marketing opt-in – **done**
+5. Add MOTAC licence number once issued (never a placeholder)
+6. Replace fixed Stripe Payment Links with dynamic Checkout Sessions for peak season
+7. Arabic/English/Malay SEO pages (`/en/`, `/ms/`)
+8. Meta/TikTok/Google pixels + retargeting campaigns
+9. Travel insurance resale partnership (commission stream)
+10. Referral program and gift cards
