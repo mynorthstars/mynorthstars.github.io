@@ -17,6 +17,13 @@ Northstar Travel (نورث ستار للسياحة والسفر) – marketing +
 Arabic-first travel agency based in Kuala Lumpur, Malaysia.
 Live: https://northstars.my (GitHub Pages, proxied by Cloudflare)
 
+**Group structure** (shown on `group.html`): the mother company **Northstars** is
+owned by **Yusof Nasir Al-Bangurama** and owns three businesses with independent
+revenue: **NorthStar Travel** (tourism – this site), **NorthStar eCommerce**
+(`products.html` store), **NorthStar Ventures** (`partnership.html` – business
+partnership/consulting/restaurants). Staff of one company do not expect revenue
+from the others.
+
 ## Stack
 
 - Static HTML + **precompiled Tailwind** (`assets/css/tailwind.css`, built by the

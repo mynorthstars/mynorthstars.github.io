@@ -24,4 +24,8 @@
     <loc>https://northstars.my/partnership.html</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://northstars.my/group.html</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>
