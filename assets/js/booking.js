@@ -49,8 +49,8 @@
     installments: { enabled: true, months: 3, minTotal: 3000 },
     bank: {           // manual transfer fallback (Maybank)
       bankName: 'Maybank',
-      accountName: '',   // e.g. 'Northstar Travel Sdn Bhd'
-      accountNumber: ''  // leave empty to hide bank details
+      accountName: 'North Star Services',
+      accountNumber: '564427998055'
     }
   };
 
