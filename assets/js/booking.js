@@ -12,10 +12,34 @@
   =========================================== */
   const PAYMENT = {
     links: {
-      full: 'https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200', // TEST/sandbox link – replace with the live Payment Link
-      deposit: '', // Stripe Payment Link for the deposit
+      full: '',    // optional generic link – unused while byPackage covers every package
+      deposit: '', // optional generic deposit link
+      // One live Payment Link per package (fixed amounts = base prices).
       byPackage: {
-        // Optional per-package override, e.g. 'malaysia-0:full': 'https://buy.stripe.com/...'
+        'malaysia-0:full': 'https://buy.stripe.com/00wdRb2UxfMpdgs0rScjS00',
+        'malaysia-0:deposit': 'https://buy.stripe.com/28E00l3YB1Vz7W8b6wcjS01',
+        'malaysia-1:full': 'https://buy.stripe.com/4gM4gB2UxdEh3FS7UkcjS02',
+        'malaysia-1:deposit': 'https://buy.stripe.com/4gM3cx3YB1Vz7W80rScjS03',
+        'malaysia-2:full': 'https://buy.stripe.com/dRm8wRfHj57Lcco0rScjS04',
+        'malaysia-2:deposit': 'https://buy.stripe.com/3cI5kF3YB57Lekw0rScjS05',
+        'thailand-0:full': 'https://buy.stripe.com/4gM4gBamZ1Vz6S4a2scjS06',
+        'thailand-0:deposit': 'https://buy.stripe.com/14A6oJ66Jas53FS6QgcjS07',
+        'thailand-1:full': 'https://buy.stripe.com/28E00l9iV57L90c6QgcjS08',
+        'thailand-1:deposit': 'https://buy.stripe.com/bJe6oJ9iVdEhfoA5MccjS09',
+        'thailand-2:full': 'https://buy.stripe.com/cNi3cx66JdEh4JW8YocjS0a',
+        'thailand-2:deposit': 'https://buy.stripe.com/eVqfZjbr3gQtgsE7UkcjS0b',
+        'indonesia-0:full': 'https://buy.stripe.com/aFa3cx9iV7fT7W8fmMcjS0c',
+        'indonesia-0:deposit': 'https://buy.stripe.com/bJedRbdzbas51xK8YocjS0d',
+        'indonesia-1:full': 'https://buy.stripe.com/28E4gBdzb2ZD0tGfmMcjS0e',
+        'indonesia-1:deposit': 'https://buy.stripe.com/7sYfZjcv76bPdgsgqQcjS0f',
+        'indonesia-2:full': 'https://buy.stripe.com/3cI14pfHjgQtdgs0rScjS0g',
+        'indonesia-2:deposit': 'https://buy.stripe.com/eVq5kFcv7gQt4JWb6wcjS0h',
+        'singapore-0:full': 'https://buy.stripe.com/00weVfgLn1Vz7W82A0cjS0i',
+        'singapore-0:deposit': 'https://buy.stripe.com/7sY14pdzbdEh90c6QgcjS0j',
+        'turkey-0:full': 'https://buy.stripe.com/5kQ5kF0MpdEh6S42A0cjS0k',
+        'turkey-0:deposit': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
+        'turkey-1:full': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
+        'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n'
       }
     },
     depositRate: 0.2, // 20% booking deposit
@@ -155,6 +179,9 @@
   }
 
   function paymentLink(mode) {
+    // Fixed-amount Payment Links cannot reflect seasonal surcharges, so in a
+    // peak season the order goes through WhatsApp for a manual quote instead.
+    if (seasonFor(state.date).multiplier !== 1) return '';
     const byPackage = PAYMENT.links.byPackage || {};
     return byPackage[state.pkgId + ':' + mode] || byPackage[state.pkgId] || PAYMENT.links[mode] || '';
   }
