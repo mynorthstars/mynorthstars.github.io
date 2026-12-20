@@ -184,6 +184,13 @@
   'تم فتح صفحة الدفع الآمنة.': 'The secure payment page has opened.',
   'تم فتح واتساب لإرسال طلبكم.': 'WhatsApp has opened to send your request.',
   'أكملوا الدفع عبر الرابط الآمن (FPX أو بطاقة) لتثبيت الحجز، وسيتواصل معكم مستشار السفر لتأكيد التفاصيل النهائية.': 'Complete payment via the secure link (FPX or card) to hold your booking; a consultant will confirm the final details.',
+  'وسائل الدفع:': 'Payment methods:',
+  'الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.': 'Secure payment via Stripe — credit card or FPX.',
+  'سيُرسل لكم رابط الدفع الآمن (بطاقة أو FPX) عبر واتساب بعد تأكيد الطلب.': 'A secure payment link (card or FPX) will be sent via WhatsApp after your request is confirmed.',
+  'الموسم': 'Season',
+  'موسم الذروة – كريسماس ورأس السنة': 'Peak season – Christmas & New Year',
+  'عيد الفطر': 'Eid al-Fitr',
+  'عطلة المدارس في ماليزيا': 'Malaysian school holidays',
   'سيتواصل معكم مستشار السفر عبر واتساب لتأكيد التوفر والسعر النهائي وطريقة الدفع. احتفظوا برقم الطلب المرجعي.': 'Our consultant will contact you on WhatsApp to confirm availability, the final price and payment. Keep your reference number.',
 
   // ---- Footer ----

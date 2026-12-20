@@ -13,7 +13,10 @@
   const PAYMENT = {
     links: {
       full: '',    // Stripe Payment Link for the full amount, e.g. 'https://buy.stripe.com/xxxx'
-      deposit: ''  // Stripe Payment Link for the deposit
+      deposit: '', // Stripe Payment Link for the deposit
+      byPackage: {
+        // Optional per-package override, e.g. 'malaysia-0:full': 'https://buy.stripe.com/...'
+      }
     },
     depositRate: 0.2, // 20% booking deposit
     bank: {           // manual transfer fallback (Maybank)
@@ -22,6 +25,17 @@
       accountNumber: ''  // leave empty to hide bank details
     }
   };
+
+  /* Seasonal pricing – hotel rates rise in peak periods, so the package
+     price follows the chosen travel date. A rule matches a date range:
+       - MM-DD ranges repeat every year (may wrap over New Year)
+       - YYYY-MM-DD ranges pin exact dates (Eid etc. shift every year)
+     The first matching rule wins. Add/remove rules freely. */
+  const SEASONS = [
+    { label: 'موسم الذروة – كريسماس ورأس السنة', from: '12-15', to: '01-10', multiplier: 1.3 },
+    { label: 'عيد الفطر', from: '2027-03-18', to: '2027-03-25', multiplier: 1.25 },
+    { label: 'عطلة المدارس في ماليزيا', from: '05-25', to: '06-10', multiplier: 1.15 }
+  ];
 
   const WA_NUMBER = '601157829925';
   const DRAFT_KEY = 'northstar-booking-draft';
@@ -112,6 +126,33 @@
     return state.payMode === 'deposit' ? Math.round((total * PAYMENT.depositRate) / 10) * 10 : total;
   }
 
+  function inRange(dateStr, from, to) {
+    const md = dateStr.slice(5);
+    if (from.length === 5 && to.length === 5) {
+      return from <= to ? md >= from && md <= to : md >= from || md <= to;
+    }
+    return dateStr >= from && dateStr <= to;
+  }
+
+  function seasonFor(dateStr) {
+    if (!dateStr) return { label: '', multiplier: 1 };
+    return SEASONS.find(s => inRange(dateStr, s.from, s.to)) || { label: '', multiplier: 1 };
+  }
+
+  // Package price for the chosen travel date (seasonal adjustment applied)
+  function quote(base) {
+    const season = seasonFor(state.date);
+    return {
+      total: Math.round((base * season.multiplier) / 10) * 10,
+      season
+    };
+  }
+
+  function paymentLink(mode) {
+    const byPackage = PAYMENT.links.byPackage || {};
+    return byPackage[state.pkgId + ':' + mode] || byPackage[state.pkgId] || PAYMENT.links[mode] || '';
+  }
+
   function makeRef() {
     const d = new Date();
     const stamp = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -188,9 +229,16 @@
     const cities = document.createElement('span');
     cities.textContent = packageCities(p);
     info.append(title, cities);
+    const q = quote(p.myr);
     const price = document.createElement('div');
     price.className = 'font-display font-black text-lg text-emerald-600';
-    price.textContent = formatMoney(p.myr);
+    price.textContent = formatMoney(q.total);
+    if (q.season.label) {
+      const badge = document.createElement('div');
+      badge.className = 'text-[11px] font-bold text-gold-600';
+      badge.textContent = tr(q.season.label);
+      price.appendChild(badge);
+    }
     row.append(info, price);
     box.appendChild(row);
   }
@@ -226,6 +274,7 @@
     if (submitBtn) {
       submitBtn.classList.toggle('hidden', state.step !== 4);
       submitBtn.classList.toggle('inline-flex', state.step === 4);
+      if (state.step === 4) submitBtn.textContent = paymentLink(state.payMode) ? tr('ادفع الآن') : tr('تأكيد الطلب');
     }
     if (state.step === 4) renderSummary();
   }
@@ -260,13 +309,22 @@
   /* ---------- Summary ---------- */
   function paymentOptionsHtml() {
     const p = packageById(state.pkgId);
-    const total = p ? p.myr : 0;
+    const total = quote(p ? p.myr : 0).total;
+    const deposit = Math.round((total * PAYMENT.depositRate) / 10) * 10;
     let html = '<div class="px-4 py-4 bg-sand-50">' +
-      '<p class="font-bold text-ocean-700 mb-3">طريقة الدفع</p>' +
+      '<p class="font-bold text-ocean-700 mb-3">' + tr('طريقة الدفع') + '</p>' +
       '<div class="flex flex-col sm:flex-row gap-3 text-sm">' +
-      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="full" class="accent-emerald-600"' + (state.payMode === 'full' ? ' checked' : '') + '> دفع كامل المبلغ (' + formatMoney(total) + ')</label>' +
-      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="deposit" class="accent-emerald-600"' + (state.payMode === 'deposit' ? ' checked' : '') + '> دفعة حجز ' + Math.round(PAYMENT.depositRate * 100) + '% (' + formatMoney(payAmount(total)) + ')</label>' +
-      '</div></div>';
+      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="full" class="accent-emerald-600"' + (state.payMode === 'full' ? ' checked' : '') + '> ' + tr('دفع كامل المبلغ') + ' (' + formatMoney(total) + ')</label>' +
+      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="deposit" class="accent-emerald-600"' + (state.payMode === 'deposit' ? ' checked' : '') + '> ' + tr('دفعة حجز') + ' ' + Math.round(PAYMENT.depositRate * 100) + '% (' + formatMoney(deposit) + ')</label>' +
+      '</div>' +
+      '<div class="flex flex-wrap items-center gap-2 mt-4 text-[11px] text-ocean-500">' +
+      '<span class="font-bold text-ocean-700">' + tr('وسائل الدفع:') + '</span>' +
+      ['Visa', 'Mastercard', 'FPX', 'Maybank'].map(m => '<span class="border border-emerald-100 rounded-md px-2 py-0.5 font-bold">' + m + '</span>').join('') +
+      '</div>' +
+      (paymentLink(state.payMode)
+        ? '<p class="text-[11px] text-ocean-400 mt-2">' + tr('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.') + '</p>'
+        : '<p class="text-[11px] text-ocean-400 mt-2">' + tr('سيُرسل لكم رابط الدفع الآمن (بطاقة أو FPX) عبر واتساب بعد تأكيد الطلب.') + '</p>') +
+      '</div>';
     if (PAYMENT.bank.accountNumber) {
       html += '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 text-sm">' +
         '<p class="font-bold text-ocean-700 mb-2">أو التحويل البنكي</p>' +
@@ -278,11 +336,13 @@
 
   function renderSummary() {
     const p = packageById(state.pkgId);
-    const total = p ? p.myr : 0;
+    const q = quote(p ? p.myr : 0);
+    const total = q.total;
     const rows = [
       [tr('الباقة'), p ? countryName(p) + ' · ' + packageTitle(p) : '–'],
       [tr('المدن'), p ? packageCities(p) : '–'],
       [tr('تاريخ السفر'), state.date || '–'],
+      ...(q.season.label ? [[tr('الموسم'), tr(q.season.label) + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)']] : []),
       [tr('الضيوف'), tr(state.guests)],
       [tr('الاسم'), state.name],
       [tr('الجوال'), state.phone],
@@ -306,7 +366,8 @@
   /* ---------- Messages ---------- */
   function buildMessage(ref) {
     const p = packageById(state.pkgId);
-    const total = p ? p.myr : 0;
+    const q = quote(p ? p.myr : 0);
+    const total = q.total;
     const lines = [
       'مرحبًا Northstar Travel 👋',
       'أرغب بتأكيد طلب حجز:',
@@ -320,6 +381,7 @@
       '• البريد: ' + state.email
     ];
     if (state.notes) lines.push('• ملاحظات: ' + state.notes);
+    if (q.season.label) lines.push('• الموسم: ' + q.season.label + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)');
     lines.push('• السعر التقديري: ' + formatMoney(total));
     lines.push('• دفعة اليوم (' + (state.payMode === 'deposit' ? Math.round(PAYMENT.depositRate * 100) + '%' : '100%') + '): ' + formatMoney(payAmount(total)));
     return lines.join('\n');
@@ -400,6 +462,15 @@
     });
   }
 
+  if (wizDate) {
+    wizDate.addEventListener('change', () => {
+      state.date = wizDate.value;
+      renderPackageInfo();
+      if (state.step === 4) renderSummary();
+      saveDraft();
+    });
+  }
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (state.step !== 4) return;
@@ -413,7 +484,7 @@
 
     const ref = makeRef();
     const message = buildMessage(ref);
-    const link = state.payMode === 'deposit' ? PAYMENT.links.deposit : PAYMENT.links.full;
+    const link = paymentLink(state.payMode);
     const paymentLink = link
       ? link + (link.indexOf('?') !== -1 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ref)
       : '';
@@ -426,7 +497,8 @@
 
     try {
       const history = JSON.parse(localStorage.getItem('northstar-orders') || '[]');
-      history.push({ ref, at: new Date().toISOString(), package: state.pkgId, date: state.date, name: state.name, amount: payAmount(packageById(state.pkgId) ? packageById(state.pkgId).myr : 0) });
+      const booked = packageById(state.pkgId);
+      history.push({ ref, at: new Date().toISOString(), package: state.pkgId, date: state.date, name: state.name, amount: payAmount(quote(booked ? booked.myr : 0).total) });
       localStorage.setItem('northstar-orders', JSON.stringify(history));
     } catch (err) { /* ignore */ }
 

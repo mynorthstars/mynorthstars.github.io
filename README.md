@@ -71,11 +71,30 @@ The payment layer is wired but **needs your Stripe account** to go live.
    `assets/js/booking.js`.
 
 When links are set, the wizard opens the secure Stripe checkout with the
-booking reference attached (`client_reference_id`). Until then, the wizard
-hands the order over to WhatsApp. A Maybank manual-transfer option appears in
+booking reference attached (`client_reference_id`), and the review step shows
+the Pay button instead of the WhatsApp handoff. Until then, the wizard hands
+the order over to WhatsApp. A Maybank manual-transfer option appears in
 the review step if `PAYMENT.bank.accountNumber` is filled in. The
 `MYR_TO_SAR_RATE` display rate is in `site.js`; the deposit rate is in
 `booking.js`.
+
+`PAYMENT.links.byPackage` allows per-package links (e.g. a different Payment
+Link per tour), while `full`/`deposit` are used as the generic fallback.
+
+### Seasonal pricing
+
+Hotel rates rise in peak periods, so the wizard price follows the chosen
+travel date. The `SEASONS` array in `booking.js` holds the rules:
+
+- `MM-DD` ranges repeat every year and may wrap over New Year
+  (Christmas/New Year peak is preconfigured at +30%).
+- `YYYY-MM-DD` ranges pin exact dates for holidays that move every year
+  (Eid al-Fitr is preconfigured for 2027 – update it each year).
+- The first matching rule wins; the customer sees the season label and the
+  percentage in the review step, and it is included in the WhatsApp message.
+
+The cards keep showing the base "starting from" price; the seasonal quote is
+calculated in the wizard.
 
 ## Editing
 
