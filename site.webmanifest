@@ -8,6 +8,6 @@
   "theme_color": "#0d1230",
   "icons": [
     { "src": "assets/img/star.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "assets/img/logo.png", "sizes": "any", "type": "image/png" }
+    { "src": "assets/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

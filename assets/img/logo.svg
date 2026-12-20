@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Northstar Travel logo">
+  <defs>
+    <clipPath id="disc">
+      <circle cx="256" cy="256" r="248"/>
+    </clipPath>
+    <linearGradient id="goldStar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9b84d"/>
+      <stop offset="1" stop-color="#f7941d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Navy disc -->
+  <circle cx="256" cy="256" r="248" fill="#0d1230"/>
+
+  <!-- Thin gold ring -->
+  <circle cx="256" cy="256" r="236" fill="none" stroke="#f7941d" stroke-width="4" opacity="0.55"/>
+
+  <!-- Sea waves, clipped to the disc -->
+  <g clip-path="url(#disc)">
+    <path d="M0,370 C70,345 140,395 210,370 C280,345 350,395 420,370 C455,357 490,357 512,370 L512,512 L0,512 Z" fill="#146a8e"/>
+    <path d="M0,405 C70,380 140,430 210,405 C280,380 350,430 420,405 C455,392 490,392 512,405 L512,512 L0,512 Z" fill="#29abe2" opacity="0.85"/>
+  </g>
+
+  <!-- North Star (8-pointed) -->
+  <path fill="url(#goldStar)" stroke="#f7941d" stroke-width="2" stroke-linejoin="round"
+        d="M256,70 L272.07,176.2 L358.53,112.47 L294.8,198.93 L401,215 L294.8,231.07 L358.53,317.53 L272.07,253.8 L256,360 L239.93,253.8 L153.47,317.53 L217.2,231.07 L111,215 L217.2,198.93 L153.47,112.47 L239.93,176.2 Z"/>
+
+  <!-- Small center diamond for depth -->
+  <circle cx="256" cy="215" r="10" fill="#0d1230"/>
+</svg>
