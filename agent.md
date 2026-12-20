@@ -155,14 +155,13 @@ Caveats:
 
 ## Admin orders page
 
-- **File:** `admin.html` — simple password-protected table view of all orders + leads.
+- **File:** `admin.html` — simple password-protected table view of all orders + leads (AR/EN switchable).
 - **Worker endpoint:** `GET https://northstars.my/api/admin/orders?token=xxx`
-- **Protection:** `ADMIN_TOKEN` secret must be set in the Cloudflare Worker.
-  Set it once via wrangler or Cloudflare dashboard:
-  ```
-  wrangler secret put ADMIN_TOKEN
-  ```
-  Then enter the same token in the admin page login box.
+- **Where the token lives (NEVER commit it – the repo is public):**
+  - Primary: Workers KV key `config:admin_token` in namespace `northstar-orders`
+    (the Worker reads it when no `ADMIN_TOKEN` secret is set).
+  - Local copy for the owner: `admin-token.local.txt` in the repo root (gitignored).
+  - You may also set it as a Worker secret `ADMIN_TOKEN` via the Cloudflare dashboard (Workers → northstar-api → Settings → Variables).
 - What it shows: paid orders (`order:*`) and quote leads (`lead:*`), sorted newest first, with counts.
 - Not public — without the correct token it returns 401.
 
@@ -170,32 +169,21 @@ Caveats:
 
 | Problem | Cause | Fix |
 |---------|-------|-----|
-| "كلمة مرور غير صحيحة" (wrong password) | Typed token doesn't match `ADMIN_TOKEN` in Worker | Re-enter carefully. Token is case-sensitive. Copy-paste from this doc if unsure. |
-| Page keeps showing login after entering token | Worker not updated or token mismatch | The token is hardcoded in `worker.mjs` as `const ADMIN_TOKEN = '...'`. Confirm it matches what you type. If you changed it, redeploy the Worker. |
-| `401 unauthorized` from API | Token missing or wrong | Add `?token=YOUR_TOKEN` to the URL, or check the Worker has the latest code. |
-| Page loads but tables empty | No orders/leads yet | Normal if nobody has booked or requested a quote. Counts will show `0`. |
-| Admin page won't load at all | GitHub Pages not deployed or DNS issue | Verify `https://northstars.my/admin.html` returns HTML. If 404, check git push completed. |
+| "كلمة مرور غير صحيحة" (wrong password) | Typed token doesn't match the stored token | Re-enter carefully. Case-sensitive. Get the current token from `admin-token.local.txt`. |
+| `401 unauthorized` from API | Token missing, wrong, or was rotated | Use the token from `admin-token.local.txt` (KV `config:admin_token`). |
+| Page loads but tables empty | No orders/leads yet | Normal if nobody has booked or requested a quote. Counts show `0`. |
 
-### If you lost or forgot the admin token
+### Rotating the admin token
 
-The current token is:
+1. Generate a new random token (e.g. 28 letters/numbers).
+2. Write it to KV `config:admin_token` via the Cloudflare API
+   (`PUT /accounts/<account>/storage/kv/namespaces/<ns>/values/config:admin_token`)
+   or the Cloudflare dashboard (Workers KV → northstar-orders).
+3. Update `admin-token.local.txt` locally.
+4. No redeploy needed – the Worker reads the token from KV on each request.
 
-```
-ADMIN_TOKEN = f5vq6GmwNHtDKubohIgWVn9X
-```
-
-It is hardcoded in `workers/northstar-api/worker.mjs` as `const ADMIN_TOKEN = '...'`.
-
-**To recover:**
-1. Open `workers/northstar-api/worker.mjs` and find the `ADMIN_TOKEN` line.
-2. If you want a new token, replace it with a new 24-character string (letters + numbers).
-3. Commit + push to GitHub (`git add -A; git commit -m "..."; git push`).
-4. Redeploy the Worker to Cloudflare (upload `worker.mjs` via Cloudflare API or wrangler).
-5. Use the new token at `https://northstars.my/admin.html`.
-
-**To avoid losing it again:**
-- Copy the token into a safe place (password manager, notes app, or printed paper).
-- Do not share it publicly — anyone with the token can see your customer orders and leads.
+**Never put the token in a committed file, chat, or the website files.**
+The repo is public: anything committed is readable by anyone.
 
 ## Infrastructure identifiers (not secrets)
 

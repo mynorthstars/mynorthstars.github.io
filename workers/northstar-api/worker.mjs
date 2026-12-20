@@ -10,13 +10,12 @@
 // Bindings expected (set in Cloudflare dashboard):
 //   ORDERS                 Workers KV namespace
 //   STRIPE_WEBHOOK_SECRET  secret text (whsec_...)
-//   ADMIN_TOKEN            hardcoded below (admin page password)
+//   ADMIN_TOKEN            optional secret text; if not set, the admin token is
+//                          read from KV key 'config:admin_token' (never commit it)
 
 addEventListener('fetch', event => {
   event.respondWith(handleRequest(event.request));
 });
-
-const ADMIN_TOKEN = 'f5vq6GmwNHtDKubohIgWVn9X';
 
 async function handleRequest(request) {
   const url = new URL(request.url);
@@ -142,7 +141,8 @@ async function handleRequest(request) {
   // Admin: list all paid orders and quote leads (protected by ADMIN_TOKEN)
   if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
     const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
-    if (!token || token !== ADMIN_TOKEN) {
+    const expected = (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
+    if (!token || !expected || token !== expected) {
       return json({ error: 'unauthorized' }, 401, cors);
     }
 
