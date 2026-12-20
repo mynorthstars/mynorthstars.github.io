@@ -1,0 +1,13 @@
+{
+  "name": "Northstar Travel",
+  "short_name": "Northstar",
+  "description": "رحلات فاخرة للمسافر العربي – Luxury journeys for Arabic-speaking travellers",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdfbf6",
+  "theme_color": "#0d1230",
+  "icons": [
+    { "src": "assets/img/star.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "assets/img/logo.png", "sizes": "any", "type": "image/png" }
+  ]
+}

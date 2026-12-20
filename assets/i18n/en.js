@@ -276,5 +276,6 @@
   'بريد إلكتروني': 'Email',
   'زيارة المكتب': 'Visit the office',
   'الطابق 12، برج KLCC، كوالالمبور': '12th Floor, KLCC Tower, Kuala Lumpur',
+  'تخطَّ إلى المحتوى': 'Skip to content',
   'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Customer Support Executive'
 };

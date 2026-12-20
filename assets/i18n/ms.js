@@ -276,5 +276,6 @@
   'بريد إلكتروني': 'E-mel',
   'زيارة المكتب': 'Lawat pejabat',
   'الطابق 12، برج KLCC، كوالالمبور': 'Tingkat 12, Menara KLCC, Kuala Lumpur',
+  'تخطَّ إلى المحتوى': 'Langkau ke kandungan',
   'عبدالرحمن العذربي – مسؤول خدمة العملاء': 'Abdulrahman Alothrubi – Eksekutif Sokongan Pelanggan'
 };
