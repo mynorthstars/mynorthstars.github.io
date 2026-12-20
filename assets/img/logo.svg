@@ -15,25 +15,69 @@
 
   <g clip-path="url(#disc)">
     <!-- Land: sandy shore on the left -->
-    <path d="M0,330 C70,322 130,352 172,396 C194,418 214,430 240,438 L0,478 Z" fill="#f7941d" opacity="0.6"/>
-    <path d="M0,300 C50,310 110,322 150,352 C120,362 60,360 0,352 Z" fill="#146a8e" opacity="0.25"/>
+    <path d="M0,330 C70,322 130,352 172,396 C194,418 214,430 240,438 L0,478 Z" fill="#f7941d" opacity="0.5"/>
     <!-- Sea -->
     <path d="M0,404 C60,384 120,424 180,404 C240,384 300,424 360,404 C420,384 470,414 512,399 L512,512 L0,512 Z" fill="url(#seaGrad)"/>
     <!-- Foam line -->
     <path d="M0,436 C60,416 120,456 180,436 C240,416 300,456 360,436 C420,416 470,446 512,431" fill="none" stroke="#fdfbf6" stroke-width="5" opacity="0.7"/>
+
+    <!-- Coconut palm on the sand -->
+    <g>
+      <path d="M92,396 C92,370 100,346 116,328" fill="none" stroke="#b86408" stroke-width="9" stroke-linecap="round"/>
+      <g fill="#146a8e">
+        <path d="M116,328 Q112,296 122,272 Q128,300 116,328 Z"/>
+        <path d="M116,328 Q144,304 174,310 Q144,322 116,328 Z"/>
+        <path d="M116,328 Q148,330 170,350 Q140,338 116,328 Z"/>
+        <path d="M116,328 Q88,304 58,310 Q88,322 116,328 Z"/>
+        <path d="M116,328 Q84,330 62,350 Q92,338 116,328 Z"/>
+        <path d="M116,328 Q132,340 140,362 Q124,344 116,328 Z"/>
+      </g>
+      <circle cx="110" cy="334" r="5" fill="#b86408"/>
+      <circle cx="121" cy="337" r="5" fill="#b86408"/>
+    </g>
   </g>
 
   <!-- Flight trail -->
-  <path d="M120,384 C180,340 220,300 276,252" fill="none" stroke="#f7941d" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 20"/>
+  <path d="M98,250 C118,242 138,234 160,228" fill="none" stroke="#f7941d" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 16" opacity="0.9"/>
 
-  <!-- Airplane (Lucide plane silhouette) -->
-  <g transform="translate(186,164) scale(7)">
-    <path fill="#0d1230" d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+  <!-- Boeing 787 Dreamliner style airliner, side view -->
+  <g>
+    <!-- Vertical fin (curved leading edge) -->
+    <path d="M176,206 L150,158 Q164,146 180,153 L206,200 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Horizontal stabilizer -->
+    <path d="M178,220 L148,227 Q141,230 149,234 L180,227 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- Wing (long, swept back and down) -->
+    <path d="M252,224 L196,252 Q191,256 201,257 L234,255 L282,230 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Engine nacelle under the wing -->
+    <path d="M236,254 Q248,248 266,249 Q280,250 283,258 Q283,266 268,269 Q248,271 238,265 Q232,260 236,254 Z"
+          fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Engine intake -->
+    <ellipse cx="279" cy="258" rx="3.5" ry="8" fill="#0d1230"/>
+
+    <!-- Slender fuselage -->
+    <path d="M166,203 C200,199 260,198 320,200 C340,201 352,205 356,212 C352,219 340,223 320,224 C260,226 200,225 166,221 C158,219 158,205 166,203 Z"
+          fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- Cockpit window -->
+    <path d="M330,203 Q344,203 350,208 L350,213 L328,213 Z" fill="#29abe2" stroke="#0d1230" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- Passenger windows -->
+    <g fill="#f7941d">
+      <circle cx="212" cy="212" r="2.6"/>
+      <circle cx="228" cy="212" r="2.6"/>
+      <circle cx="244" cy="212" r="2.6"/>
+      <circle cx="260" cy="212" r="2.6"/>
+      <circle cx="276" cy="212" r="2.6"/>
+      <circle cx="292" cy="212" r="2.6"/>
+      <circle cx="308" cy="212" r="2.6"/>
+    </g>
   </g>
 
   <!-- North Star -->
   <path fill="#f7941d"
-        d="M140,88 L145.74,119.14 L171.82,101.18 L153.86,127.26 L185,133 L153.86,138.74 L171.82,164.82 L145.74,146.86 L140,178 L134.26,146.86 L108.18,164.82 L126.14,138.74 L95,133 L126.14,127.26 L108.18,101.18 L134.26,119.14 Z"/>
+        d="M112,55 L117.74,86.14 L143.82,68.18 L125.86,94.26 L157,100 L125.86,105.74 L143.82,131.82 L117.74,113.86 L112,145 L106.26,113.86 L80.18,131.82 L98.14,105.74 L67,100 L98.14,94.26 L80.18,68.18 L106.26,86.14 Z"/>
+
   <!-- Sparkle -->
   <path fill="#29abe2" d="M395,105 L398,116 L409,119 L398,122 L395,133 L392,122 L381,119 L392,116 Z"/>
 </svg>
