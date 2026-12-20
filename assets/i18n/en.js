@@ -436,6 +436,7 @@
   'ترتيبات رومانسية كاملة: فنادق، مطاعم، وجلسة تصوير.': 'Complete romantic arrangements: hotels, dinners and a photo session.',
   'بطاقات الهدايا': 'Gift cards',
   'أهدوا رحلة أو خدمة لمن تحبون، بقيمة تختارونها.': 'Gift a trip or a service to someone you love, at a value you choose.',
+  'متابعة': 'Continue',
   'مرشدة سياحية للنساء فقط': 'Female-only tour guide',
   'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.': 'A professional Arabic-speaking female guide for women-only groups and family trips.',
   '/ لليوم': '/ per day',

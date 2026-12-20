@@ -61,7 +61,7 @@
         'services-2:full': 'https://buy.stripe.com/7sYfZjfHjbw92BO3E4cjS0E',   // Trip planning
         'services-3:full': 'https://buy.stripe.com/9B65kFdzb9o12BO3E4cjS0F',   // eSIM
         'services-4:full': 'https://buy.stripe.com/14AfZj1Qt2ZDccob6wcjS0G',   // Travel insurance
-        'services-5:full': 'https://buy.stripe.com/6oUdRb2UxgQt7W84I8cjS0H'    // Female-only guide day
+        'services-5:full': 'https://buy.stripe.com/fZu6oJamZdEhb8k3E4cjS0I'    // Female-only guide day (RM 450)
       }
     },
     depositRate: 0.2, // default booking deposit
@@ -328,15 +328,18 @@
     renderPackageCards();
   }
 
+  let scrollToAdvance = false;
+
   function renderPackageCards() {
     const box = document.getElementById('wizPackageCards');
     if (!box || !wizPackage) return;
     box.innerHTML = '';
     packages.forEach(p => {
       const selected = wizPackage.value === p.id;
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'text-start border rounded-xl px-4 py-3 transition-colors ' + (selected ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-100 hover:border-emerald-300');
+      const card = document.createElement('div');
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      card.className = 'text-start border rounded-xl px-4 py-3 transition-colors cursor-pointer ' + (selected ? 'border-emerald-500 bg-emerald-50' : 'border-emerald-100 hover:border-emerald-300');
       card.setAttribute('aria-pressed', String(selected));
       const title = document.createElement('span');
       title.className = 'block font-display font-bold text-sm text-ocean-700';
@@ -350,9 +353,33 @@
       price.textContent = formatMoney(p.myr);
       meta.append(cities, price);
       card.append(title, meta);
-      card.addEventListener('click', () => {
+
+      // Immediately visible "continue" action once selected (the list is long on mobile)
+      if (selected) {
+        const advance = document.createElement('button');
+        advance.type = 'button';
+        advance.className = 'mt-3 w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-4 py-2.5 rounded-full transition-colors';
+        advance.textContent = tr('متابعة');
+        advance.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const next = document.getElementById('wizNext');
+          if (next) next.click();
+        });
+        card.appendChild(advance);
+        if (scrollToAdvance) {
+          scrollToAdvance = false;
+          setTimeout(() => advance.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+        }
+      }
+
+      const choose = () => {
         wizPackage.value = p.id;
+        scrollToAdvance = true;
         wizPackage.dispatchEvent(new Event('change'));
+      };
+      card.addEventListener('click', choose);
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); }
       });
       box.appendChild(card);
     });
@@ -505,7 +532,7 @@
       '</div>' +
       '<div class="flex flex-wrap items-center gap-2 mt-4 text-[11px] text-ocean-500">' +
       '<span class="font-bold text-ocean-700">' + tr('وسائل الدفع:') + '</span>' +
-      ['Visa', 'Mastercard', 'FPX', 'Maybank'].map(m => '<span class="border border-emerald-100 rounded-md px-2 py-0.5 font-bold">' + m + '</span>').join('') +
+      ['Visa', 'Mastercard', 'AMEX', 'GrabPay', 'Alipay', 'FPX', 'Maybank'].map(m => '<span class="border border-emerald-100 rounded-md px-2 py-0.5 font-bold">' + m + '</span>').join('') +
       '</div>' +
       '<p class="text-[11px] text-ocean-400 mt-2">' + hint + '</p>' +
       (NS.getCurrency && NS.getCurrency() !== 'MYR'

@@ -436,6 +436,7 @@
   'ترتيبات رومانسية كاملة: فنادق، مطاعم، وجلسة تصوير.': 'Persediaan romantik lengkap: hotel, makan malam dan sesi foto.',
   'بطاقات الهدايا': 'Kad hadiah',
   'أهدوا رحلة أو خدمة لمن تحبون، بقيمة تختارونها.': 'Hadiahkan perjalanan atau perkhidmatan dengan nilai pilihan anda.',
+  'متابعة': 'Teruskan',
   'مرشدة سياحية للنساء فقط': 'Pemandu pelancong wanita (wanita sahaja)',
   'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.': 'Pemandu wanita profesional berbahasa Arab untuk kumpulan wanita sahaja dan perjalanan keluarga.',
   '/ لليوم': '/ sehari',
