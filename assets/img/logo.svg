@@ -3,6 +3,9 @@
     <clipPath id="disc">
       <circle cx="256" cy="256" r="238"/>
     </clipPath>
+    <clipPath id="envelope">
+      <path d="M256,108 C312,108 342,150 342,196 C342,242 302,272 272,296 L270,308 L242,308 L240,296 C210,272 170,242 170,196 C170,150 200,108 256,108 Z"/>
+    </clipPath>
     <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#29abe2"/>
       <stop offset="1" stop-color="#146a8e"/>
@@ -37,41 +40,29 @@
     </g>
   </g>
 
-  <!-- Flight trail -->
-  <path d="M98,250 C118,242 138,234 160,228" fill="none" stroke="#f7941d" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 16" opacity="0.9"/>
-
-  <!-- Boeing 787 Dreamliner style airliner, side view -->
+  <!-- Hot air balloon -->
   <g>
-    <!-- Vertical fin (curved leading edge) -->
-    <path d="M176,206 L150,158 Q164,146 180,153 L206,200 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
-    <!-- Horizontal stabilizer -->
-    <path d="M178,220 L148,227 Q141,230 149,234 L180,227 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
-
-    <!-- Wing (long, swept back and down) -->
-    <path d="M252,224 L196,252 Q191,256 201,257 L234,255 L282,230 Z" fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
-    <!-- Engine nacelle under the wing -->
-    <path d="M236,254 Q248,248 266,249 Q280,250 283,258 Q283,266 268,269 Q248,271 238,265 Q232,260 236,254 Z"
-          fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
-    <!-- Engine intake -->
-    <ellipse cx="279" cy="258" rx="3.5" ry="8" fill="#0d1230"/>
-
-    <!-- Slender fuselage -->
-    <path d="M166,203 C200,199 260,198 320,200 C340,201 352,205 356,212 C352,219 340,223 320,224 C260,226 200,225 166,221 C158,219 158,205 166,203 Z"
-          fill="#ffffff" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
-
-    <!-- Cockpit window -->
-    <path d="M330,203 Q344,203 350,208 L350,213 L328,213 Z" fill="#29abe2" stroke="#0d1230" stroke-width="3" stroke-linejoin="round"/>
-
-    <!-- Passenger windows -->
-    <g fill="#f7941d">
-      <circle cx="212" cy="212" r="2.6"/>
-      <circle cx="228" cy="212" r="2.6"/>
-      <circle cx="244" cy="212" r="2.6"/>
-      <circle cx="260" cy="212" r="2.6"/>
-      <circle cx="276" cy="212" r="2.6"/>
-      <circle cx="292" cy="212" r="2.6"/>
-      <circle cx="308" cy="212" r="2.6"/>
+    <!-- Colored gores -->
+    <g clip-path="url(#envelope)">
+      <rect x="170" y="100" width="34.4" height="220" fill="#146a8e"/>
+      <rect x="204.4" y="100" width="34.4" height="220" fill="#29abe2"/>
+      <rect x="238.8" y="100" width="34.4" height="220" fill="#f7941d"/>
+      <rect x="273.2" y="100" width="34.4" height="220" fill="#29abe2"/>
+      <rect x="307.6" y="100" width="34.4" height="220" fill="#146a8e"/>
     </g>
+    <!-- Envelope outline -->
+    <path d="M256,108 C312,108 342,150 342,196 C342,242 302,272 272,296 L270,308 L242,308 L240,296 C210,272 170,242 170,196 C170,150 200,108 256,108 Z"
+          fill="none" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- Burner neck -->
+    <path d="M244,296 L242,312 L270,312 L268,296 Z" fill="#f7941d" stroke="#0d1230" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- Ropes -->
+    <path d="M247,312 L245,334 M265,312 L267,334" stroke="#0d1230" stroke-width="2.5"/>
+
+    <!-- Basket -->
+    <rect x="238" y="334" width="36" height="26" rx="6" fill="#b86408" stroke="#0d1230" stroke-width="4"/>
+    <rect x="238" y="342" width="36" height="5" fill="#f7941d"/>
   </g>
 
   <!-- North Star -->
