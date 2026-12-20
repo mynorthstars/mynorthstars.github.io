@@ -304,5 +304,6 @@
   'تبدأ من': 'Bermula dari',
   'استشارة أولية عبر واتساب': 'Konsultasi awal melalui WhatsApp',
   'تخطيط مبدئي لمسار الرحلة': 'Perancangan awal laluan perjalanan',
-  'عرض مبدئي للفنادق والأنشطة': 'Cadangan awal hotel dan aktiviti'
+  'عرض مبدئي للفنادق والأنشطة': 'Cadangan awal hotel dan aktiviti',
+  'عرض تجريبي': 'Tawaran percubaan'
 };

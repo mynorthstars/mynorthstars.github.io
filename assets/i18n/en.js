@@ -304,5 +304,6 @@
   'تبدأ من': 'Starting from',
   'استشارة أولية عبر واتساب': 'Initial consultation on WhatsApp',
   'تخطيط مبدئي لمسار الرحلة': 'Preliminary route planning',
-  'عرض مبدئي للفنادق والأنشطة': 'Preliminary hotel and activity proposal'
+  'عرض مبدئي للفنادق والأنشطة': 'Preliminary hotel and activity proposal',
+  'عرض تجريبي': 'Trial offer'
 };
