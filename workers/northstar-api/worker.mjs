@@ -399,14 +399,16 @@ async function sendCallMeBot(text) {
 // Email via Resend – API key from secret RESEND_KEY or KV config:resend_key
 async function sendEmail(subject, text) {
   const apiKey = await configValue('RESEND_KEY', 'config:resend_key');
-  const to = (await configValue('REPORT_EMAIL', 'config:report_email')) || 'sales@northstars.my';
+  // REPORT_EMAIL may hold several addresses separated by commas
+  const toRaw = (await configValue('REPORT_EMAIL', 'config:report_email')) || 'sales@northstars.my';
+  const to = toRaw.split(',').map(s => s.trim()).filter(Boolean);
   const from = (await configValue('EMAIL_FROM', 'config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, text })
+      body: JSON.stringify({ from, to, subject, text })
     });
     const data = await res.json().catch(() => ({}));
     return { channel: 'email', sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 200) };
