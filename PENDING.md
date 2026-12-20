@@ -12,21 +12,6 @@ Last updated: 2026-12-21
 
 ## 🔴 Waiting on owner input (blocking automation)
 
-### 0. Resend domain verification (email sending)
-- **Done:** Resend API key in Credential Manager (`resend_api`) + KV `config:resend_key`;
-  DNS records added to Cloudflare and publicly propagated (checked via Google DNS):
-  TXT `resend._domainkey`, CNAME `rsend` → rsend-apne1.forge.rmta.net,
-  CNAME `send` → send.forge.rmta.net (both DNS-only); `config:email_from` =
-  `Northstar Travel <reports@northstars.my>`; `config:report_email` = the 9
-  recipients (abdulrahman, ahmed, maryam, yusof, team, sales, info, contact
-  @northstars.my + northstar20251@gmail.com).
-- **Blocked by:** Resend has not verified the domain yet (API returns 403
-  "domain is not verified").
-- **Owner step:** open resend.com/domains and click **Verify** on northstars.my
-  (or wait for the automatic check).
-- **AI step after verification:** re-run `POST /api/reports/run` with the admin
-  token and confirm `email sent: True`; then mark this item complete.
-
 ### 1. CallMeBot API key (personal WhatsApp sending)
 - **Goal:** the 21:00 Malaysia-time daily report arrives on WhatsApp without Meta approval.
 - **Owner steps:**
@@ -98,6 +83,7 @@ Last updated: 2026-12-21
 
 | Date | Item |
 | --- | --- |
+| 2026-12-21 | Email sending live: domain verified on Resend; reports + every inquiry reach all 9 recipients from reports@northstars.my (tested end-to-end) |
 | 2026-12-21 | Cron trigger `0 13 * * *` (21:00 MYT) configured via API |
 | 2026-12-21 | Funnel tracking + daily reports + admin reports table |
 | 2026-12-21 | Admin token moved out of the public repo into KV |
