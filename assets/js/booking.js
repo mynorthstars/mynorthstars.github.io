@@ -509,7 +509,6 @@
     } else {
       window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
     }
-
     try {
       const history = JSON.parse(localStorage.getItem('northstar-orders') || '[]');
       const booked = packageById(state.pkgId);
@@ -518,8 +517,13 @@
     } catch (err) { /* ignore */ }
 
     try { sessionStorage.removeItem(DRAFT_KEY); } catch (err) { /* ignore */ }
+    // Keep the WhatsApp confirmation flow: after a Stripe payment the
+    // customer can confirm the booking on WhatsApp in one click.
+    const followUp = paymentLinkUrl
+      ? 'مرحبًا Northstar Travel 👋\nأكملت الدفع للطلب ' + ref + '.\nأرجو تأكيد الحجز. شكرًا لكم!'
+      : message;
     showToast(paymentLinkUrl ? tr('تم فتح صفحة الدفع الآمنة.') : tr('تم فتح واتساب لإرسال طلبكم.'));
-    renderSuccess(ref, message, paymentLinkUrl);
+    renderSuccess(ref, followUp, paymentLinkUrl);
   });
 
   const restart = $('#wizRestart');
