@@ -1,30 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Northstar Travel logo">
   <defs>
     <clipPath id="disc">
-      <circle cx="256" cy="256" r="248"/>
+      <circle cx="256" cy="256" r="238"/>
     </clipPath>
-    <linearGradient id="goldStar" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f9b84d"/>
-      <stop offset="1" stop-color="#f7941d"/>
+    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#29abe2"/>
+      <stop offset="1" stop-color="#146a8e"/>
     </linearGradient>
   </defs>
 
-  <!-- Navy disc -->
-  <circle cx="256" cy="256" r="248" fill="#0d1230"/>
+  <!-- Light disc -->
+  <circle cx="256" cy="256" r="244" fill="#fdfbf6"/>
+  <circle cx="256" cy="256" r="244" fill="none" stroke="#f7941d" stroke-width="6"/>
 
-  <!-- Thin gold ring -->
-  <circle cx="256" cy="256" r="236" fill="none" stroke="#f7941d" stroke-width="4" opacity="0.55"/>
-
-  <!-- Sea waves, clipped to the disc -->
   <g clip-path="url(#disc)">
-    <path d="M0,370 C70,345 140,395 210,370 C280,345 350,395 420,370 C455,357 490,357 512,370 L512,512 L0,512 Z" fill="#146a8e"/>
-    <path d="M0,405 C70,380 140,430 210,405 C280,380 350,430 420,405 C455,392 490,392 512,405 L512,512 L0,512 Z" fill="#29abe2" opacity="0.85"/>
+    <!-- Land: sandy shore on the left -->
+    <path d="M0,330 C70,322 130,352 172,396 C194,418 214,430 240,438 L0,478 Z" fill="#f7941d" opacity="0.6"/>
+    <path d="M0,300 C50,310 110,322 150,352 C120,362 60,360 0,352 Z" fill="#146a8e" opacity="0.25"/>
+    <!-- Sea -->
+    <path d="M0,404 C60,384 120,424 180,404 C240,384 300,424 360,404 C420,384 470,414 512,399 L512,512 L0,512 Z" fill="url(#seaGrad)"/>
+    <!-- Foam line -->
+    <path d="M0,436 C60,416 120,456 180,436 C240,416 300,456 360,436 C420,416 470,446 512,431" fill="none" stroke="#fdfbf6" stroke-width="5" opacity="0.7"/>
   </g>
 
-  <!-- North Star (8-pointed) -->
-  <path fill="url(#goldStar)" stroke="#f7941d" stroke-width="2" stroke-linejoin="round"
-        d="M256,70 L272.07,176.2 L358.53,112.47 L294.8,198.93 L401,215 L294.8,231.07 L358.53,317.53 L272.07,253.8 L256,360 L239.93,253.8 L153.47,317.53 L217.2,231.07 L111,215 L217.2,198.93 L153.47,112.47 L239.93,176.2 Z"/>
+  <!-- Flight trail -->
+  <path d="M120,384 C180,340 220,300 276,252" fill="none" stroke="#f7941d" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 20"/>
 
-  <!-- Small center diamond for depth -->
-  <circle cx="256" cy="215" r="10" fill="#0d1230"/>
+  <!-- Airplane (Lucide plane silhouette) -->
+  <g transform="translate(186,164) scale(7)">
+    <path fill="#0d1230" d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+  </g>
+
+  <!-- North Star -->
+  <path fill="#f7941d"
+        d="M140,88 L145.74,119.14 L171.82,101.18 L153.86,127.26 L185,133 L153.86,138.74 L171.82,164.82 L145.74,146.86 L140,178 L134.26,146.86 L108.18,164.82 L126.14,138.74 L95,133 L126.14,127.26 L108.18,101.18 L134.26,119.14 Z"/>
+  <!-- Sparkle -->
+  <path fill="#29abe2" d="M395,105 L398,116 L409,119 L398,122 L395,133 L392,122 L381,119 L392,116 Z"/>
 </svg>

@@ -16,6 +16,11 @@
   'اللغة': 'Language',
   'فتح القائمة': 'Open menu',
 
+  // ---- Footer visitor counter ----
+  'زوّار موقعنا:': 'Our visitors:',
+  'زيارة من': 'visits from',
+  'دولة': 'countries',
+
   // ---- Hero ----
   'وجهتكم القادمة تبدأ من هنا': 'Your next destination starts here',
   'اكتشفوا العالم مع نورث ستار:': 'Discover the world with Northstar:',

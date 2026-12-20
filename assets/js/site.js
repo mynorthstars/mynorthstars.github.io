@@ -179,6 +179,50 @@
     } catch (e) { /* ignore */ }
   }
 
+  /* ---------- Visitor counter by country (footer) ---------- */
+  function flagEmoji(code) {
+    if (!/^[A-Z]{2}$/.test(code)) return '🌍';
+    return String.fromCodePoint(...code.split('').map(c => 127397 + c.charCodeAt(0)));
+  }
+  function countryLabel(code) {
+    try {
+      const locale = document.documentElement.lang || 'ar';
+      return new Intl.DisplayNames([locale], { type: 'region' }).of(code) || code;
+    } catch (e) { return code; }
+  }
+
+  const visitorBox = document.getElementById('visitorCounter');
+  let visitorData = null;
+
+  function renderVisitors() {
+    if (!visitorBox || !visitorData || !visitorData.countries) return;
+    const label = (s) => (window.t ? window.t(s) : s);
+    const chips = visitorData.countries.slice(0, 6).map(c =>
+      '<span title="' + countryLabel(c.code) + '" class="inline-flex items-center gap-1.5" style="margin-inline:8px">' +
+      flagEmoji(c.code) + ' <span class="font-bold">' + c.count + '</span></span>'
+    ).join('');
+    visitorBox.innerHTML =
+      '<div style="margin-bottom:6px" class="font-bold text-sand-100/80">' +
+      label('زوّار موقعنا:') + ' ' + visitorData.total + ' ' + label('زيارة من') + ' ' + visitorData.countryCount + ' ' + label('دولة') +
+      '</div>' +
+      '<div class="flex flex-wrap items-center justify-center">' + chips + '</div>';
+  }
+
+  if (visitorBox) {
+    try {
+      if (!sessionStorage.getItem('ns-visit-counted')) {
+        sessionStorage.setItem('ns-visit-counted', '1');
+        fetch('/api/visit', { method: 'POST', keepalive: true }).catch(() => {});
+      }
+    } catch (e) { /* ignore */ }
+
+    fetch('/api/visitors')
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { visitorData = data; renderVisitors(); })
+      .catch(() => {});
+    document.addEventListener('langchange', renderVisitors);
+  }
+
   // Public API for the i18n and booking modules
   window.Northstar = {
     showToast,

@@ -114,6 +114,31 @@ async function handleRequest(request) {
     return json(stats, 200, cors);
   }
 
+  // Visitor counter by country – stores only the country code, never an IP
+  if (url.pathname === '/api/visit' && request.method === 'POST') {
+    const country = (request.cf && request.cf.country) || 'XX';
+    const key = 'visit:' + country;
+    const current = parseInt((await ORDERS.get(key)) || '0', 10);
+    await ORDERS.put(key, String(current + 1));
+    const total = parseInt((await ORDERS.get('visit:total')) || '0', 10);
+    await ORDERS.put('visit:total', String(total + 1));
+    return json({ ok: true, country }, 200, cors);
+  }
+
+  if (url.pathname === '/api/visitors' && request.method === 'GET') {
+    const list = await ORDERS.list({ prefix: 'visit:' });
+    let total = 0;
+    const countries = [];
+    for (const k of list.keys) {
+      const code = k.name.replace('visit:', '');
+      const count = parseInt((await ORDERS.get(k.name)) || '0', 10);
+      if (code === 'total') { total = count; continue; }
+      countries.push({ code, count });
+    }
+    countries.sort((a, b) => b.count - a.count);
+    return json({ total, countries, countryCount: countries.length }, 200, cors);
+  }
+
   // Admin: list all paid orders and quote leads (protected by ADMIN_TOKEN)
   if (url.pathname === '/api/admin/orders' && request.method === 'GET') {
     const token = url.searchParams.get('token') || request.headers.get('x-admin-token');

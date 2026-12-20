@@ -143,6 +143,16 @@ Caveats:
 - Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
   `quote_request` (new), viewable at `GET /api/stats`.
 
+### Visitor counter by country (footer)
+- Footer widget `#visitorCounter` (logic in `site.js`).
+- `POST /api/visit` – increments `visit:<country>` and `visit:total` in KV.
+  Country comes from Cloudflare's `request.cf.country`; **no IP is stored**.
+- `GET /api/visitors` – returns `{ total, countryCount, countries: [{code, count}] }`
+  sorted by count. Shown as flag chips + total visits.
+- Counted once per browser session (`sessionStorage['ns-visit-counted']`).
+- Country names localized via `Intl.DisplayNames`; labels come from the i18n
+  dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
+
 ## Admin orders page
 
 - **File:** `admin.html` — simple password-protected table view of all orders + leads.
