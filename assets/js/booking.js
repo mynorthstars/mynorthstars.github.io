@@ -54,7 +54,13 @@
         'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
         // New entry product: Cappadocia 4-Day
         'turkey-2:full': 'https://buy.stripe.com/7sY6oJeDf1Vz7W87UkcjS0A',
-        'turkey-2:deposit': 'https://buy.stripe.com/fZu9AV2Ux0Rv0tGgqQcjS0B'
+        'turkey-2:deposit': 'https://buy.stripe.com/fZu9AV2Ux0Rv0tGgqQcjS0B',
+        // Standalone services (extra services section)
+        'services-0:full': 'https://buy.stripe.com/dRm3cx66JdEhb8kfmMcjS0C',   // Halal food tour
+        'services-1:full': 'https://buy.stripe.com/5kQ6oJ52FeIl90c2A0cjS0D',   // Private driver day
+        'services-2:full': 'https://buy.stripe.com/7sYfZjfHjbw92BO3E4cjS0E',   // Trip planning
+        'services-3:full': 'https://buy.stripe.com/9B65kFdzb9o12BO3E4cjS0F',   // eSIM
+        'services-4:full': 'https://buy.stripe.com/14AfZj1Qt2ZDccob6wcjS0G'    // Travel insurance
       }
     },
     depositRate: 0.2, // default booking deposit
@@ -115,9 +121,11 @@
   $$('.tab-btn').forEach(btn => {
     countryNameSrc[btn.getAttribute('data-tab')] = btn.textContent.trim();
   });
+  // The services grid has no country tab of its own
+  countryNameSrc.services = countryNameSrc.services || 'خدمات إضافية';
 
   const packages = [];
-  $$('.tab-panel').forEach(panel => {
+  $$('.tab-panel, [data-packages]').forEach(panel => {
     const country = panel.id.replace('panel-', '');
     $$('.currency-value', panel).forEach((priceEl, i) => {
       const card = priceEl.closest('[class*="rounded-2xl"]');
@@ -225,8 +233,9 @@
 
   // Package price for the chosen travel date (seasonal adjustment applied)
   function quote(base) {
-    // Seasonal rules never apply to token/symbolic amounts
-    const season = base >= 50 ? seasonFor(state.date) : { label: '', multiplier: 1 };
+    // Seasonal rules apply to trips only – never to symbolic amounts or standalone services
+    const isService = String(state.pkgId).indexOf('services-') === 0;
+    const season = base >= 50 && !isService ? seasonFor(state.date) : { label: '', multiplier: 1 };
     const raw = base * season.multiplier;
     const addonTotal = ADDONS.reduce((sum, a) => (state.addons[a.id] ? sum + a.price : sum), 0);
     const total = Math.round((raw + addonTotal) / 10) * 10;

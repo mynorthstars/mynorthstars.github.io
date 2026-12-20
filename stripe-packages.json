@@ -1,9 +1,7 @@
 [
-  { "pkg": "malaysia-3",  "name": "جولة كوالالمبور اليومية",              "amount": 180 },
-  { "pkg": "malaysia-4",  "name": "استقبال وتوديع من المطار",             "amount": 150 },
-  { "pkg": "malaysia-5",  "name": "هروب إلى لنكاوي – 3 أيام / 2 ليلة",     "amount": 1200 },
-  { "pkg": "thailand-3",  "name": "بانكوك السريعة – 4 أيام / 3 ليالٍ",      "amount": 2200 },
-  { "pkg": "indonesia-3", "name": "بالي السريعة – 4 أيام / 3 ليالٍ",        "amount": 2400 },
-  { "pkg": "singapore-1", "name": "سنغافورة السريعة – 3 أيام / ليلتان",    "amount": 1800 },
-  { "pkg": "turkey-2",    "name": "كابادوكيا – 4 أيام / 3 ليالٍ",           "amount": 3200 }
+  { "pkg": "services-0", "name": "جولة الطعام الحلال في كوالالمبور", "amount": 250 },
+  { "pkg": "services-1", "name": "سائق خاص ليوم كامل",              "amount": 300 },
+  { "pkg": "services-2", "name": "تخطيط رحلة مخصص",                  "amount": 199 },
+  { "pkg": "services-3", "name": "شريحة إنترنت eSIM",                "amount": 50 },
+  { "pkg": "services-4", "name": "تأمين سفر – 30 يومًا",             "amount": 120 }
 ]
