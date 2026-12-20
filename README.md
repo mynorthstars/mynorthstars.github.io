@@ -77,7 +77,7 @@ booking reference attached (`client_reference_id`), and the review step shows
 the Pay button instead of the WhatsApp handoff. Until then, the wizard hands
 the order over to WhatsApp. A Maybank manual-transfer option appears in
 the review step if `PAYMENT.bank.accountNumber` is filled in. The
-`MYR_TO_SAR_RATE` display rate is in `site.js`; the deposit rate is in
+The display rates (`RATES`: SAR, USD) are in `site.js`; the deposit rate is in
 `booking.js`.
 
 `PAYMENT.links.byPackage` allows per-package links (e.g. a different Payment

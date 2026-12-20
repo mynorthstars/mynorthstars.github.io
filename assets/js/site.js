@@ -80,20 +80,26 @@
     });
   });
 
-  /* ---------- Currency toggle (MYR / SAR) ---------- */
-  const currMYRBtn = document.getElementById('currMYR');
-  const currSARBtn = document.getElementById('currSAR');
-  const MYR_TO_SAR_RATE = 0.85; // approximate MYR→SAR rate, display only – update when needed
+  /* ---------- Currency toggle (MYR / SAR / USD) ---------- */
+  const currencyButtons = {
+    MYR: document.getElementById('currMYR'),
+    SAR: document.getElementById('currSAR'),
+    USD: document.getElementById('currUSD')
+  };
+  // Approximate display-only rates from the base currency (MYR).
+  // Update when exchange rates move – real charges always happen in MYR.
+  const RATES = { MYR: 1, SAR: 0.85, USD: 0.226 };
   let currentCurrency = 'MYR';
 
   const formatNumber = (n) => n.toLocaleString('en-US');
 
   function convert(myr) {
-    return currentCurrency === 'MYR' ? myr : Math.round(myr * MYR_TO_SAR_RATE);
+    if (currentCurrency === 'MYR') return myr;
+    return Math.round(myr * (RATES[currentCurrency] || 1));
   }
 
   function currencyLabel() {
-    const source = currentCurrency === 'MYR' ? 'ر.م' : 'ر.س';
+    const source = { MYR: 'ر.م', SAR: 'ر.س', USD: 'دولار' }[currentCurrency] || 'ر.م';
     return window.t ? window.t(source) : source;
   }
 
@@ -119,9 +125,9 @@
 
   function setCurrency(currency) {
     currentCurrency = currency;
-    [currMYRBtn, currSARBtn].forEach(btn => {
+    Object.entries(currencyButtons).forEach(([code, btn]) => {
       if (!btn) return;
-      const active = btn === (currency === 'MYR' ? currMYRBtn : currSARBtn);
+      const active = code === currency;
       btn.classList.toggle('bg-gold-400', active);
       btn.classList.toggle('text-ocean-900', active);
       btn.classList.toggle('text-sand-100', !active);
@@ -131,10 +137,9 @@
     document.dispatchEvent(new CustomEvent('currencychange', { detail: { currency } }));
   }
 
-  if (currMYRBtn && currSARBtn) {
-    currMYRBtn.addEventListener('click', () => setCurrency('MYR'));
-    currSARBtn.addEventListener('click', () => setCurrency('SAR'));
-  }
+  Object.entries(currencyButtons).forEach(([code, btn]) => {
+    if (btn) btn.addEventListener('click', () => setCurrency(code));
+  });
 
   /* ---------- Toast ---------- */
   const toast = document.getElementById('toast');
