@@ -374,5 +374,22 @@
   'سيارة مكيفة خاصة': 'Kereta peribadi berhawa dingin',
   'مرشد ناطق بالعربية': 'Pemandu pelancong berbahasa Arab',
   'أبرز معالم المدينة في 8 ساعات': 'Mercu tanda utama bandar dalam 8 jam',
-  'السعر': 'Harga'
+  'السعر': 'Harga',
+  'مكتب في كوالالمبور (KLCC)': 'Pejabat di Kuala Lumpur (KLCC)',
+  'أبراج بتروناس · Batu Caves · ميدان مرديكا': 'Menara Petronas · Batu Caves · Dataran Merdeka',
+  '/ للشخص': '/ setiap orang',
+  'نقل خاص من الفندق وإليه': 'Pindahan peribadi dari dan ke hotel',
+  'KLIA / KLIA2 · الفندق في كوالالمبور': 'KLIA / KLIA2 · Hotel di Kuala Lumpur',
+  '/ للسيارة (حتى 4 أشخاص)': '/ setiap kereta (hingga 4 orang)',
+  'لنكاوي · شاطئ بينانغ · جسر السماء': 'Langkawi · Pantai Pulau Pinang · Jambatan Langit',
+  'نقل خاص وجولات': 'Pindahan peribadi & lawatan',
+  'استقبال من المطار': 'Sambutan lapangan terbang',
+  'بانكوك · الأسواق العائمة · المعابد': 'Bangkok · Pasar terapung · Kuil',
+  'بالي · أوبود · شاطئ كوتا · معبد أولواتو': 'Bali · Ubud · Pantai Kuta · Kuil Uluwatu',
+  '3 أيام / 2 ليلة': '3 hari / 2 malam',
+  'سنغافورة · مارينا باي · جزيرة سنتوسا': 'Singapura · Marina Bay · Pulau Sentosa',
+  'كابادوكيا · بالونات الهواء الساخن · وادي غوريم': 'Cappadocia · Belon udara panas · Lembah Göreme',
+  'راجعو تقييماتنا على': 'Lihat ulasan kami di',
+  '— وسنعرض بآرائكم الحقيقية قريبًا.': '— ulasan sebenar akan datang tidak lama lagi.',
+  'أحمد السالم': 'Ahmed Al-Salem'
 };
