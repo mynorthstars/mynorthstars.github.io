@@ -20,6 +20,8 @@ Live at: **https://northstars.my** (GitHub Pages + Namecheap DNS)
 ## Architecture
 
 - **Static site** – plain HTML, no build step, no server.
+- **Business model** (segments, package ladder, payment schemes, metrics):
+  `docs/business-model.md`.
 - **Tailwind CSS** via the Play CDN; the brand theme (colors, fonts, Arabic
   type scale) lives in one shared file: `assets/js/tailwind-config.js`.
 - **Fonts**: Cairo (headings) + Tajawal (body) from Google Fonts.

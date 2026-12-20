@@ -255,5 +255,23 @@
   'جميع محتويات الموقع من نصوص وصور وشعارات ملك لـ Northstar Travel أو مستخدمة بترخيص، ولا يجوز إعادة استخدامها دون إذن.': 'All site content — texts, images and logos — is owned by Northstar Travel or used under licence and may not be reused without permission.',
   '7. القانون الواجب التطبيق': '7. Governing law',
   'تخضع هذه الشروط لقوانين ماليزيا، مع مراعاة أي قوانين حماية للمستهلك واجبة التطبيق في بلد العميل.': 'These terms are governed by the laws of Malaysia, respecting any consumer-protection law applicable in the customer\'s country.',
-  '8. التواصل': '8. Contact'
+  '8. التواصل': '8. Contact',
+
+  // ---- Payment plans & booking channels ----
+  'خطة الدفع': 'Payment plan',
+  'قناة الدفع': 'Payment channel',
+  'تقسيط': 'Installments',
+  'دفعات': 'payments',
+  'الدفع الإلكتروني الآن': 'Pay online now',
+  'التحويل البنكي': 'Bank transfer',
+  'حجز هاتفي أو زيارة المكتب': 'Book by phone or office visit',
+  'التقسيط يتم عبر فواتير Stripe يرسلها لكم الفريق بعد تأكيد الطلب.': 'Installments are handled with Stripe invoices sent by our team after the request is confirmed.',
+  'اتصلوا بنا على +60 11-5782 9925 وسنسعد بخدمتكم هاتفيًا.': 'Call us on +60 11-5782 9925 and we will gladly help you over the phone.',
+  'سيتواصل معكم الفريق بتفاصيل التحويل البنكي.': 'Our team will share the bank transfer details with you.',
+  'سيتصل بكم فريقنا على الرقم الذي أدخلتموه. يمكنكم أيضًا الاتصال بنا مباشرة على +60 11-5782 9925.': 'Our team will call you on the number you entered. You can also reach us directly at +60 11-5782 9925.',
+  'فريق مخصص للرد عليكم': 'A dedicated team to answer you',
+  'اتصال هاتفي': 'Phone call',
+  'بريد إلكتروني': 'Email',
+  'زيارة المكتب': 'Visit the office',
+  'الطابق 12، برج KLCC، كوالالمبور': '12th Floor, KLCC Tower, Kuala Lumpur'
 };

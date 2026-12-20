@@ -42,7 +42,11 @@
         'turkey-1:deposit': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n'
       }
     },
-    depositRate: 0.2, // 20% booking deposit
+    depositRate: 0.2, // default booking deposit
+    // Per-package payment policy overrides, e.g.
+    // 'turkey-1': { depositRate: 0.3, installments: false }
+    packageSchemes: {},
+    installments: { enabled: true, months: 3, minTotal: 3000 },
     bank: {           // manual transfer fallback (Maybank)
       bankName: 'Maybank',
       accountName: '',   // e.g. 'Northstar Travel Sdn Bhd'
@@ -137,7 +141,8 @@
     name: '',
     phone: '',
     email: '',
-    payMode: 'full'
+    payMode: 'full',      // full | deposit | installments
+    payChannel: 'online'  // online | transfer | call
   };
 
   const todayIso = new Date().toISOString().split('T')[0];
@@ -153,7 +158,23 @@
   }
 
   function payAmount(total) {
-    return state.payMode === 'deposit' ? Math.round((total * PAYMENT.depositRate) / 10) * 10 : total;
+    return state.payMode === 'full' ? total : depositAmount(total);
+  }
+
+  // Payment policy of the selected package (deposit rate, installments)
+  function schemeFor(pkgId) {
+    const override = (PAYMENT.packageSchemes || {})[pkgId] || {};
+    const installments = PAYMENT.installments || {};
+    return {
+      depositRate: override.depositRate != null ? override.depositRate : PAYMENT.depositRate,
+      installments: override.installments != null ? override.installments : !!installments.enabled,
+      installmentMonths: installments.months || 3,
+      installmentMin: installments.minTotal || 0
+    };
+  }
+
+  function depositAmount(total) {
+    return Math.round((total * schemeFor(state.pkgId).depositRate) / 10) * 10;
   }
 
   function inRange(dateStr, from, to) {
@@ -182,12 +203,16 @@
     // Fixed-amount Payment Links cannot reflect seasonal surcharges, so in a
     // peak season the order goes through WhatsApp for a manual quote instead.
     if (seasonFor(state.date).multiplier !== 1) return '';
+    // The Stripe deposit links were created for exactly 20%
+    if (mode === 'deposit' && schemeFor(state.pkgId).depositRate !== 0.2) return '';
     const byPackage = PAYMENT.links.byPackage || {};
     return byPackage[state.pkgId + ':' + mode] || byPackage[state.pkgId] || PAYMENT.links[mode] || '';
   }
 
   function updateSubmitLabel() {
-    if (submitBtn) submitBtn.textContent = paymentLink(state.payMode) ? tr('ادفع الآن') : tr('تأكيد الطلب');
+    if (!submitBtn) return;
+    const canPayNow = state.payChannel === 'online' && !!paymentLink(state.payMode);
+    submitBtn.textContent = canPayNow ? tr('ادفع الآن') : tr('تأكيد الطلب');
   }
 
   function makeRef() {
@@ -347,24 +372,49 @@
   function paymentOptionsHtml() {
     const p = packageById(state.pkgId);
     const total = quote(p ? p.myr : 0).total;
-    const deposit = Math.round((total * PAYMENT.depositRate) / 10) * 10;
+    const deposit = depositAmount(total);
+    const scheme = schemeFor(state.pkgId);
+    const depositPct = Math.round(scheme.depositRate * 100);
+    const canInstallments = scheme.installments && total >= scheme.installmentMin;
+
+    const radio = (group, value, checked, label) =>
+      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="' + group + '" value="' + value + '" class="accent-emerald-600"' + (checked ? ' checked' : '') + '> ' + label + '</label>';
+
+    let hint;
+    if (state.payMode === 'installments') {
+      hint = tr('التقسيط يتم عبر فواتير Stripe يرسلها لكم الفريق بعد تأكيد الطلب.');
+    } else if (state.payChannel === 'online') {
+      hint = paymentLink(state.payMode)
+        ? tr('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.')
+        : tr('سيُرسل لكم رابط الدفع الآمن (بطاقة أو FPX) عبر واتساب بعد تأكيد الطلب.');
+    } else if (state.payChannel === 'transfer') {
+      hint = tr('سيتواصل معكم الفريق بتفاصيل التحويل البنكي.');
+    } else {
+      hint = tr('اتصلوا بنا على +60 11-5782 9925 وسنسعد بخدمتكم هاتفيًا.');
+    }
+
     let html = '<div class="px-4 py-4 bg-sand-50">' +
-      '<p class="font-bold text-ocean-700 mb-3">' + tr('طريقة الدفع') + '</p>' +
-      '<div class="flex flex-col sm:flex-row gap-3 text-sm">' +
-      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="full" class="accent-emerald-600"' + (state.payMode === 'full' ? ' checked' : '') + '> ' + tr('دفع كامل المبلغ') + ' (' + formatMoney(total) + ')</label>' +
-      '<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="payMode" value="deposit" class="accent-emerald-600"' + (state.payMode === 'deposit' ? ' checked' : '') + '> ' + tr('دفعة حجز') + ' ' + Math.round(PAYMENT.depositRate * 100) + '% (' + formatMoney(deposit) + ')</label>' +
+      '<p class="font-bold text-ocean-700 mb-2">' + tr('خطة الدفع') + '</p>' +
+      '<div class="flex flex-col sm:flex-row flex-wrap gap-3 text-sm">' +
+      radio('payMode', 'full', state.payMode === 'full', tr('دفع كامل المبلغ') + ' (' + formatMoney(total) + ')') +
+      radio('payMode', 'deposit', state.payMode === 'deposit', tr('دفعة حجز') + ' ' + depositPct + '% (' + formatMoney(deposit) + ')') +
+      (canInstallments ? radio('payMode', 'installments', state.payMode === 'installments', tr('تقسيط') + ' (' + scheme.installmentMonths + ' ' + tr('دفعات') + ')') : '') +
+      '</div>' +
+      '<p class="font-bold text-ocean-700 mb-2 mt-4">' + tr('قناة الدفع') + '</p>' +
+      '<div class="flex flex-col sm:flex-row flex-wrap gap-3 text-sm">' +
+      radio('payChannel', 'online', state.payChannel === 'online', tr('الدفع الإلكتروني الآن')) +
+      radio('payChannel', 'transfer', state.payChannel === 'transfer', tr('التحويل البنكي')) +
+      radio('payChannel', 'call', state.payChannel === 'call', tr('حجز هاتفي أو زيارة المكتب')) +
       '</div>' +
       '<div class="flex flex-wrap items-center gap-2 mt-4 text-[11px] text-ocean-500">' +
       '<span class="font-bold text-ocean-700">' + tr('وسائل الدفع:') + '</span>' +
       ['Visa', 'Mastercard', 'FPX', 'Maybank'].map(m => '<span class="border border-emerald-100 rounded-md px-2 py-0.5 font-bold">' + m + '</span>').join('') +
       '</div>' +
-      (paymentLink(state.payMode)
-        ? '<p class="text-[11px] text-ocean-400 mt-2">' + tr('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.') + '</p>'
-        : '<p class="text-[11px] text-ocean-400 mt-2">' + tr('سيُرسل لكم رابط الدفع الآمن (بطاقة أو FPX) عبر واتساب بعد تأكيد الطلب.') + '</p>') +
+      '<p class="text-[11px] text-ocean-400 mt-2">' + hint + '</p>' +
       '</div>';
-    if (PAYMENT.bank.accountNumber) {
+    if (state.payChannel === 'transfer' && PAYMENT.bank.accountNumber) {
       html += '<div class="px-4 py-4 bg-sand-50 border-t border-emerald-50 text-sm">' +
-        '<p class="font-bold text-ocean-700 mb-2">أو التحويل البنكي</p>' +
+        '<p class="font-bold text-ocean-700 mb-2">' + tr('التحويل البنكي') + '</p>' +
         '<p>' + PAYMENT.bank.bankName + ' · ' + PAYMENT.bank.accountName + '</p>' +
         '<p dir="ltr" class="font-bold">' + PAYMENT.bank.accountNumber + '</p></div>';
     }
@@ -391,9 +441,10 @@
     wizSummary.innerHTML = rows.map(([k, v]) =>
       '<div class="flex items-start justify-between gap-4 px-4 py-3"><span class="text-ocean-400 shrink-0">' + escapeHtml(k) + '</span><span class="text-ocean-700 font-bold text-end" dir="auto">' + escapeHtml(v) + '</span></div>'
     ).join('') + paymentOptionsHtml();
-    wizSummary.querySelectorAll('input[name="payMode"]').forEach(radio => {
+    wizSummary.querySelectorAll('input[name="payMode"], input[name="payChannel"]').forEach(radio => {
       radio.addEventListener('change', () => {
-        state.payMode = radio.value;
+        if (radio.name === 'payMode') state.payMode = radio.value;
+        else state.payChannel = radio.value;
         saveDraft();
         renderSummary();
         updateSubmitLabel();
@@ -421,7 +472,9 @@
     if (state.notes) lines.push('• ملاحظات: ' + state.notes);
     if (q.season.label) lines.push('• الموسم: ' + q.season.label + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)');
     lines.push('• السعر التقديري: ' + formatMoney(total));
-    lines.push('• دفعة اليوم (' + (state.payMode === 'deposit' ? Math.round(PAYMENT.depositRate * 100) + '%' : '100%') + '): ' + formatMoney(payAmount(total)));
+    lines.push('• دفعة اليوم (' + (state.payMode === 'full' ? '100%' : Math.round(schemeFor(state.pkgId).depositRate * 100) + '%') + '): ' + formatMoney(payAmount(total)));
+    lines.push('• خطة الدفع: ' + (state.payMode === 'full' ? 'دفع كامل' : state.payMode === 'deposit' ? 'دفعة حجز' : 'تقسيط'));
+    lines.push('• قناة الدفع المفضلة: ' + (state.payChannel === 'online' ? 'الدفع الإلكتروني' : state.payChannel === 'transfer' ? 'التحويل البنكي' : 'اتصال هاتفي / زيارة المكتب'));
     return lines.join('\n');
   }
 
@@ -447,7 +500,9 @@
     if (note) {
       note.textContent = paymentLink
         ? tr('أكملوا الدفع عبر الرابط الآمن (FPX أو بطاقة) لتثبيت الحجز، وسيتواصل معكم مستشار السفر لتأكيد التفاصيل النهائية.')
-        : tr('سيتواصل معكم مستشار السفر عبر واتساب لتأكيد التوفر والسعر النهائي وطريقة الدفع. احتفظوا برقم الطلب المرجعي.');
+        : state.payChannel === 'call'
+          ? tr('سيتصل بكم فريقنا على الرقم الذي أدخلتموه. يمكنكم أيضًا الاتصال بنا مباشرة على +60 11-5782 9925.')
+          : tr('سيتواصل معكم مستشار السفر عبر واتساب لتأكيد التوفر والسعر النهائي وطريقة الدفع. احتفظوا برقم الطلب المرجعي.');
     }
 
     if (window.lucide) lucide.createIcons();
@@ -463,6 +518,7 @@
     state.phone = '';
     state.email = '';
     state.payMode = 'full';
+    state.payChannel = 'online';
     form.reset();
     try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
     successPanel.classList.add('hidden');
@@ -522,7 +578,7 @@
 
     const ref = makeRef();
     const message = buildMessage(ref);
-    const link = paymentLink(state.payMode);
+    const link = state.payChannel === 'online' && state.payMode !== 'installments' ? paymentLink(state.payMode) : '';
     // Payment Links accept client_reference_id (for reconciliation) and prefilled_email
     let paymentLinkUrl = '';
     if (link) {

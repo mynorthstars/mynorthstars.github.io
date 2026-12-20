@@ -1,0 +1,91 @@
+# Northstar Travel – Business Model
+
+A working model of who we serve, what we sell, how they pay, and how we measure it.
+Keep this file updated as the business evolves; the website reads its configuration from
+`assets/js/booking.js` (payment policy) and `assets/js/site.js` (currency).
+
+## 1. Customer segments
+
+| Segment | Share (guess) | What they want | How they pay |
+| --- | --- | --- | --- |
+| Families | 45% | Clear inclusions, child pricing, halal guarantees, safety | Deposit + balance; card or FPX |
+| Honeymooners | 20% | Premium feel, privacy, fast confirmation | Deposit; card |
+| Groups / companies | 15% | Invoices, per-person pricing, one contact | Invoicing; bank transfer |
+| Older travellers | 12% | A human on the phone, no forms | Phone booking, office visit, bank transfer |
+| Returning customers | 8% | Speed and trust | Any |
+
+## 2. Package ladder
+
+Today every destination has three durations. The rational upgrade is **tiers within
+each destination**:
+
+- **Essential** – 3-star stays, shared transfers, classic tours
+- **Comfort** – 4-star stays, private car, selected dinners (current default)
+- **Premium** – 5-star stays, private guide, upgraded experiences
+
+Plus **add-ons** priced separately: room upgrade, extra guide day, meal plan,
+airport fast-track.
+
+Implementation: add cards to `index.html` – the wizard reads the package list from
+the cards automatically, and new Payment Links can be mapped per package in
+`PAYMENT.links.byPackage`.
+
+## 3. Pricing policy
+
+- Base currency **MYR**; SAR shown for convenience (approximate rate, display only).
+- **Seasonal multipliers** (Christmas/New Year +30%, Eid +25%, Malaysian school
+  holidays +15%) applied by travel date – configured in `SEASONS` in `booking.js`.
+- Seasonal dates can never be paid with a fixed-amount Stripe link (the link amount
+  would be stale) – those orders route to WhatsApp for a manual quote.
+- Prices are per two travellers; child pricing is a planned add-on.
+
+## 4. Payment schemes
+
+Two independent choices in the review step:
+
+**Plan**
+- Full payment
+- Deposit (default 20%, per-package override possible in `PAYMENT.packageSchemes`)
+- Installments (3 payments via Stripe Invoicing, minimum total configured)
+
+**Channel**
+- Online now – Stripe Payment Link (FPX or card), one link per package and mode
+- Bank transfer – Maybank; details filled in `PAYMENT.bank`
+- Phone / office visit – for customers who prefer a human
+
+Stripe Invoicing covers corporate clients and installment plans. Every order gets a
+booking reference (`NS-YYMMDD-XXX`) that is attached to Stripe payments via
+`client_reference_id` for reconciliation.
+
+## 5. Channels
+
+- Website (this site) – discovery + self-service booking
+- WhatsApp Business – staffed; the main conversational channel
+- Phone – staffed for older customers
+- Email – `sales@` (new business), `contact@` (general), `info@` (admin)
+- Office – KLCC Tower, Kuala Lumpur
+
+## 6. Trust levers
+
+- Live Stripe checkout (PCI-compliant, FPX + cards)
+- Clear terms, privacy policy and refund policy (link them in the checkout)
+- Real address, phone and staffed WhatsApp
+- Reviews / traveller stories on the site
+- MOTAC licence number **once the real number is available** (never a placeholder)
+
+## 7. Metrics to watch
+
+- Wizard completion rate (started → submitted)
+- Deposit vs full-payment mix
+- Channel mix (online / transfer / phone)
+- Seasonal demand vs capacity
+- WhatsApp response time and conversion
+- Repeat customers
+
+## 8. Roadmap
+
+1. Configure the real Maybank account details and deposit policy per package
+2. Create the Stripe invoice templates for installments and corporate clients
+3. Add package tiers and add-ons
+4. Add a webhook (serverless function) so paid orders update the dashboard automatically
+5. Arabic/English/Malay SEO pages (`/en/`, `/ms/`)
