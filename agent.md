@@ -174,6 +174,20 @@ Caveats:
   WhatsApp Cloud API account and an approved message template are required for
   business-initiated messages outside the 24h window.
 
+### PENDING owner actions (as of 2026-12-21)
+
+- [ ] **Cron Trigger for the 21:00 MYT daily report** – dashboard:
+      Workers & Pages → northstar-api → Settings → Triggers → Cron Triggers →
+      Add → `0 13 * * *`. The API refused this; it must be done in the dashboard.
+      Until then, reports are generated on demand from `admin.html`.
+- [ ] **WhatsApp Cloud API credentials** – token, phone number ID, admin phone,
+      and an approved template. Once available, store them in KV
+      `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`,
+      `config:whatsapp_template` (no redeploy needed) or as Worker secrets.
+- [ ] **MOTAC licence number** – add to the footer once issued (never a placeholder).
+- [ ] **Affiliate IDs** – Booking.com / Klook / Agoda; paste into the marked slots
+      in `travel-guide.html`.
+
 ## Admin orders page
 
 - **File:** `admin.html` — simple password-protected table view of all orders + leads (AR/EN switchable).
