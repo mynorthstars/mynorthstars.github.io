@@ -324,5 +324,55 @@
   'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'Pembayaran akhir melalui Stripe dikenakan dalam Ringgit Malaysia (MYR) – harga yang dipaparkan hanyalah anggaran.',
   'خيارات أكثر': 'Pilihan lain',
   'خيارات أقل': 'Kurang pilihan',
-  'نرد عادة خلال دقائق على واتساب والهاتف.': 'Kami biasanya membalas dalam beberapa minit di WhatsApp dan melalui telefon.'
+  'نرد عادة خلال دقائق على واتساب والهاتف.': 'Kami biasanya membalas dalam beberapa minit di WhatsApp dan melalui telefon.',
+
+  // ---- Add-ons ----
+  'خدمات إضافية': 'Perkhidmatan tambahan',
+  'تأمين سفر': 'Insurans perjalanan',
+  '(لشخص واحد، 30 يومًا)': '(seorang, 30 hari)',
+  'ترقية الغرفة': 'Naik taraf bilik',
+  '(لليلة واحدة)': '(satu malam)',
+  'Fast Track المطار': 'Laluan pantas lapangan terbang',
+  '(لكل اتجاه)': '(setiap arah)',
+  'مصور فوتوغرافي': 'Jurugambar',
+  '(جلسة تصوير لمدة ساعتين)': '(sesi foto 2 jam)',
+  'شرائح إنترنت إضافية': 'eSIM tambahan',
+  '(لجهاز إضافي)': '(setiap peranti tambahan)',
+
+  // ---- Marketing consent ----
+  'أوافق على تلقي العروض والتحديثات عبر واتساب والبريد الإلكتروني': 'Saya bersetuju menerima tawaran dan kemas kini melalui WhatsApp dan e-mel',
+
+  // ---- Quote lead form ----
+  'احصل على عرض سعر': 'Dapatkan sebut harga',
+  'عروض مخصصة تناسبكم': 'Tawaran tersuai untuk anda',
+  'أرسلوا بياناتكم وسيتواصل معكم مستشار السفر خلال دقائق بعرض سعر مخصص — بدون التزام بالدفع.': 'Hantar maklumat anda dan perunding perjalanan akan menghubungi anda dalam beberapa minit dengan sebut harga tersuai — tanpa komitmen pembayaran.',
+  'الاسم الكامل': 'Nama penuh',
+  'رقم الجوال (واتساب)': 'Nombor telefon (WhatsApp)',
+  'البريد الإلكتروني': 'Alamat e-mel',
+  'الوجهة المفضلة': 'Destinasi pilihan',
+  'رغباتكم الخاصة (اختياري)': 'Keutamaan anda (pilihan)',
+  'عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...': 'Bilangan hari, pengembara, majlis (bulan madu, keluarga, perniagaan)...',
+  'طلب عرض سعر مجاني': 'Minta sebut harga percuma',
+  'تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.': 'Dihantar! Kami akan menghubungi anda melalui WhatsApp tidak lama lagi.',
+  'غير محددة': 'Belum pasti',
+
+  // ---- Entry packages ----
+  'أرخص بداية': 'Harga permulaan terbaik',
+  'جولة كوالالمبور اليومية': 'Lawatan sehari Kuala Lumpur',
+  'استقبال وتوديع من المطار': 'Sambutan & penghantaran lapangan terbang',
+  'هروب إلى لنكاوي – 3 أيام / 2 ليلة': 'Escape ke Langkawi – 3 hari / 2 malam',
+  'بانكوك السريعة – 4 أيام / 3 ليالٍ': 'Bangkok pantas – 4 hari / 3 malam',
+  'بالي السريعة – 4 أيام / 3 ليالٍ': 'Bali pantas – 4 hari / 3 malam',
+  'سنغافورة السريعة – 3 أيام / ليلتان': 'Singapura pantas – 3 hari / 2 malam',
+  'كابادوكيا – 4 أيام / 3 ليالٍ': 'Cappadocia – 4 hari / 3 malam',
+  'طيران ذهاب وإياب': 'Penerbangan pergi balik',
+  'فندق 3 نجوم': 'Hotel 3 bintang',
+  'نقل خاص وجولات سياحية': 'Pindahan peribadi & lawatan',
+  'فندق كهفي (Cave Hotel)': 'Hotel gua',
+  'متوفر 24/7': 'Tersedia 24/7',
+  'سائق يترقبكم عند باب الوصول': 'Pemandu menunggu di pintu ketibaan',
+  'سيارة مكيفة خاصة': 'Kereta peribadi berhawa dingin',
+  'مرشد ناطق بالعربية': 'Pemandu pelancong berbahasa Arab',
+  'أبرز معالم المدينة في 8 ساعات': 'Mercu tanda utama bandar dalam 8 jam',
+  'السعر': 'Harga'
 };

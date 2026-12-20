@@ -92,13 +92,13 @@
   const tr = (s) => (window.t ? window.t(s) : s);
 
   /* Add-ons priced separately – appended to the order total.
-     Defined after tr() so the helper is initialized. */
+     Keep Arabic source text here; translate with tr() when rendering. */
   const ADDONS = [
-    { id: 'insurance', label: tr('تأمين سفر'), price: 120, note: tr('(لشخص واحد، 30 يومًا)') },
-    { id: 'room-upgrade', label: tr('ترقية الغرفة'), price: 200, note: tr('(لليلة واحدة)') },
-    { id: 'fast-track', label: tr('Fast Track المطار'), price: 80, note: tr('(لكل اتجاه)') },
-    { id: 'photographer', label: tr('مصور فوتوغرافي'), price: 350, note: tr('(جلسة تصوير لمدة ساعتين)') },
-    { id: 'esim', label: tr('شرائح إنترنت إضافية'), price: 50, note: tr('(لجهاز إضافي)') }
+    { id: 'insurance', label: 'تأمين سفر', price: 120, note: '(لشخص واحد، 30 يومًا)' },
+    { id: 'room-upgrade', label: 'ترقية الغرفة', price: 200, note: '(لليلة واحدة)' },
+    { id: 'fast-track', label: 'Fast Track المطار', price: 80, note: '(لكل اتجاه)' },
+    { id: 'photographer', label: 'مصور فوتوغرافي', price: 350, note: '(جلسة تصوير لمدة ساعتين)' },
+    { id: 'esim', label: 'شرائح إنترنت إضافية', price: 50, note: '(لجهاز إضافي)' }
   ];
 
 
@@ -516,8 +516,8 @@
         const checked = state.addons[a.id] ? ' checked' : '';
         addonHtml += '<label class="flex items-start gap-3 cursor-pointer border border-emerald-100 rounded-xl p-3 hover:bg-emerald-50 transition-colors">' +
           '<input type="checkbox" name="addon-' + a.id + '" value="true" class="mt-1 accent-emerald-600 shrink-0"' + checked + '>' +
-          '<div class="flex-1"><div class="font-bold text-ocean-700">' + a.label + '</div>' +
-          '<div class="text-[11px] text-ocean-400">' + a.note + '</div>' +
+          '<div class="flex-1"><div class="font-bold text-ocean-700">' + tr(a.label) + '</div>' +
+          '<div class="text-[11px] text-ocean-400">' + tr(a.note) + '</div>' +
           '<div class="text-emerald-600 font-bold mt-1">' + formatMoney(a.price) + '</div></div></label>';
       });
       addonHtml += '</div></div>';
@@ -595,7 +595,7 @@
     if (state.notes) lines.push('• ملاحظات: ' + state.notes);
     if (q.season.label) lines.push('• الموسم: ' + q.season.label + ' (+' + Math.round((q.season.multiplier - 1) * 100) + '%)');
     ADDONS.forEach(function (a) {
-      if (state.addons[a.id]) lines.push('• إضافة: ' + a.label + ' (' + formatMoney(a.price) + ')');
+      if (state.addons[a.id]) lines.push('• إضافة: ' + tr(a.label) + ' (' + formatMoney(a.price) + ')');
     });
     if (q.addonTotal > 0) lines.push('• إجمالي الإضافات: ' + formatMoney(q.addonTotal));
     lines.push('• السعر التقديري: ' + formatMoney(total));

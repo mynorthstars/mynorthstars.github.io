@@ -324,5 +324,55 @@
   'الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.': 'The final Stripe payment is charged in Malaysian Ringgit (MYR) – displayed prices are estimates.',
   'خيارات أكثر': 'More options',
   'خيارات أقل': 'Fewer options',
-  'نرد عادة خلال دقائق على واتساب والهاتف.': 'We usually reply within minutes on WhatsApp and by phone.'
+  'نرد عادة خلال دقائق على واتساب والهاتف.': 'We usually reply within minutes on WhatsApp and by phone.',
+
+  // ---- Add-ons ----
+  'خدمات إضافية': 'Extra services',
+  'تأمين سفر': 'Travel insurance',
+  '(لشخص واحد، 30 يومًا)': '(per person, 30 days)',
+  'ترقية الغرفة': 'Room upgrade',
+  '(لليلة واحدة)': '(one night)',
+  'Fast Track المطار': 'Airport Fast Track',
+  '(لكل اتجاه)': '(per direction)',
+  'مصور فوتوغرافي': 'Photographer',
+  '(جلسة تصوير لمدة ساعتين)': '(2-hour photo session)',
+  'شرائح إنترنت إضافية': 'Extra eSIM',
+  '(لجهاز إضافي)': '(per extra device)',
+
+  // ---- Marketing consent ----
+  'أوافق على تلقي العروض والتحديثات عبر واتساب والبريد الإلكتروني': 'I agree to receive offers and updates via WhatsApp and email',
+
+  // ---- Quote lead form ----
+  'احصل على عرض سعر': 'Get a free quote',
+  'عروض مخصصة تناسبكم': 'Tailored offers just for you',
+  'أرسلوا بياناتكم وسيتواصل معكم مستشار السفر خلال دقائق بعرض سعر مخصص — بدون التزام بالدفع.': 'Send your details and a travel consultant will contact you within minutes with a tailored quote — no payment commitment.',
+  'الاسم الكامل': 'Full name',
+  'رقم الجوال (واتساب)': 'Mobile number (WhatsApp)',
+  'البريد الإلكتروني': 'Email address',
+  'الوجهة المفضلة': 'Preferred destination',
+  'رغباتكم الخاصة (اختياري)': 'Your preferences (optional)',
+  'عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...': 'Number of days, travellers, occasion (honeymoon, family, business)...',
+  'طلب عرض سعر مجاني': 'Request a free quote',
+  'تم الإرسال! سنتواصل معكم عبر واتساب قريبًا.': 'Sent! We will contact you on WhatsApp soon.',
+  'غير محددة': 'Not sure',
+
+  // ---- Entry packages ----
+  'أرخص بداية': 'Best entry price',
+  'جولة كوالالمبور اليومية': 'Kuala Lumpur day tour',
+  'استقبال وتوديع من المطار': 'Airport meet & greet',
+  'هروب إلى لنكاوي – 3 أيام / 2 ليلة': 'Langkawi escape – 3 days / 2 nights',
+  'بانكوك السريعة – 4 أيام / 3 ليالٍ': 'Bangkok quick escape – 4 days / 3 nights',
+  'بالي السريعة – 4 أيام / 3 ليالٍ': 'Bali quick escape – 4 days / 3 nights',
+  'سنغافورة السريعة – 3 أيام / ليلتان': 'Singapore city break – 3 days / 2 nights',
+  'كابادوكيا – 4 أيام / 3 ليالٍ': 'Cappadocia – 4 days / 3 nights',
+  'طيران ذهاب وإياب': 'Return flights',
+  'فندق 3 نجوم': '3-star hotel',
+  'نقل خاص وجولات سياحية': 'Private transfers & tours',
+  'فندق كهفي (Cave Hotel)': 'Cave hotel',
+  'متوفر 24/7': 'Available 24/7',
+  'سائق يترقبكم عند باب الوصول': 'Driver waiting at arrivals',
+  'سيارة مكيفة خاصة': 'Private air-conditioned car',
+  'مرشد ناطق بالعربية': 'Arabic-speaking guide',
+  'أبرز معالم المدينة في 8 ساعات': 'Top city landmarks in 8 hours',
+  'السعر': 'Price'
 };
