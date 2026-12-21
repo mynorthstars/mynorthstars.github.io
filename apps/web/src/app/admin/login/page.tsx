@@ -168,10 +168,6 @@ export default function AdminLogin() {
   const requestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (TURNSTILE_SITE_KEY && !turnstileToken) {
-      setError('يُرجى إكمال التحقق من Turnstile. / Please complete Turnstile verification.');
-      return;
-    }
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/request-otp`, {
@@ -278,21 +274,21 @@ export default function AdminLogin() {
         <div className="grid gap-8 md:grid-cols-[1fr_1.1fr] md:items-center">
           {/* Brand panel */}
           <section className="text-center md:text-start">
-            <div className="mb-5 inline-flex items-center justify-center rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur md:mb-6">
+            <div className="mb-5 inline-flex items-center justify-center rounded-2xl bg-white p-3 shadow-lg md:mb-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={LOGO_URL} alt={t('brand')} className="h-12 w-auto" />
             </div>
             <h1 className="font-display text-3xl font-extrabold text-white mb-2 md:text-4xl">
               {t('title')}
             </h1>
-            <p className="mb-6 text-sm text-sand-100/70 md:text-base">{t('subtitle')}</p>
+            <p className="mb-6 text-sm font-semibold text-sand-100 md:text-base">{t('subtitle')}</p>
             <ul className="grid grid-cols-2 gap-2.5 text-start sm:grid-cols-2">
               {features.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-bold text-sand-100/85 backdrop-blur"
+                  className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-xs font-bold text-ocean-900 shadow-md"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   {label}
                 </li>
               ))}
@@ -319,7 +315,7 @@ export default function AdminLogin() {
                     </label>
                     <div className="relative">
                       <Mail
-                        className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ocean-400"
+                        className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ocean-500"
                         aria-hidden="true"
                       />
                       <input
@@ -331,7 +327,7 @@ export default function AdminLogin() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 ps-10 text-sm text-ocean-900 placeholder:text-ocean-300 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                        className="w-full rounded-xl border-2 border-emerald-300 bg-sand-50 px-4 py-3 ps-10 text-sm font-semibold text-ocean-900 placeholder:font-normal placeholder:text-ocean-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
                       />
                     </div>
                   </div>
@@ -344,7 +340,7 @@ export default function AdminLogin() {
                   )}
                   <button
                     type="submit"
-                    disabled={loading || (!!TURNSTILE_SITE_KEY && !turnstileToken)}
+                    disabled={loading}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {loading ? t('sending') : t('sendOtp')}
@@ -423,11 +419,11 @@ export default function AdminLogin() {
 
         {/* Footer controls */}
         <div className="mt-8 flex items-center justify-center gap-3" dir="ltr">
-          <div className="flex overflow-hidden rounded-full border border-white/20">
+          <div className="flex overflow-hidden rounded-full border border-white/40">
             <button
               onClick={() => setLang('ar')}
               className={`px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                lang === 'ar' ? 'bg-gold-400 text-ocean-900' : 'bg-white/10 text-sand-100 hover:bg-white/20'
+                lang === 'ar' ? 'bg-gold-400 text-ocean-900' : 'bg-ocean-900 text-white hover:bg-ocean-800'
               }`}
             >
               AR
@@ -435,13 +431,16 @@ export default function AdminLogin() {
             <button
               onClick={() => setLang('en')}
               className={`px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                lang === 'en' ? 'bg-gold-400 text-ocean-900' : 'bg-white/10 text-sand-100 hover:bg-white/20'
+                lang === 'en' ? 'bg-gold-400 text-ocean-900' : 'bg-ocean-900 text-white hover:bg-ocean-800'
               }`}
             >
               EN
             </button>
           </div>
-          <a href="/" className="text-xs font-bold text-sand-100/70 hover:text-white">
+          <a
+            href="/"
+            className="rounded-full bg-ocean-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-ocean-800"
+          >
             {t('backToSite')}
           </a>
         </div>
@@ -506,7 +505,7 @@ function OtpBoxes({
           onChange={(e) => handleChange(index, e.target.value)}
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
-          className="h-12 w-11 rounded-xl border border-emerald-200 bg-white text-center font-mono text-lg font-bold text-ocean-900 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+          className="h-12 w-11 rounded-xl border-2 border-emerald-300 bg-sand-50 text-center font-mono text-lg font-bold text-ocean-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
         />
       ))}
     </div>
