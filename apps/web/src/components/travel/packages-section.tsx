@@ -140,7 +140,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
         data-testid="service-card"
         data-product-id={service.id}
         data-price-myr={service.myr ?? ''}
-        className="flex flex-col rounded-2xl border border-emerald-100 bg-white p-6"
+        className="flex flex-col rounded-2xl border-2 border-emerald-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
       >
         <div className="mb-3 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
@@ -274,10 +274,10 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                 data-match={isMatch ? 'true' : undefined}
                 data-selected={selected ? 'true' : undefined}
                 className={[
-                  'relative flex flex-col rounded-2xl border p-8 transition-all',
+                  'relative flex flex-col rounded-2xl border-2 p-8 transition-all duration-200',
                   featured
-                    ? 'border-transparent bg-ocean-600 text-white shadow-soft'
-                    : 'border-emerald-100 bg-white',
+                    ? 'border-ocean-700 bg-ocean-600 text-white shadow-soft hover:-translate-y-1 hover:shadow-2xl'
+                    : 'border-emerald-200 bg-white shadow-sm hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl',
                   isMatch ? 'ring-2 ring-gold-400' : '',
                   query && matchedIds.length > 0 && !isMatch ? 'opacity-50' : '',
                   selected ? 'ring-2 ring-emerald-500' : ''
