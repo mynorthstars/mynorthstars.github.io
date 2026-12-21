@@ -7,12 +7,14 @@ const localeRoutes = [
   '/en/group/',
   '/en/privacy/',
   '/en/terms/',
+  '/en/travel-guide/',
   '/ms/',
   '/ms/ecommerce/',
   '/ms/ventures/',
   '/ms/group/',
   '/ms/privacy/',
-  '/ms/terms/'
+  '/ms/terms/',
+  '/ms/travel-guide/'
 ];
 
 for (const route of localeRoutes) {

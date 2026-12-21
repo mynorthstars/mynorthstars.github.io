@@ -7,6 +7,7 @@ import { EcommerceExperience } from '@/experiences/ecommerce-experience';
 import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
 import { GroupExperience } from '@/experiences/group-experience';
 import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
+import { TravelGuideExperience } from '@/experiences/travel-guide-experience';
 import { TravelExperience } from '@/experiences/travel-experience';
 import { VenturesExperience } from '@/experiences/ventures-experience';
 
@@ -60,6 +61,12 @@ export const PAGES = {
     title: 'الشروط والأحكام',
     description: 'الشروط والأحكام لاستخدام موقع Northstar Travel وخدمات السفر عبر واتساب.',
     Component: TermsExperience
+  },
+  'travel-guide': {
+    title: 'دليل ماليزيا للمسافر العربي',
+    description:
+      'دليل السفر إلى ماليزيا للمسافر العربي: أفضل وقت للزيارة، أين تسكن في كوالالمبور، الأكل الحلال، التنقل، والجولات الموصى بها.',
+    Component: TravelGuideExperience
   }
 } satisfies Record<string, PageDefinition>;
 
