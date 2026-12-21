@@ -39,22 +39,24 @@ Both leaders can:
 
 ## 🔐 Authentication System
 
-### Admin Login (Custom OTP – Cloudflare Access removed by owner preference)
+### Admin Login (Native Cloudflare OTP – primary)
 
-**Custom OTP login** (primary):
-- `/admin/login` – custom-designed page with travel hero background
+**Cloudflare Zero Trust Access** (edge-level, 100% native, no Resend):
+- Access application `northstars-admin` protects `northstars.my/admin`
+- One-time PIN IdP enabled (`28da46e9-baca-4195-898d-c59f0250f445`)
+- Login form: enter email → 6-digit code from `noreply@notify.cloudflare.com`
+- Policy allows: maryam@northstars.my, yusof@northstars.my
+- Team domain: `autumn-moon-7948.cloudflareaccess.com`
+
+**Custom branded login** (`/admin/login`, fallback when Access is not active):
 - 6-digit OTP sent by email via Resend (3,000 free emails/month)
 - 10-minute expiry, rate limited (5 requests per 5 minutes per IP)
 - Session token (24h) stored in localStorage; Bearer auth for API calls
 
-**Note:** Cloudflare Zero Trust Access was configured but removed on 2026-12-22
-because the owner prefers the custom branded login. Zero Trust remains available
-on the account (team domain `autumn-moon-7948.cloudflareaccess.com`) if wanted later.
-
 ### Turnstile CAPTCHA
 
 Cloudflare Turnstile protects:
-- `/admin/login` (OTP request + verify)
+- `/admin/login` (OTP request + verify) – custom login fallback
 - `/api/checkout` (Stripe checkout creation)
 - Widget `northstars-admin`, site key `0x4AAAAAAG7THiOqhcrktS76` (public)
 
