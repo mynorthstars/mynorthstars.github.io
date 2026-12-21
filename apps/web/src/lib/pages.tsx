@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { EcommerceExperience } from '@/experiences/ecommerce-experience';
+import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
 import { GroupExperience } from '@/experiences/group-experience';
 import { TravelExperience } from '@/experiences/travel-experience';
 import { VenturesExperience } from '@/experiences/ventures-experience';
@@ -13,6 +14,8 @@ export interface PageDefinition {
   title: string;
   /** Arabic source description (also the dictionary key). */
   description: string;
+  /** Keep private/verification pages out of search engines. */
+  noindex?: boolean;
   Component: ComponentType<{ locale: Locale }>;
 }
 
@@ -40,6 +43,12 @@ export const PAGES = {
     title: 'مجموعة نورث ستار',
     description: 'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.',
     Component: GroupExperience
+  },
+  'booking-confirmed': {
+    title: 'تم الاستلام',
+    description: 'التحقق من حالة الدفع للحجز عبر الخادم.',
+    noindex: true,
+    Component: BookingConfirmedExperience
   }
 } satisfies Record<string, PageDefinition>;
 
@@ -56,11 +65,12 @@ export function pagePath(key: string): string {
 
 /** Metadata with canonical + hreflang alternates for all three locales. */
 export function pageMetadata(key: PageKey, locale: Locale): Metadata {
-  const page = PAGES[key];
+  const page: PageDefinition = PAGES[key];
   const path = pagePath(key);
   return {
     title: translate(page.title, locale),
     description: translate(page.description, locale),
+    ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: {
       canonical: localizePath(path, locale),
       languages: {

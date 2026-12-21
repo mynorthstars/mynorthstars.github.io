@@ -1,3 +1,5 @@
-/products.html    /ecommerce/   301
-/partnership.html /ventures/    301
-/group.html       /group/       301
+/products.html          /ecommerce/        301
+/partnership.html       /ventures/         301
+/group.html             /group/            301
+# Stripe returns to the legacy confirmation URL – keep it working after cutover
+/booking-confirmed.html /booking-confirmed/ 301
