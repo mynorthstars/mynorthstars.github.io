@@ -3,13 +3,12 @@ import { LanguageProvider } from '@northstars/i18n/react';
 import type { ReactNode } from 'react';
 
 import { BusinessTabs } from './business-tabs';
-import { CorporateFooter } from './corporate-footer';
 import { ParentCompanyHeader } from './parent-company-header';
 
 /**
  * The corporate shell around every business experience:
- * Level 1 parent header, Level 2 sibling tabs, business content, footer.
- * The locale comes from the route, not from client state.
+ * Level 1 parent header and Level 2 sibling tabs.
+ * Each experience owns its footer.
  */
 export function CorporateShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
@@ -17,7 +16,6 @@ export function CorporateShell({ locale, children }: { locale: Locale; children:
       <ParentCompanyHeader />
       <BusinessTabs />
       {children}
-      <CorporateFooter />
     </LanguageProvider>
   );
 }

@@ -94,12 +94,16 @@ the static HTML stays Arabic-first.
 
 ## 7. Styling constraints (documented on purpose)
 
-- Tailwind v4 with the Next app: `@theme` must be in the app's CSS entry;
-  imported CSS files are separate modules (Turbopack) and cannot carry `@theme`.
-- `@source` points at `packages/ui/src` so design-system classes are generated.
-- The build currently uses **webpack** (`next build --webpack`): Turbopack's
-  PostCSS pass does not run Tailwind's content scanning in this workspace setup.
-  Revisit when Turbopack handles Tailwind v4 source detection correctly.
+- Tailwind v4 with the Next app: `@theme` must be in the app's CSS entry
+  (`apps/web/src/app/globals.css`) – Turbopack treats imported CSS as separate
+  modules.
+- Class detection is pointed at the workspace root with Tailwind's inline
+  `source()` modifier (`@import 'tailwindcss' source('../../../../')`); the
+  separate `@source` at-rule is rejected by Turbopack's CSS parser.
+- Static export on Windows writes RSC segment files into nested folders
+  (upstream Next.js bug #85374). `scripts/fix-rsc-segments.mjs` runs after every
+  build to create the flat aliases the client requests; it is a no-op on
+  Linux/macOS.
 
 ## 8. Conventions
 

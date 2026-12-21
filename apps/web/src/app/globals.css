@@ -1,13 +1,8 @@
 /* Tailwind entry for the app.
-   The @theme block is the design-token layer of the NorthStars design system.
-   It lives in the app entry because Tailwind v4 must see @theme in the same
-   file as @import "tailwindcss" (Turbopack treats imported CSS as separate
-   modules). Component primitives and brand definitions stay in @northstars/ui
-   and @northstars/branding. */
-@import 'tailwindcss';
-
-/* Classes used by the design-system package must be scanned too. */
-@source '../../../../packages/ui/src';
+   `source()` points automatic class detection at the workspace root so both
+   the app and the design-system package are scanned – the @source at-rule is
+   not understood by Turbopack's CSS parser. */
+@import 'tailwindcss' source('../../../../');
 
 @theme {
   /* sky blue – from the logo's globe/ocean */

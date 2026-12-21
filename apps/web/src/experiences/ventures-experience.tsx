@@ -12,6 +12,7 @@ import {
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
+import { CorporateFooter } from '@/components/corporate/corporate-footer';
 
 const WHATSAPP_PARTNER =
   'https://wa.me/601157829925?text=' + encodeURIComponent('مرحباً أرغب بالتواصل بخصوص شراكة أعمال');
@@ -43,105 +44,113 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
 
   return (
-    <main id="workspace-content">
-      <BusinessPageHeader
-        business="ventures"
-        nav={[{ label: 'المنتجات', href: '/ecommerce/' }]}
-        cta={{ label: 'ابدأ شراكتك', href: WHATSAPP_PARTNER }}
-      />
+    <>
+      <main id="workspace-content">
+        <BusinessPageHeader
+          business="ventures"
+          nav={[{ label: 'المنتجات', href: '/ecommerce/' }]}
+          cta={{ label: 'ابدأ شراكتك', href: WHATSAPP_PARTNER }}
+        />
 
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-14 max-w-2xl text-center">
-          <p className="mb-3 font-display text-sm font-bold text-gold-600">
-            Yusof Business Partnership
-          </p>
-          <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
-            {t('بوابتكم للأعمال في ماليزيا')}
-          </h1>
-          <p className="leading-relaxed text-ocean-500">
-            {t(
-              'استشارات أعمال وتأسيس شركات أجنبية في ماليزيا — بشراكة وضمان محلي وخبرة عملية في تشغيل المشاريع.'
-            )}
-          </p>
-        </div>
-
-        <article className="space-y-8">
-          {/* Services */}
-          <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
-            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">{t('خدماتنا')}</h2>
-            <div className="grid gap-4 text-sm text-ocean-600 sm:grid-cols-2">
-              {SERVICES.map((service) => {
-                const Icon = service.icon;
-                return (
-                  <div
-                    key={service.title}
-                    className="flex items-start gap-3 rounded-xl border border-emerald-50 p-4"
-                  >
-                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                    <div>
-                      <div className="mb-1 font-bold text-ocean-700">{t(service.title)}</div>
-                      {t(service.body)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-5 border-t border-emerald-50 pt-5 text-sm leading-relaxed text-ocean-500">
+        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mx-auto mb-14 max-w-2xl text-center">
+            <p className="mb-3 font-display text-sm font-bold text-gold-600">
+              Yusof Business Partnership
+            </p>
+            <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
+              {t('بوابتكم للأعمال في ماليزيا')}
+            </h1>
+            <p className="leading-relaxed text-ocean-500">
               {t(
-                'لدينا خبرة عملية في افتتاح عدة مطاعم بالتعاون مع مستثمرين أجانب — نعرف الطريق من الورق إلى التشغيل الفعلي.'
+                'استشارات أعمال وتأسيس شركات أجنبية في ماليزيا — بشراكة وضمان محلي وخبرة عملية في تشغيل المشاريع.'
               )}
             </p>
-          </section>
+          </div>
 
-          {/* Contact */}
-          <section className="rounded-2xl bg-ocean-700 p-8 text-white md:p-10">
-            <h2 className="mb-8 text-center font-display text-2xl font-extrabold md:text-3xl">
-              {t('للتعاون والاستشارات التجارية')}
-            </h2>
-            <div className="flex flex-col items-center justify-center gap-6 sm:flex-row">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gold-400/15">
-                <UserRound className="h-10 w-10 text-gold-300" aria-hidden="true" />
+          <article className="space-y-8">
+            {/* Services */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
+                {t('خدماتنا')}
+              </h2>
+              <div className="grid gap-4 text-sm text-ocean-600 sm:grid-cols-2">
+                {SERVICES.map((service) => {
+                  const Icon = service.icon;
+                  return (
+                    <div
+                      key={service.title}
+                      className="flex items-start gap-3 rounded-xl border border-emerald-50 p-4"
+                    >
+                      <Icon
+                        className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="mb-1 font-bold text-ocean-700">{t(service.title)}</div>
+                        {t(service.body)}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="text-center sm:text-start">
-                <p className="font-display text-xl font-bold">Yusof Nasir Al-Bangurama, BBA</p>
-                <p className="text-sm text-sand-100/70">Chief Executive Officer (CEO)</p>
-                <p className="mb-3 text-sm text-sand-100/70">North Star Services</p>
+              <p className="mt-5 border-t border-emerald-50 pt-5 text-sm leading-relaxed text-ocean-500">
+                {t(
+                  'لدينا خبرة عملية في افتتاح عدة مطاعم بالتعاون مع مستثمرين أجانب — نعرف الطريق من الورق إلى التشغيل الفعلي.'
+                )}
+              </p>
+            </section>
+
+            {/* Contact */}
+            <section className="rounded-2xl bg-ocean-700 p-8 text-white md:p-10">
+              <h2 className="mb-8 text-center font-display text-2xl font-extrabold md:text-3xl">
+                {t('للتعاون والاستشارات التجارية')}
+              </h2>
+              <div className="flex flex-col items-center justify-center gap-6 sm:flex-row">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gold-400/15">
+                  <UserRound className="h-10 w-10 text-gold-300" aria-hidden="true" />
+                </div>
+                <div className="text-center sm:text-start">
+                  <p className="font-display text-xl font-bold">Yusof Nasir Al-Bangurama, BBA</p>
+                  <p className="text-sm text-sand-100/70">Chief Executive Officer (CEO)</p>
+                  <p className="mb-3 text-sm text-sand-100/70">North Star Services</p>
+                  <a
+                    href="mailto:yusof@northstars.my"
+                    className="inline-flex items-center gap-2 text-sm font-bold text-gold-300 transition-colors hover:text-gold-400"
+                    dir="ltr"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" /> yusof@northstars.my
+                  </a>
+                </div>
                 <a
-                  href="mailto:yusof@northstars.my"
-                  className="inline-flex items-center gap-2 text-sm font-bold text-gold-300 transition-colors hover:text-gold-400"
-                  dir="ltr"
+                  href={WHATSAPP_PARTNER}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-7 py-3.5 font-display font-bold text-ocean-900 transition-colors hover:bg-gold-500 sm:ms-8"
                 >
-                  <Mail className="h-4 w-4" aria-hidden="true" /> yusof@northstars.my
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" /> {t('تواصل عبر واتساب')}
                 </a>
               </div>
-              <a
-                href={WHATSAPP_PARTNER}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-7 py-3.5 font-display font-bold text-ocean-900 transition-colors hover:bg-gold-500 sm:ms-8"
-              >
-                <MessageCircle className="h-5 w-5" aria-hidden="true" /> {t('تواصل عبر واتساب')}
-              </a>
-            </div>
-          </section>
+            </section>
 
-          {/* Products teaser */}
-          <section className="rounded-2xl border border-emerald-100 bg-white p-7 text-center md:p-8">
-            <h2 className="mb-2 font-display text-xl font-bold text-ocean-700">
-              {t('هل لديكم منتجات تريدون بيعها في ماليزيا؟')}
-            </h2>
-            <p className="mb-5 text-sm leading-relaxed text-ocean-500">
-              {t('نوفر البيع الإلكتروني والشحن عبر متجر Yusof Product.')}
-            </p>
-            <a
-              href={localizePath('/ecommerce/', locale)}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-6 py-3 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
-            >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" /> {t('زيارة المتجر')}
-            </a>
-          </section>
-        </article>
-      </div>
-    </main>
+            {/* Products teaser */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 text-center md:p-8">
+              <h2 className="mb-2 font-display text-xl font-bold text-ocean-700">
+                {t('هل لديكم منتجات تريدون بيعها في ماليزيا؟')}
+              </h2>
+              <p className="mb-5 text-sm leading-relaxed text-ocean-500">
+                {t('نوفر البيع الإلكتروني والشحن عبر متجر Yusof Product.')}
+              </p>
+              <a
+                href={localizePath('/ecommerce/', locale)}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-6 py-3 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+              >
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" /> {t('زيارة المتجر')}
+              </a>
+            </section>
+          </article>
+        </div>
+      </main>
+      <CorporateFooter />
+    </>
   );
 }

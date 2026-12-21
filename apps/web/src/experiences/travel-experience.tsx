@@ -1,18 +1,13 @@
 import { translate, type Locale } from '@northstars/i18n';
 
-import { BusinessPageHeader } from '@/components/corporate/business-page-header';
+import { TravelLayout } from '@/components/travel/travel-layout';
 
 export function TravelExperience({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
 
   return (
-    <main id="workspace-content">
-      <BusinessPageHeader
-        business="travel"
-        nav={[{ label: 'الرئيسية', href: '/' }]}
-        cta={{ label: 'احجز الآن', href: '#business-body' }}
-      />
-      <section id="business-body" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+    <TravelLayout locale={locale}>
+      <main id="top" className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <p className="font-display text-sm font-bold text-gold-600">
           NorthStars Group · {t('الشركة الأم')}
         </p>
@@ -24,7 +19,7 @@ export function TravelExperience({ locale }: { locale: Locale }) {
             'السياحة والسفر — تُرحَّل تجربة السفر الكاملة (الصفحة والباقات ومعالج الحجز) في المرحلة 4، مع الحفاظ على كل وظائفها الحالية.'
           )}
         </p>
-      </section>
-    </main>
+      </main>
+    </TravelLayout>
   );
 }
