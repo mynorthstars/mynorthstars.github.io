@@ -63,6 +63,40 @@ Cloudflare Turnstile protects:
 
 ## 🏗️ System Architecture
 
+### Configured Values (public, safe to commit)
+
+| Setting | Value | Where |
+|---------|-------|-------|
+| Zero Trust team domain | `autumn-moon-7948.cloudflareaccess.com` | Access login URL base |
+| Access application | `northstars-admin` (covers `northstars.my/admin`) | Zero Trust → Access → Applications |
+| Access group `super_admin` | Maryam + Yusof emails | Zero Trust → Access → Groups |
+| Turnstile site key (public) | `0x4AAAAAAG7THiOqhcrktS76` | Widget `northstars-admin`, domain `northstars.my` |
+| Web Analytics token (public) | `d54ec6736714411b9373ca7acb947823` | RUM site `northstars.my` |
+| Pages project | `northstars-my` (`northstars-my.pages.dev`) | Custom domain `northstars.my` |
+| D1 database | `northstar-admin` (`84cba5ae-b107-43fa-96fb-13e6416e86d6`) | Worker binding `ADMIN_DB` |
+| Worker | `northstar-api` | Route `northstars.my/api/*` |
+
+### Worker Secrets (set, values never committed)
+
+| Secret | Purpose |
+|--------|---------|
+| `STRIPE_KEY` | Live Stripe secret key |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signature verification |
+| `RESEND_KEY` | OTP + report email delivery |
+| `TURNSTILE_SECRET_KEY` | Turnstile CAPTCHA server verification |
+| `ADMIN_SEED_EMAIL` | `maryam@northstars.my` (first super admin bootstrap) |
+| `EMAIL_FROM` | `Northstar Travel <reports@northstars.my>` |
+
+### Rebuild Command (production)
+
+```powershell
+$env:NEXT_PUBLIC_TURNSTILE_SITE_KEY = '0x4AAAAAAG7THiOqhcrktS76'
+$env:NEXT_PUBLIC_CF_ACCESS_LOGIN_URL = 'https://autumn-moon-7948.cloudflareaccess.com/cdn-cgi/access/login'
+$env:NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN = 'd54ec6736714411b9373ca7acb947823'
+pnpm build
+wrangler pages deploy apps/web/out/ --project-name=northstars-my --branch=main
+```
+
 ### Infrastructure (All $0 on Cloudflare Free)
 
 | Layer | Service | Free Tier | Usage |
