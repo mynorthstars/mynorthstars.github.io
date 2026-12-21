@@ -82,7 +82,7 @@ const PRICE_UNITS: Record<string, string> = {
 
 export function PackagesSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
-  const { query, selectedPackageId, selectPackage, clearQuery } = useTravelSearch();
+  const { query, date, selectedPackageId, selectPackage, clearQuery } = useTravelSearch();
 
   const [country, setCountry] = useState<CountryKey>('malaysia');
   const { currency } = useCurrency();
@@ -198,7 +198,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-gold-400/50 bg-white p-4">
             <p className="font-display text-sm font-bold text-ocean-700">
               {t('نتيجة بحثكم:')} {t(query.dest)}
-              {query.date ? ' · ' + query.date : ''}
+              {date ? ' · ' + date : ''}
               {query.guests ? ' · ' + t(query.guests) : ''}
               {query.type ? ' · ' + t(query.type) : ''}
             </p>

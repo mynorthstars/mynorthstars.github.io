@@ -31,10 +31,9 @@ const PACKAGE_TYPE_OPTIONS: readonly string[] = [...PACKAGE_TYPES, 'باقة م�
  */
 export function SearchWidget({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
-  const { query, setQuery } = useTravelSearch();
+  const { query, date, setQuery, setDate } = useTravelSearch();
 
   const [dest, setDest] = useState<string>(DESTINATIONS[0] ?? '');
-  const [date, setDate] = useState('');
   const [guests, setGuests] = useState<string>(GUESTS[0] ?? '');
   const [packageType, setPackageType] = useState<string>(PACKAGE_TYPE_OPTIONS[0] ?? '');
   const [minDate, setMinDate] = useState('');
@@ -50,7 +49,6 @@ export function SearchWidget({ locale }: { locale: Locale }) {
   useEffect(() => {
     if (!query) return;
     setDest(query.dest);
-    setDate(query.date);
     setGuests(query.guests);
     setPackageType(query.type);
   }, [query]);
@@ -62,7 +60,7 @@ export function SearchWidget({ locale }: { locale: Locale }) {
       return;
     }
     setError('');
-    setQuery({ dest, date, guests, type: packageType });
+    setQuery({ dest, guests, type: packageType });
     document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth' });
   }
 

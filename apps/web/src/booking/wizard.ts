@@ -35,6 +35,13 @@ import {
 export const BOOKING_DRAFT_KEY = 'northstar-booking-draft';
 export const BOOKING_ORDERS_KEY = 'northstar-orders';
 
+/** Manual-transfer details (same as the legacy PAYMENT.bank). */
+export const BANK_DETAILS = {
+  bankName: 'Maybank',
+  accountName: 'North Star Services',
+  accountNumber: '564427998055'
+} as const;
+
 export const PHONE_PATTERN = /^\+?\d{7,15}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

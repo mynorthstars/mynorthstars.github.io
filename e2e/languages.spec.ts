@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('language switching navigates to the locale routes and persists', async ({ page }) => {
   await page.goto('/');
 
-  await page.selectOption('select', 'en');
+  await page.locator('header select').selectOption('en');
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.getByRole('link', { name: /NorthStar Travel/ }).first()).toHaveAttribute(
     'href',
@@ -11,14 +11,14 @@ test('language switching navigates to the locale routes and persists', async ({ 
   );
   expect(await page.evaluate(() => localStorage.getItem('northstar-locale'))).toBe('en');
 
-  await page.selectOption('select', 'ms');
+  await page.locator('header select').selectOption('ms');
   await expect(page).toHaveURL(/\/ms\/$/);
   await expect(page.getByRole('link', { name: /NorthStar Travel/ }).first()).toHaveAttribute(
     'href',
     '/ms/'
   );
 
-  await page.selectOption('select', 'ar');
+  await page.locator('header select').selectOption('ar');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: /NorthStar Travel/ }).first()).toHaveAttribute(
     'href',

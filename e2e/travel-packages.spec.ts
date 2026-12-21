@@ -101,7 +101,7 @@ test('choosing a product records it and the booking notice shows it', async ({ p
     'data-selected',
     'true'
   );
-  await expect(page.locator('#book')).toContainText('10 أيام / 9 ليالٍ');
+  await expect(page.locator('#wizPackage')).toHaveValue('malaysia-2');
 });
 
 test('the search preselects the matching packages', async ({ page }) => {

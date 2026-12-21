@@ -2,10 +2,10 @@ import type { Locale } from '@northstars/i18n';
 
 import { PackagesSection } from '@/components/travel/packages-section';
 import { TravelLayout } from '@/components/travel/travel-layout';
+import { BookingWizard } from '@/components/travel/booking/booking-wizard';
 import { DestinationsSection } from '@/components/travel/sections/destinations-section';
 import { FaqSection } from '@/components/travel/sections/faq-section';
 import { HeroSection } from '@/components/travel/sections/hero-section';
-import { BookingNotice } from '@/components/travel/sections/migration-notice';
 import { QuoteForm } from '@/components/travel/sections/quote-form';
 import { ServicesSection } from '@/components/travel/sections/services-section';
 import { TestimonialsSection } from '@/components/travel/sections/testimonials-section';
@@ -27,7 +27,7 @@ export function TravelExperience({ locale }: { locale: Locale }) {
         <WaveDivider reverse />
         <FaqSection locale={locale} />
         <QuoteForm locale={locale} />
-        <BookingNotice locale={locale} />
+        <BookingWizard />
       </main>
     </TravelLayout>
   );

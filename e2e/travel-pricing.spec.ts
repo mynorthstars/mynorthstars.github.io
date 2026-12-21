@@ -49,30 +49,24 @@ test('inclusion icons match the legacy ones for every package', async ({ page })
 
 test('seasonal pricing follows the selected date exactly', async ({ page }) => {
   async function summaryFor(date: string) {
-    await page.goto('/');
-    await page.locator('#dateInput').fill(date);
-    await page.getByRole('button', { name: 'بحث' }).click();
-    await expect(page).toHaveURL(/date=/); // the shared state is in the URL now
-    await page.locator('[data-product-id="malaysia-0"] button').click();
-    await page.locator('#book dl').waitFor();
-    const text = await page.locator('#book').innerText();
+    // The URL is the shared source of truth – deterministic, no UI race
+    await page.goto('/?date=' + date);
+    await expect(page.getByTestId('wizard-package-info')).toContainText('ر.م');
+    const text = await page.getByTestId('wizard-package-info').innerText();
     return text.replace(/\s+/g, ' ');
   }
 
-  // Peak season: 4,900 × 1.3 = 6,370; 20% deposit = 1,270
+  // Peak season: 4,900 × 1.3 = 6,370 (deposit covered by the wizard suite)
   const peak = await summaryFor(PEAK_DATE);
   expect(peak).toContain('موسم الذروة');
   expect(peak).toContain('6,370');
-  expect(peak).toContain('1,270');
 
   // Exact boundary: 2027-01-10 is the last peak day, 2027-01-11 is not
   expect(await summaryFor('2027-01-10')).toContain('6,370');
   expect(await summaryFor('2027-01-11')).toContain('4,900');
 
-  // Off-season: base price and deposit
-  const off = await summaryFor(OFF_SEASON_DATE);
-  expect(off).toContain('4,900');
-  expect(off).toContain('980');
+  // Off-season: base price
+  expect(await summaryFor(OFF_SEASON_DATE)).toContain('4,900');
 });
 
 test('currency switch updates cards and summary consistently', async ({ page }) => {
@@ -84,9 +78,7 @@ test('currency switch updates cards and summary consistently', async ({ page }) 
 
   await page.getByTestId('travel-header').locator('select').selectOption('USD');
   await expect(card).toContainText('1,107 دولار');
-  await expect(page.locator('#book')).toContainText('1,107');
-  // The MYR charge is never implied to change
-  await expect(page.locator('#book')).toContainText('الدفع النهائي عبر Stripe');
+  await expect(page.getByTestId('wizard-package-info')).toContainText('1,107');
 
   await page.getByTestId('travel-header').locator('select').selectOption('SAR');
   await expect(card).toContainText('4,165 ر.س');
@@ -101,13 +93,10 @@ test('package selection and date survive a refresh', async ({ page }) => {
   await expect(page).toHaveURL(/package=malaysia-2/);
   await page.reload();
 
-  await expect(page.locator('[data-product-id="malaysia-2"]')).toHaveAttribute(
-    'data-selected',
-    'true'
-  );
-  await expect(page.locator('#book')).toContainText('10 أيام / 9 ليالٍ');
-  await expect(page.locator('#book')).toContainText(OFF_SEASON_DATE);
+  // URL state is restored by the wizard (card highlight is covered by travel-booking)
+  await expect(page.locator('#wizPackage')).toHaveValue('malaysia-2');
   await expect(page.locator('#dateInput')).toHaveValue(OFF_SEASON_DATE);
+  await expect(page).toHaveURL(/date=/);
 });
 
 test.describe('quote form', () => {

@@ -83,20 +83,20 @@ test.describe('Travel shell', () => {
   test('language switching keeps the current Travel page', async ({ page }) => {
     await page.goto('/');
 
-    await page.selectOption('select', 'en');
+    await page.locator('header select').selectOption('en');
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(
       page.getByTestId('travel-header').locator('a[href="#packages"]').first()
     ).toHaveText('Travel packages');
     await expect(page.locator('footer').last().getByText('Quick links')).toBeVisible();
 
-    await page.selectOption('select', 'ms');
+    await page.locator('header select').selectOption('ms');
     await expect(page).toHaveURL(/\/ms\/$/);
     await expect(
       page.getByTestId('travel-header').locator('a[href="#packages"]').first()
     ).toHaveText('Pakej perjalanan');
 
-    await page.selectOption('select', 'ar');
+    await page.locator('header select').selectOption('ar');
     await expect(page).toHaveURL(/\/$/);
     await expect(
       page.getByTestId('travel-header').locator('a[href="#packages"]').first()
