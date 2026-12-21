@@ -1,10 +1,16 @@
-// Phase 4.6.3 – the actual React booking wizard.
+// Phase 4.6.4 – the complete booking journey on the React wizard.
 import { expect, test, type Page } from '@playwright/test';
 
 const OFF_SEASON = '2027-02-10';
 
+async function openWizard(page: Page, path = '/') {
+  await page.goto(path);
+  // The wizard sets data-ready after restoring the URL/draft state on the client.
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
+}
+
 async function fillToReview(page: Page, date = OFF_SEASON) {
-  await page.goto('/');
+  await openWizard(page);
   await page.getByRole('button', { name: 'التالي' }).click(); // step 1 → 2 (package preselected)
   await page.locator('#wizDate').fill(date);
   await page.getByRole('button', { name: 'التالي' }).click(); // → 3
@@ -15,7 +21,7 @@ async function fillToReview(page: Page, date = OFF_SEASON) {
 }
 
 test('starts on step 1 with a preselected package and 26 cards', async ({ page }) => {
-  await page.goto('/');
+  await openWizard(page);
   await expect(page.getByRole('button', { name: /^1/ })).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('#wizPackage')).not.toHaveValue('');
   await expect(page.getByTestId('wizard-package-cards').getByRole('button')).toHaveCount(26);
@@ -23,14 +29,14 @@ test('starts on step 1 with a preselected package and 26 cards', async ({ page }
 });
 
 test('preselects package and date from the URL', async ({ page }) => {
-  await page.goto('/?package=malaysia-2&date=' + OFF_SEASON);
+  await openWizard(page, '/?package=malaysia-2&date=' + OFF_SEASON);
   await expect(page.locator('#wizPackage')).toHaveValue('malaysia-2');
   await page.getByRole('button', { name: 'التالي' }).click();
   await expect(page.locator('#wizDate')).toHaveValue(OFF_SEASON);
 });
 
 test('validates the date step', async ({ page }) => {
-  await page.goto('/');
+  await openWizard(page);
   await page.getByRole('button', { name: 'التالي' }).click();
   await page.getByRole('button', { name: 'التالي' }).click();
   await expect(page.locator('p[role="alert"]')).toContainText('الرجاء تحديد تاريخ السفر');
@@ -41,7 +47,7 @@ test('validates the date step', async ({ page }) => {
 });
 
 test('validates contact details', async ({ page }) => {
-  await page.goto('/');
+  await openWizard(page);
   await page.getByRole('button', { name: 'التالي' }).click();
   await page.locator('#wizDate').fill(OFF_SEASON);
   await page.getByRole('button', { name: 'التالي' }).click();
@@ -97,7 +103,6 @@ test('back preserves the entered values and the stepper only allows completed st
   await page.getByRole('button', { name: 'السابق' }).click();
   await expect(page.locator('#wizDate')).toHaveValue(OFF_SEASON);
 
-  // Stepper: step 1 is completed and clickable, step 3 is not reachable
   const stepper = page.getByTestId('booking-stepper').getByRole('button');
   await stepper.nth(0).click();
   await expect(page.locator('#wizPackage')).toBeVisible();
@@ -108,7 +113,7 @@ test('back preserves the entered values and the stepper only allows completed st
 test('the draft survives a reload', async ({ page }) => {
   await fillToReview(page);
   await page.reload();
-  // Draft restores the step and the review data
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
   await expect(page.getByTestId('booking-stepper').getByRole('button').nth(3)).toHaveAttribute(
     'aria-current',
     'step'
@@ -153,11 +158,76 @@ test('submits: fixed Stripe link, reference format and an explicit unpaid status
   expect(opened[0]).toContain('buy.stripe.com');
   expect(decodeURIComponent(opened[0])).toContain(reference);
 
-  // The local order history keeps the same reference
   const orders = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('northstar-orders') || '[]')
   );
   expect(orders[0].ref).toBe(reference);
+});
+
+test('the whole journey preserves data between every step', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__opened = [];
+    window.open = (url) => {
+      window.__opened.push(String(url));
+      return null;
+    };
+  });
+  await openWizard(page);
+
+  // Package
+  await page.locator('#wizPackage').selectOption('thailand-1');
+  await page.getByRole('button', { name: 'التالي' }).click();
+
+  // Date + guests + notes
+  await page.locator('#wizDate').fill(OFF_SEASON);
+  await page.locator('#wizGuests').selectOption({ index: 1 });
+  await page.locator('#wizNotes').fill('early check-in please');
+  await page.getByRole('button', { name: 'التالي' }).click();
+
+  // Contact
+  await page.locator('#wizName').fill('Journey Tester');
+  await page.locator('#wizPhone').fill('+60123456789');
+  await page.locator('#wizEmail').fill('journey@example.com');
+  await page.getByRole('button', { name: 'التالي' }).click();
+
+  // Review keeps everything
+  const summary = page.getByTestId('wizard-summary');
+  await expect(summary).toContainText('8 أيام / 7 ليالٍ');
+  await expect(summary).toContainText(OFF_SEASON);
+  await expect(summary).toContainText('Journey Tester');
+  await expect(summary).toContainText('+60123456789');
+  await expect(summary).toContainText('journey@example.com');
+  await expect(summary).toContainText('early check-in please');
+
+  // Submit
+  await page.locator('#wizConsent').check();
+  await page.locator('#wizMarketing').check();
+  await page.getByRole('button', { name: 'ادفع الآن' }).click();
+
+  const reference = await page.getByTestId('booking-reference').innerText();
+  expect(reference).toMatch(/^NS-\d{6}-[A-Z0-9]{3}$/);
+
+  // WhatsApp follow-up carries the same reference
+  const whatsapp = decodeURIComponent(
+    (await page.getByRole('link', { name: 'متابعة عبر واتساب' }).getAttribute('href')) ?? ''
+  );
+  expect(whatsapp).toContain(reference);
+  expect(whatsapp).toContain('Journey Tester');
+});
+
+test('a second submit cannot create a duplicate booking', async ({ page }) => {
+  await fillToReview(page);
+  await page.locator('#wizConsent').check();
+  await page.getByRole('button', { name: 'ادفع الآن' }).click();
+
+  const reference = await page.getByTestId('booking-reference').innerText();
+  const orders = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('northstar-orders') || '[]')
+  );
+  expect(orders).toHaveLength(1);
+  expect(orders[0].ref).toBe(reference);
+  // The form is replaced by the success panel – no second submit is possible
+  await expect(page.getByRole('button', { name: 'ادفع الآن' })).toHaveCount(0);
 });
 
 test('the MYR charge note appears when displaying another currency', async ({ page }) => {
@@ -172,5 +242,5 @@ test('restart clears the booking', async ({ page }) => {
   await page.getByRole('button', { name: 'ادفع الآن' }).click();
   await page.getByRole('button', { name: 'حجز جديد' }).click();
   await expect(page.locator('#wizPackage')).toBeVisible();
-  await expect(page.locator('#wizName')).toHaveCount(0); // back on step 1
+  await expect(page.locator('#wizName')).toHaveCount(0);
 });

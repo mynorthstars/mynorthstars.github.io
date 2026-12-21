@@ -40,6 +40,8 @@ export interface UseBooking {
   state: BookingState;
   product: TravelProduct | undefined;
   minDate: string;
+  /** True once the draft/URL state has been restored on the client. */
+  ready: boolean;
   error: string;
   submitting: boolean;
   success: BookingSuccess | null;
@@ -251,6 +253,7 @@ export function useBooking(): UseBooking {
     state,
     product,
     minDate,
+    ready: hydrated,
     error,
     submitting,
     success,

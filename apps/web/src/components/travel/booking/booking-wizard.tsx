@@ -71,7 +71,10 @@ export function BookingWizard() {
           </ul>
         </div>
 
-        <div className="overflow-hidden rounded-2xl bg-white text-start shadow-soft">
+        <div
+          data-ready={booking.ready}
+          className="overflow-hidden rounded-2xl bg-white text-start shadow-soft"
+        >
           {success ? (
             <SuccessPanel booking={booking} />
           ) : (

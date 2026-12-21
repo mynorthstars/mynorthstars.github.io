@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { translate, type Locale } from '@northstars/i18n';
 
 import { PACKAGE_TYPES } from '@/catalogue';
+import { isPastTravelDate } from '@/lib/search';
 
 import { useTravelSearch } from './search-context';
 
@@ -55,7 +56,7 @@ export function SearchWidget({ locale }: { locale: Locale }) {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (date && minDate && date < minDate) {
+    if (isPastTravelDate(date, minDate)) {
       setError(t('لا يمكن اختيار تاريخ في الماضي.'));
       return;
     }
