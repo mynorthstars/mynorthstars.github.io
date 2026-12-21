@@ -9,6 +9,10 @@ export interface BrandMarkProps {
   showDescriptor?: boolean;
   /** Show the brand tagline under the name. */
   showTagline?: boolean;
+  /** Translated descriptor override (for callers inside the i18n provider). */
+  descriptor?: string;
+  /** Translated tagline override. */
+  tagline?: string;
   tone?: BrandMarkTone;
   size?: BrandMarkSize;
   className?: string;
@@ -22,6 +26,8 @@ export function BrandMark({
   brand,
   showDescriptor = false,
   showTagline = false,
+  descriptor,
+  tagline,
   tone = 'onDark',
   size = 'md',
   className = ''
@@ -29,7 +35,11 @@ export function BrandMark({
   const logo = size === 'md' ? 'h-11 w-11' : 'h-8 w-8';
   const name = tone === 'onDark' ? 'text-white' : 'text-emerald-700';
   const detail = tone === 'onDark' ? 'text-sand-100/60' : 'text-ocean-500';
-  const secondary = showDescriptor ? brand.descriptor : showTagline ? brand.tagline : '';
+  const secondary = showDescriptor
+    ? (descriptor ?? brand.descriptor)
+    : showTagline
+      ? (tagline ?? brand.tagline)
+      : '';
 
   return (
     <span className={'inline-flex items-center gap-2.5 ' + className}>

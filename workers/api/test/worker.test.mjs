@@ -25,6 +25,21 @@ test('OPTIONS preflight returns the CORS policy', async () => {
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://northstars.my');
 });
 
+test('the allowed origin is a deployment setting (preview can differ)', async () => {
+  const { dispatch } = await setup({
+    bindings: {
+      ADMIN_TOKEN,
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ALLOWED_ORIGIN: 'https://northstars-preview.northstars-my.workers.dev'
+    }
+  });
+  const response = await dispatch(makeRequest('/api/stats'));
+  assert.equal(
+    response.headers.get('Access-Control-Allow-Origin'),
+    'https://northstars-preview.northstars-my.workers.dev'
+  );
+});
+
 test('unknown order reference returns 404 with paid:false', async () => {
   const { dispatch } = await setup();
   const response = await dispatch(makeRequest('/api/order/NS-UNKNOWN'));

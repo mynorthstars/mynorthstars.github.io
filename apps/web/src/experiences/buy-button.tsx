@@ -9,7 +9,15 @@ import { CreditCard } from 'lucide-react';
  * legacy inline script (`client_reference_id` for reconciliation in the
  * admin dashboard). The plain link is rendered first so hydration matches.
  */
-export function BuyButton({ link, className = '' }: { link: string; className?: string }) {
+export function BuyButton({
+  link,
+  label,
+  className = ''
+}: {
+  link: string;
+  label: string;
+  className?: string;
+}) {
   const [href, setHref] = useState(link);
 
   useEffect(() => {
@@ -31,7 +39,7 @@ export function BuyButton({ link, className = '' }: { link: string; className?: 
         className
       }
     >
-      اشتر الآن <CreditCard className="h-4 w-4" aria-hidden="true" />
+      {label} <CreditCard className="h-4 w-4" aria-hidden="true" />
     </a>
   );
 }

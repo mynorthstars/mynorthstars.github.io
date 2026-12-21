@@ -14,12 +14,10 @@ import { ParentCompanyHeader } from './parent-company-header';
 export function CorporateShell({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
     <LanguageProvider locale={locale}>
-      <div lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-        <ParentCompanyHeader />
-        <BusinessTabs />
-        {children}
-        <CorporateFooter />
-      </div>
+      <ParentCompanyHeader />
+      <BusinessTabs />
+      {children}
+      <CorporateFooter />
     </LanguageProvider>
   );
 }

@@ -27,7 +27,13 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
   return (
     <div className="border-b border-emerald-100 bg-sand-50/95">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <BrandMark brand={brand} showDescriptor tone="onLight" size="sm" />
+        <BrandMark
+          brand={brand}
+          showDescriptor
+          descriptor={t(brand.descriptor)}
+          tone="onLight"
+          size="sm"
+        />
 
         <div className="flex items-center gap-1.5 sm:gap-3">
           {nav.map((item) => (

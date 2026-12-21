@@ -6,6 +6,7 @@ import { baseConfig } from '@northstars/config/eslint';
 // Cloudflare bindings and secrets the Worker reads at runtime
 const workerGlobals = {
   ORDERS: 'readonly',
+  ALLOWED_ORIGIN: 'readonly',
   ADMIN_TOKEN: 'readonly',
   STRIPE_WEBHOOK_SECRET: 'readonly',
   STRIPE_KEY: 'readonly',

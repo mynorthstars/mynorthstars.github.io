@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
     '@northstars/i18n',
     '@northstars/travel-core',
     '@northstars/ui'
-  ]
+  ],
+  experimental: {
+    // Custom 404 document with a proper <html> root (multiple root layouts)
+    globalNotFound: true
+  }
 };
 
 export default nextConfig;

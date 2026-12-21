@@ -40,8 +40,14 @@ addEventListener('scheduled', event => {
 
 async function handleRequest(request) {
   const url = new URL(request.url);
+  // Allowed browser origin – a deployment setting. Production keeps its
+  // existing origin; the preview Worker sets its own. Never widens by default.
+  const allowedOrigin =
+    typeof ALLOWED_ORIGIN !== 'undefined' && ALLOWED_ORIGIN
+      ? ALLOWED_ORIGIN
+      : 'https://northstars.my';
   const cors = {
-    'Access-Control-Allow-Origin': 'https://northstars.my',
+    'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature'
   };

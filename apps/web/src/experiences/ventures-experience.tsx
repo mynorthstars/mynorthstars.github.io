@@ -1,16 +1,15 @@
 import {
+  Briefcase,
   Building2,
   Handshake,
   Mail,
   MessageCircle,
   ShieldCheck,
   ShoppingBag,
-  Briefcase,
   UserRound
 } from 'lucide-react';
 
-import type { Locale } from '@northstars/i18n';
-import { localizePath } from '@northstars/i18n';
+import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 
@@ -41,6 +40,8 @@ const SERVICES = [
 ];
 
 export function VenturesExperience({ locale }: { locale: Locale }) {
+  const t = (source: string) => translate(source, locale);
+
   return (
     <main id="workspace-content">
       <BusinessPageHeader
@@ -55,18 +56,19 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             Yusof Business Partnership
           </p>
           <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
-            بوابتكم للأعمال في ماليزيا
+            {t('بوابتكم للأعمال في ماليزيا')}
           </h1>
           <p className="leading-relaxed text-ocean-500">
-            استشارات أعمال وتأسيس شركات أجنبية في ماليزيا — بشراكة وضمان محلي وخبرة عملية في تشغيل
-            المشاريع.
+            {t(
+              'استشارات أعمال وتأسيس شركات أجنبية في ماليزيا — بشراكة وضمان محلي وخبرة عملية في تشغيل المشاريع.'
+            )}
           </p>
         </div>
 
         <article className="space-y-8">
           {/* Services */}
           <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
-            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">خدماتنا</h2>
+            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">{t('خدماتنا')}</h2>
             <div className="grid gap-4 text-sm text-ocean-600 sm:grid-cols-2">
               {SERVICES.map((service) => {
                 const Icon = service.icon;
@@ -77,23 +79,24 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   >
                     <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
                     <div>
-                      <div className="mb-1 font-bold text-ocean-700">{service.title}</div>
-                      {service.body}
+                      <div className="mb-1 font-bold text-ocean-700">{t(service.title)}</div>
+                      {t(service.body)}
                     </div>
                   </div>
                 );
               })}
             </div>
             <p className="mt-5 border-t border-emerald-50 pt-5 text-sm leading-relaxed text-ocean-500">
-              لدينا خبرة عملية في افتتاح عدة مطاعم بالتعاون مع مستثمرين أجانب — نعرف الطريق من الورق
-              إلى التشغيل الفعلي.
+              {t(
+                'لدينا خبرة عملية في افتتاح عدة مطاعم بالتعاون مع مستثمرين أجانب — نعرف الطريق من الورق إلى التشغيل الفعلي.'
+              )}
             </p>
           </section>
 
           {/* Contact */}
           <section className="rounded-2xl bg-ocean-700 p-8 text-white md:p-10">
             <h2 className="mb-8 text-center font-display text-2xl font-extrabold md:text-3xl">
-              للتعاون والاستشارات التجارية
+              {t('للتعاون والاستشارات التجارية')}
             </h2>
             <div className="flex flex-col items-center justify-center gap-6 sm:flex-row">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gold-400/15">
@@ -117,7 +120,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                 rel="noopener"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-7 py-3.5 font-display font-bold text-ocean-900 transition-colors hover:bg-gold-500 sm:ms-8"
               >
-                <MessageCircle className="h-5 w-5" aria-hidden="true" /> تواصل عبر واتساب
+                <MessageCircle className="h-5 w-5" aria-hidden="true" /> {t('تواصل عبر واتساب')}
               </a>
             </div>
           </section>
@@ -125,16 +128,16 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
           {/* Products teaser */}
           <section className="rounded-2xl border border-emerald-100 bg-white p-7 text-center md:p-8">
             <h2 className="mb-2 font-display text-xl font-bold text-ocean-700">
-              هل لديكم منتجات تريدون بيعها في ماليزيا؟
+              {t('هل لديكم منتجات تريدون بيعها في ماليزيا؟')}
             </h2>
             <p className="mb-5 text-sm leading-relaxed text-ocean-500">
-              نوفر البيع الإلكتروني والشحن عبر متجر Yusof Product.
+              {t('نوفر البيع الإلكتروني والشحن عبر متجر Yusof Product.')}
             </p>
             <a
               href={localizePath('/ecommerce/', locale)}
               className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-6 py-3 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
             >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" /> زيارة المتجر
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" /> {t('زيارة المتجر')}
             </a>
           </section>
         </article>

@@ -1,0 +1,22 @@
+# Preview-only Worker configuration – isolated from production.
+# Deploy with: wrangler deploy --config wrangler.preview.toml
+#
+# It has NO route, its own KV namespace and its own origin allowlist,
+# so it can never touch live orders, payments or the production API.
+name = "northstar-api-preview"
+main = "src/worker.mjs"
+compatibility_date = "2024-09-23"
+
+[vars]
+ALLOWED_ORIGIN = "https://northstars-preview.northstars-my.workers.dev"
+
+# Preview KV namespace (test data only).
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "57f51f5a5d574f2ab4c75ec1444129cb"
+
+# No routes: reachable only via https://northstar-api-preview.<account>.workers.dev
+# Secrets (set with `wrangler secret put --config wrangler.preview.toml`):
+#   ADMIN_TOKEN          test-only admin token
+#   STRIPE_WEBHOOK_SECRET test-only placeholder
+#   STRIPE_KEY           test-only placeholder (live key is never used here)

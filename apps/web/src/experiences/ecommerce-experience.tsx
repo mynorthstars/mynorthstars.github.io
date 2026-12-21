@@ -1,7 +1,6 @@
 import { BookOpen, Coffee, Gift, Hotel, Milk, Package, ShoppingBag, Sparkles } from 'lucide-react';
 
-import type { Locale } from '@northstars/i18n';
-import { localizePath } from '@northstars/i18n';
+import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 
@@ -44,10 +43,11 @@ const IDEAS = [
 
 const SHIPPING = ['PosLaju', 'DHL', 'FedEx', 'UPS', 'EMS'];
 
-const waLink = (name: string) =>
-  WHATSAPP + '?text=' + encodeURIComponent('أرغب بمعرفة توفر: ' + name);
-
 export function EcommerceExperience({ locale }: { locale: Locale }) {
+  const t = (source: string) => translate(source, locale);
+  const waLink = (name: string) =>
+    WHATSAPP + '?text=' + encodeURIComponent('أرغب بمعرفة توفر: ' + name);
+
   return (
     <main id="workspace-content">
       <BusinessPageHeader
@@ -60,11 +60,12 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         <div className="mx-auto mb-14 max-w-2xl text-center">
           <p className="mb-3 font-display text-sm font-bold text-gold-600">Yusof Product</p>
           <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
-            متجر نورث ستار الإلكتروني
+            {t('متجر نورث ستار الإلكتروني')}
           </h1>
           <p className="leading-relaxed text-ocean-500">
-            حليب الصويا والمنتجات الحلال المختارة، تُشحن إلى جميع أنحاء ماليزيا عبر شركاء التوصيل
-            الموثوقين، بدفع آمن عبر Stripe.
+            {t(
+              'حليب الصويا والمنتجات الحلال المختارة، تُشحن إلى جميع أنحاء ماليزيا عبر شركاء التوصيل الموثوقين، بدفع آمن عبر Stripe.'
+            )}
           </p>
         </div>
 
@@ -74,7 +75,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
             id="products"
             className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8"
           >
-            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">منتجاتنا</h2>
+            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">{t('منتجاتنا')}</h2>
             <div className="grid gap-5 md:grid-cols-3">
               {PRODUCTS.map((product) => (
                 <div
@@ -86,25 +87,25 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                       <Milk className="h-5 w-5 text-emerald-600" aria-hidden="true" />
                     </span>
                     <h3 className="font-display text-lg font-bold text-ocean-700">
-                      {product.name}
+                      {t(product.name)}
                     </h3>
                   </div>
                   <p className="mb-4 text-sm leading-relaxed text-ocean-500">
-                    حليب صويا طازج 100% نباتي، بدون مواد حافظة.
+                    {t('حليب صويا طازج 100% نباتي، بدون مواد حافظة.')}
                   </p>
                   <div className="mt-auto flex items-center justify-between gap-3">
                     <div className="font-display text-2xl font-black text-emerald-600">
-                      {product.price} <span className="text-sm font-bold">ر.م</span>
+                      {product.price} <span className="text-sm font-bold">{t('ر.م')}</span>
                     </div>
-                    <BuyButton link={product.link} />
+                    <BuyButton link={product.link} label={t('اشتر الآن')} />
                   </div>
                 </div>
               ))}
             </div>
             <p className="mt-4 text-[11px] text-ocean-400">
-              دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو{' '}
+              {t('دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو')}{' '}
               <a className="underline" href={WHATSAPP} target="_blank" rel="noopener">
-                اطلبوا عبر واتساب
+                {t('اطلبوا عبر واتساب')}
               </a>
               .
             </p>
@@ -112,10 +113,14 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
 
           {/* Payment & shipping */}
           <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
-            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">الدفع والتوصيل</h2>
+            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+              {t('الدفع والتوصيل')}
+            </h2>
             <p className="mb-5 text-sm leading-relaxed text-ocean-500">
-              دفع آمن عبر <strong className="text-ocean-700">Stripe</strong> (بطاقات Visa /
-              Mastercard / AMEX، أو FPX / Online Banking). الشحن عبر شركاء موثوقين:
+              {t('دفع آمن عبر')} <strong className="text-ocean-700">Stripe</strong>{' '}
+              {t(
+                '(بطاقات Visa / Mastercard / AMEX، أو FPX / Online Banking). الشحن عبر شركاء موثوقين:'
+              )}
             </p>
             <div className="flex flex-wrap gap-2.5">
               {SHIPPING.map((carrier) => (
@@ -131,10 +136,13 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
 
           {/* Planned products */}
           <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
-            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">قريبًا في المتجر</h2>
+            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+              {t('قريبًا في المتجر')}
+            </h2>
             <p className="mb-5 text-sm leading-relaxed text-ocean-500">
-              اضغطوا على أي منتج لإبداء اهتمامكم عبر واتساب — كل اهتمام يساعدنا على تحديد ما نضيفه
-              أولًا.
+              {t(
+                'اضغطوا على أي منتج لإبداء اهتمامكم عبر واتساب — كل اهتمام يساعدنا على تحديد ما نضيفه أولًا.'
+              )}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {IDEAS.map((idea) => {
@@ -149,8 +157,8 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                   >
                     <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
                     <div>
-                      <div className="mb-1 text-sm font-bold text-ocean-700">{idea.name}</div>
-                      <div className="text-xs text-ocean-400">{idea.note}</div>
+                      <div className="mb-1 text-sm font-bold text-ocean-700">{t(idea.name)}</div>
+                      <div className="text-xs text-ocean-400">{t(idea.note)}</div>
                     </div>
                   </a>
                 );
@@ -161,10 +169,12 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
           {/* Partnership teaser */}
           <section className="rounded-2xl bg-ocean-700 p-8 text-center text-white md:p-10">
             <h2 className="mb-3 font-display text-2xl font-extrabold md:text-3xl">
-              هل تبيعون منتجاتكم في ماليزيا؟
+              {t('هل تبيعون منتجاتكم في ماليزيا؟')}
             </h2>
             <p className="mx-auto mb-6 max-w-xl leading-relaxed text-sand-100/70">
-              نساعد الشركات الأجنبية على التأسيس والعمل في ماليزيا، أو نكون شريككم وضامن شركتكم.
+              {t(
+                'نساعد الشركات الأجنبية على التأسيس والعمل في ماليزيا، أو نكون شريككم وضامن شركتكم.'
+              )}
             </p>
             <a
               href={localizePath('/ventures/', locale)}
