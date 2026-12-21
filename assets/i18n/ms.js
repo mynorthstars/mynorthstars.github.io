@@ -16,6 +16,14 @@
   'اللغة': 'Bahasa',
   'فتح القائمة': 'Buka menu',
 
+  // ---- Group company switcher ----
+  'السياحة والسفر': 'Pelancongan',
+  'المتجر الإلكتروني': 'Kedai dalam talian',
+  'الاستثمار والأعمال': 'Pelaburan & perniagaan',
+  'المجموعة': 'Kumpulan',
+  'هيكل الشركات': 'Struktur syarikat',
+  'شركات المجموعة': 'Syarikat kumpulan',
+
   // ---- Footer visitor counter ----
   'زوّار موقعنا:': 'Pelawat kami:',
   'زيارة من': 'lawatan dari',

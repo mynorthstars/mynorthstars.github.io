@@ -31,6 +31,8 @@
 
 <!-- Tailwind CSS (compiled) -->
 <link rel="stylesheet" href="assets/css/tailwind.css">
+<!-- Corporate shell (parent header + business tabs) -->
+<link rel="stylesheet" href="assets/css/corp-shell.css">
 
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.js"></script>
@@ -188,21 +190,7 @@
     opacity: .85;
   }
 
-  /* Company thread tabs */
-  .group-tab { position: relative; }
-  .group-tab::after {
-    content: "";
-    position: absolute;
-    right: 0; left: 0; bottom: -2px;
-    height: 3px;
-    background: #f7941d;
-    transform: scaleX(0);
-    transform-origin: center;
-    transition: transform .3s ease;
-    border-radius: 4px;
-  }
-  .group-tab.active::after { transform: scaleX(1); }
-  .group-tab.active { color: #f7941d; }
+  /* Company thread panels */
   .group-panel { scroll-margin-top: 96px; }
 </style>
 
@@ -230,9 +218,20 @@
 </script>
 </head>
 
-<body class="bg-sand-50 text-ink font-body antialiased">
+<body class="bg-sand-50 text-ink font-body antialiased" data-corp-workspace>
 
-<a href="#top" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">تخطَّ إلى المحتوى</a>
+<a id="skip-link" href="#workspace-travel" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">تخطَّ إلى المحتوى</a>
+
+<!-- ========================================================= -->
+<!-- CORPORATE SHELL – Level 1 parent + Level 2 business tabs    -->
+<!-- Rendered by assets/js/corp-shell.js (single source)         -->
+<!-- ========================================================= -->
+<div id="corp-shell"></div>
+
+<!-- ========================================================= -->
+<!-- WORKSPACE: NORTHSTAR TRAVEL (default business)              -->
+<!-- ========================================================= -->
+<section id="workspace-travel" class="workspace" role="tabpanel" aria-labelledby="corp-tab-travel" data-business="travel" tabindex="-1">
 
 <!-- =============================== -->
 <!-- TOP UTILITY BAR                 -->
@@ -282,8 +281,8 @@
       <a href="#top" class="flex items-center gap-2.5 shrink-0">
         <img src="assets/img/logo.svg" alt="شعار نورث ستار للسياحة" class="w-12 h-12 object-contain">
         <span class="font-display leading-tight">
-          <span class="block text-lg text-emerald-700 font-extrabold">NorthStars Group</span>
-          <span class="block text-[11px] tracking-widest text-ocean-500 font-medium">TRAVEL · ECOMMERCE · VENTURES</span>
+          <span class="block text-lg text-emerald-700 font-extrabold">NorthStar Travel</span>
+          <span class="block text-[11px] text-ocean-500 font-medium">السياحة والسفر</span>
         </span>
       </a>
 
@@ -324,17 +323,6 @@
     </nav>
   </div>
 </header>
-
-<!-- Group thread bar: the three companies under NorthStars Group -->
-<div class="bg-ocean-800 text-sand-100">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-    <div class="flex flex-wrap items-center justify-center gap-4" role="navigation" aria-label="شركات المجموعة">
-      <a href="./" class="group-tab active pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100" aria-current="page">NorthStar Travel</a>
-      <a href="ecommerce/" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100">NorthStar eCommerce</a>
-      <a href="ventures/" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100">NorthStar Ventures</a>
-    </div>
-  </div>
-</div>
 
 <main id="top">
 
@@ -1748,10 +1736,17 @@
   <p id="toastMessage" class="text-sm leading-relaxed"></p>
 </div>
 
+</section><!-- /workspace-travel -->
+
+<!-- eCommerce and Ventures are loaded into their workspace on first visit -->
+<section id="workspace-ecommerce" class="workspace" role="tabpanel" aria-labelledby="corp-tab-ecommerce" data-business="ecommerce" data-src="ecommerce/index.html" tabindex="-1" hidden></section>
+<section id="workspace-ventures" class="workspace" role="tabpanel" aria-labelledby="corp-tab-ventures" data-business="ventures" data-src="ventures/index.html" tabindex="-1" hidden></section>
+
 <script src="assets/js/site.js?v=20261221j"></script>
 <script src="assets/i18n/en.js?v=20261221j"></script>
 <script src="assets/i18n/ms.js?v=20261221j"></script>
 <script src="assets/js/i18n.js?v=20261221j"></script>
 <script src="assets/js/booking.js?v=20261221j"></script>
+<script src="assets/js/corp-shell.js"></script>
 </body>
 </html>

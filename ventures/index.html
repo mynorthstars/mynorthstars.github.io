@@ -12,45 +12,32 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/tailwind.css">
-<style>
-  .group-tab { position: relative; }
-  .group-tab::after { content: ""; position: absolute; right: 0; left: 0; bottom: -2px; height: 3px; background: #f7941d; transform: scaleX(0); transition: transform .3s ease; border-radius: 4px; }
-  .group-tab.active::after { transform: scaleX(1); }
-  .group-tab.active { color: #f7941d; }
-</style>
+<link rel="stylesheet" href="../assets/css/corp-shell.css">
 </head>
 <body class="bg-sand-50 text-ink font-body antialiased">
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:start-2 focus:bg-gold-400 focus:text-ocean-900 focus:px-4 focus:py-2 focus:rounded-full focus:font-bold">تخطَّ إلى المحتوى</a>
 
+<!-- Corporate shell (Level 1 parent + Level 2 business tabs) -->
+<div id="corp-shell"></div>
+
 <header class="bg-sand-50/95 border-b border-emerald-100">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-    <a href="../" class="flex items-center gap-2.5">
+    <a href="./" class="flex items-center gap-2.5">
       <img src="../assets/img/logo.svg" alt="شعار نورث ستار" class="w-12 h-12 object-contain">
       <span class="font-display leading-tight">
-        <span class="block text-lg text-emerald-700 font-extrabold">نورث ستار</span>
-        <span class="block text-[11px] tracking-widest text-ocean-500 font-medium">NORTHSTAR TRAVEL</span>
+        <span class="block text-lg text-emerald-700 font-extrabold">NorthStar Ventures</span>
+        <span class="block text-[11px] text-ocean-500 font-medium">الاستثمار والأعمال</span>
       </span>
     </a>
     <div class="flex items-center gap-2">
       <a href="../ecommerce/" class="hidden sm:inline-flex items-center gap-2 bg-white border border-emerald-200 hover:border-emerald-400 text-emerald-700 font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">المنتجات</a>
-      <a href="../" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
-        <i data-lucide="arrow-right" class="w-4 h-4"></i> الرئيسية
+      <a href="https://wa.me/601157829925?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D8%A8%D8%AE%D8%B5%D9%88%D8%B5%20%D8%B4%D8%B1%D8%A7%D9%83%D8%A9%20%D8%A3%D8%B9%D9%85%D8%A7%D9%84" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-gold-400 hover:bg-gold-500 text-ocean-900 font-display font-bold text-sm px-5 py-2.5 rounded-full transition-colors">
+        <i data-lucide="handshake" class="w-4 h-4"></i> ابدأ شراكتك
       </a>
     </div>
   </div>
 </header>
-
-<!-- Group thread bar -->
-<div class="bg-ocean-800 text-sand-100">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-    <div class="flex flex-wrap items-center justify-center gap-4" role="navigation" aria-label="شركات المجموعة">
-      <a href="../" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100">NorthStar Travel</a>
-      <a href="../ecommerce/" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100">NorthStar eCommerce</a>
-      <a href="./" class="group-tab active pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100" aria-current="page">NorthStar Ventures</a>
-    </div>
-  </div>
-</div>
 
 <main id="main" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
 
@@ -131,5 +118,6 @@
 
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.js"></script>
 <script>if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });</script>
+<script src="../assets/js/corp-shell.js"></script>
 </body>
 </html>

@@ -16,6 +16,14 @@
   'اللغة': 'Language',
   'فتح القائمة': 'Open menu',
 
+  // ---- Group company switcher ----
+  'السياحة والسفر': 'Travel & tourism',
+  'المتجر الإلكتروني': 'Online store',
+  'الاستثمار والأعمال': 'Investment & business',
+  'المجموعة': 'Group',
+  'هيكل الشركات': 'Company structure',
+  'شركات المجموعة': 'Group companies',
+
   // ---- Footer visitor counter ----
   'زوّار موقعنا:': 'Our visitors:',
   'زيارة من': 'visits from',
