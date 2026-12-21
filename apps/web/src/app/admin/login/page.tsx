@@ -315,7 +315,7 @@ export default function AdminLogin() {
                     </label>
                     <div className="relative">
                       <Mail
-                        className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ocean-500"
+                        className="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-red-500"
                         aria-hidden="true"
                       />
                       <input
@@ -327,7 +327,7 @@ export default function AdminLogin() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         dir="ltr"
-                        className="w-full rounded-xl border-2 border-emerald-300 bg-sand-50 px-4 py-3 ps-10 text-sm font-semibold text-ocean-900 placeholder:font-normal placeholder:text-ocean-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                        className="w-full rounded-xl border-2 border-red-400 bg-red-50/40 px-4 py-3 ps-10 text-sm font-semibold text-ocean-900 placeholder:font-normal placeholder:text-ocean-400 focus:border-red-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-100"
                       />
                     </div>
                   </div>
