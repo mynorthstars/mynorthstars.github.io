@@ -9,11 +9,12 @@ import { Container } from '@northstars/ui';
 
 export function CorporateFooter() {
   const { locale, t } = useLanguage();
+  const year = new Date().getFullYear();
 
   return (
     <footer className="border-t border-emerald-100 bg-sand-100 text-xs text-ocean-400">
       <Container className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
-        <span>© 2026 NorthStars Group</span>
+        <span>© {year} NorthStars Group</span>
         <nav aria-label="NorthStars Group">
           <ul className="flex list-none flex-wrap items-center gap-x-4 gap-y-1">
             <li>

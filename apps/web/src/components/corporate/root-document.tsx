@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 import '@/app/globals.css';
 
+import { ErrorBeacon } from './error-beacon';
+
 const cairo = Cairo({
   subsets: ['arabic', 'latin'],
   variable: '--font-cairo',
@@ -38,7 +40,10 @@ export function RootDocument({
 }) {
   return (
     <html lang={lang} dir={dir} className={`${cairo.variable} ${tajawal.variable}`}>
-      <body className="bg-sand-50 font-body text-ink antialiased">{children}</body>
+      <body className="bg-sand-50 font-body text-ink antialiased">
+        <ErrorBeacon />
+        {children}
+      </body>
     </html>
   );
 }

@@ -111,6 +111,9 @@ export interface OrderRecord {
   package: string;
   date: string;
   name: string;
+  /** Amount due at booking time (deposit or full). */
   amount: number;
+  /** Full package total (before deposit split). */
+  total: number;
   addons: AddonSelection;
 }

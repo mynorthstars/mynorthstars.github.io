@@ -408,6 +408,7 @@ export function orderRecord(
   state: BookingState,
   reference: string,
   amountDue: number,
+  total: number,
   at: Date = new Date()
 ): OrderRecord {
   return {
@@ -417,6 +418,7 @@ export function orderRecord(
     date: state.date,
     name: state.name,
     amount: amountDue,
+    total,
     addons: state.addons
   };
 }

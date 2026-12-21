@@ -100,3 +100,94 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
     }
   };
 }
+
+/** JSON-LD structured data for a page, keyed by page + locale. */
+export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown> {
+  const page: PageDefinition = PAGES[key];
+  const path = pagePath(key);
+  const url = `https://northstars.my${localizePath(path, locale)}`;
+  const name = translate(page.title, locale);
+  const description = translate(page.description, locale);
+
+  const base: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': url + '#webpage',
+    url,
+    name,
+    description,
+    inLanguage: locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms',
+    isPartOf: {
+      '@id': 'https://northstars.my/#organization'
+    }
+  };
+
+  if (key === '') {
+    return {
+      ...base,
+      '@type': ['WebPage', 'TravelAgency'],
+      '@id': url + '#travelagency',
+      legalName: 'Northstar Travel',
+      name: 'NorthStar Travel',
+      description,
+      url,
+      telephone: '+601157829925',
+      priceRange: 'RM 10 - RM 9,599',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
+        addressLocality: 'Kuala Lumpur',
+        addressRegion: 'Kuala Lumpur',
+        postalCode: '50450',
+        addressCountry: 'MY'
+      },
+      areaServed: ['MY', 'TH', 'ID', 'SG', 'TR'],
+      hasOfferCatalog: {
+        '@id': url + '#offercatalog'
+      }
+    };
+  }
+
+  if (key === 'ecommerce') {
+    return {
+      ...base,
+      '@type': ['WebPage', 'Store'],
+      name: 'NorthStar eCommerce',
+      description: translate(
+        'المتجر الإلكتروني: حليب الصويا والمنتجات الحلال مع التوصيل والدفع الآمن.',
+        locale
+      ),
+      url,
+      telephone: '+601157829925'
+    };
+  }
+
+  if (key === 'ventures') {
+    return {
+      ...base,
+      '@type': ['WebPage', 'Organization'],
+      name: 'NorthStar Ventures',
+      description: translate(
+        'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.',
+        locale
+      ),
+      url,
+      telephone: '+601157829925'
+    };
+  }
+
+  if (key === 'group') {
+    return {
+      ...base,
+      '@type': ['WebPage', 'Organization'],
+      name: 'NorthStars Group',
+      description: translate(
+        'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.',
+        locale
+      ),
+      url
+    };
+  }
+
+  return base;
+}

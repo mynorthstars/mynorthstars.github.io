@@ -221,7 +221,7 @@ export function useBooking(): UseBooking {
         const orders = JSON.parse(
           window.localStorage.getItem(BOOKING_ORDERS_KEY) ?? '[]'
         ) as unknown[];
-        orders.push(orderRecord(state, reference, payment.amountDue));
+        orders.push(orderRecord(state, reference, payment.amountDue, payment.total));
         window.localStorage.setItem(BOOKING_ORDERS_KEY, JSON.stringify(orders));
       } catch {
         /* ignore */

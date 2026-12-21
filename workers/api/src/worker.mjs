@@ -30,11 +30,11 @@
 //   EMAIL_FROM             optional – verified Resend sender (or KV config:email_from)
 //   Reports are sent on EVERY configured channel at once (Meta + CallMeBot + email).
 
-addEventListener('fetch', event => {
+addEventListener('fetch', (event) => {
   event.respondWith(handleRequest(event.request));
 });
 
-addEventListener('scheduled', event => {
+addEventListener('scheduled', (event) => {
   event.waitUntil(runDailyReport());
 });
 
@@ -54,6 +54,20 @@ async function handleRequest(request) {
 
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
 
+  // Rate limiting for write-heavy endpoints (per IP, per endpoint).
+  if (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') {
+    if (!(await checkRateLimit(request, allowedOrigin))) {
+      return json({ error: 'rate_limited' }, 429, cors);
+    }
+  }
+
+  // CSRF / origin check for state-changing requests.
+  if (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') {
+    if (!checkOrigin(request, allowedOrigin)) {
+      return json({ error: 'origin_not_allowed' }, 403, cors);
+    }
+  }
+
   // Stripe webhook
   if (url.pathname === '/api/stripe-webhook' && request.method === 'POST') {
     const payload = await request.text();
@@ -65,22 +79,58 @@ async function handleRequest(request) {
     for (const k of extra.keys) secrets.push((await ORDERS.get(k.name)) || '');
     let valid = false;
     for (const sec of secrets) {
-      if (sec && await verifyStripeSignature(payload, signature, sec)) { valid = true; break; }
+      if (sec && (await verifyStripeSignature(payload, signature, sec))) {
+        valid = true;
+        break;
+      }
     }
     if (!valid) return json({ error: 'invalid signature' }, 400, cors);
 
     const event = JSON.parse(payload);
     const session = event.data && event.data.object;
     if (session && session.object === 'checkout.session') {
-      const paid = event.type === 'checkout.session.async_payment_succeeded' ||
+      const paid =
+        event.type === 'checkout.session.async_payment_succeeded' ||
         (event.type === 'checkout.session.completed' && session.payment_status === 'paid');
       if (paid) {
+        // Verify the charged amount against the catalogue price to prevent
+        // recording $0 or undercharged orders as "paid".
+        const pkgMeta = session.metadata && session.metadata.package_id;
+        const pkgId = pkgMeta ? String(pkgMeta).split(':')[0] : '';
+        if (pkgId) {
+          const priceRaw = await ORDERS.get('config:price_map');
+          if (priceRaw) {
+            try {
+              const priceMap = JSON.parse(priceRaw);
+              const base = priceMap.packages && priceMap.packages[pkgId];
+              if (base !== undefined && base !== null) {
+                // Stripe amount_total is in the smallest currency unit;
+                // catalogue prices are in whole MYR -> multiply by 100.
+                const expectedMinor = Math.round(base * 100);
+                if (session.amount_total < expectedMinor) {
+                  return json(
+                    { error: 'amount_mismatch', expected_minor: expectedMinor },
+                    400,
+                    cors
+                  );
+                }
+              }
+            } catch {
+              // If price_map is missing or malformed, allow the webhook
+              // through (fail open) but the amount was not verified.
+            }
+          }
+        }
+
         const record = {
           ref: session.client_reference_id || '',
           sessionId: session.id,
           amount: session.amount_total,
           currency: session.currency,
-          email: (session.customer_details && session.customer_details.email) || session.customer_email || '',
+          email:
+            (session.customer_details && session.customer_details.email) ||
+            session.customer_email ||
+            '',
           at: new Date().toISOString()
         };
         await ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
@@ -144,7 +194,9 @@ async function handleRequest(request) {
           'الوجهة: ' + record.dest,
           record.notes ? 'ملاحظات: ' + record.notes : '',
           'موافق على العروض: ' + (record.marketing ? 'نعم' : 'لا')
-        ].filter(Boolean).join(NL)
+        ]
+          .filter(Boolean)
+          .join(NL)
       );
       return json({ ok: true, email: mail.sent }, 200, cors);
     } catch (err) {
@@ -176,8 +228,14 @@ async function handleRequest(request) {
   // Funnel events – aggregated per Malaysia day, no personal data
   if (url.pathname === '/api/track' && request.method === 'POST') {
     let body = {};
-    try { body = await request.json(); } catch (e) { /* ignore */ }
-    const name = String(body.event || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    try {
+      body = await request.json();
+    } catch (e) {
+      /* ignore */
+    }
+    const name = String(body.event || '')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 40);
     if (!name) return json({ error: 'missing event' }, 400, cors);
     const day = malaysiaDate();
     await bump('d:' + day + ':e:' + name);
@@ -189,7 +247,11 @@ async function handleRequest(request) {
     if (!(await isAdmin(url, request))) return json({ error: 'unauthorized' }, 401, cors);
     const today = malaysiaDate();
     const list = await ORDERS.list({ prefix: 'report:' });
-    const dates = list.keys.map(k => k.name.replace('report:', '')).sort().reverse().slice(0, 30);
+    const dates = list.keys
+      .map((k) => k.name.replace('report:', ''))
+      .sort()
+      .reverse()
+      .slice(0, 30);
     const reports = [];
     // Live view of today's data until the scheduled report is stored
     if (!dates.includes(today)) {
@@ -218,7 +280,10 @@ async function handleRequest(request) {
     for (const k of list.keys) {
       const code = k.name.replace('visit:', '');
       const count = parseInt((await ORDERS.get(k.name)) || '0', 10);
-      if (code === 'total') { total = count; continue; }
+      if (code === 'total') {
+        total = count;
+        continue;
+      }
       countries.push({ code, count });
     }
     countries.sort((a, b) => b.count - a.count);
@@ -229,7 +294,11 @@ async function handleRequest(request) {
   // (peak season, deposit for packages without a deposit link, add-ons).
   if (url.pathname === '/api/checkout' && request.method === 'POST') {
     let body = {};
-    try { body = await request.json(); } catch (e) { /* ignore */ }
+    try {
+      body = await request.json();
+    } catch (e) {
+      /* ignore */
+    }
     const pkgId = String(body.pkgId || '').slice(0, 40);
     const ref = String(body.ref || '').slice(0, 40);
     const mode = body.mode === 'deposit' ? 'deposit' : 'full';
@@ -248,7 +317,10 @@ async function handleRequest(request) {
     let mult = 1;
     if (base >= 50) {
       (map.seasons || []).some(function (s) {
-        if (inDateRange(date, s.from, s.to)) { mult = s.multiplier; return true; }
+        if (inDateRange(date, s.from, s.to)) {
+          mult = s.multiplier;
+          return true;
+        }
         return false;
       });
     }
@@ -264,23 +336,37 @@ async function handleRequest(request) {
     const name = (map.names && map.names[pkgId]) || pkgId;
     const form = new URLSearchParams();
     form.set('mode', 'payment');
-    form.set('success_url', 'https://northstars.my/booking-confirmed.html?session_id={CHECKOUT_SESSION_ID}');
+    form.set(
+      'success_url',
+      'https://northstars.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
+    );
     form.set('client_reference_id', ref);
     if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
     form.set('line_items[0][quantity]', '1');
     form.set('line_items[0][price_data][currency]', 'myr');
     form.set('line_items[0][price_data][unit_amount]', String(Math.round(amount * 100)));
-    form.set('line_items[0][price_data][product_data][name]', name + (mode === 'deposit' ? ' (دفعة حجز)' : ''));
+    form.set(
+      'line_items[0][price_data][product_data][name]',
+      name + (mode === 'deposit' ? ' (دفعة حجز)' : '')
+    );
     form.set('metadata[package_id]', pkgId + ':' + mode);
     form.set('metadata[travel_date]', date);
 
     const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + stripeKey, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        Authorization: 'Bearer ' + stripeKey,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
       body: form.toString()
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return json({ error: 'stripe_error', detail: (data.error && data.error.message) || '' }, 502, cors);
+    if (!res.ok)
+      return json(
+        { error: 'stripe_error', detail: (data.error && data.error.message) || '' },
+        502,
+        cors
+      );
     return json({ url: data.url, id: data.id, amount }, 200, cors);
   }
 
@@ -296,7 +382,15 @@ async function handleRequest(request) {
       const raw = await ORDERS.get(key.name);
       if (raw) {
         const r = JSON.parse(raw);
-        orders.push({ ref: r.ref, sessionId: r.sessionId, amount: r.amount, currency: r.currency, email: r.email, at: r.at, type: 'order' });
+        orders.push({
+          ref: r.ref,
+          sessionId: r.sessionId,
+          amount: r.amount,
+          currency: r.currency,
+          email: r.email,
+          at: r.at,
+          type: 'order'
+        });
       }
     }
 
@@ -305,14 +399,27 @@ async function handleRequest(request) {
       const raw = await ORDERS.get(key.name);
       if (raw) {
         const r = JSON.parse(raw);
-        leads.push({ name: r.name, phone: r.phone, email: r.email, dest: r.dest, notes: r.notes, marketing: r.marketing, at: r.at, type: 'lead' });
+        leads.push({
+          name: r.name,
+          phone: r.phone,
+          email: r.email,
+          dest: r.dest,
+          notes: r.notes,
+          marketing: r.marketing,
+          at: r.at,
+          type: 'lead'
+        });
       }
     }
 
     orders.sort((a, b) => new Date(b.at) - new Date(a.at));
     leads.sort((a, b) => new Date(b.at) - new Date(a.at));
 
-    return json({ orders, leads, counts: { orders: orders.length, leads: leads.length } }, 200, cors);
+    return json(
+      { orders, leads, counts: { orders: orders.length, leads: leads.length } },
+      200,
+      cors
+    );
   }
 
   return json({ error: 'not found' }, 404, cors);
@@ -338,9 +445,52 @@ async function bump(key) {
   return cur + 1;
 }
 
+// ---------- Rate limiting (per IP, per endpoint, via KV) ----------
+// Limits write-heavy endpoints to prevent KV exhaustion, Stripe bill
+// inflation, and analytics corruption. Limits reset every window seconds.
+const RATE_LIMITS = {
+  '/api/lead': { max: 10, window: 60 },
+  '/api/checkout': { max: 5, window: 60 },
+  '/api/visit': { max: 20, window: 60 },
+  '/api/track': { max: 30, window: 60 },
+  '/api/event/': { max: 30, window: 60 },
+  '/api/stripe-webhook': { max: 30, window: 60 }
+};
+
+function clientIP(request) {
+  return (
+    request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown'
+  );
+}
+
+async function checkRateLimit(request, allowedOrigin) {
+  const ip = clientIP(request);
+  const url = new URL(request.url);
+  const entry = Object.entries(RATE_LIMITS).find(([p]) => url.pathname.startsWith(p));
+  if (!entry) return true;
+  const [, cfg] = entry;
+  const key = `rl:${ip}:${url.pathname}`;
+  const current = parseInt((await ORDERS.get(key)) || '0', 10);
+  if (current >= cfg.max) return false;
+  // expirationTtl auto-purges the counter after the window.
+  await ORDERS.put(key, String(current + 1), { expirationTtl: cfg.window });
+  return true;
+}
+
+// ---------- CSRF / origin check ----------
+// Only allow state-changing requests from the configured origin.
+function checkOrigin(request, allowedOrigin) {
+  const origin = request.headers.get('origin') || '';
+  const referer = request.headers.get('referer') || '';
+  if (origin && !origin.startsWith(allowedOrigin)) return false;
+  if (referer && !referer.startsWith(allowedOrigin + '/')) return false;
+  return true;
+}
+
 async function isAdmin(url, request) {
   const token = url.searchParams.get('token') || request.headers.get('x-admin-token');
-  const expected = (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
+  const expected =
+    (typeof ADMIN_TOKEN !== 'undefined' && ADMIN_TOKEN) || (await ORDERS.get('config:admin_token'));
   return !!(token && expected && token === expected);
 }
 
@@ -410,7 +560,10 @@ async function buildReport(day) {
 }
 
 function buildReportText(r) {
-  const flag = c => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🌍');
+  const flag = (c) =>
+    /^[A-Z]{2}$/.test(c)
+      ? String.fromCodePoint(...[...c].map((ch) => 127397 + ch.charCodeAt(0)))
+      : '🌍';
   const top = Object.entries(r.countries || {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
@@ -422,7 +575,10 @@ function buildReportText(r) {
     '📦 نقرات الباقات: ' + r.funnel.packageClicks,
     '🧭 بدأوا الحجز: ' + r.funnel.started + ' · وصلوا للمراجعة: ' + r.funnel.reachedReview,
     '💳 نقرات الدفع: ' + r.funnel.payClicks + ' · طلبات واتساب: ' + r.funnel.whatsappOrders,
-    '📉 توقفوا بعد البدء: ' + r.funnel.dropAfterStart + ' · توقفوا عند الدفع: ' + r.funnel.dropAtPayment,
+    '📉 توقفوا بعد البدء: ' +
+      r.funnel.dropAfterStart +
+      ' · توقفوا عند الدفع: ' +
+      r.funnel.dropAtPayment,
     '👉 https://northstars.my/admin.html'
   ].join('\n');
 }
@@ -448,14 +604,16 @@ async function sendWhatsApp(text) {
       template: {
         name: template,
         language: { code: 'ar' },
-        components: [{
-          type: 'body',
-          parameters: [
-            { type: 'text', text: text.split('\n')[1] || '' },
-            { type: 'text', text: text.split('\n')[4] || '' },
-            { type: 'text', text: text.split('\n')[5] || '' }
-          ]
-        }]
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: text.split('\n')[1] || '' },
+              { type: 'text', text: text.split('\n')[4] || '' },
+              { type: 'text', text: text.split('\n')[5] || '' }
+            ]
+          }
+        ]
       }
     };
   } else {
@@ -483,8 +641,13 @@ async function sendCallMeBot(text) {
   if (!apiKey || !adminPhone) {
     return { channel: 'callmebot', sent: false, reason: 'callmebot_not_configured' };
   }
-  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent('+' + adminPhone) +
-    '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(apiKey);
+  const url =
+    'https://api.callmebot.com/whatsapp.php?phone=' +
+    encodeURIComponent('+' + adminPhone) +
+    '&text=' +
+    encodeURIComponent(text) +
+    '&apikey=' +
+    encodeURIComponent(apiKey);
   const res = await fetch(url);
   const body = await res.text().catch(() => '');
   return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
@@ -495,8 +658,13 @@ async function sendEmail(subject, text) {
   const apiKey = await configValue('RESEND_KEY', 'config:resend_key');
   // REPORT_EMAIL may hold several addresses separated by commas
   const toRaw = (await configValue('REPORT_EMAIL', 'config:report_email')) || 'sales@northstars.my';
-  const to = toRaw.split(',').map(s => s.trim()).filter(Boolean);
-  const from = (await configValue('EMAIL_FROM', 'config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
+  const to = toRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const from =
+    (await configValue('EMAIL_FROM', 'config:email_from')) ||
+    'Northstar Travel <onboarding@resend.dev>';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -505,7 +673,11 @@ async function sendEmail(subject, text) {
       body: JSON.stringify({ from, to, subject, text })
     });
     const data = await res.json().catch(() => ({}));
-    return { channel: 'email', sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 200) };
+    return {
+      channel: 'email',
+      sent: res.ok,
+      reason: res.ok ? '' : JSON.stringify(data).slice(0, 200)
+    };
   } catch (err) {
     return { channel: 'email', sent: false, reason: String(err).slice(0, 200) };
   }
@@ -523,8 +695,10 @@ async function runDailyReport() {
   results.push(await sendEmail('تقرير نورث ستار اليومي – ' + day, text));
 
   report.channels = results;
-  report.sent = results.some(r => r.sent);
-  report.sendNote = results.map(r => r.channel + ': ' + (r.sent ? 'sent' : (r.reason || 'failed'))).join(' | ');
+  report.sent = results.some((r) => r.sent);
+  report.sendNote = results
+    .map((r) => r.channel + ': ' + (r.sent ? 'sent' : r.reason || 'failed'))
+    .join(' | ');
   report.generatedAt = new Date().toISOString();
   await ORDERS.put('report:' + day, JSON.stringify(report));
   return report;
@@ -538,7 +712,7 @@ function publicOrder(raw, cors) {
 async function verifyStripeSignature(payload, header, secret) {
   if (!header || !secret) return false;
   const parts = {};
-  header.split(',').forEach(part => {
+  header.split(',').forEach((part) => {
     const i = part.indexOf('=');
     if (i > 0) parts[part.slice(0, i)] = part.slice(i + 1);
   });
@@ -546,13 +720,18 @@ async function verifyStripeSignature(payload, header, secret) {
   if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
 
   const key = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
   const signature = await crypto.subtle.sign(
-    'HMAC', key, new TextEncoder().encode(parts.t + '.' + payload)
+    'HMAC',
+    key,
+    new TextEncoder().encode(parts.t + '.' + payload)
   );
-  const hex = [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const hex = [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
   if (hex.length !== parts.v1.length) return false;
   let diff = 0;

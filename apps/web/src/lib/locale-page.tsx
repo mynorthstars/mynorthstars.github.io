@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { PAGES, isPageKey, pageMetadata } from './pages';
+import { PAGES, isPageKey, pageJsonLd, pageMetadata } from './pages';
 
 interface LocalePageParams {
   params: Promise<{ page?: string[] }>;
@@ -27,7 +27,16 @@ export function createLocalePage(locale: 'en' | 'ms') {
     const key = page.join('/');
     if (!isPageKey(key)) notFound();
     const { Component } = PAGES[key];
-    return <Component locale={locale} />;
+    const jsonLd = pageJsonLd(key, locale);
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <Component locale={locale} />
+      </>
+    );
   }
 
   return { generateStaticParams, generateMetadata, Page };

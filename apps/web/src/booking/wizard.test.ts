@@ -392,13 +392,20 @@ describe('labels', () => {
 describe('orders and drafts', () => {
   it('builds the legacy order record', () => {
     const state = booking({ name: 'Domain Tester' });
-    const record = orderRecord(state, 'NS-261221-ABC', 4900, new Date('2026-12-21T10:00:00Z'));
+    const record = orderRecord(
+      state,
+      'NS-261221-ABC',
+      4900,
+      4900,
+      new Date('2026-12-21T10:00:00Z')
+    );
     expect(record).toMatchObject({
       ref: 'NS-261221-ABC',
       at: '2026-12-21T10:00:00.000Z',
       package: 'malaysia-0',
       name: 'Domain Tester',
-      amount: 4900
+      amount: 4900,
+      total: 4900
     });
   });
 
