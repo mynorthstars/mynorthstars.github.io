@@ -122,8 +122,14 @@ To add a payment link for a new package:
 3. Deposit links must be exactly 20% (the wizard falls back to WhatsApp otherwise).
 4. Commit + push.
 
-Caveats:
-- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+Sandbox testing (test mode, no real money):
+- Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
+  ("Tour Package" RM 4,500 in the Stripe sandbox account).
+- Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
+- No Stripe *test API key* is stored on this machine. For sandbox API calls,
+  create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
+
+Caveats:- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
   amount (RM 1 was GrabPay-only, RM 10 shows cards).
 - Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
   to WhatsApp during peak seasons.
