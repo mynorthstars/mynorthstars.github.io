@@ -115,9 +115,10 @@ Last updated: 2026-12-21
 
 ---
 
-## 🔴 Blocked (cannot proceed without owner input)
+## 🔴 Blocked / Scheduled (owner input or manual action needed)
 
-| Item | Blocker |
-|------|---------|
-| Stripe TEST-mode verification | Only a **live** Stripe key is present (`C:\...\stripe.key`, `rk_live_...`). No TEST key (`sk_test_...`) available, so test-mode payment verification cannot run safely (live key must never be used for tests). Owner needs to provide the Stripe TEST secret key + test webhook secret. |
-| Affiliate IDs (Booking.com / Klook / Agoda) | No affiliate account IDs provided. The travel-guide keeps the exact legacy affiliate URLs (no `aid`/`cid` params) pending active accounts. Owner needs to register and share the IDs. |
+| Item | Status / Notes |
+|------|----------------|
+| Stripe TEST-mode verification | Only a **live** Stripe key is present (`C:\...\stripe.key`, `rk_live_...`). No TEST key (`sk_test_...`) available yet — owner said they may provide one later; when received, record it and run test-mode verification. |
+| Stripe LIVE manual verification (RM 10 product) | **Scheduled manual test:** buy the `malaysia-6:full` RM 10 product (`buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p`) to confirm payment succeeds and funds reach the bank. Record result here once done. Owner to perform or approve. |
+| Affiliate IDs (Booking.com / Klook / Agoda) | **Skipped for now.** Travel-guide keeps exact legacy affiliate URLs (no `aid`/`cid` params). Revisit when accounts are active. |
