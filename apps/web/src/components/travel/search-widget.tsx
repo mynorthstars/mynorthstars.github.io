@@ -1,9 +1,13 @@
 'use client';
 
-import { Calendar, ChevronDown, MapPin, MessageCircle, Package, Search, Users } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Calendar, ChevronDown, MapPin, Package, Search, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { translate, type Locale } from '@northstars/i18n';
+
+import { PACKAGE_TYPES } from '@/catalogue';
+
+import { useTravelSearch } from './search-context';
 
 const DESTINATIONS = [
   'كوالالمبور',
@@ -17,61 +21,39 @@ const DESTINATIONS = [
   'جميع الوجهات'
 ] as const;
 const GUESTS = ['2 بالغين', 'عائلة (2 بالغين + أطفال)', '4 بالغين', 'مجموعة (+6)'] as const;
-const PACKAGE_TYPES = [
-  '7 أيام / 6 ليالٍ',
-  '8 أيام / 7 ليالٍ',
-  '10 أيام / 9 ليالٍ',
-  'باقة مخصصة'
-] as const;
-
-const WHATSAPP = 'https://wa.me/601157829925';
-
-interface SearchQuery {
-  dest: string;
-  date: string;
-  guests: string;
-  type: string;
-}
+/** Package-type options come from the real catalogue (+ custom trip). */
+const PACKAGE_TYPE_OPTIONS: readonly string[] = [...PACKAGE_TYPES, 'باقة مخصصة'];
 
 /**
- * Homepage search widget. Fields, defaults, mobile behaviour and URL state
- * mirror the legacy widget. Its final destination (the booking wizard) is
- * migrated in Phase 4.6, so until then a result summary with a WhatsApp
- * handoff is shown and the query stays in the URL for the next milestones.
+ * Homepage search widget. Fields and defaults mirror the legacy widget; the
+ * package-type list is generated from the catalogue and the query is shared
+ * with the packages section through the URL (see TravelSearchProvider).
  */
 export function SearchWidget({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
+  const { query, setQuery } = useTravelSearch();
 
   const [dest, setDest] = useState<string>(DESTINATIONS[0] ?? '');
   const [date, setDate] = useState('');
   const [guests, setGuests] = useState<string>(GUESTS[0] ?? '');
-  const [packageType, setPackageType] = useState<string>(PACKAGE_TYPES[0] ?? '');
+  const [packageType, setPackageType] = useState<string>(PACKAGE_TYPE_OPTIONS[0] ?? '');
   const [minDate, setMinDate] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState('');
-  const [query, setQuery] = useState<SearchQuery | null>(null);
-  const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Client-only values: today's date and a shared query from the URL
-    const today = new Date().toISOString().split('T')[0] ?? '';
-    setMinDate(today);
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('dest')) {
-      const next: SearchQuery = {
-        dest: params.get('dest') ?? '',
-        date: params.get('date') ?? '',
-        guests: params.get('guests') ?? GUESTS[0] ?? '',
-        type: params.get('type') ?? PACKAGE_TYPES[0] ?? ''
-      };
-      setDest(next.dest);
-      setDate(next.date);
-      setGuests(next.guests);
-      setPackageType(next.type);
-      setQuery(next);
-    }
+    // Client-only value: today's date
+    setMinDate(new Date().toISOString().split('T')[0] ?? '');
   }, []);
+
+  // Prefill from a shared URL query (reload, back/forward, search from another section)
+  useEffect(() => {
+    if (!query) return;
+    setDest(query.dest);
+    setDate(query.date);
+    setGuests(query.guests);
+    setPackageType(query.type);
+  }, [query]);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,22 +62,9 @@ export function SearchWidget({ locale }: { locale: Locale }) {
       return;
     }
     setError('');
-
-    const next: SearchQuery = { dest, date, guests, type: packageType };
-    setQuery(next);
-
-    const params = new URLSearchParams({ dest, guests, type: packageType });
-    if (date) params.set('date', date);
-    window.history.replaceState(null, '', '?' + params.toString() + window.location.hash);
-
-    requestAnimationFrame(() =>
-      summaryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    );
+    setQuery({ dest, date, guests, type: packageType });
+    document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth' });
   }
-
-  const whatsappMessage = query
-    ? `${t('مرحبًا، أرغب بالاستفسار عن رحلة:')}\n• ${t('الوجهة')}: ${t(query.dest)}\n${query.date ? `• ${t('تاريخ السفر')}: ${query.date}\n` : ''}• ${t('الضيوف')}: ${t(query.guests)}\n• ${t('نوع الباقة')}: ${t(query.type)}`
-    : '';
 
   return (
     <div>
@@ -184,7 +153,7 @@ export function SearchWidget({ locale }: { locale: Locale }) {
               onChange={(event) => setPackageType(event.target.value)}
               className="w-full bg-transparent font-display text-sm font-semibold focus:outline-none"
             >
-              {PACKAGE_TYPES.map((option) => (
+              {PACKAGE_TYPE_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {t(option)}
                 </option>
@@ -223,31 +192,6 @@ export function SearchWidget({ locale }: { locale: Locale }) {
         >
           {error}
         </p>
-      ) : null}
-
-      {query ? (
-        <div
-          ref={summaryRef}
-          aria-live="polite"
-          className="mt-3 rounded-2xl bg-white/95 p-4 text-ink shadow-soft"
-        >
-          <p className="font-display text-sm font-bold text-ocean-700">
-            {t('نتيجة بحثكم:')} {t(query.dest)}
-            {query.date ? ' · ' + query.date : ''} · {t(query.guests)} · {t(query.type)}
-          </p>
-          <p className="mt-1 text-xs text-ocean-400">
-            {t('تظهر الباقات المطابقة بعد اكتمال ترحيل قسم الباقات.')}
-          </p>
-          <a
-            href={WHATSAPP + '?text=' + encodeURIComponent(whatsappMessage)}
-            target="_blank"
-            rel="noopener"
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 font-display text-sm font-bold text-white transition-colors hover:bg-emerald-700"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            {t('تابعوا البحث عبر واتساب')}
-          </a>
-        </div>
       ) : null}
     </div>
   );

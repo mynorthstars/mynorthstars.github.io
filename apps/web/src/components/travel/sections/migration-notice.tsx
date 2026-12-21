@@ -1,41 +1,46 @@
+'use client';
+
 import { MessageCircle } from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
+import { productById, whatsappHref } from '@/catalogue';
+
+import { useTravelSearch } from '../search-context';
+
 /**
- * Interim anchors for the sections that are still on the legacy site
- * (#packages → Phase 4.4/4.5, #book → Phase 4.6). They keep every navigation
- * item landing on real content without pretending to be the migrated feature.
+ * Booking anchor. The wizard itself is migrated in Phase 4.6; the selected
+ * package is already tracked in the URL so it can pick it up.
  */
-export function PackagesNotice({ locale }: { locale: Locale }) {
-  const t = (source: string) => translate(source, locale);
-
-  return (
-    <section id="packages" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-emerald-100 bg-white p-8 text-center">
-        <h2 className="font-display text-2xl font-bold text-ocean-700">{t('باقات السفر')}</h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-ocean-500">
-          {t('يُنتقل كتالوج الباقات والأسعار إلى المنصة الجديدة في المرحلة القادمة.')}
-        </p>
-      </div>
-    </section>
-  );
-}
-
 export function BookingNotice({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
+  const { selectedPackageId } = useTravelSearch();
+  const product = selectedPackageId ? productById(selectedPackageId) : undefined;
+
+  const message = product
+    ? t('أرغب بالاستفسار عن:') + ' ' + t(product.title)
+    : t('مرحبًا، أرغب بالاستفسار عن رحلة.');
 
   return (
     <section id="book" className="scroll-mt-24 bg-ocean-800 py-16">
       <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
         <h2 className="font-display text-2xl font-bold text-white">{t('احجز الآن')}</h2>
+
+        {product ? (
+          <p className="mt-2 text-sm text-sand-100/80">
+            {t('الباقة المختارة:')}{' '}
+            <strong className="font-display text-gold-300">{t(product.title)}</strong>
+            {product.myr !== null ? ' · ' + product.myr + ' ' + t('ر.م') : ''}
+          </p>
+        ) : null}
+
         <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-sand-100/70">
           {t(
             'يُنتقل معالج الحجز إلى المنصة الجديدة في المرحلة الأخيرة، مع الحفاظ على كل قواعده الحالية.'
           )}
         </p>
         <a
-          href="https://wa.me/601157829925"
+          href={whatsappHref(message)}
           target="_blank"
           rel="noopener"
           className="mt-5 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-display text-sm font-bold text-ocean-900 transition-colors hover:bg-gold-500"

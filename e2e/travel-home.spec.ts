@@ -37,7 +37,7 @@ test.describe('homepage parity with the legacy site', () => {
     );
 
     // Services: same four value propositions
-    expect(await normalizedTexts(page.getByTestId('service-card'))).toEqual(
+    expect(await normalizedTexts(page.getByTestId('value-card'))).toEqual(
       await normalizedTexts(legacy.locator('#services .grid > div'))
     );
 
@@ -101,7 +101,7 @@ test.describe('homepage interactions', () => {
     await expect(content).toBeVisible();
   });
 
-  test('search widget validates, keeps its query and prefills after reload', async ({ page }) => {
+  test('search widget validates and drives the package listings', async ({ page }) => {
     await page.goto('/');
 
     // Past dates are rejected
@@ -109,16 +109,13 @@ test.describe('homepage interactions', () => {
     await page.getByRole('button', { name: 'بحث' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
 
-    // A valid search updates the URL and shows the summary
+    // A valid search updates the URL and filters the listings
     await page.locator('#dateInput').fill('2027-02-10');
     await page.locator('#destInput').selectOption({ label: 'لنكاوي' });
     await page.getByRole('button', { name: 'بحث' }).click();
     await expect(page).toHaveURL(/\?dest=/);
     await expect(page.getByText('نتيجة بحثكم:')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'تابعوا البحث عبر واتساب' })).toHaveAttribute(
-      'href',
-      /wa\.me\/.*text=/
-    );
+    await expect(page.locator('#country-tab-malaysia')).toHaveAttribute('aria-selected', 'true');
 
     // Reload prefills from the URL
     await page.reload();

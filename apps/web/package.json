@@ -9,6 +9,7 @@
   "dependencies": {
     "@northstars/branding": "workspace:*",
     "@northstars/i18n": "workspace:*",
+    "@northstars/travel-core": "workspace:*",
     "@northstars/ui": "workspace:*",
     "lucide-react": "^0.574.0",
     "next": "^16.5.3",

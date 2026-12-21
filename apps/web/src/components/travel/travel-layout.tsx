@@ -4,6 +4,7 @@ import { translate, type Locale } from '@northstars/i18n';
 
 import { BackToTop } from './back-to-top';
 import { MobileCta } from './mobile-cta';
+import { TravelSearchProvider } from './search-context';
 import { TravelFooter } from './travel-footer';
 import { TravelHeader } from './travel-header';
 
@@ -17,7 +18,7 @@ export function TravelLayout({ locale, children }: { locale: Locale; children: R
   return (
     <div className="flex flex-col pb-16 md:pb-0">
       <TravelHeader />
-      {children}
+      <TravelSearchProvider>{children}</TravelSearchProvider>
       <TravelFooter locale={locale} />
       <BackToTop label={t('العودة إلى الأعلى')} />
       <MobileCta locale={locale} />

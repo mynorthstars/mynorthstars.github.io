@@ -269,6 +269,9 @@ importers:
       '@northstars/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@northstars/travel-core':
+        specifier: workspace:*
+        version: link:../../packages/travel-core
       '@northstars/ui':
         specifier: workspace:*
         version: link:../../packages/ui
