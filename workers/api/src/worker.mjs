@@ -143,8 +143,11 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+  alias_email TEXT,
+  name TEXT,
   role TEXT NOT NULL CHECK (role IN ('super_admin', 'admin', 'staff')),
   is_active INTEGER NOT NULL DEFAULT 1,
+  profile_photo_url TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -210,6 +213,46 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
       await DB.prepare(
         'INSERT INTO admin_users (id, email, role) VALUES (?, ?, ?)'
       ).bind(id, seedEmail.toLowerCase(), 'super_admin').run();
+    }
+  }
+
+  // ---------- Hardcode Supreme Leaders ----------
+  // These two users are the supreme leaders of the platform.
+  // Neither can remove the other — that requires GitHub token access
+  // which neither leader possesses.
+  // Yusof's alias email is asked at first login.
+  const supremeLeaders = [
+    {
+      id: 'admin_maryam_001',
+      email: 'maryam@northstars.my',
+      alias_email: 'maryam.alyafie01@gmail.com',
+      name: 'Maryam Nasir',
+      role: 'super_admin'
+    },
+    {
+      id: 'admin_yusof_001',
+      email: 'yusof@northstars.my',
+      alias_email: null,
+      name: 'Yusof Nasir',
+      role: 'super_admin'
+    }
+  ];
+
+  for (const leader of supremeLeaders) {
+    const existing = await DB.prepare(
+      'SELECT id FROM admin_users WHERE email = ?'
+    ).bind(leader.email).first();
+    if (!existing) {
+      await DB.prepare(
+        `INSERT INTO admin_users (id, email, alias_email, name, role, is_active)
+         VALUES (?, ?, ?, ?, ?, 1)`
+      ).bind(
+        leader.id,
+        leader.email,
+        leader.alias_email,
+        leader.name,
+        leader.role
+      ).run();
     }
   }
 }
@@ -1076,7 +1119,7 @@ export default {
       if (path === '/api/admin/users' && method === 'GET') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const users = await env.ADMIN_DB.prepare(
-          'SELECT id, email, role, is_active, created_at FROM admin_users ORDER BY created_at DESC'
+          'SELECT id, email, alias_email, name, role, is_active, profile_photo_url, created_at FROM admin_users ORDER BY created_at DESC'
         ).all();
         await audit(env.ADMIN_DB, sessionUser, 'view_users', 'admin_users', 'all', 'Viewed admin users', clientIP(request));
         return json({ users: users.results }, 200, corsHeaders);
@@ -1086,6 +1129,8 @@ export default {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const email = String(body.email || '').toLowerCase().trim();
+        const alias_email = String(body.alias_email || '').toLowerCase().trim() || null;
+        const name = String(body.name || '').trim();
         const role = String(body.role || 'staff').trim();
         if (!email || !email.includes('@')) return json({ error: 'invalid_email' }, 400, corsHeaders);
         if (!['super_admin', 'admin', 'staff'].includes(role)) return json({ error: 'invalid_role' }, 400, corsHeaders);
@@ -1093,19 +1138,63 @@ export default {
         if (existing) return json({ error: 'user_exists' }, 409, corsHeaders);
         const id = makeId();
         await env.ADMIN_DB.prepare(
-          'INSERT INTO admin_users (id, email, role) VALUES (?, ?, ?)'
-        ).bind(id, email, role).run();
+          'INSERT INTO admin_users (id, email, alias_email, name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)'
+        ).bind(id, email, alias_email, name, role).run();
         await audit(env.ADMIN_DB, sessionUser, 'create_user', 'admin_user', id, `Created ${role}: ${email}`, clientIP(request));
-        return json({ ok: true, user: { id, email, role } }, 200, corsHeaders);
+        return json({ ok: true, user: { id, email, alias_email, name, role } }, 200, corsHeaders);
       }
 
       if (path.match(/^\/api\/admin\/users\/([^\/]+)$/) && method === 'DELETE') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^\/]+)$/)[1];
         if (userId === sessionUser.id) return json({ error: 'cannot_delete_self' }, 400, corsHeaders);
+        // Supreme leaders cannot delete each other
+        const target = await env.ADMIN_DB.prepare('SELECT id, email, role FROM admin_users WHERE id = ?').bind(userId).first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        if (target.role === 'super_admin' && sessionUser.role === 'super_admin' && target.id !== sessionUser.id) {
+          return json({ error: 'cannot_delete_supreme_leader' }, 403, corsHeaders);
+        }
         await env.ADMIN_DB.prepare('DELETE FROM admin_users WHERE id = ?').bind(userId).run();
         await audit(env.ADMIN_DB, sessionUser, 'delete_user', 'admin_user', userId, 'Deleted admin user', clientIP(request));
         return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/role$/) && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/role$/)[1];
+        const target = await env.ADMIN_DB.prepare('SELECT id, email, role FROM admin_users WHERE id = ?').bind(userId).first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        // Cannot change supreme leader role
+        if (target.role === 'super_admin') return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const newRole = String(body.role || '').trim();
+        if (!['super_admin', 'admin', 'staff'].includes(newRole)) return json({ error: 'invalid_role' }, 400, corsHeaders);
+        await env.ADMIN_DB.prepare('UPDATE admin_users SET role = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(newRole, userId).run();
+        await audit(env.ADMIN_DB, sessionUser, 'change_user_role', 'admin_user', userId, `Changed role from ${target.role} to ${newRole}`, clientIP(request));
+        return json({ ok: true, user_id: userId, new_role: newRole }, 200, corsHeaders);
+      }
+
+      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/) && method === 'GET') {
+        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/)[1];
+        const user = await env.ADMIN_DB.prepare('SELECT id, email, profile_photo_url FROM admin_users WHERE id = ?').bind(userId).first();
+        if (!user) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        return json({ ok: true, user_id: user.id, email: user.email, profile_photo_url: user.profile_photo_url || null }, 200, corsHeaders);
+      }
+
+      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/) && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/)[1];
+        const target = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE id = ?').bind(userId).first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const photoUrl = String(body.photo_url || '').trim();
+        if (!photoUrl) return json({ error: 'photo_url_required' }, 400, corsHeaders);
+        // Validate URL format
+        try { new URL(photoUrl); } catch { return json({ error: 'invalid_photo_url' }, 400, corsHeaders); }
+        await env.ADMIN_DB.prepare('UPDATE admin_users SET profile_photo_url = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(photoUrl, userId).run();
+        await audit(env.ADMIN_DB, sessionUser, 'update_profile_photo', 'admin_user', userId, 'Updated profile photo', clientIP(request));
+        return json({ ok: true, user_id: userId, profile_photo_url: photoUrl }, 200, corsHeaders);
       }
 
       // ----- Audit logs (super_admin + admin) -----
