@@ -97,7 +97,7 @@ export function TravelHeader() {
       {open ? (
         <ul
           id="travel-mobile-menu"
-          className="mx-auto flex max-w-7xl list-none flex-col gap-1 border-t border-emerald-100 bg-sand-50 px-4 py-3 sm:px-6 lg:hidden"
+          className="mx-auto flex max-w-7xl list-none flex-col gap-1 border-t border-emerald-100 bg-sand-50 px-4 py-3 motion-safe:animate-[travel-menu-in_0.2s_ease-out] sm:px-6 lg:hidden"
         >
           {TRAVEL_NAV.map((item) => (
             <li key={item.href}>
