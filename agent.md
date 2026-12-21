@@ -19,11 +19,11 @@ Live: https://northstars.my (GitHub Pages, proxied by Cloudflare)
 
 **Group structure** (shown on `group.html`): the mother company **NorthStars Group** is
 owned and led by **Yusof Nasir Al-Bangurama** (founder & CEO) and owns three businesses with independent
-revenue: **NorthStar Travel** (tourism – this site), **NorthStar eCommerce**
-(`products.html` store), **NorthStar Ventures** (`partnership.html` – business
-partnership/consulting/restaurants). Staff of one company do not expect revenue
-from the others. The homepage packages section has company "threads"
-(Travel default / eCommerce / Ventures) via `.group-tab` + `.group-panel`.
+revenue, each on its own path: **NorthStar Travel** (`/` – this site),
+**NorthStar eCommerce** (`/ecommerce/` – store), **NorthStar Ventures**
+(`/ventures/` – business partnership/consulting/restaurants). Staff of one company
+do not expect revenue from the others. Old URLs `products.html` and
+`partnership.html` now redirect.
 
 ## Stack
 
@@ -283,8 +283,8 @@ add a KV-based stock counter / Snipcart / Lemon Squeezy when the catalog grows.
 - Stripe shipping rates (used by product Payment Links):
   - `shr_1UotoeRGnsR6KcrLDz89Qbew` – Malaysia delivery RM 10
   - `shr_1UotoeRGnsR6KcrL6dYw4MOE` – International shipping RM 30
-- Product store: `products.html` (soya milk 250/500/1000 ml, RM 3/6/12) with Stripe buy links;
-  ideas use WhatsApp interest links. `partnership.html` = Yusof Business Partnership.
+- Product store: `ecommerce/index.html` (soya milk 250/500/1000 ml, RM 3/6/12) with Stripe buy links;
+  ideas use WhatsApp interest links. `ventures/index.html` = Yusof Business Partnership.
 
 ## Common operations
 
