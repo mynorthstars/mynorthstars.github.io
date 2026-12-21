@@ -37,7 +37,8 @@
   --color-gold-300: #ffbf66;
   --color-gold-400: #f7941d;
   --color-gold-500: #e07d0a;
-  --color-gold-600: #b86408;
+  /* AA-adjusted from the legacy #b86408 (4.17:1) – now 4.92:1 on sand */
+  --color-gold-600: #a85a07;
 
   /* warm neutrals */
   --color-sand-50: #fdfbf6;

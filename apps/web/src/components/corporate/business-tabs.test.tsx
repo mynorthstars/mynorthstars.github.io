@@ -25,7 +25,7 @@ vi.mock('next/link', () => ({
 
 function renderTabs() {
   return render(
-    <LanguageProvider>
+    <LanguageProvider locale="ar">
       <BusinessTabs />
     </LanguageProvider>
   );

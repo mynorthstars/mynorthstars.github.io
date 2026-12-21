@@ -2,11 +2,6 @@ import type { Metadata } from 'next';
 import { Cairo, Tajawal } from 'next/font/google';
 import type { ReactNode } from 'react';
 
-import { LanguageProvider } from '@northstars/i18n/react';
-
-import { BusinessTabs } from '@/components/corporate/business-tabs';
-import { ParentCompanyHeader } from '@/components/corporate/parent-company-header';
-
 import './globals.css';
 
 const cairo = Cairo({
@@ -31,15 +26,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} ${tajawal.variable}`}>
-      <body className="bg-sand-50 font-body text-ink antialiased">
-        <LanguageProvider>
-          {/* Level 1: parent company – persistent across every business route */}
-          <ParentCompanyHeader />
-          {/* Level 2: sibling business tabs – active state comes from the URL */}
-          <BusinessTabs />
-          {children}
-        </LanguageProvider>
-      </body>
+      <body className="bg-sand-50 font-body text-ink antialiased">{children}</body>
     </html>
   );
 }

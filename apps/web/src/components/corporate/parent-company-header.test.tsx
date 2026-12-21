@@ -5,6 +5,11 @@ import { LanguageProvider } from '@northstars/i18n/react';
 
 import { ParentCompanyHeader } from './parent-company-header';
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ push: vi.fn() })
+}));
+
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -25,7 +30,7 @@ afterEach(cleanup);
 describe('ParentCompanyHeader', () => {
   it('shows the parent identity above the business level with no subsidiary CTA', () => {
     render(
-      <LanguageProvider>
+      <LanguageProvider locale="ar">
         <ParentCompanyHeader />
       </LanguageProvider>
     );

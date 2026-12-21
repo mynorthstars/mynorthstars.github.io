@@ -1,60 +1,56 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { LanguageProvider, useLanguage } from './react';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
   document.documentElement.lang = 'ar';
   document.documentElement.dir = 'rtl';
 });
 
 function Demo() {
-  const { locale, t, setLocale } = useLanguage();
+  const { locale, dir, t } = useLanguage();
   return (
     <div>
       <p data-testid="locale">{locale}</p>
+      <p data-testid="dir">{dir}</p>
       <p data-testid="label">{t('السياحة والسفر')}</p>
-      <button type="button" onClick={() => setLocale('en')}>
-        EN
-      </button>
     </div>
   );
 }
 
 describe('LanguageProvider', () => {
-  it('renders the stored locale and translates after switching', async () => {
-    const user = userEvent.setup();
-    localStorage.setItem('northstar-locale', 'ar');
+  it('renders the Arabic default and keeps RTL', () => {
     render(
-      <LanguageProvider>
+      <LanguageProvider locale="ar">
         <Demo />
       </LanguageProvider>
     );
-
-    expect(await screen.findByText('ar')).toBeTruthy();
+    expect(screen.getByTestId('locale').textContent).toBe('ar');
     expect(screen.getByTestId('label').textContent).toBe('السياحة والسفر');
+    expect(screen.getByTestId('dir').textContent).toBe('rtl');
     expect(document.documentElement.dir).toBe('rtl');
-
-    await user.click(screen.getByRole('button', { name: 'EN' }));
-
-    expect(screen.getByTestId('locale').textContent).toBe('en');
-    expect(screen.getByTestId('label').textContent).toBe('Travel & tourism');
-    expect(document.documentElement.dir).toBe('ltr');
-    expect(localStorage.getItem('northstar-locale')).toBe('en');
   });
 
-  it('restores the stored language after hydration', async () => {
-    localStorage.setItem('northstar-locale', 'ms');
+  it('translates and flips direction for the English route', () => {
     render(
-      <LanguageProvider>
+      <LanguageProvider locale="en">
         <Demo />
       </LanguageProvider>
     );
+    expect(screen.getByTestId('label').textContent).toBe('Travel & tourism');
+    expect(screen.getByTestId('dir').textContent).toBe('ltr');
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(document.documentElement.lang).toBe('en');
+  });
 
-    expect(await screen.findByText('ms')).toBeTruthy();
+  it('supports Malay', () => {
+    render(
+      <LanguageProvider locale="ms">
+        <Demo />
+      </LanguageProvider>
+    );
     expect(screen.getByTestId('label').textContent).toBe('Pelancongan');
   });
 });

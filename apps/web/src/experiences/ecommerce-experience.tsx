@@ -1,0 +1,180 @@
+import { BookOpen, Coffee, Gift, Hotel, Milk, Package, ShoppingBag, Sparkles } from 'lucide-react';
+
+import type { Locale } from '@northstars/i18n';
+import { localizePath } from '@northstars/i18n';
+
+import { BusinessPageHeader } from '@/components/corporate/business-page-header';
+
+import { BuyButton } from './buy-button';
+
+const WHATSAPP = 'https://wa.me/601157829925';
+
+const PRODUCTS = [
+  {
+    name: 'حليب الصويا – 250 مل',
+    price: '3',
+    link: 'https://buy.stripe.com/6oU4gBcv70RvfoAb6wcjS0K'
+  },
+  {
+    name: 'حليب الصويا – 500 مل',
+    price: '6',
+    link: 'https://buy.stripe.com/4gM00ldzbdEhfoA2A0cjS0L'
+  },
+  {
+    name: 'حليب الصويا – 1 لتر',
+    price: '12',
+    link: 'https://buy.stripe.com/6oU00l7aNbw94JW8YocjS0M'
+  }
+];
+
+const IDEAS = [
+  { name: 'حليب الصويا بالنكهات', note: 'شوكولاتة · تمر · ماتشا', icon: Milk },
+  { name: 'باقات واشتراك شهري لحليب الصويا', note: 'علب ٦ / ١٢ عبوة · اشتراك شهري', icon: Package },
+  { name: 'سلال الهدايا', note: 'رمضان · زفاف · شركات', icon: Gift },
+  { name: 'المؤونة الماليزية', note: 'قهوة بيضاء · سكر النخيل · بهارات', icon: Coffee },
+  {
+    name: 'تذكارات السفر',
+    note: 'سجادة صلاة ببوصلة · غطاء جواز · حقيبة قماشية',
+    icon: ShoppingBag
+  },
+  { name: 'حقيبة ترحيب لنزلاء الفنادق', note: 'بالشراكة مع باقاتنا الفندقية', icon: Hotel },
+  { name: 'الكتاب الرقمي', note: 'دليل ماليزيا للمسافر العربي', icon: BookOpen },
+  { name: 'اقترحوا منتجًا', note: 'أخبرونا بما ترغبون بشرائه', icon: Sparkles }
+];
+
+const SHIPPING = ['PosLaju', 'DHL', 'FedEx', 'UPS', 'EMS'];
+
+const waLink = (name: string) =>
+  WHATSAPP + '?text=' + encodeURIComponent('أرغب بمعرفة توفر: ' + name);
+
+export function EcommerceExperience({ locale }: { locale: Locale }) {
+  return (
+    <main id="workspace-content">
+      <BusinessPageHeader
+        business="ecommerce"
+        nav={[{ label: 'شراكات الأعمال', href: '/ventures/' }]}
+        cta={{ label: 'تسوّق الآن', href: '#products' }}
+      />
+
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-14 max-w-2xl text-center">
+          <p className="mb-3 font-display text-sm font-bold text-gold-600">Yusof Product</p>
+          <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
+            متجر نورث ستار الإلكتروني
+          </h1>
+          <p className="leading-relaxed text-ocean-500">
+            حليب الصويا والمنتجات الحلال المختارة، تُشحن إلى جميع أنحاء ماليزيا عبر شركاء التوصيل
+            الموثوقين، بدفع آمن عبر Stripe.
+          </p>
+        </div>
+
+        <article className="space-y-8">
+          {/* Products */}
+          <section
+            id="products"
+            className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8"
+          >
+            <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">منتجاتنا</h2>
+            <div className="grid gap-5 md:grid-cols-3">
+              {PRODUCTS.map((product) => (
+                <div
+                  key={product.name}
+                  className="flex flex-col rounded-2xl border border-emerald-100 p-6"
+                >
+                  <div className="mb-3 flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
+                      <Milk className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-ocean-700">
+                      {product.name}
+                    </h3>
+                  </div>
+                  <p className="mb-4 text-sm leading-relaxed text-ocean-500">
+                    حليب صويا طازج 100% نباتي، بدون مواد حافظة.
+                  </p>
+                  <div className="mt-auto flex items-center justify-between gap-3">
+                    <div className="font-display text-2xl font-black text-emerald-600">
+                      {product.price} <span className="text-sm font-bold">ر.م</span>
+                    </div>
+                    <BuyButton link={product.link} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[11px] text-ocean-400">
+              دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو{' '}
+              <a className="underline" href={WHATSAPP} target="_blank" rel="noopener">
+                اطلبوا عبر واتساب
+              </a>
+              .
+            </p>
+          </section>
+
+          {/* Payment & shipping */}
+          <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">الدفع والتوصيل</h2>
+            <p className="mb-5 text-sm leading-relaxed text-ocean-500">
+              دفع آمن عبر <strong className="text-ocean-700">Stripe</strong> (بطاقات Visa /
+              Mastercard / AMEX، أو FPX / Online Banking). الشحن عبر شركاء موثوقين:
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              {SHIPPING.map((carrier) => (
+                <span
+                  key={carrier}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-sand-100 px-4 py-2 text-sm font-bold text-ocean-600"
+                >
+                  <Package className="h-4 w-4 text-emerald-600" aria-hidden="true" /> {carrier}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          {/* Planned products */}
+          <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">قريبًا في المتجر</h2>
+            <p className="mb-5 text-sm leading-relaxed text-ocean-500">
+              اضغطوا على أي منتج لإبداء اهتمامكم عبر واتساب — كل اهتمام يساعدنا على تحديد ما نضيفه
+              أولًا.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {IDEAS.map((idea) => {
+                const Icon = idea.icon;
+                return (
+                  <a
+                    key={idea.name}
+                    href={waLink(idea.name)}
+                    target="_blank"
+                    rel="noopener"
+                    className="flex items-start gap-3 rounded-xl border border-emerald-50 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                  >
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                    <div>
+                      <div className="mb-1 text-sm font-bold text-ocean-700">{idea.name}</div>
+                      <div className="text-xs text-ocean-400">{idea.note}</div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Partnership teaser */}
+          <section className="rounded-2xl bg-ocean-700 p-8 text-center text-white md:p-10">
+            <h2 className="mb-3 font-display text-2xl font-extrabold md:text-3xl">
+              هل تبيعون منتجاتكم في ماليزيا؟
+            </h2>
+            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-sand-100/70">
+              نساعد الشركات الأجنبية على التأسيس والعمل في ماليزيا، أو نكون شريككم وضامن شركتكم.
+            </p>
+            <a
+              href={localizePath('/ventures/', locale)}
+              className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-7 py-3.5 font-display font-bold text-ocean-900 transition-colors hover:bg-gold-500"
+            >
+              Yusof Business Partnership
+            </a>
+          </section>
+        </article>
+      </div>
+    </main>
+  );
+}

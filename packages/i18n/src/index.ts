@@ -54,3 +54,28 @@ export function detectLocale(
   }
   return DEFAULT_LOCALE;
 }
+
+/* ---------- URL-based locales ----------
+   Arabic is the default and has no prefix (/ecommerce/).
+   Other locales are prefixed (/en/ecommerce/, /ms/ecommerce/). */
+
+/** The locale encoded in a pathname (Arabic when unprefixed). */
+export function localeFromPath(pathname: string): Locale {
+  const first = pathname.split('/').filter(Boolean)[0];
+  return first && first !== 'ar' && isLocale(first) ? first : DEFAULT_LOCALE;
+}
+
+/** The pathname without its locale prefix. */
+export function stripLocale(pathname: string): string {
+  const locale = localeFromPath(pathname);
+  if (locale === DEFAULT_LOCALE) return pathname;
+  const rest = pathname.slice(locale.length + 1);
+  return rest.startsWith('/') ? rest : '/' + rest;
+}
+
+/** The same page in another locale. */
+export function localizePath(pathname: string, locale: Locale): string {
+  const base = stripLocale(pathname);
+  if (locale === DEFAULT_LOCALE) return base;
+  return '/' + locale + (base === '/' ? '/' : base);
+}

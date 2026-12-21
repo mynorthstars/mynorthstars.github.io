@@ -1,6 +1,8 @@
 'use client';
 
-import { LOCALES, type Locale } from '@northstars/i18n';
+import { usePathname, useRouter } from 'next/navigation';
+
+import { LOCALES, LOCALE_STORAGE_KEY, localizePath, type Locale } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 
 export interface LanguageSwitcherProps {
@@ -8,21 +10,36 @@ export interface LanguageSwitcherProps {
   className?: string;
 }
 
-/** AR / EN / MS selector backed by the shared language provider. */
+/**
+ * Switches the locale by navigating to the same page under the other locale
+ * prefix. The URL is the source of truth; the choice is also stored for
+ * compatibility with the legacy site.
+ */
 export function LanguageSwitcher({ tone = 'onDark', className = '' }: LanguageSwitcherProps) {
-  const { locale, setLocale, t } = useLanguage();
+  const { locale, t } = useLanguage();
+  const pathname = usePathname();
+  const router = useRouter();
 
   const style =
     tone === 'onDark'
       ? 'border-white/15 bg-white/10 text-sand-100'
       : 'border-emerald-200 bg-white text-ocean-600';
 
+  function switchTo(next: Locale) {
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch {
+      /* storage may be unavailable */
+    }
+    router.push(localizePath(pathname, next));
+  }
+
   return (
     <label className={'inline-flex items-center ' + className}>
       <span className="sr-only">{t('اللغة')}</span>
       <select
         value={locale}
-        onChange={(event) => setLocale(event.target.value as Locale)}
+        onChange={(event) => switchTo(event.target.value as Locale)}
         dir="ltr"
         className={
           'cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold focus:outline-none ' +

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 
 import { BUSINESSES, type BusinessKey } from '@northstars/branding';
+import { localizePath } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, ButtonLink } from '@northstars/ui';
 
@@ -20,7 +21,8 @@ export interface BusinessPageHeaderProps {
 /** The business-level header: its own brand, navigation and CTA. */
 export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHeaderProps) {
   const brand = BUSINESSES[business];
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const href = (value: string) => (value.startsWith('/') ? localizePath(value, locale) : value);
 
   return (
     <div className="border-b border-emerald-100 bg-sand-50/95">
@@ -31,14 +33,14 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
           {nav.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
+              href={href(item.href)}
               className="rounded-full px-3 py-1.5 font-display text-sm font-semibold text-ocean-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-400"
             >
               {t(item.label)}
             </Link>
           ))}
           {cta ? (
-            <ButtonLink href={cta.href} size="sm">
+            <ButtonLink href={href(cta.href)} size="sm">
               {t(cta.label)}
             </ButtonLink>
           ) : null}

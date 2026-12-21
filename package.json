@@ -12,9 +12,10 @@
     "test": "vitest run",
     "test:worker": "pnpm --filter @northstars/api-worker test",
     "test:all": "pnpm test && pnpm test:worker",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
-    "format": "prettier --write apps packages workers/api/test vitest.config.ts vitest.setup.ts eslint.config.mjs",
-    "format:check": "prettier --check apps packages workers/api/test vitest.config.ts vitest.setup.ts eslint.config.mjs"
+    "format": "prettier --write apps packages workers/api/test e2e scripts vitest.config.ts vitest.setup.ts eslint.config.mjs playwright.config.ts",
+    "format:check": "prettier --check apps packages workers/api/test e2e scripts vitest.config.ts vitest.setup.ts eslint.config.mjs playwright.config.ts"
   },
   "prettier": "@northstars/config/prettier",
   "pnpm": {
@@ -25,6 +26,7 @@
     ]
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@next/eslint-plugin-next": "^16.5.3",
     "@northstars/branding": "workspace:*",
@@ -32,9 +34,11 @@
     "@northstars/i18n": "workspace:*",
     "@northstars/travel-core": "workspace:*",
     "@northstars/ui": "workspace:*",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

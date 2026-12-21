@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
+import { localizePath, stripLocale } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 
 import { BusinessIcon } from './business-icon';
@@ -15,8 +16,8 @@ import { BusinessIcon } from './business-icon';
  */
 export function BusinessTabs() {
   const pathname = usePathname();
-  const { t } = useLanguage();
-  const active = businessForPath(pathname);
+  const { t, locale } = useLanguage();
+  const active = businessForPath(stripLocale(pathname));
 
   return (
     <nav
@@ -30,14 +31,14 @@ export function BusinessTabs() {
           return (
             <li key={key} className="flex">
               <Link
-                href={brand.href}
+                href={localizePath(brand.href, locale)}
                 aria-current={isActive ? 'page' : undefined}
                 className={[
                   'relative inline-flex flex-none items-center gap-2 border-b-[3px] px-3 py-2.5 font-display text-sm font-bold transition-colors',
                   'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-400',
                   isActive
                     ? 'border-gold-400 bg-gradient-to-t from-gold-400/15 to-transparent text-white'
-                    : 'border-transparent text-sand-100/60 hover:bg-white/5 hover:text-sand-100'
+                    : 'border-transparent text-sand-100/75 hover:bg-white/5 hover:text-sand-100'
                 ].join(' ')}
               >
                 <span
@@ -50,7 +51,7 @@ export function BusinessTabs() {
                 </span>
                 <span className="flex flex-col text-start leading-tight">
                   <span>{brand.name}</span>
-                  <span className="hidden text-[10px] font-medium opacity-70 sm:block">
+                  <span className="hidden text-[10px] font-medium sm:block">
                     {t(brand.descriptor)}
                   </span>
                 </span>

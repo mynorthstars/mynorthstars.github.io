@@ -1,80 +1,38 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 
-import {
-  DEFAULT_LOCALE,
-  LOCALE_STORAGE_KEY,
-  detectLocale,
-  dirFor,
-  isLocale,
-  translate,
-  type Direction,
-  type Locale
-} from './index';
+import { dirFor, translate, type Direction, type Locale } from './index';
 
 export interface LanguageContextValue {
   locale: Locale;
   dir: Direction;
-  setLocale: (locale: Locale) => void;
   t: (source: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({
-  children,
-  initialLocale = DEFAULT_LOCALE
-}: {
-  children: ReactNode;
-  initialLocale?: Locale;
-}) {
-  // The initial render matches the static HTML (Arabic, RTL); the stored
-  // choice is restored after hydration, exactly like the legacy engine.
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
-
-  useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    } catch {
-      /* storage may be unavailable */
-    }
-    const detected = detectLocale(stored, navigator.languages ?? [navigator.language]);
-    setLocaleState((current) => (detected === current ? current : detected));
-  }, []);
-
+/**
+ * Provides the locale of the current route. The locale comes from the URL
+ * (Arabic is the default, /en/ and /ms/ are prefixed), so there is no
+ * language state to toggle – switching languages is a navigation.
+ */
+export function LanguageProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+  // The static HTML is exported with Arabic document attributes; align them
+  // with the route's locale after hydration (the content itself is already
+  // rendered in the right language at build time).
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = dirFor(locale);
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    if (!isLocale(next)) return;
-    setLocaleState(next);
-    try {
-      localStorage.setItem(LOCALE_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   const value = useMemo<LanguageContextValue>(
     () => ({
       locale,
       dir: dirFor(locale),
-      setLocale,
       t: (source: string) => translate(source, locale)
     }),
-    [locale, setLocale]
+    [locale]
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

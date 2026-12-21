@@ -44,7 +44,7 @@ export default [
     }
   },
   {
-    files: ['*.mjs', '*.ts', 'packages/config/**/*.mjs'],
+    files: ['*.mjs', '*.ts', 'packages/config/**/*.mjs', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
   },
   {

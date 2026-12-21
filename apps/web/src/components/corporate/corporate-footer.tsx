@@ -1,0 +1,39 @@
+'use client';
+
+import Link from 'next/link';
+
+import { BUSINESSES, BUSINESS_ORDER, GROUP } from '@northstars/branding';
+import { localizePath } from '@northstars/i18n';
+import { useLanguage } from '@northstars/i18n/react';
+import { Container } from '@northstars/ui';
+
+export function CorporateFooter() {
+  const { locale } = useLanguage();
+
+  return (
+    <footer className="border-t border-emerald-100 bg-sand-100 text-xs text-ocean-400">
+      <Container className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
+        <span>© 2026 NorthStars Group</span>
+        <nav aria-label="NorthStars Group">
+          <ul className="flex list-none flex-wrap items-center gap-x-4 gap-y-1">
+            <li>
+              <Link href={localizePath(GROUP.href, locale)} className="hover:text-emerald-600">
+                NorthStars Group
+              </Link>
+            </li>
+            {BUSINESS_ORDER.map((key) => (
+              <li key={key}>
+                <Link
+                  href={localizePath(BUSINESSES[key].href, locale)}
+                  className="hover:text-emerald-600"
+                >
+                  {BUSINESSES[key].name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Container>
+    </footer>
+  );
+}

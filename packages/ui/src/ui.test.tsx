@@ -1,19 +1,12 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BUSINESSES, GROUP } from '@northstars/branding';
-import { LanguageProvider } from '@northstars/i18n/react';
 
-import { BrandMark, Button, ButtonLink, LanguageSwitcher } from './index';
+import { BrandMark, Button, ButtonLink } from './index';
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  document.documentElement.lang = 'ar';
-  document.documentElement.dir = 'rtl';
-});
+afterEach(cleanup);
 
 async function expectAccessible(container: HTMLElement) {
   const results = await axe.run(container, {
@@ -54,22 +47,5 @@ describe('Button', () => {
     );
     expect(screen.getByRole('button', { name: 'Book' })).toHaveAttribute('type', 'button');
     expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/x');
-  });
-});
-
-describe('LanguageSwitcher', () => {
-  it('switches the shared language and persists it', async () => {
-    const user = userEvent.setup();
-    render(
-      <LanguageProvider>
-        <LanguageSwitcher />
-      </LanguageProvider>
-    );
-
-    await user.selectOptions(screen.getByRole('combobox'), 'en');
-
-    expect(localStorage.getItem('northstar-locale')).toBe('en');
-    expect(document.documentElement.dir).toBe('ltr');
-    expect(document.documentElement.lang).toBe('en');
   });
 });

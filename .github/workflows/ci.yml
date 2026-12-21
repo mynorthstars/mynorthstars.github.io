@@ -26,3 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test:all
       - run: pnpm build
+
+      # End-to-end tests run against the exported static site
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

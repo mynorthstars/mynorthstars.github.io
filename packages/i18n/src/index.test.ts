@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import en from '../dictionaries/en.json';
 import ms from '../dictionaries/ms.json';
-import { LOCALES, detectLocale, dirFor, isLocale, translate } from './index';
+import {
+  LOCALES,
+  detectLocale,
+  dirFor,
+  isLocale,
+  localeFromPath,
+  localizePath,
+  stripLocale,
+  translate
+} from './index';
 
 describe('locales', () => {
   it('registers Arabic, English and Malay with their direction', () => {
@@ -55,5 +64,28 @@ describe('translate', () => {
     const msKeys = Object.keys(ms).sort();
     expect(msKeys).toEqual(enKeys);
     expect(enKeys.length).toBeGreaterThan(400);
+  });
+});
+
+describe('URL-based locales', () => {
+  it('reads the locale from the path (Arabic when unprefixed)', () => {
+    expect(localeFromPath('/')).toBe('ar');
+    expect(localeFromPath('/ecommerce/')).toBe('ar');
+    expect(localeFromPath('/en/')).toBe('en');
+    expect(localeFromPath('/en/ecommerce/')).toBe('en');
+    expect(localeFromPath('/ms/ventures/')).toBe('ms');
+  });
+
+  it('strips the locale prefix', () => {
+    expect(stripLocale('/en/ecommerce/')).toBe('/ecommerce/');
+    expect(stripLocale('/ms/')).toBe('/');
+    expect(stripLocale('/ventures/')).toBe('/ventures/');
+  });
+
+  it('maps a page to another locale', () => {
+    expect(localizePath('/ecommerce/', 'en')).toBe('/en/ecommerce/');
+    expect(localizePath('/en/ecommerce/', 'ms')).toBe('/ms/ecommerce/');
+    expect(localizePath('/en/ecommerce/', 'ar')).toBe('/ecommerce/');
+    expect(localizePath('/', 'ms')).toBe('/ms/');
   });
 });

@@ -25,6 +25,11 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+# Test artefacts
+test-results/
+playwright-report/
+coverage/
+
 # Local environment files – never commit real values
 .dev.vars
 .env
