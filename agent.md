@@ -257,6 +257,21 @@ To split an account later (no code change needed):
    `config:stripe_webhook_secret_ecommerce`.
 3. Recreate the fixed Payment Links under the new account and update their URLs.
 
+## Architecture decision – no VPS for the store
+
+Reviewed 2026-12-21: **do not get a VPS** for NorthStar eCommerce. The current stack
+already matches the recommended serverless storefront:
+- Frontend: static HTML on **GitHub Pages** (served via Cloudflare CDN/proxy).
+- Backend logic: **Cloudflare Worker** (`northstar-api`) + **Workers KV**.
+- Payments/orders: **Stripe** Payment Links + dynamic Checkout Sessions + webhook.
+- Email notifications: **Resend**. Admin dashboard: `admin.html`.
+
+A VPS would only make sense if the catalog grows to thousands of SKUs with complex
+custom inventory rules, or if a database-heavy platform (WooCommerce/Magento/Odoo)
+is adopted later. Current gap vs. a full platform: no automatic stock/inventory
+counts (Payment Links don't track stock) – handle stock manually via WhatsApp, or
+add a KV-based stock counter / Snipcart / Lemon Squeezy when the catalog grows.
+
 ## Infrastructure identifiers (not secrets)
 
 - Cloudflare zone `northstars.my`: `c590dec8a10975f4d9741dcd6fdedeb5`
