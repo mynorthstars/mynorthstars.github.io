@@ -20,14 +20,14 @@
 | 10 | Self-hosted Auth (Better Auth/Auth.js) | Unlimited users, email/password, OAuth, 2FA | ⚠️ Custom OTP (functional) | Medium | Upgrade to Better Auth |
 | 11 | RBAC | Distinct permissions per role | ✅ super_admin/admin/staff | - | Done |
 | 12 | Admin Panel (shadcn/ui + TanStack Table) | Unified /admin route group | ✅ Custom Tailwind admin | Medium | Upgrade UI later |
-| 13 | Cloudflare Zero Trust Access | Free up to 50 seats, edge OTP/SSO before /admin | ❌ NOT configured | **Critical** | Configure via API |
-| 14 | Cloudflare Turnstile | Unlimited free CAPTCHA for login/checkout/forms | ❌ NOT implemented | **Critical** | Add to forms |
+| 13 | Cloudflare Zero Trust Access | Free up to 50 seats, edge OTP/SSO before /admin | ❌ NOT configured | **Critical** | Configure via Cloudflare dashboard (Zero Trust must be enabled on account first) |
+| 14 | Cloudflare Turnstile | Unlimited free CAPTCHA for login/checkout/forms | ✅ IMPLEMENTED | - | Done - on /admin/login and /api/checkout |
 | 15 | Stripe Payments | $0 monthly, per-transaction only | ✅ Integrated | - | Done |
 | 16 | Resend Email | 3,000 free transactional emails/month | ✅ Configured | - | Done |
-| 17 | Cloudflare Email Routing | Unlimited custom domain aliases | ❌ NOT configured | Medium | Configure DNS |
-| 18 | Workers AI | 10,000 free Neurons/day (AI planner/recommender) | ❌ NOT implemented | **High** | Add endpoint |
-| 19 | Cloudflare Web Analytics | Cookie-free traffic tracking | ❌ NOT configured | Medium | Configure |
-| 20 | Cloudflare Cache Rules | Aggressive caching to save Worker quota | ❌ NOT configured | **High** | Configure via API |
+| 17 | Cloudflare Email Routing | Unlimited custom domain aliases | ❌ NOT configured | Medium | Configure DNS MX records via Cloudflare dashboard |
+| 18 | Workers AI | 10,000 free Neurons/day (AI planner/recommender) | ✅ IMPLEMENTED | - | Done - /api/ai/itinerary with Llama-3.2-3b-Instruct |
+| 19 | Cloudflare Web Analytics | Cookie-free traffic tracking | ✅ IMPLEMENTED | - | Done - beacon script added to root layout (token configurable) |
+| 20 | Cloudflare Cache Rules | Aggressive caching to save Worker quota | ✅ IMPLEMENTED | - | Done - via _headers file (static assets 1yr, public pages 1hr) |
 
 ## Critical Fixes (Zero Cost, High Impact)
 
