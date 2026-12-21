@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, Menu, MessageCircle, Phone, ShieldCheck, X } from 'lucide-react';
+import { CalendarCheck, Menu, MessageCircle, Phone, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -76,15 +76,6 @@ export function TravelHeader() {
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
           </a>
-          <Link
-            href="/admin/login/"
-            aria-label={t('دخول الإدارة والموظفين')}
-            title={t('دخول الإدارة والموظفين')}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ocean-900 px-3 text-xs font-bold text-sand-100 transition-colors hover:bg-ocean-800"
-          >
-            <ShieldCheck className="h-4 w-4 text-gold-300" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('دخول الإدارة والموظفين')}</span>
-          </Link>
           <label className="inline-flex items-center">
             <span className="sr-only">{t('اختيار عملة العرض')}</span>
             <select
@@ -138,14 +129,6 @@ export function TravelHeader() {
             </li>
           ))}
           <li className="mt-2">
-            <Link
-              href="/admin/login/"
-              onClick={() => setOpen(false)}
-              className="mb-2 flex items-center justify-center gap-2 rounded-full bg-ocean-900 px-5 py-3 text-center font-display font-bold text-sand-100"
-            >
-              <ShieldCheck className="h-4 w-4 text-gold-300" aria-hidden="true" />
-              {t('دخول الإدارة والموظفين')}
-            </Link>
             <a
               href="#book"
               onClick={() => setOpen(false)}
