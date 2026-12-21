@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2.5rem 1.25rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Tajawal', sans-serif;
+  background: #fdfbf6;
+  color: #132420;
+  line-height: 1.7;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+a {
+  color: #146a8e;
+}
+
+ul {
+  padding-inline-start: 1.25rem;
+}

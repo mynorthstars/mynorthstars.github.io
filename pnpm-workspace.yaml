@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - workers/*
+
+# Dependencies whose install scripts are trusted (pnpm v10+ blocks them by default).
+# esbuild/workerd are part of Wrangler (Worker tooling); sharp is used by Next.js builds.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true

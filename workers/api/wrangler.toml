@@ -1,0 +1,17 @@
+name = "northstar-api"
+main = "src/worker.mjs"
+
+# IMPORTANT: match the compatibility date of the deployed Worker before the
+# first `wrangler deploy`. Until then this config is used for local tooling only.
+compatibility_date = "2024-09-23"
+
+# Production KV namespace for orders, leads and counters.
+# The namespace id is an infrastructure identifier, not a secret (see agent.md).
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "99b19ad8234842c2a142a0f3a4e07624"
+
+# Routes and secrets are managed at deploy time:
+#   route:   northstars.my/api/*   (Cloudflare dashboard / wrangler)
+#   secrets: STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN, STRIPE_KEY, …
+#            via `wrangler secret put <NAME>` – never in this file.

@@ -1,0 +1,7 @@
+# Local development values for the API Worker.
+# Copy to .dev.vars (gitignored) and fill in TEST values only.
+# Production secrets live in Cloudflare – never commit real values.
+
+STRIPE_WEBHOOK_SECRET="whsec_test_placeholder"
+ADMIN_TOKEN="local-admin-token"
+STRIPE_KEY="sk_test_placeholder"

@@ -15,3 +15,18 @@ stripe_backup_code.txt
 
 # Admin token – NEVER commit (the repo is public)
 admin-token.local.txt
+
+# Node / pnpm / Next.js
+node_modules/
+.pnpm-store/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment files – never commit real values
+.dev.vars
+.env
+.env.local
+.env.*.local
