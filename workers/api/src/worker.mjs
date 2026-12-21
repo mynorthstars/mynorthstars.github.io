@@ -338,6 +338,53 @@ async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
 
 // ---------- OTP email via Resend ----------
 
+// Branded HTML email with the OTP isolated in a highlighted box.
+function otpEmailHtml(otp) {
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:#fdfbf6;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fdfbf6;padding:32px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5efe9;">
+        <tr>
+          <td style="background-color:#0d1230;padding:24px 32px;text-align:center;">
+            <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">NorthStars Group</div>
+            <div style="color:#f2c14e;font-size:12px;margin-top:6px;">NorthStar Travel &middot; Admin Portal</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:36px 32px 28px;">
+            <p style="margin:0 0 10px;color:#132420;font-size:16px;font-weight:700;">مرحباً،</p>
+            <p style="margin:0 0 28px;color:#54646e;font-size:14px;line-height:1.8;">
+              استخدم رمز التحقق التالي لإتمام تسجيل الدخول إلى لوحة الإدارة:
+            </p>
+            <div style="text-align:center;margin:0 0 28px;">
+              <div style="display:inline-block;background-color:#fff7ea;border:2px dashed #f7941d;border-radius:12px;padding:18px 36px;">
+                <span style="font-family:'Courier New',Consolas,monospace;font-size:38px;font-weight:800;letter-spacing:14px;color:#e07b00;direction:ltr;display:inline-block;">${otp}</span>
+              </div>
+            </div>
+            <p style="margin:0 0 6px;color:#54646e;font-size:13px;text-align:center;">
+              &#9201; ينتهي صلاحية الرمز خلال <strong style="color:#132420;">${OTP_TTL_MINUTES} دقائق</strong>
+            </p>
+            <hr style="border:none;border-top:1px solid #edf3ef;margin:26px 0;">
+            <p style="margin:0;color:#8a9aa3;font-size:12px;line-height:1.7;">
+              إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان ولن يتم تسجيل الدخول.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color:#f7f5f0;padding:16px 32px;text-align:center;color:#8a9aa3;font-size:11px;line-height:1.6;">
+            Northstar Travel &ndash; Management Team<br>northstars.my
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
 async function sendOtpEmail(env, email, otp, purpose = 'login') {
   const apiKey = env.RESEND_KEY || '';
   const from = env.EMAIL_FROM || 'Northstar Admin <onboarding@resend.dev>';
@@ -360,7 +407,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
         Authorization: 'Bearer ' + apiKey,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ from, to: [email], subject, text })
+      body: JSON.stringify({ from, to: [email], subject, text, html: otpEmailHtml(otp) })
     });
     const data = await res.json().catch(() => ({}));
     return { sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 300) };
