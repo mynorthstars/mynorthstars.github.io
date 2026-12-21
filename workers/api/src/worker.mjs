@@ -350,7 +350,7 @@ function otpEmailHtml(otp) {
         <tr>
           <td style="background-color:#0d1230;padding:24px 32px;text-align:center;">
             <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">NorthStars Group</div>
-            <div style="color:#f2c14e;font-size:12px;margin-top:6px;">NorthStar Travel &middot; Admin Portal</div>
+            <div style="color:#f2c14e;font-size:12px;margin-top:6px;">Admin Portal</div>
           </td>
         </tr>
         <tr>
@@ -375,7 +375,7 @@ function otpEmailHtml(otp) {
         </tr>
         <tr>
           <td style="background-color:#f7f5f0;padding:16px 32px;text-align:center;color:#8a9aa3;font-size:11px;line-height:1.6;">
-            Northstar Travel &ndash; Management Team<br>northstars.my
+            NorthStars Group &ndash; Management Team<br>northstars.my
           </td>
         </tr>
       </table>
@@ -399,7 +399,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
     OTP_TTL_MINUTES +
     ' دقائق.\n' +
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
-    'Northstar Travel – فريق الإدارة';
+    'NorthStars Group – فريق الإدارة';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
