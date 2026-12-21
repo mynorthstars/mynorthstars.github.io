@@ -26,6 +26,13 @@ export const rootMetadata: Metadata = {
 };
 
 /**
+ * Cloudflare Web Analytics beacon. Token must be set via
+ * NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN or configured in Cloudflare dashboard.
+ * Cookie-free, privacy-friendly analytics at zero cost.
+ */
+const WEB_ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN || '';
+
+/**
  * The document element for one root layout. Every locale group has its own
  * root layout, so lang/dir are correct in the exported HTML itself.
  */
@@ -40,6 +47,15 @@ export function RootDocument({
 }) {
   return (
     <html lang={lang} dir={dir} className={`${cairo.variable} ${tajawal.variable}`}>
+      <head>
+        {WEB_ANALYTICS_TOKEN && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={`{"token": "${WEB_ANALYTICS_TOKEN}"}`}
+          />
+        )}
+      </head>
       <body className="bg-sand-50 font-body text-ink antialiased">
         <ErrorBeacon />
         {children}

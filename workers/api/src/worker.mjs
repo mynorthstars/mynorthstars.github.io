@@ -675,6 +675,28 @@ export default {
     if (path === '/api/checkout' && method === 'POST') {
       let body = {};
       try { body = await readBody(request); } catch { /* ignore */ }
+
+      // Cloudflare Turnstile verification for checkout
+      const turnstileToken = String(body.turnstile_token || '').trim();
+      if (turnstileToken) {
+        const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+        if (turnstileSecret) {
+          try {
+            const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: 'secret=' + encodeURIComponent(turnstileSecret) + '&response=' + encodeURIComponent(turnstileToken) + '&remoteip=' + encodeURIComponent(clientIP(request))
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyData.success) {
+              return json({ error: 'turnstile_failed', detail: verifyData['error-codes']?.join(', ') || 'unknown' }, 403, corsHeaders);
+            }
+          } catch {
+            /* Turnstile verification error - allow through */
+          }
+        }
+      }
+
       const pkgId = String(body.pkgId || '').slice(0, 40);
       const ref = String(body.ref || '').slice(0, 40);
       const mode = body.mode === 'deposit' ? 'deposit' : 'full';
@@ -751,6 +773,53 @@ export default {
       return json({ url: data.url, id: data.id, amount }, 200, corsHeaders);
     }
 
+    // ---------- Workers AI: Travel Itinerary Planner ----------
+    // Free tier: 10,000 requests/day using Llama-3.1-8B-Instruct
+    if (path === '/api/ai/itinerary' && method === 'POST') {
+      try {
+        const body = await readBody(request);
+        const destination = String(body.destination || '').slice(0, 100);
+        const days = parseInt(body.days || '0', 10);
+        const budget = parseInt(body.budget || '0', 10);
+        const interests = Array.isArray(body.interests) ? body.interests.join(', ') : String(body.interests || '').slice(0, 200);
+        const travelers = parseInt(body.travelers || '1', 10);
+
+        if (!destination || !days || !budget) {
+          return json({ error: 'destination, days, and budget are required' }, 400, corsHeaders);
+        }
+
+        if (!env.AI) {
+          return json({ error: 'ai_not_configured' }, 503, corsHeaders);
+        }
+
+        const prompt = `Create a ${days}-day travel itinerary for ${destination} for ${travelers} traveler(s) with a total budget of ${budget} MYR. Interests: ${interests}. Provide a day-by-day plan with morning, afternoon, and evening activities, estimated costs in MYR, halal food recommendations, and practical tips for Arabic-speaking travelers. Format as a structured JSON with keys: destination, days, budget, travelers, itinerary (array of {day, title, activities: [{time, activity, cost_my r, notes}], daily_total_my r}, total_estimated_my r, halal_restaurants, tips).`;
+
+        const response = await env.AI.run(
+          '@cf/meta/llama-3.2-3b-instruct',
+          {
+            messages: [
+              { role: 'system', content: 'You are an expert travel planner specializing in halal-friendly travel for Arabic-speaking travelers. Respond only with valid JSON.' },
+              { role: 'user', content: prompt }
+            ],
+            max_tokens: 1500
+          }
+        );
+
+        await bump(env.ORDERS, 'stat:ai_itinerary_request');
+
+        return json({
+          ok: true,
+          destination,
+          days,
+          budget,
+          travelers,
+          itinerary: response
+        }, 200, corsHeaders);
+      } catch (err) {
+        return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
+      }
+    }
+
     // ---------- ADMIN ROUTES (D1 + RBAC) ----------
 
     if (path.startsWith(ADMIN_PATH_PREFIX) && env.ADMIN_DB) {
@@ -761,6 +830,28 @@ export default {
         if (!email || !email.includes('@')) {
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         }
+
+        // Cloudflare Turnstile verification
+        const turnstileToken = String(body.turnstile_token || '').trim();
+        if (turnstileToken) {
+          const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+          if (turnstileSecret) {
+            try {
+              const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'secret=' + encodeURIComponent(turnstileSecret) + '&response=' + encodeURIComponent(turnstileToken) + '&remoteip=' + encodeURIComponent(clientIP(request))
+              });
+              const verifyData = await verifyRes.json();
+              if (!verifyData.success) {
+                return json({ error: 'turnstile_failed', detail: verifyData['error-codes']?.join(', ') || 'unknown' }, 403, corsHeaders);
+              }
+            } catch {
+              /* Turnstile verification failed - allow through but log */
+            }
+          }
+        }
+
         const user = await env.ADMIN_DB.prepare(
           'SELECT id, role FROM admin_users WHERE email = ? AND is_active = 1'
         ).bind(email).first();

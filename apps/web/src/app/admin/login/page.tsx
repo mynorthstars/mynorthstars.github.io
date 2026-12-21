@@ -1,9 +1,26 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Lock, AlertCircle, Send, ArrowRight } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin/auth';
+
+// Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY or default placeholder
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x0000000000000000000000000000000000000000';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (element: HTMLElement | string, options: {
+        siteKey: string;
+        callback: (token: string) => void;
+        'expired-callback'?: () => void;
+        'error-callback'?: () => void;
+      }) => number;
+      reset: (widgetId: number | HTMLElement) => void;
+    };
+  }
+}
 
 const TR = {
   ar: {
@@ -50,10 +67,11 @@ export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
-  [error];
   const [loading, setLoading] = useState(false);
   const [resendDisabled, setResendDisabled] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<HTMLDivElement>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
 
@@ -64,21 +82,67 @@ export default function AdminLogin() {
     }
   }, [resendCountdown]);
 
+  // Initialize Turnstile widget after mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.turnstile) {
+      renderTurnstile();
+    } else {
+      // Load Turnstile script dynamically
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      script.onload = () => renderTurnstile();
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  const renderTurnstile = () => {
+    if (!turnstileRef.current || !window.turnstile) return;
+    window.turnstile.render(turnstileRef.current, {
+      siteKey: TURNSTILE_SITE_KEY,
+      callback: (token: string) => {
+        setTurnstileToken(token);
+        setError('');
+      },
+      'expired-callback': () => {
+        setTurnstileToken(null);
+      },
+      'error-callback': () => {
+        setTurnstileToken(null);
+        setError('التحقق فشل، يُرجى المحاولة مرة أخرى. / Verification failed, please try again.');
+      }
+    });
+  };
+
+  const resetTurnstile = () => {
+    if (window.turnstile && turnstileRef.current) {
+      window.turnstile.reset(turnstileRef.current);
+    }
+    setTurnstileToken(null);
+  };
+
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   const requestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!turnstileToken) {
+      setError('يُرجى إكمال التحقق من Turnstile. / Please complete Turnstile verification.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/request-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, turnstile_token: turnstileToken })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setError(data.error || t('error'));
+        resetTurnstile();
         return;
       }
       setStep('otp');
@@ -88,6 +152,7 @@ export default function AdminLogin() {
       }
     } catch {
       setError(t('error'));
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -101,11 +166,12 @@ export default function AdminLogin() {
       const res = await fetch(`${API_BASE}/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp })
+        body: JSON.stringify({ email, otp, turnstile_token: turnstileToken })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setError(data.error || t('invalidOtp'));
+        resetTurnstile();
         return;
       }
       // Store session token.
@@ -123,6 +189,7 @@ export default function AdminLogin() {
       }, 800);
     } catch {
       setError(t('error'));
+      resetTurnstile();
     } finally {
       setLoading(false);
     }
@@ -135,7 +202,7 @@ export default function AdminLogin() {
       const res = await fetch(`${API_BASE}/request-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, turnstile_token: turnstileToken })
       });
       const data = await res.json();
       if (res.ok && data.ok) {
@@ -187,6 +254,7 @@ export default function AdminLogin() {
                     className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none dir-ltr"
                   />
                 </div>
+                <div ref={turnstileRef} className="my-4" />
                 {error && (
                   <p className="text-sm font-bold text-red-600 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4" aria-hidden="true" />
@@ -195,7 +263,7 @@ export default function AdminLogin() {
                 )}
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !turnstileToken}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3.5 transition-colors disabled:opacity-60"
                 >
                   {loading ? t('sending') : t('sendOtp')} <Send className="h-5 w-5" aria-hidden="true" />

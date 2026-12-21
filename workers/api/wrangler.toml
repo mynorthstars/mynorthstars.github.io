@@ -16,6 +16,10 @@ binding = "ADMIN_DB"
 database_name = "northstar-admin"
 database_id = "84cba5ae-b107-43fa-96fb-13e6416e86d6"
 
+# Workers AI binding for AI-powered itinerary planning (10,000 free requests/day).
+[ai]
+binding = "AI"
+
 # Routes and secrets are managed at deploy time:
 #   route:   northstars.my/api/*   (Cloudflare dashboard / wrangler)
 #   secrets: STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN, STRIPE_KEY, RESEND_KEY,
