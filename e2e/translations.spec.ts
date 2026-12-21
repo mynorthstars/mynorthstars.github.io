@@ -22,8 +22,15 @@ for (const route of localeRoutes) {
         const text = node.nodeValue?.trim();
         if (!text || !/[\u0600-\u06FF]/.test(text)) continue;
         const el = node.parentElement;
-        // Not visible text: script payload and the language names (shown in their own language)
-        if (!el || el.closest('script') || el.closest('style') || el.closest('select')) continue;
+        // Not visible text: script payload, decorative glyphs, language names (shown in their own language)
+        if (
+          !el ||
+          el.closest('script') ||
+          el.closest('style') ||
+          el.closest('select') ||
+          el.closest('[aria-hidden="true"]')
+        )
+          continue;
         found.add(text.slice(0, 90));
       }
       return [...found];

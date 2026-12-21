@@ -1,24 +1,30 @@
-import { translate, type Locale } from '@northstars/i18n';
+import type { Locale } from '@northstars/i18n';
 
 import { TravelLayout } from '@/components/travel/travel-layout';
+import { DestinationsSection } from '@/components/travel/sections/destinations-section';
+import { FaqSection } from '@/components/travel/sections/faq-section';
+import { HeroSection } from '@/components/travel/sections/hero-section';
+import { BookingNotice, PackagesNotice } from '@/components/travel/sections/migration-notice';
+import { ServicesSection } from '@/components/travel/sections/services-section';
+import { TestimonialsSection } from '@/components/travel/sections/testimonials-section';
+import { WaveDivider } from '@/components/travel/sections/wave-divider';
+import { WhyUsSection } from '@/components/travel/sections/why-us-section';
 
 export function TravelExperience({ locale }: { locale: Locale }) {
-  const t = (source: string) => translate(source, locale);
-
   return (
     <TravelLayout locale={locale}>
-      <main id="top" className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-        <p className="font-display text-sm font-bold text-gold-600">
-          NorthStars Group · {t('الشركة الأم')}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold text-ocean-700 md:text-4xl">
-          NorthStar Travel
-        </h1>
-        <p className="mt-3 max-w-2xl text-ocean-500">
-          {t(
-            'السياحة والسفر — تُرحَّل تجربة السفر الكاملة (الصفحة والباقات ومعالج الحجز) في المرحلة 4، مع الحفاظ على كل وظائفها الحالية.'
-          )}
-        </p>
+      <main id="top" className="scroll-mt-24">
+        <HeroSection locale={locale} />
+        <div aria-hidden="true" className="h-16 bg-sand-50 md:h-20" />
+        <DestinationsSection locale={locale} />
+        <ServicesSection locale={locale} />
+        <WaveDivider />
+        <PackagesNotice locale={locale} />
+        <WhyUsSection locale={locale} />
+        <TestimonialsSection locale={locale} />
+        <WaveDivider reverse />
+        <FaqSection locale={locale} />
+        <BookingNotice locale={locale} />
       </main>
     </TravelLayout>
   );
