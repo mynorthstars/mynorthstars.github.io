@@ -456,6 +456,8 @@
   'المنتجات': 'Products',
   'شراكات الأعمال': 'Business partnerships',
   'عن المجموعة': 'About the group',
+  'تسوق الآن': 'Shop now',
+  'تواصل معنا': 'Contact us',
   'مرشدة سياحية للنساء فقط': 'Female-only tour guide',
   'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.': 'A professional Arabic-speaking female guide for women-only groups and family trips.',
   '/ لليوم': '/ per day',

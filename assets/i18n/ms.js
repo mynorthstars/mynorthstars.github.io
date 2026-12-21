@@ -456,6 +456,8 @@
   'المنتجات': 'Produk',
   'شراكات الأعمال': 'Perkongsian perniagaan',
   'عن المجموعة': 'Tentang kumpulan',
+  'تسوق الآن': 'Beli-belah sekarang',
+  'تواصل معنا': 'Hubungi kami',
   'مرشدة سياحية للنساء فقط': 'Pemandu pelancong wanita (wanita sahaja)',
   'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.': 'Pemandu wanita profesional berbahasa Arab untuk kumpulan wanita sahaja dan perjalanan keluarga.',
   '/ لليوم': '/ sehari',
