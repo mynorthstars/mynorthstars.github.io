@@ -112,6 +112,18 @@ Last updated: 2026-12-21
 | 2026-12-21 | **Admin dashboard noindex** — `admin.html` given `robots noindex, nofollow` per security assessment (retained; not ported to Next.js) |
 | 2026-12-21 | **Cloudflare Pages deployment** — Next.js static export deployed to `northstars-my.pages.dev` (153 files). Legacy URL 301 redirects added via `next.config.js`. All 11 routes return 200 on `northstars.my`. Worker API (`/api/*`) intact through the custom domain. |
 | 2026-12-21 | **Custom domain cutover** — `northstars.my` attached to Pages project, verified active. DNS A records replaced with CNAME → `northstars-my.pages.dev` (proxied). Zoho MX/TXT records untouched. Worker route `northstars.my/api/*` preserved. Rollback-safe: GitHub Pages on `main` still intact. |
+| 2026-12-22 | **Security hardening — rate limiting** — Worker API (`workers/api/src/worker.mjs`) now rate-limits write endpoints per IP via KV (`/api/lead`, `/api/checkout`, `/api/visit`, `/api/track`, `/api/event/`, `/api/stripe-webhook`). |
+| 2026-12-22 | **Security hardening — CSRF origin check** — Worker rejects state-changing requests from origins other than `https://northstars.my`. |
+| 2026-12-22 | **Security hardening — webhook amount verification** — `/api/stripe-webhook` verifies charged amount >= catalogue base price before recording as paid. |
+| 2026-12-22 | **Security hardening — CSP + security headers** — `apps/web/public/_headers` now sets Content-Security-Policy; Referrer-Policy, X-Content-Type-Options, Permissions-Policy confirmed live on `northstars.my`. |
+| 2026-12-22 | **Security hardening — admin token removed** — `admin-token.local.txt` and `admin-token.preview.local.txt` deleted from local disk. Token lives only in Cloudflare KV `config:admin_token`. |
+| 2026-12-22 | **Security hardening — dynamic checkout URL** — `success_url` now points to `/booking-confirmed/` (not legacy `.html`). |
+| 2026-12-22 | **Enterprise — JSON-LD structured data** — TravelAgency/Store/Organization schema on all pages. |
+| 2026-12-22 | **Enterprise — dynamic copyright** — Footer year auto-generates via `new Date().getFullYear()`. |
+| 2026-12-22 | **Enterprise — sitemap.xml + robots.txt** — All 24 localized URLs in sitemap; robots.txt references sitemap. |
+| 2026-12-22 | **Enterprise — order total tracking** — `orderRecord` now stores both `amount` (deposit/full due) and `total` (full package price). |
+| 2026-12-22 | **Enterprise — error beacon** — Frontend sends unhandled JS errors to `/api/event/js_error`. |
+| 2026-12-22 | **Enterprise — Dependabot** — `.github/dependabot.yml` for weekly pnpm dependency updates. |
 
 ---
 
@@ -121,4 +133,5 @@ Last updated: 2026-12-21
 |------|----------------|
 | Stripe TEST-mode verification | Only a **live** Stripe key is present (`C:\...\stripe.key`, `rk_live_...`). No TEST key (`sk_test_...`) available yet — owner said they may provide one later; when received, record it and run test-mode verification. |
 | Stripe LIVE manual verification (RM 10 product) | **Scheduled manual test:** buy the `malaysia-6:full` RM 10 product (`buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p`) to confirm payment succeeds and funds reach the bank. Record result here once done. Owner to perform or approve. |
+| Stripe SANDBOX testing (no real money) | Sandbox Payment Link available per `agent.md`: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200` ("Tour Package" RM 4,500 in Stripe sandbox). Test card: `4242 4242 4242 4242`, any future expiry, any CVC. No test API key stored — manual browser test only. |
 | Affiliate IDs (Booking.com / Klook / Agoda) | **Skipped for now.** Travel-guide keeps exact legacy affiliate URLs (no `aid`/`cid` params). Revisit when accounts are active. |
