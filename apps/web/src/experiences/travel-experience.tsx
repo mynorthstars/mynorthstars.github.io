@@ -6,6 +6,7 @@ import { DestinationsSection } from '@/components/travel/sections/destinations-s
 import { FaqSection } from '@/components/travel/sections/faq-section';
 import { HeroSection } from '@/components/travel/sections/hero-section';
 import { BookingNotice } from '@/components/travel/sections/migration-notice';
+import { QuoteForm } from '@/components/travel/sections/quote-form';
 import { ServicesSection } from '@/components/travel/sections/services-section';
 import { TestimonialsSection } from '@/components/travel/sections/testimonials-section';
 import { WaveDivider } from '@/components/travel/sections/wave-divider';
@@ -25,6 +26,7 @@ export function TravelExperience({ locale }: { locale: Locale }) {
         <TestimonialsSection locale={locale} />
         <WaveDivider reverse />
         <FaqSection locale={locale} />
+        <QuoteForm locale={locale} />
         <BookingNotice locale={locale} />
       </main>
     </TravelLayout>

@@ -28,6 +28,12 @@ export const COUNTRIES: readonly Country[] = [
 
 export type PriceUnit = 'person' | 'two-travellers' | 'car' | 'day' | 'product';
 
+/** One inclusion line with its legacy icon (lucide name). */
+export interface Inclusion {
+  label: string;
+  icon: string;
+}
+
 interface ProductBase {
   id: string;
   /** Arabic source title (dictionary key). */
@@ -40,7 +46,7 @@ interface ProductBase {
   myr: number | null;
   /** What the price refers to (rendered as / للشخص etc.). */
   priceUnit?: PriceUnit;
-  includes: readonly string[];
+  includes: readonly Inclusion[];
   icon?: string;
 }
 
@@ -63,13 +69,15 @@ export interface ServiceProduct extends ProductBase {
 
 export type TravelProduct = PackageProduct | ServiceProduct;
 
-const STANDARD_INCLUDES = [
-  'طيران',
-  'فندق',
-  'شريحة إنترنت',
-  'سائق خاص وجولات سياحية',
-  'استقبال وتوديع من المطار'
-] as const;
+const inc = (label: string, icon: string): Inclusion => ({ label, icon });
+
+const STANDARD_INCLUDES: readonly Inclusion[] = [
+  inc('طيران', 'plane'),
+  inc('فندق', 'building-2'),
+  inc('شريحة إنترنت', 'sim-card'),
+  inc('سائق خاص وجولات سياحية', 'car'),
+  inc('استقبال وتوديع من المطار', 'user-check')
+];
 
 export const PACKAGES: readonly PackageProduct[] = [
   // ---- Malaysia ----
@@ -114,7 +122,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 180,
     priceUnit: 'person',
     badge: 'أرخص بداية',
-    includes: ['نقل خاص من الفندق وإليه', 'مرشد ناطق بالعربية', 'أبرز معالم المدينة في 8 ساعات']
+    includes: [
+      inc('نقل خاص من الفندق وإليه', 'car'),
+      inc('مرشد ناطق بالعربية', 'user-check'),
+      inc('أبرز معالم المدينة في 8 ساعات', 'map-pin')
+    ]
   },
   {
     id: 'malaysia-4',
@@ -124,7 +136,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'KLIA / KLIA2 · الفندق في كوالالمبور',
     myr: 150,
     priceUnit: 'car',
-    includes: ['متوفر 24/7', 'سائق يترقبكم عند باب الوصول', 'سيارة مكيفة خاصة']
+    includes: [
+      inc('متوفر 24/7', 'clock-4'),
+      inc('سائق يترقبكم عند باب الوصول', 'user-check'),
+      inc('سيارة مكيفة خاصة', 'car')
+    ]
   },
   {
     id: 'malaysia-5',
@@ -134,7 +150,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'لنكاوي · شاطئ بينانغ · جسر السماء',
     myr: 1200,
     priceUnit: 'two-travellers',
-    includes: ['فندق 3 نجوم', 'نقل خاص وجولات', 'استقبال من المطار']
+    includes: [
+      inc('فندق 3 نجوم', 'building-2'),
+      inc('نقل خاص وجولات', 'car'),
+      inc('استقبال من المطار', 'user-check')
+    ]
   },
   {
     id: 'malaysia-6',
@@ -145,7 +165,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 10,
     badge: 'عرض تجريبي',
     featured: true,
-    includes: ['استشارة أولية عبر واتساب', 'تخطيط مبدئي لمسار الرحلة', 'عرض مبدئي للفنادق والأنشطة']
+    includes: [
+      inc('استشارة أولية عبر واتساب', 'check'),
+      inc('تخطيط مبدئي لمسار الرحلة', 'check'),
+      inc('عرض مبدئي للفنادق والأنشطة', 'check')
+    ]
   },
 
   // ---- Thailand ----
@@ -190,7 +214,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 2200,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
-    includes: ['طيران ذهاب وإياب', 'فندق 3 نجوم', 'نقل خاص وجولات سياحية']
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فندق 3 نجوم', 'building-2'),
+      inc('نقل خاص وجولات سياحية', 'car')
+    ]
   },
 
   // ---- Indonesia ----
@@ -235,7 +263,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 2400,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
-    includes: ['طيران ذهاب وإياب', 'فندق 3 نجوم', 'نقل خاص وجولات سياحية']
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فندق 3 نجوم', 'building-2'),
+      inc('نقل خاص وجولات سياحية', 'car')
+    ]
   },
 
   // ---- Singapore ----
@@ -248,7 +280,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: 'سنغافورة',
     myr: 5699,
     priceUnit: 'two-travellers',
-    includes: ['فندق', 'سائق خاص وجولات سياحية', 'استقبال وتوديع من المطار']
+    includes: [
+      inc('فندق', 'building-2'),
+      inc('سائق خاص وجولات سياحية', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
   },
   {
     id: 'singapore-1',
@@ -260,7 +296,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 1800,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
-    includes: ['فندق 3 نجوم', 'سائق خاص وجولات سياحية', 'استقبال وتوديع من المطار']
+    includes: [
+      inc('فندق 3 نجوم', 'building-2'),
+      inc('سائق خاص وجولات سياحية', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
   },
 
   // ---- Turkey ----
@@ -273,7 +313,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: '7 أيام / 6 ليالٍ',
     myr: 4799,
     priceUnit: 'two-travellers',
-    includes: ['فندق', 'سائق خاص وجولات سياحية', 'استقبال وتوديع من المطار']
+    includes: [
+      inc('فندق', 'building-2'),
+      inc('سائق خاص وجولات سياحية', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
   },
   {
     id: 'turkey-1',
@@ -284,7 +328,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: '7 أيام / 6 ليالٍ',
     myr: 4799,
     priceUnit: 'two-travellers',
-    includes: ['فندق', 'سائق خاص وجولات سياحية', 'استقبال وتوديع من المطار']
+    includes: [
+      inc('فندق', 'building-2'),
+      inc('سائق خاص وجولات سياحية', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
   },
   {
     id: 'turkey-2',
@@ -295,7 +343,11 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 3200,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
-    includes: ['طيران ذهاب وإياب', 'فندق كهفي (Cave Hotel)', 'نقل خاص وجولات سياحية']
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فندق كهفي (Cave Hotel)', 'building-2'),
+      inc('نقل خاص وجولات سياحية', 'car')
+    ]
   }
 ];
 

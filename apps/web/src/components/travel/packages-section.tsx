@@ -6,24 +6,27 @@ import {
   Building2,
   Camera,
   Car,
+  Check,
   Clapperboard,
+  Clock4,
   Gift,
   GraduationCap,
   Heart,
   Home,
   MapPin,
+  Plane,
   ShieldCheck,
   Smartphone,
   Stamp,
   Stethoscope,
-  UtensilsCrossed,
+  UserCheck,
   UserRound,
+  UtensilsCrossed,
   type LucideIcon
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { translate, type Locale } from '@northstars/i18n';
-import { CURRENCY_LABELS, convert, formatAmount, type Currency } from '@northstars/travel-core';
 
 import {
   COUNTRIES,
@@ -36,6 +39,7 @@ import {
   type TravelProduct
 } from '@/catalogue';
 
+import { displayPrice, useCurrency } from './currency-context';
 import { useTravelSearch } from './search-context';
 
 const SERVICE_ICONS: Record<string, LucideIcon> = {
@@ -57,6 +61,18 @@ const SERVICE_ICONS: Record<string, LucideIcon> = {
   gift: Gift
 };
 
+/** Legacy inclusion icons, rendered per line. */
+const INCLUSION_ICONS: Record<string, LucideIcon> = {
+  plane: Plane,
+  'building-2': Building2,
+  'sim-card': Smartphone,
+  car: Car,
+  'user-check': UserCheck,
+  'map-pin': MapPin,
+  'clock-4': Clock4,
+  check: Check
+};
+
 const PRICE_UNITS: Record<string, string> = {
   person: 'للشخص',
   'two-travellers': 'لشخصين',
@@ -64,14 +80,12 @@ const PRICE_UNITS: Record<string, string> = {
   day: 'لليوم'
 };
 
-const CURRENCIES: readonly Currency[] = ['MYR', 'SAR', 'USD'];
-
 export function PackagesSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const { query, selectedPackageId, selectPackage, clearQuery } = useTravelSearch();
 
   const [country, setCountry] = useState<CountryKey>('malaysia');
-  const [currency, setCurrency] = useState<Currency>('MYR');
+  const { currency } = useCurrency();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // The search query selects the country tab.
@@ -92,10 +106,9 @@ export function PackagesSection({ locale }: { locale: Locale }) {
 
   function price(product: TravelProduct): string {
     if (product.myr === null) return t('حسب الطلب');
-    const amount =
-      formatAmount(convert(product.myr, currency)) + ' ' + t(CURRENCY_LABELS[currency]);
+    const { amount, label } = displayPrice(product.myr, currency);
     const unit = product.priceUnit ? PRICE_UNITS[product.priceUnit] : '';
-    return unit ? amount + ' / ' + t(unit) : amount;
+    return unit ? amount + ' ' + t(label) + ' / ' + t(unit) : amount + ' ' + t(label);
   }
 
   function choose(id: string) {
@@ -240,27 +253,6 @@ export function PackagesSection({ locale }: { locale: Locale }) {
               );
             })}
           </div>
-
-          <div
-            role="group"
-            aria-label={t('اختيار عملة العرض')}
-            className="inline-flex items-center rounded-full bg-sand-200 p-0.5 text-xs font-bold"
-          >
-            {CURRENCIES.map((code) => (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={currency === code}
-                onClick={() => setCurrency(code)}
-                className={
-                  'rounded-full px-2.5 py-1 transition-colors ' +
-                  (currency === code ? 'bg-ocean-800 text-white' : 'text-ocean-600')
-                }
-              >
-                {code}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div
@@ -336,28 +328,34 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                   {price(product)}
                 </div>
                 <ul className="mb-8 space-y-3 text-sm">
-                  {product.includes.map((item) => (
-                    <li
-                      key={item}
-                      className={
-                        'flex items-center gap-3 ' +
-                        (featured ? 'text-sand-100/90' : 'text-ocean-600')
-                      }
-                    >
-                      <span
+                  {product.includes.map((item) => {
+                    const Icon = INCLUSION_ICONS[item.icon] ?? Check;
+                    return (
+                      <li
+                        key={item.label}
+                        data-icon={item.icon}
                         className={
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' +
-                          (featured ? 'bg-white/10' : 'bg-emerald-50')
+                          'flex items-center gap-3 ' +
+                          (featured ? 'text-sand-100/90' : 'text-ocean-600')
                         }
                       >
-                        <ShieldCheck
-                          className={'h-4 w-4 ' + (featured ? 'text-gold-300' : 'text-emerald-600')}
-                          aria-hidden="true"
-                        />
-                      </span>
-                      {t(item)}
-                    </li>
-                  ))}
+                        <span
+                          className={
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' +
+                            (featured ? 'bg-white/10' : 'bg-emerald-50')
+                          }
+                        >
+                          <Icon
+                            className={
+                              'h-4 w-4 ' + (featured ? 'text-gold-300' : 'text-emerald-600')
+                            }
+                            aria-hidden="true"
+                          />
+                        </span>
+                        {t(item.label)}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <button
                   type="button"

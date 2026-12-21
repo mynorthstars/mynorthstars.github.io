@@ -45,3 +45,29 @@ test('page metadata is translated on locale routes', async ({ page }) => {
   const description = await page.locator('meta[name="description"]').getAttribute('content');
   expect(description ?? '').not.toMatch(/[\u0600-\u06FF]/);
 });
+
+for (const route of ['/en/', '/ms/']) {
+  test(`interactive states stay translated on ${route}`, async ({ page }) => {
+    await page.goto(route);
+
+    // Pricing summary after choosing a package
+    await page.locator('[data-product-id="malaysia-0"] button').click();
+    const summary = await page.locator('#book').evaluate((root) => {
+      const found = new Set<string>();
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const text = node.nodeValue?.trim();
+        if (text && /[\u0600-\u06FF]/.test(text)) found.add(text.slice(0, 90));
+      }
+      return [...found];
+    });
+    expect(summary).toEqual([]);
+
+    // Quote-form validation message
+    await page.locator('#qName').fill('A');
+    await page.locator('#qSubmit').click();
+    const error = await page.locator('#qError').innerText();
+    expect(error).not.toMatch(/[\u0600-\u06FF]/);
+  });
+}

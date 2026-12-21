@@ -73,6 +73,47 @@ export function depositAmount(total: number, rate: number): number {
   return roundToTen(total * rate);
 }
 
+/* ---------- Payment schemes (mirrors booking.js) ---------- */
+
+export interface PaymentSchemeConfig {
+  depositRate: number;
+  installments: { enabled: boolean; months: number; minTotal: number };
+  /** Per-package overrides, e.g. `{ 'turkey-1': { depositRate: 0.3 } }`. */
+  packageSchemes: Record<string, { depositRate?: number; installments?: boolean }>;
+}
+
+/** Same defaults as PAYMENT in the legacy booking module. */
+export const DEFAULT_PAYMENT_SCHEME: PaymentSchemeConfig = {
+  depositRate: 0.2,
+  installments: { enabled: true, months: 3, minTotal: 3000 },
+  packageSchemes: {}
+};
+
+export interface ResolvedScheme {
+  depositRate: number;
+  installments: boolean;
+  installmentMonths: number;
+  installmentMin: number;
+}
+
+export function resolveScheme(
+  packageId: string,
+  config: PaymentSchemeConfig = DEFAULT_PAYMENT_SCHEME
+): ResolvedScheme {
+  const override = config.packageSchemes[packageId] ?? {};
+  return {
+    depositRate: override.depositRate ?? config.depositRate,
+    installments: override.installments ?? config.installments.enabled,
+    installmentMonths: config.installments.months || 3,
+    installmentMin: config.installments.minTotal || 0
+  };
+}
+
+/** Installments are offered only when enabled for the package and above the minimum. */
+export function canUseInstallments(total: number, scheme: ResolvedScheme): boolean {
+  return scheme.installments && total >= scheme.installmentMin;
+}
+
 /* ---------- Currency display ---------- */
 
 export type Currency = 'MYR' | 'SAR' | 'USD';

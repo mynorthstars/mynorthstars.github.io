@@ -8,6 +8,8 @@ import { BUSINESSES } from '@northstars/branding';
 import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, ButtonLink } from '@northstars/ui';
 
+import { CURRENCIES, useCurrency } from './currency-context';
+
 /** Same labels and targets as the legacy Travel header. */
 export const TRAVEL_NAV = [
   { label: 'الرئيسية', href: '#top' },
@@ -23,6 +25,7 @@ const PHONE = 'tel:+601157829925';
 
 export function TravelHeader() {
   const { t } = useLanguage();
+  const { currency, setCurrency } = useCurrency();
   const [open, setOpen] = useState(false);
   const brand = BUSINESSES.travel;
 
@@ -73,6 +76,21 @@ export function TravelHeader() {
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
           </a>
+          <label className="inline-flex items-center">
+            <span className="sr-only">{t('اختيار عملة العرض')}</span>
+            <select
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value as (typeof CURRENCIES)[number])}
+              dir="ltr"
+              className="cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-ocean-600 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
+            >
+              {CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </label>
           <ButtonLink href="#book" size="sm" className="hidden md:inline-flex">
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {t('احجز الآن')}

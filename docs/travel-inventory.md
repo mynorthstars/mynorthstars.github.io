@@ -132,3 +132,19 @@ Not covered automatically (documented, verified manually or by mocks):
 real Stripe payment completion, webhook delivery from Stripe, WhatsApp/email
 sending, admin token login, Google Fonts availability, Cloudflare-specific
 headers and routing.
+
+## Catalogue model in the new platform
+
+`apps/web/src/catalogue/index.ts` is the single source of truth:
+
+| Export | Meaning |
+| --- | --- |
+| `PACKAGES` | 20 travel package products across 5 countries |
+| `SERVICES` | 16 service products: 6 fixed-price bookable + 10 on request |
+| `CATALOGUE` | All 36 products (`PACKAGES` + `SERVICES`) |
+| `BOOKABLE_PRODUCTS` | The 26 bookable products (20 packages + 6 fixed-price services) |
+| `PAYMENT_LINKS` | Exact legacy Stripe Payment Links per product/mode |
+| `PACKAGE_TYPES` | Unique package titles used by the homepage search |
+
+Prices are MYR. Every calculation (seasonality, deposits, installments,
+currency display, references) lives in `@northstars/travel-core`.

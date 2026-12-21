@@ -506,5 +506,14 @@
   "لشخصين": "for two travellers",
   "للشخص": "per person",
   "للسيارة": "per car",
-  "لليوم": "per day"
+  "لليوم": "per day",
+  "السعر الأساسي": "Base price",
+  "الإجمالي التقديري": "Estimated total",
+  "دفعة الحجز": "Booking deposit",
+  "باقة مطابقة": "matching package",
+  "مسح البحث": "Clear search",
+  "وجهات الباقات": "Package destinations",
+  "أرغب بعرض سعر لخدمة:": "I would like a quote for:",
+  "أرغب بالاستفسار عن:": "I would like to ask about:",
+  "مرحبًا، أرغب بالاستفسار عن رحلة.": "Hello, I would like to ask about a trip."
 }

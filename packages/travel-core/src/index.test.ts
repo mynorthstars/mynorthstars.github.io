@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SEASONS,
+  canUseInstallments,
   convert,
   depositAmount,
   formatMoney,
@@ -10,6 +11,7 @@ import {
   parsePackageId,
   quote,
   resolvePaymentLink,
+  resolveScheme,
   roundToTen,
   seasonFor
 } from './index';
@@ -70,6 +72,55 @@ describe('deposit and rounding', () => {
     expect(roundToTen(1234)).toBe(1230);
     expect(depositAmount(4900, 0.2)).toBe(980);
     expect(depositAmount(6370, 0.2)).toBe(1270);
+  });
+});
+
+describe('payment schemes', () => {
+  const legacySchemeFor = (
+    pkgId: string,
+    payment: {
+      depositRate: number;
+      installments: { enabled: boolean; months: number; minTotal: number };
+      packageSchemes: Record<string, { depositRate?: number; installments?: boolean }>;
+    }
+  ) => {
+    const override = (payment.packageSchemes || {})[pkgId] || {};
+    const installments = payment.installments || {};
+    return {
+      depositRate: override.depositRate != null ? override.depositRate : payment.depositRate,
+      installments: override.installments != null ? override.installments : !!installments.enabled,
+      installmentMonths: installments.months || 3,
+      installmentMin: installments.minTotal || 0
+    };
+  };
+
+  it('matches the legacy default scheme', () => {
+    const scheme = resolveScheme('malaysia-0');
+    expect(scheme).toEqual(
+      legacySchemeFor('malaysia-0', {
+        depositRate: 0.2,
+        installments: { enabled: true, months: 3, minTotal: 3000 },
+        packageSchemes: {}
+      })
+    );
+  });
+
+  it('matches the legacy per-package overrides', () => {
+    const payment = {
+      depositRate: 0.2,
+      installments: { enabled: true, months: 3, minTotal: 3000 },
+      packageSchemes: { 'turkey-1': { depositRate: 0.3, installments: false } }
+    };
+    for (const id of ['malaysia-0', 'turkey-1', 'unknown-9']) {
+      expect(resolveScheme(id, payment)).toEqual(legacySchemeFor(id, payment));
+    }
+  });
+
+  it('offers installments only above the minimum', () => {
+    const scheme = resolveScheme('malaysia-0');
+    expect(canUseInstallments(2999, scheme)).toBe(false);
+    expect(canUseInstallments(3000, scheme)).toBe(true);
+    expect(canUseInstallments(9000, { ...scheme, installments: false })).toBe(false);
   });
 });
 
