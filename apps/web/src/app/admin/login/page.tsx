@@ -44,7 +44,8 @@ const TR = {
     title: 'تسجيل الدخول للإدارة',
     subtitle: 'بوابة الإدارة والموظفين',
     emailLabel: 'البريد الإلكتروني',
-    emailPlaceholder: 'admin@northstars.my',
+    emailPlaceholder: 'maryam أو maryam@northstars.my',
+    emailHint: 'اكتب الاسم فقط للبريد @northstars.my، أو البريد الكامل إن كان مختلفًا',
     otpLabel: 'رمز التحقق (6 أرقام)',
     otpPlaceholder: 'أدخل الرمز الذي وصلك',
     sendOtp: 'إرسال رمز التحقق',
@@ -70,7 +71,8 @@ const TR = {
     title: 'Admin Login',
     subtitle: 'Admin & Staff Portal',
     emailLabel: 'Email Address',
-    emailPlaceholder: 'admin@northstars.my',
+    emailPlaceholder: 'maryam or maryam@northstars.my',
+    emailHint: 'Type just the name for @northstars.my, or the full email if different',
     otpLabel: 'Verification Code (6 digits)',
     otpPlaceholder: 'Enter the code you received',
     sendOtp: 'Send Verification Code',
@@ -99,6 +101,8 @@ export default function AdminLogin() {
   const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [step, setStep] = useState<Step>('email');
+  // Shorthand: a bare name ("maryam") resolves to maryam@northstars.my.
+  // Any value containing "@" is treated as the full email address.
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
@@ -107,9 +111,20 @@ export default function AdminLogin() {
   const [resendCountdown, setResendCountdown] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+  /** "maryam" → maryam@northstars.my; "x@gmail.com" stays unchanged. */
+  const resolveEmail = (input: string) => {
+    const value = input.trim();
+    return value.includes('@') ? value : value ? value + '@northstars.my' : '';
+  };
+
+  useEffect(() => {
+    if (step === 'email') emailRef.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -168,12 +183,22 @@ export default function AdminLogin() {
   const requestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const resolved = resolveEmail(email);
+    if (!resolved || !resolved.includes('@') || !resolved.includes('.')) {
+      setError(
+        lang === 'ar'
+          ? 'الرجاء إدخال اسم أو بريد إلكتروني صحيح.'
+          : 'Please enter a valid name or email address.'
+      );
+      return;
+    }
+    setEmail(resolved);
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/request-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, turnstile_token: turnstileToken })
+        body: JSON.stringify({ email: resolved, turnstile_token: turnstileToken })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -320,7 +345,9 @@ export default function AdminLogin() {
                       />
                       <input
                         id="adminEmail"
-                        type="email"
+                        ref={emailRef}
+                        type="text"
+                        inputMode="email"
                         autoComplete="email"
                         required
                         placeholder={t('emailPlaceholder')}
@@ -330,6 +357,7 @@ export default function AdminLogin() {
                         className="w-full rounded-xl border-2 border-red-400 bg-red-50/40 px-4 py-3 ps-10 text-sm font-semibold text-ocean-900 placeholder:font-normal placeholder:text-ocean-400 focus:border-red-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-100"
                       />
                     </div>
+                    <p className="mt-2 text-[11px] leading-relaxed text-ocean-500">{t('emailHint')}</p>
                   </div>
                   <div ref={turnstileRef} className="my-2" />
                   {error && (
