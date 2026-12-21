@@ -2,9 +2,9 @@
 // Used by Playwright (and handy locally): node scripts/serve-out.mjs
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 
-const root = normalize(process.argv[2] || 'apps/web/out');
+const root = resolve(process.argv[2] || 'apps/web/out');
 const port = Number(process.argv[3] || 4321);
 
 const TYPES = {
@@ -25,7 +25,7 @@ const TYPES = {
 
 createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url || '/', 'http://localhost').pathname);
-  const file = normalize(join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname));
+  const file = join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
   try {
     if (!file.startsWith(root)) throw new Error('outside root');
     const data = await readFile(file);
