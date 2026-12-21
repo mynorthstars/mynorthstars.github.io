@@ -14,7 +14,7 @@ id = "99b19ad8234842c2a142a0f3a4e07624"
 [[d1_databases]]
 binding = "ADMIN_DB"
 database_name = "northstar-admin"
-database_id = ""
+database_id = "84cba5ae-b107-43fa-96fb-13e6416e86d6"
 
 # Routes and secrets are managed at deploy time:
 #   route:   northstars.my/api/*   (Cloudflare dashboard / wrangler)
