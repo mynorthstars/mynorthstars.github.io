@@ -1,0 +1,145 @@
+// Travel domain logic, extracted from the legacy booking module
+// (assets/js/booking.js) without changing its rules. Pure functions only,
+// so they can be tested in isolation and reused by the Worker later.
+
+export interface SeasonRule {
+  label: string;
+  from: string;
+  to: string;
+  multiplier: number;
+}
+
+/**
+ * Seasonal pricing rules – identical to SEASONS in booking.js:
+ * - MM-DD ranges repeat every year and may wrap over New Year.
+ * - YYYY-MM-DD ranges pin exact dates for holidays that move.
+ * - The first matching rule wins.
+ */
+export const SEASONS: readonly SeasonRule[] = [
+  { label: 'موسم الذروة – كريسماس ورأس السنة', from: '12-15', to: '01-10', multiplier: 1.3 },
+  { label: 'عيد الفطر', from: '2027-03-18', to: '2027-03-25', multiplier: 1.25 },
+  { label: 'عطلة المدارس في ماليزيا', from: '05-25', to: '06-10', multiplier: 1.15 }
+];
+
+export function inDateRange(date: string, from: string, to: string): boolean {
+  if (!date) return false;
+  const monthDay = date.slice(5);
+  if (from.length === 5 && to.length === 5) {
+    return from <= to ? monthDay >= from && monthDay <= to : monthDay >= from || monthDay <= to;
+  }
+  return date >= from && date <= to;
+}
+
+export function seasonFor(date: string, rules: readonly SeasonRule[] = SEASONS): SeasonRule | null {
+  if (!date) return null;
+  return rules.find((rule) => inDateRange(date, rule.from, rule.to)) ?? null;
+}
+
+export function roundToTen(value: number): number {
+  return Math.round(value / 10) * 10;
+}
+
+export interface QuoteInput {
+  base: number;
+  date?: string;
+  addonTotal?: number;
+  rules?: readonly SeasonRule[];
+  /** Standalone services never get seasonal pricing. */
+  isService?: boolean;
+}
+
+export interface Quote {
+  total: number;
+  /** Base price after the seasonal multiplier. */
+  base: number;
+  season: SeasonRule | null;
+  addonTotal: number;
+}
+
+export function quote({
+  base,
+  date = '',
+  addonTotal = 0,
+  rules = SEASONS,
+  isService = false
+}: QuoteInput): Quote {
+  // Seasonal rules apply to trips only – never to symbolic amounts or services.
+  const season = base >= 50 && !isService && date ? seasonFor(date, rules) : null;
+  const adjusted = base * (season?.multiplier ?? 1);
+  return { total: roundToTen(adjusted + addonTotal), base: adjusted, season, addonTotal };
+}
+
+export function depositAmount(total: number, rate: number): number {
+  return roundToTen(total * rate);
+}
+
+/* ---------- Currency display ---------- */
+
+export type Currency = 'MYR' | 'SAR' | 'USD';
+
+/** Approximate display-only rates from MYR. Real charges always happen in MYR. */
+export const RATES: Record<Currency, number> = { MYR: 1, SAR: 0.85, USD: 0.226 };
+
+export const CURRENCY_LABELS: Record<Currency, string> = {
+  MYR: 'ر.م',
+  SAR: 'ر.س',
+  USD: 'دولار'
+};
+
+export function convert(amountMyr: number, currency: Currency): number {
+  if (currency === 'MYR') return amountMyr;
+  const value = amountMyr * RATES[currency];
+  // Keep cents for tiny amounts so a 1 MYR product does not round to zero.
+  return value < 10 ? Math.round(value * 100) / 100 : Math.round(value);
+}
+
+export function formatAmount(amount: number): string {
+  return amount.toLocaleString('en-US');
+}
+
+export function formatMoney(amountMyr: number, currency: Currency, label?: string): string {
+  return formatAmount(convert(amountMyr, currency)) + ' ' + (label ?? CURRENCY_LABELS[currency]);
+}
+
+/* ---------- Booking references ---------- */
+
+export function makeReference(now: Date = new Date(), random: () => number = Math.random): string {
+  const stamp =
+    String(now.getFullYear()).slice(2) +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    String(now.getDate()).padStart(2, '0');
+  const rand = random().toString(36).slice(2, 5).toUpperCase();
+  return `NS-${stamp}-${rand}`;
+}
+
+/* ---------- Package ids ---------- */
+
+export interface PackageId {
+  country: string;
+  index: number;
+}
+
+/** Package ids come from the cards: `<country>-<index>` (e.g. malaysia-0). */
+export function parsePackageId(id: string): PackageId | null {
+  const match = /^([a-z]+)-(\d+)$/.exec(id);
+  if (!match) return null;
+  const [, country, index] = match;
+  if (!country || !index) return null;
+  return { country, index: Number(index) };
+}
+
+/* ---------- Payment links ---------- */
+
+export interface PaymentLinks {
+  byPackage: Record<string, string>;
+  full?: string;
+  deposit?: string;
+}
+
+export function resolvePaymentLink(
+  links: PaymentLinks,
+  packageId: string,
+  mode: 'full' | 'deposit'
+): string {
+  return links.byPackage[`${packageId}:${mode}`] ?? links.byPackage[packageId] ?? links[mode] ?? '';
+}

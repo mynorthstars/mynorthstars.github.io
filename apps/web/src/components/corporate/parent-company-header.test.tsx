@@ -1,0 +1,38 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { LanguageProvider } from '@northstars/i18n/react';
+
+import { ParentCompanyHeader } from './parent-company-header';
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  )
+}));
+
+afterEach(cleanup);
+
+describe('ParentCompanyHeader', () => {
+  it('shows the parent identity above the business level with no subsidiary CTA', () => {
+    render(
+      <LanguageProvider>
+        <ParentCompanyHeader />
+      </LanguageProvider>
+    );
+
+    expect(screen.getByText('NorthStars Group')).toBeInTheDocument();
+    expect(screen.getByText('TRAVEL · ECOMMERCE · VENTURES')).toBeInTheDocument();
+    // no booking/shop CTA at the parent level
+    expect(screen.queryByText(/احجز|تسوّق|ابدأ شراكتك/)).toBeNull();
+  });
+});

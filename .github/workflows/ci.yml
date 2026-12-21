@@ -7,7 +7,7 @@ on:
 
 jobs:
   verify:
-    name: Typecheck · Test · Build
+    name: Format · Lint · Types · Tests · Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +21,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:all
       - run: pnpm build

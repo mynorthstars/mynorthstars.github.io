@@ -1,0 +1,22 @@
+{
+  "name": "@northstars/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@northstars/branding": "workspace:*",
+    "@northstars/i18n": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": ">=19",
+    "react-dom": ">=19"
+  }
+}

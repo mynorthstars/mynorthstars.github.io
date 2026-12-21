@@ -2,19 +2,27 @@
   "name": "@northstars/web",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@northstars/branding": "workspace:*",
+    "@northstars/i18n": "workspace:*",
+    "@northstars/ui": "workspace:*",
+    "lucide-react": "^0.574.0",
     "next": "^16.5.3",
+    "postcss": "^8.5.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@northstars/config": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.1.2"
+    "tailwindcss": "^4.3.5",
+    "typescript": "6.0.3"
   }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "@northstars/i18n",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.tsx"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "react": ">=19"
+  }
+}

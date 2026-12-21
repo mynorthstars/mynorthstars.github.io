@@ -1,0 +1,111 @@
+# NorthStars Group Design System
+
+Status: Phase 2 of the Next.js migration (`migration/nextjs`)
+Owner: NorthStars Group · Applies to: `apps/web` and every `@northstars/*` package
+
+The design system encodes the corporate hierarchy once and reuses it everywhere:
+
+```
+NorthStars Group            ← parent identity (never a tab)
+├── NorthStar Travel        ← sibling business
+├── NorthStar eCommerce     ← sibling business
+└── NorthStar Ventures      ← sibling business
+```
+
+## 1. Packages
+
+| Package | Responsibility |
+| --- | --- |
+| `@northstars/branding` | Parent + three business brand definitions, sibling order, URL→business resolution |
+| `@northstars/ui` | Reusable interface primitives (`Container`, `Button`, `ButtonLink`, `BrandMark`, `LanguageSwitcher`) |
+| `@northstars/i18n` | Locale registry, dictionaries, `translate()`, `detectLocale()` and the React `LanguageProvider` / `useLanguage()` |
+| `@northstars/travel-core` | Pure Travel domain logic (seasons, quotes, deposits, currency, references, package ids, payment-link resolution) |
+| `@northstars/config` | Shared tsconfig, Prettier config and ESLint base |
+
+## 2. Tokens
+
+Tokens are the Tailwind v4 `@theme` block in `apps/web/src/app/globals.css`
+(the only place Tailwind can see `@theme` together with `@import 'tailwindcss'`).
+They carry the legacy palette unchanged:
+
+| Token group | Meaning | Example |
+| --- | --- | --- |
+| `--color-emerald-*` | Sky blue from the logo's globe | `bg-emerald-600` `#146a8e` |
+| `--color-ocean-*` | Deep navy from the logo's plane | `bg-ocean-900` `#0d1230` |
+| `--color-gold-*` | Sunset orange from the island/sun | `bg-gold-400` `#f7941d` |
+| `--color-sand-*` | Warm neutral backgrounds | `bg-sand-50` `#fdfbf6` |
+| `--color-ink` | Body text | `text-ink` `#132420` |
+| `--font-display` / `--font-body` | Cairo / Tajawal via `next/font` | `font-display` |
+| `--shadow-soft` / `--shadow-gold` | Elevation | `shadow-soft` |
+
+Typography is Arabic-first: Cairo for display, Tajawal for body, loaded with
+`next/font/google` (self-hosted at build, no runtime Google Fonts request).
+
+## 3. Brand definitions
+
+`@northstars/branding` is the single source of the hierarchy:
+
+```ts
+import { GROUP, BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
+
+GROUP.name                       // 'NorthStars Group'
+BUSINESSES.travel.name           // 'NorthStar Travel'
+BUSINESS_ORDER                  // ['travel', 'ecommerce', 'ventures'] – Travel first
+businessForPath('/ecommerce/')   // 'ecommerce'
+businessForPath('/group/')       // null – the parent is not a business
+```
+
+Each `Brand` carries `key, name, descriptor (Arabic), tagline, href, icon, accent`.
+`accent` is applied through inline custom properties, never as dynamic Tailwind
+class names (the scanner cannot see those).
+
+## 4. Components (`@northstars/ui`)
+
+| Component | Notes |
+| --- | --- |
+| `Container` | Max-width + responsive horizontal padding |
+| `Button` / `ButtonLink` | Variants `primary`, `secondary`, `ghost`; sizes `sm`, `md`; focus-visible ring |
+| `BrandMark` | Logo + name + optional descriptor/tagline; `tone` `onDark`/`onLight`; presentational only (wrap it in a link) |
+| `LanguageSwitcher` | AR/EN/MS `<select>` backed by `useLanguage()` |
+
+Corporate composition lives in the app (`apps/web/src/components/corporate`):
+
+- `ParentCompanyHeader` – Level 1, persistent, no subsidiary CTA.
+- `BusinessTabs` – Level 2, three horizontal siblings; the active tab follows
+  `usePathname()` via `businessForPath()` (URL is the source of truth).
+- `BusinessPageHeader` – business brand, navigation and CTA inside the workspace.
+
+## 5. Internationalisation
+
+Same model as the legacy site: Arabic is the source, dictionary keys are the
+Arabic strings, `en`/`ms` dictionaries keep 421 keys each, language choice is
+stored in `localStorage['northstar-locale']`, direction flips RTL↔LTR. No new
+i18n library. `LanguageProvider` restores the stored locale after hydration so
+the static HTML stays Arabic-first.
+
+## 6. Accessibility
+
+- Semantics: one `header` banner, `nav` for the tabs, `main` per workspace.
+- Tabs use `aria-current="page"` on real links (navigation, not fake tabs).
+- Every interactive element has a `focus-visible` ring.
+- axe-core audits: zero violations on `/`, `/ecommerce/`, `/ventures/`, `/group/`
+  (colour-contrast excluded in jsdom/live runs where it cannot be measured) and
+  in component tests.
+
+## 7. Styling constraints (documented on purpose)
+
+- Tailwind v4 with the Next app: `@theme` must be in the app's CSS entry;
+  imported CSS files are separate modules (Turbopack) and cannot carry `@theme`.
+- `@source` points at `packages/ui/src` so design-system classes are generated.
+- The build currently uses **webpack** (`next build --webpack`): Turbopack's
+  PostCSS pass does not run Tailwind's content scanning in this workspace setup.
+  Revisit when Turbopack handles Tailwind v4 source detection correctly.
+
+## 8. Conventions
+
+- Files `kebab-case.tsx`, exported symbols `PascalCase`, hooks `use*`.
+- Components accept `className` and merge it last.
+- Business-specific logic never enters `@northstars/ui`; shared logic never
+  enters a business folder.
+- New business = one `Brand` entry + one route folder + one card; the tabs and
+  typechecking update automatically (`BusinessKey` is a union).

@@ -1,0 +1,15 @@
+{
+  "name": "@northstars/config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint/base.mjs",
+    "./prettier": "./prettier.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint-config-prettier": "^10.2.0",
+    "typescript-eslint": "^8.76.0"
+  }
+}

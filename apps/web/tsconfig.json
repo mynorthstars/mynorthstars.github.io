@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@northstars/config/tsconfig.base.json",
   "compilerOptions": {
     "jsx": "preserve",
     "noEmit": true,

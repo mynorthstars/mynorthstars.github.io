@@ -7,7 +7,13 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   images: {
     unoptimized: true
-  }
+  },
+  transpilePackages: [
+    '@northstars/branding',
+    '@northstars/i18n',
+    '@northstars/travel-core',
+    '@northstars/ui'
+  ]
 };
 
 export default nextConfig;

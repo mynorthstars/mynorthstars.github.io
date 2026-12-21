@@ -1,29 +1,59 @@
-:root {
-  color-scheme: light;
+/* Tailwind entry for the app.
+   The @theme block is the design-token layer of the NorthStars design system.
+   It lives in the app entry because Tailwind v4 must see @theme in the same
+   file as @import "tailwindcss" (Turbopack treats imported CSS as separate
+   modules). Component primitives and brand definitions stay in @northstars/ui
+   and @northstars/branding. */
+@import 'tailwindcss';
+
+/* Classes used by the design-system package must be scanned too. */
+@source '../../../../packages/ui/src';
+
+@theme {
+  /* sky blue – from the logo's globe/ocean */
+  --color-emerald-50: #eaf7fd;
+  --color-emerald-100: #cceffa;
+  --color-emerald-200: #99dff5;
+  --color-emerald-400: #29abe2;
+  --color-emerald-500: #1f8fc0;
+  --color-emerald-600: #146a8e;
+  --color-emerald-700: #105a78;
+  --color-emerald-800: #12526a;
+  --color-emerald-900: #0d3d4f;
+
+  /* deep navy – from the logo's plane/swoosh */
+  --color-ocean-50: #eceefa;
+  --color-ocean-100: #ccd0f0;
+  --color-ocean-400: #4a55b0;
+  --color-ocean-500: #2b3990;
+  --color-ocean-600: #232f78;
+  --color-ocean-700: #1b2560;
+  --color-ocean-800: #141b48;
+  --color-ocean-900: #0d1230;
+
+  /* sunset orange – from the logo's island/sun */
+  --color-gold-50: #fff4e6;
+  --color-gold-100: #ffe0b3;
+  --color-gold-300: #ffbf66;
+  --color-gold-400: #f7941d;
+  --color-gold-500: #e07d0a;
+  --color-gold-600: #b86408;
+
+  /* warm neutrals */
+  --color-sand-50: #fdfbf6;
+  --color-sand-100: #faf6ec;
+  --color-sand-200: #f3ecd9;
+  --color-ink: #132420;
+
+  /* Arabic-first typography (font variables come from next/font) */
+  --font-display: var(--font-cairo), 'Cairo', sans-serif;
+  --font-body: var(--font-tajawal), 'Tajawal', sans-serif;
+
+  /* elevation */
+  --shadow-soft: 0 20px 45px -15px rgba(6, 30, 24, 0.25);
+  --shadow-gold: 0 10px 30px -8px rgba(201, 162, 75, 0.45);
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 2.5rem 1.25rem;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Tajawal', sans-serif;
-  background: #fdfbf6;
-  color: #132420;
-  line-height: 1.7;
-}
-
-main {
-  max-width: 42rem;
-  margin: 0 auto;
-}
-
-a {
-  color: #146a8e;
-}
-
-ul {
-  padding-inline-start: 1.25rem;
+html {
+  scroll-behavior: smooth;
 }
