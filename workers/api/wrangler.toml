@@ -6,12 +6,18 @@ main = "src/worker.mjs"
 compatibility_date = "2024-09-23"
 
 # Production KV namespace for orders, leads and counters.
-# The namespace id is an infrastructure identifier, not a secret (see agent.md).
 [[kv_namespaces]]
 binding = "ORDERS"
 id = "99b19ad8234842c2a142a0f3a4e07624"
 
+# Production D1 database for admin users, sessions, stock, audit logs.
+[[d1_databases]]
+binding = "ADMIN_DB"
+database_name = "northstar-admin"
+database_id = ""
+
 # Routes and secrets are managed at deploy time:
 #   route:   northstars.my/api/*   (Cloudflare dashboard / wrangler)
-#   secrets: STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN, STRIPE_KEY, …
+#   secrets: STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN, STRIPE_KEY, RESEND_KEY,
+#            REPORT_EMAIL, EMAIL_FROM, ADMIN_SEED_EMAIL
 #            via `wrangler secret put <NAME>` – never in this file.

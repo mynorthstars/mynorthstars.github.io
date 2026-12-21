@@ -46,6 +46,10 @@ export interface QuoteInput {
   rules?: readonly SeasonRule[];
   /** Standalone services never get seasonal pricing. */
   isService?: boolean;
+  /** Stock-checked quantity requested (for stock validation). */
+  requestedQty?: number;
+  /** Available stock from D1 (null = unmanaged). */
+  availableStock?: number | null;
 }
 
 export interface Quote {
@@ -54,6 +58,13 @@ export interface Quote {
   base: number;
   season: SeasonRule | null;
   addonTotal: number;
+  /** Stock status after quote. */
+  stock?: {
+    available: number | null;
+    requested: number;
+    sufficient: boolean;
+    lowStock: boolean;
+  };
 }
 
 export function quote({
@@ -61,12 +72,24 @@ export function quote({
   date = '',
   addonTotal = 0,
   rules = SEASONS,
-  isService = false
+  isService = false,
+  requestedQty = 1,
+  availableStock = null
 }: QuoteInput): Quote {
   // Seasonal rules apply to trips only – never to symbolic amounts or services.
   const season = base >= 50 && !isService && date ? seasonFor(date, rules) : null;
   const adjusted = base * (season?.multiplier ?? 1);
-  return { total: roundToTen(adjusted + addonTotal), base: adjusted, season, addonTotal };
+  const total = roundToTen(adjusted + addonTotal);
+
+  // Stock status.
+  let stock;
+  if (availableStock !== null && availableStock !== undefined) {
+    const sufficient = availableStock >= requestedQty;
+    const lowStock = availableStock <= 5 && availableStock >= 0;
+    stock = { available: availableStock, requested: requestedQty, sufficient, lowStock };
+  }
+
+  return { total, base: adjusted, season, addonTotal, ...(stock ? { stock } : {}) };
 }
 
 export function depositAmount(total: number, rate: number): number {

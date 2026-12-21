@@ -46,6 +46,8 @@ interface ProductBase {
   myr: number | null;
   /** What the price refers to (rendered as / للشخص etc.). */
   priceUnit?: PriceUnit;
+  /** Current stock quantity (admin-managed via D1). null = unmanaged/unlimited. */
+  stock?: number | null;
   includes: readonly Inclusion[];
   icon?: string;
 }
@@ -89,6 +91,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'سيلانجور · بينانج · كوالالمبور',
     myr: 4900,
     priceUnit: 'two-travellers',
+    stock: 50,
     includes: STANDARD_INCLUDES
   },
   {
@@ -99,6 +102,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'سيلانجور · لنكاوي · كوالالمبور',
     myr: 5900,
     priceUnit: 'two-travellers',
+    stock: 40,
     includes: STANDARD_INCLUDES
   },
   {
@@ -111,6 +115,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     priceUnit: 'two-travellers',
     badge: 'الأكثر شمولًا',
     featured: true,
+    stock: 30,
     includes: STANDARD_INCLUDES
   },
   {
@@ -122,6 +127,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 180,
     priceUnit: 'person',
     badge: 'أرخص بداية',
+    stock: 100,
     includes: [
       inc('نقل خاص من الفندق وإليه', 'car'),
       inc('مرشد ناطق بالعربية', 'user-check'),
@@ -136,6 +142,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'KLIA / KLIA2 · الفندق في كوالالمبور',
     myr: 150,
     priceUnit: 'car',
+    stock: 200,
     includes: [
       inc('متوفر 24/7', 'clock-4'),
       inc('سائق يترقبكم عند باب الوصول', 'user-check'),
@@ -150,6 +157,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'لنكاوي · شاطئ بينانغ · جسر السماء',
     myr: 1200,
     priceUnit: 'two-travellers',
+    stock: 60,
     includes: [
       inc('فندق 3 نجوم', 'building-2'),
       inc('نقل خاص وجولات', 'car'),
@@ -165,6 +173,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 10,
     badge: 'عرض تجريبي',
     featured: true,
+    stock: 500,
     includes: [
       inc('استشارة أولية عبر واتساب', 'check'),
       inc('تخطيط مبدئي لمسار الرحلة', 'check'),
@@ -181,6 +190,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'بانكوك · فوكت',
     myr: 5199,
     priceUnit: 'two-travellers',
+    stock: 40,
     includes: STANDARD_INCLUDES
   },
   {
@@ -191,6 +201,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'بانكوك · فوكت · كرابي',
     myr: 5999,
     priceUnit: 'two-travellers',
+    stock: 35,
     includes: STANDARD_INCLUDES
   },
   {
@@ -203,6 +214,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     priceUnit: 'two-travellers',
     badge: 'الأكثر شمولًا',
     featured: true,
+    stock: 25,
     includes: STANDARD_INCLUDES
   },
   {
@@ -214,6 +226,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 2200,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
+    stock: 80,
     includes: [
       inc('طيران ذهاب وإياب', 'plane'),
       inc('فندق 3 نجوم', 'building-2'),
@@ -230,6 +243,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'جاكرتا · بالي',
     myr: 5299,
     priceUnit: 'two-travellers',
+    stock: 40,
     includes: STANDARD_INCLUDES
   },
   {
@@ -240,6 +254,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     cities: 'جاكرتا · بالي · بونشاك',
     myr: 6199,
     priceUnit: 'two-travellers',
+    stock: 35,
     includes: STANDARD_INCLUDES
   },
   {
@@ -252,6 +267,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     priceUnit: 'two-travellers',
     badge: 'الأكثر شمولًا',
     featured: true,
+    stock: 25,
     includes: STANDARD_INCLUDES
   },
   {
@@ -263,6 +279,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 2400,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
+    stock: 80,
     includes: [
       inc('طيران ذهاب وإياب', 'plane'),
       inc('فندق 3 نجوم', 'building-2'),
@@ -280,6 +297,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: 'سنغافورة',
     myr: 5699,
     priceUnit: 'two-travellers',
+    stock: 40,
     includes: [
       inc('فندق', 'building-2'),
       inc('سائق خاص وجولات سياحية', 'car'),
@@ -296,6 +314,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 1800,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
+    stock: 90,
     includes: [
       inc('فندق 3 نجوم', 'building-2'),
       inc('سائق خاص وجولات سياحية', 'car'),
@@ -313,6 +332,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: '7 أيام / 6 ليالٍ',
     myr: 4799,
     priceUnit: 'two-travellers',
+    stock: 35,
     includes: [
       inc('فندق', 'building-2'),
       inc('سائق خاص وجولات سياحية', 'car'),
@@ -328,6 +348,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     location: '7 أيام / 6 ليالٍ',
     myr: 4799,
     priceUnit: 'two-travellers',
+    stock: 35,
     includes: [
       inc('فندق', 'building-2'),
       inc('سائق خاص وجولات سياحية', 'car'),
@@ -343,6 +364,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     myr: 3200,
     priceUnit: 'two-travellers',
     badge: 'أرخص بداية',
+    stock: 45,
     includes: [
       inc('طيران ذهاب وإياب', 'plane'),
       inc('فندق كهفي (Cave Hotel)', 'building-2'),
@@ -361,6 +383,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     description: 'تذوق أشهر المطاعم الحلال مع مرشد عربي في كوالالمبور.',
     myr: 250,
     priceUnit: 'person',
+    stock: 100,
     icon: 'utensils-crossed',
     includes: []
   },
@@ -373,6 +396,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     description: 'سيارة مكيفة وسائق مرن طوال اليوم حسب برنامجكم.',
     myr: 300,
     priceUnit: 'car',
+    stock: 50,
     icon: 'car',
     includes: []
   },
@@ -382,8 +406,9 @@ export const SERVICES: readonly ServiceProduct[] = [
     category: 'bookable',
     title: 'تخطيط رحلة مخصص',
     subtitle: 'عبر واتساب',
-    description: 'خطة سفر مفصلة يومًا بيوم، تُخصم قيمتها عند الحجز الكامل.',
+    description: 'خطة سفر مفصل يومًا بيوم، تُخصم قيمتها عند الحجز الكامل.',
     myr: 199,
+    stock: 200,
     icon: 'map-pin',
     includes: []
   },
@@ -395,6 +420,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     subtitle: 'تسليم رقمي فوري',
     description: 'إنترنت فور الوصول لجميع أفراد العائلة.',
     myr: 50,
+    stock: 1000,
     icon: 'smartphone',
     includes: []
   },
@@ -406,6 +432,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     subtitle: 'لكل مسافر',
     description: 'تغطية سفر بالتعاون مع شركة تأمين معتمدة.',
     myr: 120,
+    stock: 500,
     icon: 'shield-check',
     includes: []
   },
@@ -418,6 +445,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     description: 'مرشدة عربية محترفة للمجموعات النسائية والرحلات العائلية النسائية.',
     myr: 450,
     priceUnit: 'day',
+    stock: 30,
     icon: 'user-round',
     includes: []
   },
@@ -429,6 +457,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     description:
       'جولات تذوق وتصوير في مطاعم كوالالمبور مع خبير محلي لمدوني الطعام وصناع المحتوى من خارج ماليزيا.',
     myr: null,
+    stock: 100,
     icon: 'camera',
     includes: []
   },
@@ -439,6 +468,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'باقة منشئي المحتوى',
     description: 'مواقع تصوير مميزة، مرشد يعرف أفضل الزوايا والأوقات، وتنسيق كامل ليوم تصوير.',
     myr: null,
+    stock: 100,
     icon: 'clapperboard',
     includes: []
   },
@@ -449,6 +479,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'حجز فندق فقط',
     description: 'فنادق مختارة بمعايير حلال وقرب من المساجد، دون باقة كاملة.',
     myr: null,
+    stock: 1000,
     icon: 'building-2',
     includes: []
   },
@@ -459,6 +490,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'السياحة العلاجية',
     description: 'تنسيق مع المستشفيات، مرافق عربي، وإقامة مريحة.',
     myr: null,
+    stock: 100,
     icon: 'stethoscope',
     includes: []
   },
@@ -469,6 +501,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'خدمات الطلاب',
     description: 'استقبال، سكن، وتجديد التأشيرة للطلاب في ماليزيا.',
     myr: null,
+    stock: 100,
     icon: 'graduation-cap',
     includes: []
   },
@@ -479,6 +512,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'الاستقرار والسكن',
     description: 'بحث سكن، مدارس، وإجراءات الإقامة لعائلتكم.',
     myr: null,
+    stock: 100,
     icon: 'home',
     includes: []
   },
@@ -489,6 +523,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'المساعدة في التأشيرات',
     description: 'إرشاد وتجهيز مستندات التأشيرة خطوة بخطوة.',
     myr: null,
+    stock: 100,
     icon: 'stamp',
     includes: []
   },
@@ -499,6 +534,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'سفر الشركات والفعاليات',
     description: 'تنظيم رحلات العمل والفعاليات بفواتير رسمية.',
     myr: null,
+    stock: 100,
     icon: 'briefcase',
     includes: []
   },
@@ -509,6 +545,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'كونسيرج شهر العسل',
     description: 'ترتيبات رومانسية كاملة: فنادق، مطاعم، وجلسة تصوير.',
     myr: null,
+    stock: 100,
     icon: 'heart',
     includes: []
   },
@@ -519,6 +556,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     title: 'بطاقات الهدايا',
     description: 'أهدوا رحلة أو خدمة لمن تحبون، بقيمة تختارونها.',
     myr: null,
+    stock: 1000,
     icon: 'gift',
     includes: []
   }
