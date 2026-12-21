@@ -124,6 +124,7 @@ Last updated: 2026-12-21
 | 2026-12-22 | **Enterprise — order total tracking** — `orderRecord` now stores both `amount` (deposit/full due) and `total` (full package price). |
 | 2026-12-22 | **Enterprise — error beacon** — Frontend sends unhandled JS errors to `/api/event/js_error`. |
 | 2026-12-22 | **Enterprise — Dependabot** — `.github/dependabot.yml` for weekly pnpm dependency updates. |
+| 2026-12-22 | **Production cutover to Cloudflare Pages** — Next.js static export deployed to production on `northstars.my`. Custom domain active and verified. All 18 routes return 200. Legacy URL 301 redirects working. Worker API (`/api/*`) intact. Zoho MX/TXT records untouched. Rollback-safe: GitHub Pages on `main` still intact. |
 
 ---
 
