@@ -197,14 +197,8 @@ test('unknown routes return 404', async () => {
 });
 
 test('the scheduled report handler stores a daily report', async () => {
-  const { handlers, kv } = await setup();
-  let pending;
-  handlers.scheduled({
-    waitUntil(promise) {
-      pending = promise;
-    }
-  });
-  await pending;
+  const { handlers, kv, env } = await setup();
+  await handlers.scheduled({}, env, { waitUntil() {} });
 
   const reports = await kv.list({ prefix: 'report:' });
   assert.equal(reports.keys.length, 1);

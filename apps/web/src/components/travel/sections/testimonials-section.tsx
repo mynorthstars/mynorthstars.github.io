@@ -26,6 +26,12 @@ const TESTIMONIALS = [
   }
 ] as const;
 
+/**
+ * Google Business Profile review link. Left empty until the owner creates the
+ * listing (see PENDING.md #6); set it to the public review URL when available.
+ */
+const GOOGLE_BUSINESS_URL = '';
+
 export function TestimonialsSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
 
@@ -79,14 +85,18 @@ export function TestimonialsSection({ locale }: { locale: Locale }) {
 
       <p className="mt-10 text-center text-sm text-ocean-500">
         {t('راجعو تقييماتنا على')}{' '}
-        <a
-          href="https://g.page/r/"
-          target="_blank"
-          rel="noopener"
-          className="font-bold text-emerald-600 underline hover:text-emerald-800"
-        >
-          Google Business Profile
-        </a>{' '}
+        {GOOGLE_BUSINESS_URL ? (
+          <a
+            href={GOOGLE_BUSINESS_URL}
+            target="_blank"
+            rel="noopener"
+            className="font-bold text-emerald-600 underline hover:text-emerald-800"
+          >
+            Google Business Profile
+          </a>
+        ) : (
+          <span className="font-bold text-ocean-600">Google Business Profile</span>
+        )}{' '}
         {t('— وسنعرض بآرائكم الحقيقية قريبًا.')}
       </p>
     </section>

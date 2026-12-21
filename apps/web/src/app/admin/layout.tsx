@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import '@/app/globals.css';
+
+import { fontClassName } from '@/components/corporate/root-document';
+
 export const metadata: Metadata = {
   title: 'Northstar Admin',
   description: 'NorthStar Travel administration panel',
@@ -14,21 +18,8 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@300;400;500;700&display=swap"
-          rel="stylesheet"
-          crossOrigin=""
-        />
-      </head>
-      <body className="bg-sand-50 text-ink font-body antialiased min-h-screen">
-        {children}
-      </body>
+    <html lang="ar" dir="rtl" className={fontClassName}>
+      <body className="bg-sand-50 text-ink font-body antialiased min-h-screen">{children}</body>
     </html>
   );
 }

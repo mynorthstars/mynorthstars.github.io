@@ -5,8 +5,8 @@ import { Mail, Lock, AlertCircle, Send, ArrowRight } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin/auth';
 
-// Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY or default placeholder
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x0000000000000000000000000000000000000000';
+// Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY (empty = widget disabled)
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
 
 // Cloudflare Zero Trust Access login URL - set via NEXT_PUBLIC_CF_ACCESS_LOGIN_URL
 // Example: https://your-team.cloudflareaccess.com/cdn-cgi/access/login?callback=https://northstars.my/admin/dashboard/
@@ -98,9 +98,10 @@ export default function AdminLogin() {
     }
   }, [resendCountdown]);
 
-  // Initialize Turnstile widget after mount
+  // Initialize Turnstile widget after mount (skipped when no site key is configured)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!TURNSTILE_SITE_KEY) return;
     if (window.turnstile) {
       renderTurnstile();
     } else {
@@ -115,7 +116,7 @@ export default function AdminLogin() {
   }, []);
 
   const renderTurnstile = () => {
-    if (!turnstileRef.current || !window.turnstile) return;
+    if (!TURNSTILE_SITE_KEY || !turnstileRef.current || !window.turnstile) return;
     window.turnstile.render(turnstileRef.current, {
       siteKey: TURNSTILE_SITE_KEY,
       callback: (token: string) => {
@@ -144,7 +145,7 @@ export default function AdminLogin() {
   const requestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!turnstileToken) {
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
       setError('يُرجى إكمال التحقق من Turnstile. / Please complete Turnstile verification.');
       return;
     }

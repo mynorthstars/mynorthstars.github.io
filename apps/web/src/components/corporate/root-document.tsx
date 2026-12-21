@@ -19,7 +19,11 @@ const tajawal = Tajawal({
   display: 'swap'
 });
 
+/** Font variable class names – shared by every root layout (Ar/En/Ms/Admin). */
+export const fontClassName = `${cairo.variable} ${tajawal.variable}`;
+
 export const rootMetadata: Metadata = {
+  metadataBase: new URL('https://northstars.my'),
   title: { default: 'NorthStars Group', template: '%s · NorthStars Group' },
   description:
     'NorthStars Group – the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures.'
@@ -46,8 +50,10 @@ export function RootDocument({
   children: ReactNode;
 }) {
   return (
-    <html lang={lang} dir={dir} className={`${cairo.variable} ${tajawal.variable}`}>
-      <head>
+    <html lang={lang} dir={dir} className={fontClassName}>
+      <body className="bg-sand-50 font-body text-ink antialiased">
+        <ErrorBeacon />
+        {children}
         {WEB_ANALYTICS_TOKEN && (
           <script
             defer
@@ -55,10 +61,6 @@ export function RootDocument({
             data-cf-beacon={`{"token": "${WEB_ANALYTICS_TOKEN}"}`}
           />
         )}
-      </head>
-      <body className="bg-sand-50 font-body text-ink antialiased">
-        <ErrorBeacon />
-        {children}
       </body>
     </html>
   );

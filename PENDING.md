@@ -125,6 +125,14 @@ Last updated: 2026-12-21
 | 2026-12-22 | **Enterprise — error beacon** — Frontend sends unhandled JS errors to `/api/event/js_error`. |
 | 2026-12-22 | **Enterprise — Dependabot** — `.github/dependabot.yml` for weekly pnpm dependency updates. |
 | 2026-12-22 | **Production cutover to Cloudflare Pages** — Next.js static export deployed to production on `northstars.my`. Custom domain active and verified. All 18 routes return 200. Legacy URL 301 redirects working. Worker API (`/api/*`) intact. Zoho MX/TXT records untouched. Rollback-safe: GitHub Pages on `main` still intact. |
+| 2026-12-22 | **Live hydration bug fixed** — root layouts rendered a manual `<head>`; React hydration wiped the server-rendered head (no CSS, empty title, React #418). Head removed from `root-document.tsx`; admin layout now reuses the same fonts + global CSS (was unstyled and loading Google Fonts externally). |
+| 2026-12-22 | **CSP fixed at the edge** — the Cloudflare Transform Rule CSP is now in sync with `_headers` (`font-src 'self'`, `style-src 'unsafe-inline'`, analytics/Turnstile/Stripe sources). Self-hosted fonts load again. |
+| 2026-12-22 | **Email obfuscation disabled** (Scrape Shield) — Cloudflare's runtime email decoder rewrote text nodes and broke React hydration on `/ventures/`. |
+| 2026-12-22 | **Favicon 404 fixed** — `favicon.ico` (public) + `icon.svg` (app) added; `metadataBase` set so canonical/hreflang are absolute URLs. |
+| 2026-12-22 | **Missing Arabic travel-guide page restored** (`/travel-guide/` was in sitemap + redirects but had no route); sitemap cleaned of noindex booking-confirmed URLs. |
+| 2026-12-22 | **Admin login hardened** — Turnstile widget only renders when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set (was throwing with an invalid placeholder key). |
+| 2026-12-22 | **EN/MS translation gap fixed** — catalogue description typo (`مفصل` → `مفصلة`) restored the dictionary lookup; e2e translations 34/34. |
+| 2026-12-22 | **Worker test harness updated for ESM worker** — 12/12 worker tests pass again. |
 
 ---
 

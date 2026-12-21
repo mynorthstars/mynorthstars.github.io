@@ -406,7 +406,7 @@ export const SERVICES: readonly ServiceProduct[] = [
     category: 'bookable',
     title: 'تخطيط رحلة مخصص',
     subtitle: 'عبر واتساب',
-    description: 'خطة سفر مفصل يومًا بيوم، تُخصم قيمتها عند الحجز الكامل.',
+    description: 'خطة سفر مفصلة يومًا بيوم، تُخصم قيمتها عند الحجز الكامل.',
     myr: 199,
     stock: 200,
     icon: 'map-pin',

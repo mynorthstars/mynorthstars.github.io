@@ -32,8 +32,12 @@ export function createMockKV(initial = {}) {
 }
 
 export async function loadWorker({ kv = createMockKV(), bindings = {}, fetchMock } = {}) {
-  const source = await readFile(WORKER_SOURCE, 'utf8');
-  const handlers = {};
+  // The Worker is an ES module (`export default { fetch, scheduled }`), but a VM
+  // context runs plain scripts – swap the export for a global and read it back.
+  const source = (await readFile(WORKER_SOURCE, 'utf8')).replace(
+    /^export default/m,
+    'var __workerModule ='
+  );
 
   const sandbox = {
     console,
@@ -50,9 +54,6 @@ export async function loadWorker({ kv = createMockKV(), bindings = {}, fetchMock
       (async () => {
         throw new Error('unexpected fetch call');
       }),
-    addEventListener(type, handler) {
-      handlers[type] = handler;
-    },
     ...bindings
   };
   sandbox.globalThis = sandbox;
@@ -60,22 +61,21 @@ export async function loadWorker({ kv = createMockKV(), bindings = {}, fetchMock
   const context = vm.createContext(sandbox);
   vm.runInContext(source, context, { filename: 'worker.mjs' });
 
+  const workerModule = context.__workerModule;
+  const handlers = {};
+  if (workerModule?.fetch) handlers.fetch = workerModule.fetch;
+  if (workerModule?.scheduled) handlers.scheduled = workerModule.scheduled;
+
+  const env = { ORDERS: kv, ...bindings };
+
   async function dispatch(request) {
-    let result;
-    const event = {
-      request,
-      respondWith(promise) {
-        result = promise;
-      },
-      waitUntil(promise) {
-        result = promise;
-      }
-    };
-    handlers.fetch(event);
-    return result;
+    return handlers.fetch(request, env, {
+      waitUntil() {},
+      passThroughOnException() {}
+    });
   }
 
-  return { handlers, dispatch, kv, context };
+  return { handlers, dispatch, kv, env, context };
 }
 
 export function makeRequest(path, init = {}, cf = { country: 'MY' }) {
