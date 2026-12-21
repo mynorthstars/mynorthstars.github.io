@@ -232,6 +232,31 @@ Business Profile, real photos/reviews, cron verification, more SEO pages.
 **Never put the token in a committed file, chat, or the website files.**
 The repo is public: anything committed is readable by anyone.
 
+## Multi-account Stripe (future – do not be surprised if asked)
+
+Today **all revenue goes to one Stripe account** (NORTH STAR SERVICES) and that is
+intentional. The owner has said eCommerce has another bank account and Ventures may
+follow, so a request to **separate Stripe accounts per thread** may come later.
+
+The code is already flexible:
+- **Dynamic checkout** (`/api/checkout`): uses `stripeKeyFor(pkgId)` – it reads
+  `config:stripe_key_<thread>` first (`<thread>` = `travel` or `ecommerce`;
+  `services-*` package IDs map to `ecommerce`), then falls back to `config:stripe_key`.
+- **Webhook**: `/api/stripe-webhook` accepts signatures from the main
+  `STRIPE_WEBHOOK_SECRET` **or** any `config:stripe_webhook_secret_<thread>` in KV.
+- **Fixed Payment Links**: just create them under the new Stripe account and paste
+  the new `buy.stripe.com` URLs into `booking.js` (`PAYMENT.links.byPackage`) or
+  `products.html`.
+
+To split an account later (no code change needed):
+1. Store the new account's secret key in KV: `config:stripe_key_ecommerce`
+   (or `config:stripe_key_ventures` etc.).
+2. In the new Stripe account, add a webhook endpoint
+   `https://northstars.my/api/stripe-webhook` for `checkout.session.completed` and
+   `checkout.session.async_payment_succeeded`, and store its signing secret as
+   `config:stripe_webhook_secret_ecommerce`.
+3. Recreate the fixed Payment Links under the new account and update their URLs.
+
 ## Infrastructure identifiers (not secrets)
 
 - Cloudflare zone `northstars.my`: `c590dec8a10975f4d9741dcd6fdedeb5`

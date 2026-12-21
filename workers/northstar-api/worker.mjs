@@ -52,7 +52,15 @@ async function handleRequest(request) {
   if (url.pathname === '/api/stripe-webhook' && request.method === 'POST') {
     const payload = await request.text();
     const signature = request.headers.get('Stripe-Signature') || '';
-    const valid = await verifyStripeSignature(payload, signature, STRIPE_WEBHOOK_SECRET);
+    // Accept signatures from any configured Stripe account (one per thread is possible):
+    // the main secret plus any KV `config:stripe_webhook_secret_<thread>`.
+    const secrets = [typeof STRIPE_WEBHOOK_SECRET !== 'undefined' ? STRIPE_WEBHOOK_SECRET : ''];
+    const extra = await ORDERS.list({ prefix: 'config:stripe_webhook_secret_' });
+    for (const k of extra.keys) secrets.push((await ORDERS.get(k.name)) || '');
+    let valid = false;
+    for (const sec of secrets) {
+      if (sec && await verifyStripeSignature(payload, signature, sec)) { valid = true; break; }
+    }
     if (!valid) return json({ error: 'invalid signature' }, 400, cors);
 
     const event = JSON.parse(payload);
@@ -222,7 +230,7 @@ async function handleRequest(request) {
     const date = String(body.date || '');
     const addons = Array.isArray(body.addons) ? body.addons : [];
 
-    const stripeKey = await configValue('STRIPE_KEY', 'config:stripe_key');
+    const stripeKey = await stripeKeyFor(pkgId);
     const priceRaw = await ORDERS.get('config:price_map');
     if (!stripeKey || !priceRaw) return json({ error: 'checkout_not_configured' }, 503, cors);
 
@@ -345,6 +353,17 @@ async function configValue(name, kvKey) {
   const fromEnv = typeof globalThis[name] !== 'undefined' ? globalThis[name] : undefined;
   if (fromEnv) return fromEnv;
   return await ORDERS.get(kvKey);
+}
+
+// Stripe key per business thread. Today one account is used for everything;
+// later a thread can get its own account by storing `config:stripe_key_<thread>`
+// (e.g. config:stripe_key_ecommerce, config:stripe_key_ventures) – no code change.
+async function stripeKeyFor(pkgId) {
+  const country = String(pkgId).split('-')[0];
+  const thread = country === 'services' ? 'ecommerce' : 'travel';
+  const specific = await ORDERS.get('config:stripe_key_' + thread);
+  if (specific) return specific;
+  return await configValue('STRIPE_KEY', 'config:stripe_key');
 }
 
 /* ---------- Daily report ---------- */
