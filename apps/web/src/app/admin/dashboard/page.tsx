@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail, Users, ShoppingCart, CreditCard, FileText, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  Mail,
+  Users,
+  ShoppingCart,
+  CreditCard,
+  FileText,
+  Clock,
+  ShieldCheck,
+  ArrowRight
+} from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin';
 
@@ -83,30 +93,21 @@ interface Order {
   type: string;
 }
 
-interface Lead {
-  name: string;
-  phone: string;
-  email: string;
-  dest: string;
-  at: string;
-}
-
 export default function AdminDashboard() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [user, setUser] = useState<AdminUser | null>(null);
   const [stats, setStats] = useState({ orders: 0, leads: 0, total: 0 });
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
-  const [recentLeads, setRecentLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
     const token = localStorage.getItem('ns_admin_token');
     if (!token) {
-      window.location.href = '/admin/login/';
+      router.replace('/admin/login/');
       return;
     }
     const stored = localStorage.getItem('ns_admin_user');
@@ -129,7 +130,7 @@ export default function AdminDashboard() {
       if (res.status === 401) {
         localStorage.removeItem('ns_admin_token');
         localStorage.removeItem('ns_admin_user');
-        window.location.href = '/admin/login/';
+        router.replace('/admin/login/');
         return;
       }
       if (!res.ok) throw new Error(t('error'));
@@ -140,7 +141,6 @@ export default function AdminDashboard() {
         total: (data.counts?.orders ?? 0) + (data.counts?.leads ?? 0)
       });
       setRecentOrders((data.orders || []).slice(0, 5));
-      setRecentLeads((data.leads || []).slice(0, 5));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('error'));
     } finally {
@@ -151,7 +151,7 @@ export default function AdminDashboard() {
   const handleLogout = () => {
     localStorage.removeItem('ns_admin_token');
     localStorage.removeItem('ns_admin_user');
-    window.location.href = '/admin/login/';
+    router.replace('/admin/login/');
   };
 
   if (loading) {
@@ -180,7 +180,9 @@ export default function AdminDashboard() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'ar'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               AR
@@ -188,7 +190,9 @@ export default function AdminDashboard() {
             <button
               onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'en'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               EN
@@ -213,9 +217,7 @@ export default function AdminDashboard() {
             <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">
               {t('welcome')} {user?.email || ''}
             </h2>
-            <p className="text-sm text-ocean-500">
-              لوحة الإدارة – NorthStar Travel
-            </p>
+            <p className="text-sm text-ocean-500">لوحة الإدارة – NorthStar Travel</p>
           </div>
           <a
             href="/"
@@ -240,24 +242,9 @@ export default function AdminDashboard() {
             value={stats.orders}
             color="emerald"
           />
-          <StatCard
-            icon={Mail}
-            label={t('quoteRequests')}
-            value={stats.leads}
-            color="gold"
-          />
-          <StatCard
-            icon={Users}
-            label={t('totalRecords')}
-            value={stats.total}
-            color="ocean"
-          />
-          <StatCard
-            icon={Clock}
-            label={t('lowStock')}
-            value="–"
-            color="red"
-          />
+          <StatCard icon={Mail} label={t('quoteRequests')} value={stats.leads} color="gold" />
+          <StatCard icon={Users} label={t('totalRecords')} value={stats.total} color="ocean" />
+          <StatCard icon={Clock} label={t('lowStock')} value="–" color="red" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -303,17 +290,17 @@ export default function AdminDashboard() {
               <QuickAction
                 icon={FileText}
                 label={t('reportsTitle')}
-                onClick={() => (window.location.href = '/admin/reports/')}
+                onClick={() => router.push('/admin/reports/')}
               />
               <QuickAction
                 icon={CreditCard}
                 label={t('stockTitle')}
-                onClick={() => (window.location.href = '/admin/stock/')}
+                onClick={() => router.push('/admin/stock/')}
               />
               <QuickAction
                 icon={Users}
                 label={t('usersTitle')}
-                onClick={() => (window.location.href = '/admin/users/')}
+                onClick={() => router.push('/admin/users/')}
               />
               <QuickAction
                 icon={Clock}
@@ -324,7 +311,7 @@ export default function AdminDashboard() {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token}` }
                   }).then(() => {
-                    window.location.href = '/admin/reports/';
+                    router.push('/admin/reports/');
                   });
                 }}
               />

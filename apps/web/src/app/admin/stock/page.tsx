@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package, Box, AlertTriangle, Edit, Plus, RefreshCw } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Box, Edit, RefreshCw } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin';
 
@@ -90,22 +91,24 @@ interface StockItem {
 }
 
 export default function AdminStock() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [items, setItems] = useState<StockItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [adjusting, setAdjusting] = useState<string | null>(null);
-  const [adjustType, setAdjustType] = useState<'sale' | 'restock' | 'adjustment' | 'refund'>('adjustment');
+  const [adjustType, setAdjustType] = useState<'sale' | 'restock' | 'adjustment' | 'refund'>(
+    'adjustment'
+  );
   const [adjustQty, setAdjustQty] = useState('');
   const [adjustReason, setAdjustReason] = useState('');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
     const token = localStorage.getItem('ns_admin_token');
     if (!token) {
-      window.location.href = '/admin/login/';
+      router.replace('/admin/login/');
       return;
     }
     fetch(`${API_BASE}/stock`, {
@@ -115,7 +118,7 @@ export default function AdminStock() {
         if (res.status === 401) {
           localStorage.removeItem('ns_admin_token');
           localStorage.removeItem('ns_admin_user');
-          window.location.href = '/admin/login/';
+          router.replace('/admin/login/');
           return;
         }
         return res.json();
@@ -180,7 +183,7 @@ export default function AdminStock() {
   const handleLogout = () => {
     localStorage.removeItem('ns_admin_token');
     localStorage.removeItem('ns_admin_user');
-    window.location.href = '/admin/login/';
+    router.replace('/admin/login/');
   };
 
   if (loading) {
@@ -205,7 +208,9 @@ export default function AdminStock() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'ar'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               AR
@@ -213,12 +218,17 @@ export default function AdminStock() {
             <button
               onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'en'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               EN
             </button>
-            <button onClick={refresh} className="px-4 py-2 rounded-lg border border-emerald-200 bg-white text-emerald-600 font-bold text-sm hover:bg-emerald-50 transition-colors">
+            <button
+              onClick={refresh}
+              className="px-4 py-2 rounded-lg border border-emerald-200 bg-white text-emerald-600 font-bold text-sm hover:bg-emerald-50 transition-colors"
+            >
               <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />
               {t('refresh')}
             </button>
@@ -285,25 +295,33 @@ export default function AdminStock() {
                         key={item.id}
                         className={`hover:bg-emerald-50 ${isOut ? 'bg-red-50' : isLow ? 'bg-gold-50' : ''}`}
                       >
-                        <td className="px-4 py-3 font-bold text-ocean-800 dir-ltr">
-                          {item.id}
-                        </td>
+                        <td className="px-4 py-3 font-bold text-ocean-800 dir-ltr">{item.id}</td>
                         <td className="px-4 py-3 text-ocean-700">
                           <div className="font-bold">{item.name}</div>
                           <div className="text-xs text-ocean-400">
-                            {item.type === 'package' ? t('package') : item.type === 'service' ? t('service') : t('product')}
+                            {item.type === 'package'
+                              ? t('package')
+                              : item.type === 'service'
+                                ? t('service')
+                                : t('product')}
                           </div>
                         </td>
                         <td className="px-4 py-3 dir-ltr">
                           <span
                             className={`font-bold text-xs px-2 py-0.5 rounded ${
-                              isOut ? 'bg-red-100 text-red-700' : isLow ? 'bg-gold-100 text-gold-700' : 'bg-emerald-100 text-emerald-700'
+                              isOut
+                                ? 'bg-red-100 text-red-700'
+                                : isLow
+                                  ? 'bg-gold-100 text-gold-700'
+                                  : 'bg-emerald-100 text-emerald-700'
                             }`}
                           >
                             {isOut ? t('outOfStock') : isLow ? t('lowStock') : t('inStock')}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-bold text-ocean-800 dir-ltr">{item.quantity}</td>
+                        <td className="px-4 py-3 font-bold text-ocean-800 dir-ltr">
+                          {item.quantity}
+                        </td>
                         <td className="px-4 py-3 font-bold dir-ltr">{avail}</td>
                         <td className="px-4 py-3 dir-ltr">{item.low_stock_threshold}</td>
                         <td className="px-4 py-3">
@@ -311,7 +329,11 @@ export default function AdminStock() {
                             <div className="p-3 space-y-2">
                               <select
                                 value={adjustType}
-                                onChange={(e) => setAdjustType(e.target.value as any)}
+                                onChange={(e) =>
+                                  setAdjustType(
+                                    e.target.value as 'sale' | 'restock' | 'adjustment' | 'refund'
+                                  )
+                                }
                                 className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm bg-white"
                               >
                                 <option value="adjustment">{t('adjustment')}</option>

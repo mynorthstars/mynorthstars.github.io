@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Users, UserPlus, User, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Users, UserPlus, AlertTriangle } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin';
 
@@ -73,6 +74,7 @@ interface AdminUser {
 }
 
 export default function AdminUsers() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,9 +85,12 @@ export default function AdminUsers() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
-  const [currentUser, setCurrentUser] = useState<{ id: string; email: string; role: string } | null>(null);
+  const [currentUser, setCurrentUser] = useState<{
+    id: string;
+    email: string;
+    role: string;
+  } | null>(null);
 
   useEffect(() => {
     const userStr = localStorage.getItem('ns_admin_user');
@@ -101,7 +106,7 @@ export default function AdminUsers() {
   useEffect(() => {
     const token = localStorage.getItem('ns_admin_token');
     if (!token) {
-      window.location.href = '/admin/login/';
+      router.replace('/admin/login/');
       return;
     }
     fetch(`${API_BASE}/users`, {
@@ -111,7 +116,7 @@ export default function AdminUsers() {
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem('ns_admin_token');
           localStorage.removeItem('ns_admin_user');
-          window.location.href = '/admin/login/';
+          router.replace('/admin/login/');
           return;
         }
         return res.json();
@@ -182,7 +187,7 @@ export default function AdminUsers() {
   const handleLogout = () => {
     localStorage.removeItem('ns_admin_token');
     localStorage.removeItem('ns_admin_user');
-    window.location.href = '/admin/login/';
+    router.replace('/admin/login/');
   };
 
   if (loading) {
@@ -199,9 +204,7 @@ export default function AdminUsers() {
       <main className="min-h-screen flex items-center justify-center bg-sand-100 p-6">
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-8 text-center max-w-md">
           <AlertTriangle className="mx-auto h-12 w-12 text-gold-600 mb-4" aria-hidden="true" />
-          <h2 className="font-display font-bold text-xl text-ocean-900 mb-2">
-            الوصول غير مصرح به
-          </h2>
+          <h2 className="font-display font-bold text-xl text-ocean-900 mb-2">الوصول غير مصرح به</h2>
           <p className="text-ocean-500 text-sm mb-6">
             فقط مدير عام يمكنه الوصول إلى إدارة المستخدمين
           </p>
@@ -230,7 +233,9 @@ export default function AdminUsers() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'ar'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               AR
@@ -238,7 +243,9 @@ export default function AdminUsers() {
             <button
               onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'en'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               EN
@@ -285,10 +292,17 @@ export default function AdminUsers() {
         {/* Create user form */}
         {creating && (
           <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
-            <h3 className="font-display font-bold text-lg text-ocean-700 mb-4">{t('createUser')}</h3>
-            <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <h3 className="font-display font-bold text-lg text-ocean-700 mb-4">
+              {t('createUser')}
+            </h3>
+            <form
+              onSubmit={handleCreate}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+            >
               <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm font-bold text-ocean-700">{t('newEmail')}</label>
+                <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  {t('newEmail')}
+                </label>
                 <input
                   type="email"
                   required
@@ -299,10 +313,12 @@ export default function AdminUsers() {
                 />
               </div>
               <div className="sm:col-span-1">
-                <label className="mb-2 block text-sm font-bold text-ocean-700">{t('newRole')}</label>
+                <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  {t('newRole')}
+                </label>
                 <select
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as any)}
+                  onChange={(e) => setNewRole(e.target.value as 'super_admin' | 'admin' | 'staff')}
                   className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
                 >
                   <option value="super_admin">{t('superAdmin')}</option>
@@ -361,20 +377,28 @@ export default function AdminUsers() {
                                 : 'bg-ocean-50 text-ocean-700'
                           }`}
                         >
-                          {u.role === 'super_admin' ? t('superAdmin') : u.role === 'admin' ? t('admin') : t('staff')}
+                          {u.role === 'super_admin'
+                            ? t('superAdmin')
+                            : u.role === 'admin'
+                              ? t('admin')
+                              : t('staff')}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
-                            u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                            u.is_active
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-red-700'
                           }`}
                         >
                           {u.is_active ? t('active') : t('inactive')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-ocean-700 dir-ltr">
-                        {new Date(u.created_at).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US')}
+                        {new Date(u.created_at).toLocaleDateString(
+                          lang === 'ar' ? 'ar-SA' : 'en-US'
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {u.id !== currentUser?.id ? (

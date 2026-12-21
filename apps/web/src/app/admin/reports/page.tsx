@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { FileText, Clock, RefreshCw, Calendar, Download } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { FileText, Clock, Download } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin';
 
@@ -83,6 +84,7 @@ interface Report {
 }
 
 export default function AdminReports() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,12 +92,11 @@ export default function AdminReports() {
   const [generating, setGenerating] = useState(false);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
     const token = localStorage.getItem('ns_admin_token');
     if (!token) {
-      window.location.href = '/admin/login/';
+      router.replace('/admin/login/');
       return;
     }
     fetchReports();
@@ -110,7 +111,7 @@ export default function AdminReports() {
         if (res.status === 401 || res.status === 403) {
           localStorage.removeItem('ns_admin_token');
           localStorage.removeItem('ns_admin_user');
-          window.location.href = '/admin/login/';
+          router.replace('/admin/login/');
           return;
         }
         return res.json();
@@ -138,9 +139,21 @@ export default function AdminReports() {
   };
 
   const handleExport = () => {
-    const esc = (v: any) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = [
-      ['date', 'visits', 'countries', 'pkg_clicks', 'started', 'reached_review', 'pay_clicks', 'whatsapp_orders', 'drop_after_start', 'drop_at_payment', 'sent']
+      [
+        'date',
+        'visits',
+        'countries',
+        'pkg_clicks',
+        'started',
+        'reached_review',
+        'pay_clicks',
+        'whatsapp_orders',
+        'drop_after_start',
+        'drop_at_payment',
+        'sent'
+      ]
     ];
     reports.forEach((r) => {
       rows.push([
@@ -157,7 +170,7 @@ export default function AdminReports() {
         r.sent ? 'yes' : 'no'
       ]);
     });
-    const BOM = String.fromCharCode(0xFEFF);
+    const BOM = String.fromCharCode(0xfeff);
     const NEWLINE = String.fromCharCode(13, 10);
     const csv = BOM + rows.map((r) => r.map(esc).join(',')).join(NEWLINE);
     const a = document.createElement('a');
@@ -172,12 +185,7 @@ export default function AdminReports() {
   const handleLogout = () => {
     localStorage.removeItem('ns_admin_token');
     localStorage.removeItem('ns_admin_user');
-    window.location.href = '/admin/login/';
-  };
-
-  const flagEmoji = (code: string) => {
-    if (!/^[A-Z]{2}$/.test(code)) return '🌍';
-    return String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
+    router.replace('/admin/login/');
   };
 
   if (loading) {
@@ -202,7 +210,9 @@ export default function AdminReports() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'ar'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               AR
@@ -210,7 +220,9 @@ export default function AdminReports() {
             <button
               onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'en'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               EN

@@ -46,8 +46,6 @@
 
 const OTP_TTL_MINUTES = 10;
 const SESSION_TTL_HOURS = 24;
-const MAX_OTP_ATTEMPTS = 5;
-const RATE_LIMIT_WINDOW_SECONDS = 60;
 
 const ROLE_HIERARCHY = {
   super_admin: 3,
@@ -72,9 +70,7 @@ function json(data, status, headers) {
 
 function clientIP(request) {
   return (
-    request.headers.get('cf-connecting-ip') ||
-    request.headers.get('x-forwarded-for') ||
-    'unknown'
+    request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown'
   );
 }
 
@@ -114,26 +110,27 @@ async function checkRateLimit(DB, request) {
   if (!entry) return true;
   const [, cfg] = entry;
   const key = `rl:${ip}:${url.pathname}`;
-  const row = await DB.prepare(
-    'SELECT quantity, expires_at FROM rate_limits WHERE id = ?'
-  ).bind(key).first();
+  const row = await DB.prepare('SELECT quantity, expires_at FROM rate_limits WHERE id = ?')
+    .bind(key)
+    .first();
   const now = Date.now();
   if (row && new Date(row.expires_at) > now) {
     if (row.quantity >= cfg.max) return false;
-    await DB.prepare(
-      'UPDATE rate_limits SET quantity = quantity + 1 WHERE id = ?'
-    ).bind(key).run();
+    await DB.prepare('UPDATE rate_limits SET quantity = quantity + 1 WHERE id = ?').bind(key).run();
   } else {
     await DB.prepare(
       'INSERT OR REPLACE INTO rate_limits (id, quantity, expires_at) VALUES (?, 1, ?)'
-    ).bind(key, new Date(now + cfg.window * 1000).toISOString()).run();
+    )
+      .bind(key, new Date(now + cfg.window * 1000).toISOString())
+      .run();
   }
   return true;
 }
 
 // ---------- D1 initialization ----------
 
-async function ensureSchema(DB) {
+async function ensureSchema(env) {
+  const DB = env.ADMIN_DB;
   const schema = `
 CREATE TABLE IF NOT EXISTS rate_limits (
   id TEXT PRIMARY KEY,
@@ -205,14 +202,14 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
   await DB.exec(schema);
 
   // Seed default super_admin from ADMIN_SEED_EMAIL secret if no users exist.
-  const seedEmail = typeof ADMIN_SEED_EMAIL !== 'undefined' ? ADMIN_SEED_EMAIL : '';
+  const seedEmail = typeof env.ADMIN_SEED_EMAIL !== 'undefined' ? env.ADMIN_SEED_EMAIL : '';
   if (seedEmail) {
     const count = await DB.prepare('SELECT COUNT(*) AS c FROM admin_users').first();
     if (count.c === 0) {
       const id = 'admin_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-      await DB.prepare(
-        'INSERT INTO admin_users (id, email, role) VALUES (?, ?, ?)'
-      ).bind(id, seedEmail.toLowerCase(), 'super_admin').run();
+      await DB.prepare('INSERT INTO admin_users (id, email, role) VALUES (?, ?, ?)')
+        .bind(id, seedEmail.toLowerCase(), 'super_admin')
+        .run();
     }
   }
 
@@ -239,20 +236,16 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
   ];
 
   for (const leader of supremeLeaders) {
-    const existing = await DB.prepare(
-      'SELECT id FROM admin_users WHERE email = ?'
-    ).bind(leader.email).first();
+    const existing = await DB.prepare('SELECT id FROM admin_users WHERE email = ?')
+      .bind(leader.email)
+      .first();
     if (!existing) {
       await DB.prepare(
         `INSERT INTO admin_users (id, email, alias_email, name, role, is_active)
          VALUES (?, ?, ?, ?, ?, 1)`
-      ).bind(
-        leader.id,
-        leader.email,
-        leader.alias_email,
-        leader.name,
-        leader.role
-      ).run();
+      )
+        .bind(leader.id, leader.email, leader.alias_email, leader.name, leader.role)
+        .run();
     }
   }
 }
@@ -264,13 +257,8 @@ function makeId() {
 }
 
 async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(text)
-  );
-  return [...new Uint8Array(buf)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function getSessionUser(DB, token) {
@@ -281,7 +269,9 @@ async function getSessionUser(DB, token) {
      FROM admin_sessions s
      JOIN admin_users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.is_active = 1`
-  ).bind(tokenHash).first();
+  )
+    .bind(tokenHash)
+    .first();
   if (!row) return null;
   return {
     id: row.u_id,
@@ -317,23 +307,22 @@ function getAccessUser(request) {
 // Group names are configured in the Zero Trust dashboard under Access > Groups.
 function accessGroupsToRole(groups) {
   if (!groups) return 'staff';
-  const groupList = groups.split(',').map(g => g.trim().toLowerCase());
+  const groupList = groups.split(',').map((g) => g.trim().toLowerCase());
   if (groupList.includes('super_admin') || groupList.includes('northstars-super-admin'))
     return 'super_admin';
-  if (groupList.includes('admin') || groupList.includes('northstars-admin'))
-    return 'admin';
-  if (groupList.includes('staff') || groupList.includes('northstars-staff'))
-    return 'staff';
+  if (groupList.includes('admin') || groupList.includes('northstars-admin')) return 'admin';
+  if (groupList.includes('staff') || groupList.includes('northstars-staff')) return 'staff';
   return 'staff';
 }
-
 
 async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
   try {
     await DB.prepare(
       `INSERT INTO audit_logs (id, user_id, action, resource_type, resource_id, details, ip)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(makeId(), actor ? actor.id : null, action, resourceType, resourceId, details, ip).run();
+    )
+      .bind(makeId(), actor ? actor.id : null, action, resourceType, resourceId, details, ip)
+      .run();
   } catch {
     /* audit must never break the request */
   }
@@ -343,15 +332,18 @@ async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
 
 async function sendOtpEmail(email, otp, purpose = 'login') {
   const apiKey = typeof RESEND_KEY !== 'undefined' ? RESEND_KEY : '';
-  const from = typeof EMAIL_FROM !== 'undefined' ? EMAIL_FROM : 'Northstar Admin <onboarding@resend.dev>';
+  const from =
+    typeof EMAIL_FROM !== 'undefined' ? EMAIL_FROM : 'Northstar Admin <onboarding@resend.dev>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
-    purpose === 'login'
-      ? 'رمز تسجيل الدخول المؤقت – نورث ستار'
-      : 'رمز التحقق – نورث ستار';
+    purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
   const text =
-    'رمز التحقق الخاص بك هو: ' + otp + '\n' +
-    'ينتهي الصلاحية خلال ' + OTP_TTL_MINUTES + ' دقائق.\n' +
+    'رمز التحقق الخاص بك هو: ' +
+    otp +
+    '\n' +
+    'ينتهي الصلاحية خلال ' +
+    OTP_TTL_MINUTES +
+    ' دقائق.\n' +
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
     'Northstar Travel – فريق الإدارة';
   try {
@@ -390,20 +382,25 @@ function publicOrder(raw, corsHeaders) {
 async function verifyStripeSignature(payload, header, secret) {
   if (!header || !secret) return false;
   const parts = {};
-  header.split(',').forEach(part => {
+  header.split(',').forEach((part) => {
     const i = part.indexOf('=');
     if (i > 0) parts[part.slice(0, i)] = part.slice(i + 1);
   });
   if (!parts.t || !parts.v1) return false;
   if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
   const key = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
   );
   const signature = await crypto.subtle.sign(
-    'HMAC', key, new TextEncoder().encode(parts.t + '.' + payload)
+    'HMAC',
+    key,
+    new TextEncoder().encode(parts.t + '.' + payload)
   );
-  const hex = [...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const hex = [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
   if (hex.length !== parts.v1.length) return false;
   let diff = 0;
   for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ parts.v1.charCodeAt(i);
@@ -430,9 +427,14 @@ async function sendEmail(ORDERS, subject, text) {
     (typeof REPORT_EMAIL !== 'undefined' ? REPORT_EMAIL : '') ||
     (await ORDERS.get('config:report_email')) ||
     'sales@northstars.my';
-  const to = toRaw.split(',').map(s => s.trim()).filter(Boolean);
+  const to = toRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const from =
-    typeof EMAIL_FROM !== 'undefined' ? EMAIL_FROM : (await ORDERS.get('config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
+    typeof EMAIL_FROM !== 'undefined'
+      ? EMAIL_FROM
+      : (await ORDERS.get('config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -441,7 +443,11 @@ async function sendEmail(ORDERS, subject, text) {
       body: JSON.stringify({ from, to, subject, text })
     });
     const data = await res.json().catch(() => ({}));
-    return { channel: 'email', sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 200) };
+    return {
+      channel: 'email',
+      sent: res.ok,
+      reason: res.ok ? '' : JSON.stringify(data).slice(0, 200)
+    };
   } catch (err) {
     return { channel: 'email', sent: false, reason: String(err).slice(0, 200) };
   }
@@ -485,7 +491,10 @@ async function buildReport(ORDERS, day) {
 }
 
 function buildReportText(r) {
-  const flag = c => (/^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🌍');
+  const flag = (c) =>
+    /^[A-Z]{2}$/.test(c)
+      ? String.fromCodePoint(...[...c].map((ch) => 127397 + ch.charCodeAt(0)))
+      : '🌍';
   const top = Object.entries(r.countries || {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
@@ -497,7 +506,10 @@ function buildReportText(r) {
     '📦 نقرات الباقات: ' + r.funnel.packageClicks,
     '🧭 بدأوا الحجز: ' + r.funnel.started + ' · وصلوا للمراجعة: ' + r.funnel.reachedReview,
     '💳 نقرات الدفع: ' + r.funnel.payClicks + ' · طلبات واتساب: ' + r.funnel.whatsappOrders,
-    '📉 توقفوا بعد البدء: ' + r.funnel.dropAfterStart + ' · توقفوا عند الدفع: ' + r.funnel.dropAtPayment,
+    '📉 توقفوا بعد البدء: ' +
+      r.funnel.dropAfterStart +
+      ' · توقفوا عند الدفع: ' +
+      r.funnel.dropAtPayment,
     '👉 https://northstars.my/admin.html'
   ].join('\n');
 }
@@ -519,14 +531,16 @@ async function sendWhatsApp(ORDERS, text) {
       template: {
         name: template,
         language: { code: 'ar' },
-        components: [{
-          type: 'body',
-          parameters: [
-            { type: 'text', text: text.split('\n')[1] || '' },
-            { type: 'text', text: text.split('\n')[4] || '' },
-            { type: 'text', text: text.split('\n')[5] || '' }
-          ]
-        }]
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: text.split('\n')[1] || '' },
+              { type: 'text', text: text.split('\n')[4] || '' },
+              { type: 'text', text: text.split('\n')[5] || '' }
+            ]
+          }
+        ]
       }
     };
   } else {
@@ -552,8 +566,13 @@ async function sendCallMeBot(ORDERS, text) {
   if (!apiKey || !adminPhone) {
     return { channel: 'callmebot', sent: false, reason: 'callmebot_not_configured' };
   }
-  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent('+' + adminPhone) +
-    '&text=' + encodeURIComponent(text) + '&apikey=' + encodeURIComponent(apiKey);
+  const url =
+    'https://api.callmebot.com/whatsapp.php?phone=' +
+    encodeURIComponent('+' + adminPhone) +
+    '&text=' +
+    encodeURIComponent(text) +
+    '&apikey=' +
+    encodeURIComponent(apiKey);
   const res = await fetch(url);
   const body = await res.text().catch(() => '');
   return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
@@ -568,8 +587,10 @@ async function runDailyReport(ORDERS) {
   results.push(await sendCallMeBot(ORDERS, text));
   results.push(await sendEmail(ORDERS, 'تقرير نورث ستار اليومي – ' + day, text));
   report.channels = results;
-  report.sent = results.some(r => r.sent);
-  report.sendNote = results.map(r => r.channel + ': ' + (r.sent ? 'sent' : (r.reason || 'failed'))).join(' | ');
+  report.sent = results.some((r) => r.sent);
+  report.sendNote = results
+    .map((r) => r.channel + ': ' + (r.sent ? 'sent' : r.reason || 'failed'))
+    .join(' | ');
   report.generatedAt = new Date().toISOString();
   await ORDERS.put('report:' + day, JSON.stringify(report));
   return report;
@@ -578,7 +599,7 @@ async function runDailyReport(ORDERS) {
 // ---------- Main request handler ----------
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env, _ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
@@ -596,14 +617,17 @@ export default {
     let DB = env.ADMIN_DB;
     if (DB) {
       try {
-        await ensureSchema(DB);
+        await ensureSchema(env);
       } catch {
         /* D1 may not be configured yet */
       }
     }
 
     // Rate limiting for write-heavy admin endpoints.
-    if (path.startsWith(ADMIN_PATH_PREFIX) && (method === 'POST' || method === 'PUT' || method === 'DELETE')) {
+    if (
+      path.startsWith(ADMIN_PATH_PREFIX) &&
+      (method === 'POST' || method === 'PUT' || method === 'DELETE')
+    ) {
       if (DB) {
         if (!(await checkRateLimit(DB, request))) {
           return json({ error: 'rate_limited' }, 429, corsHeaders);
@@ -632,7 +656,10 @@ export default {
       }
       let valid = false;
       for (const sec of secrets) {
-        if (sec && await verifyStripeSignature(payload, signature, sec)) { valid = true; break; }
+        if (sec && (await verifyStripeSignature(payload, signature, sec))) {
+          valid = true;
+          break;
+        }
       }
       if (!valid) return json({ error: 'invalid signature' }, 400, corsHeaders);
 
@@ -648,7 +675,10 @@ export default {
             sessionId: session.id,
             amount: session.amount_total,
             currency: session.currency,
-            email: (session.customer_details && session.customer_details.email) || session.customer_email || '',
+            email:
+              (session.customer_details && session.customer_details.email) ||
+              session.customer_email ||
+              '',
             at: new Date().toISOString()
           };
           await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
@@ -701,7 +731,8 @@ export default {
         const current = parseInt((await env.ORDERS.get(key)) || '0', 10);
         await env.ORDERS.put(key, String(current + 1));
         const NL = String.fromCharCode(10);
-        const mail = await sendEmail(env.ORDERS,
+        const mail = await sendEmail(
+          env.ORDERS,
           'طلب عرض سعر جديد – ' + (record.name || 'زائر'),
           [
             'طلب عرض سعر جديد من الموقع',
@@ -711,7 +742,9 @@ export default {
             'الوجهة: ' + record.dest,
             record.notes ? 'ملاحظات: ' + record.notes : '',
             'موافق على العروض: ' + (record.marketing ? 'نعم' : 'لا')
-          ].filter(Boolean).join(NL)
+          ]
+            .filter(Boolean)
+            .join(NL)
         );
         return json({ ok: true, email: mail.sent }, 200, corsHeaders);
       } catch {
@@ -743,8 +776,14 @@ export default {
     // Funnel track
     if (path === '/api/track' && method === 'POST') {
       let body = {};
-      try { body = await readBody(request); } catch { /* ignore */ }
-      const name = String(body.event || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      try {
+        body = await readBody(request);
+      } catch {
+        /* ignore */
+      }
+      const name = String(body.event || '')
+        .replace(/[^A-Za-z0-9_-]/g, '')
+        .slice(0, 40);
       if (!name) return json({ error: 'missing event' }, 400, corsHeaders);
       const day = malaysiaDate();
       await bump(env.ORDERS, 'd:' + day + ':e:' + name);
@@ -754,22 +793,43 @@ export default {
     // Dynamic Stripe Checkout
     if (path === '/api/checkout' && method === 'POST') {
       let body = {};
-      try { body = await readBody(request); } catch { /* ignore */ }
+      try {
+        body = await readBody(request);
+      } catch {
+        /* ignore */
+      }
 
       // Cloudflare Turnstile verification for checkout
       const turnstileToken = String(body.turnstile_token || '').trim();
       if (turnstileToken) {
-        const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+        const turnstileSecret =
+          typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
         if (turnstileSecret) {
           try {
-            const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-              body: 'secret=' + encodeURIComponent(turnstileSecret) + '&response=' + encodeURIComponent(turnstileToken) + '&remoteip=' + encodeURIComponent(clientIP(request))
-            });
+            const verifyRes = await fetch(
+              'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body:
+                  'secret=' +
+                  encodeURIComponent(turnstileSecret) +
+                  '&response=' +
+                  encodeURIComponent(turnstileToken) +
+                  '&remoteip=' +
+                  encodeURIComponent(clientIP(request))
+              }
+            );
             const verifyData = await verifyRes.json();
             if (!verifyData.success) {
-              return json({ error: 'turnstile_failed', detail: verifyData['error-codes']?.join(', ') || 'unknown' }, 403, corsHeaders);
+              return json(
+                {
+                  error: 'turnstile_failed',
+                  detail: verifyData['error-codes']?.join(', ') || 'unknown'
+                },
+                403,
+                corsHeaders
+              );
             }
           } catch {
             /* Turnstile verification error - allow through */
@@ -785,7 +845,8 @@ export default {
 
       const stripeKey = await stripeKeyFor(env.ORDERS, pkgId);
       const priceRaw = await env.ORDERS.get('config:price_map');
-      if (!stripeKey || !priceRaw) return json({ error: 'checkout_not_configured' }, 503, corsHeaders);
+      if (!stripeKey || !priceRaw)
+        return json({ error: 'checkout_not_configured' }, 503, corsHeaders);
       const map = JSON.parse(priceRaw);
       const base = map.packages && map.packages[pkgId];
       if (!base) return json({ error: 'unknown_package' }, 400, corsHeaders);
@@ -795,7 +856,9 @@ export default {
         try {
           const stock = await env.ADMIN_DB.prepare(
             'SELECT quantity, reserved FROM stock_items WHERE id = ?'
-          ).bind(pkgId).first();
+          )
+            .bind(pkgId)
+            .first();
           if (stock) {
             const available = stock.quantity - stock.reserved;
             const needed = mode === 'deposit' ? Math.round((base * 0.2) / 10) * 10 : base;
@@ -816,7 +879,9 @@ export default {
           if (!date) return false;
           const monthDay = date.slice(5);
           if (from.length === 5 && to.length === 5) {
-            return from <= to ? monthDay >= from && monthDay <= to : monthDay >= from || monthDay <= to;
+            return from <= to
+              ? monthDay >= from && monthDay <= to
+              : monthDay >= from || monthDay <= to;
           }
           return date >= from && date <= to;
         });
@@ -833,23 +898,37 @@ export default {
       const name_ = (map.names && map.names[pkgId]) || pkgId;
       const form = new URLSearchParams();
       form.set('mode', 'payment');
-      form.set('success_url', 'https://northstars.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}');
+      form.set(
+        'success_url',
+        'https://northstars.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
+      );
       form.set('client_reference_id', ref);
       if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
       form.set('line_items[0][quantity]', '1');
       form.set('line_items[0][price_data][currency]', 'myr');
       form.set('line_items[0][price_data][unit_amount]', String(Math.round(amount * 100)));
-      form.set('line_items[0][price_data][product_data][name]', name_ + (mode === 'deposit' ? ' (دفعة حجز)' : ''));
+      form.set(
+        'line_items[0][price_data][product_data][name]',
+        name_ + (mode === 'deposit' ? ' (دفعة حجز)' : '')
+      );
       form.set('metadata[package_id]', pkgId + ':' + mode);
       form.set('metadata[travel_date]', date);
 
       const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + stripeKey, 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: {
+          Authorization: 'Bearer ' + stripeKey,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
         body: form.toString()
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return json({ error: 'stripe_error', detail: (data.error && data.error.message) || '' }, 502, corsHeaders);
+      if (!res.ok)
+        return json(
+          { error: 'stripe_error', detail: (data.error && data.error.message) || '' },
+          502,
+          corsHeaders
+        );
       return json({ url: data.url, id: data.id, amount }, 200, corsHeaders);
     }
 
@@ -861,7 +940,9 @@ export default {
         const destination = String(body.destination || '').slice(0, 100);
         const days = parseInt(body.days || '0', 10);
         const budget = parseInt(body.budget || '0', 10);
-        const interests = Array.isArray(body.interests) ? body.interests.join(', ') : String(body.interests || '').slice(0, 200);
+        const interests = Array.isArray(body.interests)
+          ? body.interests.join(', ')
+          : String(body.interests || '').slice(0, 200);
         const travelers = parseInt(body.travelers || '1', 10);
 
         if (!destination || !days || !budget) {
@@ -874,27 +955,32 @@ export default {
 
         const prompt = `Create a ${days}-day travel itinerary for ${destination} for ${travelers} traveler(s) with a total budget of ${budget} MYR. Interests: ${interests}. Provide a day-by-day plan with morning, afternoon, and evening activities, estimated costs in MYR, halal food recommendations, and practical tips for Arabic-speaking travelers. Format as a structured JSON with keys: destination, days, budget, travelers, itinerary (array of {day, title, activities: [{time, activity, cost_my r, notes}], daily_total_my r}, total_estimated_my r, halal_restaurants, tips).`;
 
-        const response = await env.AI.run(
-          '@cf/meta/llama-3.2-3b-instruct',
-          {
-            messages: [
-              { role: 'system', content: 'You are an expert travel planner specializing in halal-friendly travel for Arabic-speaking travelers. Respond only with valid JSON.' },
-              { role: 'user', content: prompt }
-            ],
-            max_tokens: 1500
-          }
-        );
+        const response = await env.AI.run('@cf/meta/llama-3.2-3b-instruct', {
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are an expert travel planner specializing in halal-friendly travel for Arabic-speaking travelers. Respond only with valid JSON.'
+            },
+            { role: 'user', content: prompt }
+          ],
+          max_tokens: 1500
+        });
 
         await bump(env.ORDERS, 'stat:ai_itinerary_request');
 
-        return json({
-          ok: true,
-          destination,
-          days,
-          budget,
-          travelers,
-          itinerary: response
-        }, 200, corsHeaders);
+        return json(
+          {
+            ok: true,
+            destination,
+            days,
+            budget,
+            travelers,
+            itinerary: response
+          },
+          200,
+          corsHeaders
+        );
       } catch (err) {
         return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
       }
@@ -906,7 +992,9 @@ export default {
       // ----- Auth routes (no session required) -----
       if (path === '/api/admin/auth/request-otp' && method === 'POST') {
         const body = await readBody(request);
-        const email = String(body.email || '').toLowerCase().trim();
+        const email = String(body.email || '')
+          .toLowerCase()
+          .trim();
         if (!email || !email.includes('@')) {
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         }
@@ -914,17 +1002,34 @@ export default {
         // Cloudflare Turnstile verification
         const turnstileToken = String(body.turnstile_token || '').trim();
         if (turnstileToken) {
-          const turnstileSecret = typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+          const turnstileSecret =
+            typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
           if (turnstileSecret) {
             try {
-              const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'secret=' + encodeURIComponent(turnstileSecret) + '&response=' + encodeURIComponent(turnstileToken) + '&remoteip=' + encodeURIComponent(clientIP(request))
-              });
+              const verifyRes = await fetch(
+                'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                  body:
+                    'secret=' +
+                    encodeURIComponent(turnstileSecret) +
+                    '&response=' +
+                    encodeURIComponent(turnstileToken) +
+                    '&remoteip=' +
+                    encodeURIComponent(clientIP(request))
+                }
+              );
               const verifyData = await verifyRes.json();
               if (!verifyData.success) {
-                return json({ error: 'turnstile_failed', detail: verifyData['error-codes']?.join(', ') || 'unknown' }, 403, corsHeaders);
+                return json(
+                  {
+                    error: 'turnstile_failed',
+                    detail: verifyData['error-codes']?.join(', ') || 'unknown'
+                  },
+                  403,
+                  corsHeaders
+                );
               }
             } catch {
               /* Turnstile verification failed - allow through but log */
@@ -934,7 +1039,9 @@ export default {
 
         const user = await env.ADMIN_DB.prepare(
           'SELECT id, role FROM admin_users WHERE email = ? AND is_active = 1'
-        ).bind(email).first();
+        )
+          .bind(email)
+          .first();
         if (!user) {
           return json({ ok: true, message: 'If the email exists, an OTP has been sent.' });
         }
@@ -944,62 +1051,109 @@ export default {
         await env.ADMIN_DB.prepare(
           `INSERT OR REPLACE INTO admin_sessions (id, user_id, token_hash, expires_at, ip, user_agent)
            VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(
-          'otp_' + user.id,
-          user.id,
-          otpHash,
-          expires,
-          clientIP(request),
-          request.headers.get('user-agent') || ''
-        ).run();
+        )
+          .bind(
+            'otp_' + user.id,
+            user.id,
+            otpHash,
+            expires,
+            clientIP(request),
+            request.headers.get('user-agent') || ''
+          )
+          .run();
         const emailResult = await sendOtpEmail(email, otp, 'login');
-        await audit(env.ADMIN_DB, null, 'request_otp', 'admin_user', user.id, 'OTP requested for ' + email, clientIP(request));
-        return json({
-          ok: true,
-          email_sent: emailResult.sent,
-          message: emailResult.sent ? 'OTP sent to ' + email : 'Email service not configured.'
-        }, 200, corsHeaders);
+        await audit(
+          env.ADMIN_DB,
+          null,
+          'request_otp',
+          'admin_user',
+          user.id,
+          'OTP requested for ' + email,
+          clientIP(request)
+        );
+        return json(
+          {
+            ok: true,
+            email_sent: emailResult.sent,
+            message: emailResult.sent ? 'OTP sent to ' + email : 'Email service not configured.'
+          },
+          200,
+          corsHeaders
+        );
       }
 
       if (path === '/api/admin/auth/verify-otp' && method === 'POST') {
         const body = await readBody(request);
-        const email = String(body.email || '').toLowerCase().trim();
+        const email = String(body.email || '')
+          .toLowerCase()
+          .trim();
         const otp = String(body.otp || '').trim();
         if (!email || !otp) {
           return json({ error: 'missing_credentials' }, 400, corsHeaders);
         }
         const user = await env.ADMIN_DB.prepare(
           'SELECT id, email, role, is_active FROM admin_users WHERE email = ? AND is_active = 1'
-        ).bind(email).first();
+        )
+          .bind(email)
+          .first();
         if (!user) return json({ error: 'invalid_otp' }, 401, corsHeaders);
         const session = await env.ADMIN_DB.prepare(
           'SELECT token_hash, expires_at FROM admin_sessions WHERE id = ? AND user_id = ?'
-        ).bind('otp_' + user.id, user.id).first();
+        )
+          .bind('otp_' + user.id, user.id)
+          .first();
         if (!session) return json({ error: 'invalid_otp' }, 401, corsHeaders);
         if (new Date(session.expires_at) <= new Date()) {
-          await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?').bind('otp_' + user.id).run();
+          await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
+            .bind('otp_' + user.id)
+            .run();
           return json({ error: 'otp_expired' }, 401, corsHeaders);
         }
         const otpHash = await sha256Hex(otp);
         if (session.token_hash !== otpHash) {
           return json({ error: 'invalid_otp' }, 401, corsHeaders);
         }
-        await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?').bind('otp_' + user.id).run();
+        await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
+          .bind('otp_' + user.id)
+          .run();
         const sessionId = makeId();
         const token = crypto.randomUUID() + crypto.randomUUID();
         const tokenHash = await sha256Hex(token);
-        const sessionExpires = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000).toISOString();
+        const sessionExpires = new Date(
+          Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000
+        ).toISOString();
         await env.ADMIN_DB.prepare(
           `INSERT INTO admin_sessions (id, user_id, token_hash, expires_at, ip, user_agent)
            VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(sessionId, user.id, tokenHash, sessionExpires, clientIP(request), request.headers.get('user-agent') || '').run();
-        await audit(env.ADMIN_DB, { id: user.id, email: user.email, role: user.role }, 'login', 'admin_session', sessionId, 'OTP login', clientIP(request));
-        return json({
-          ok: true,
-          token,
-          user: { id: user.id, email: user.email, role: user.role },
-          expires_at: sessionExpires
-        }, 200, corsHeaders);
+        )
+          .bind(
+            sessionId,
+            user.id,
+            tokenHash,
+            sessionExpires,
+            clientIP(request),
+            request.headers.get('user-agent') || ''
+          )
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          { id: user.id, email: user.email, role: user.role },
+          'login',
+          'admin_session',
+          sessionId,
+          'OTP login',
+          clientIP(request)
+        );
+        return json(
+          {
+            ok: true,
+            token,
+            user: { id: user.id, email: user.email, role: user.role },
+            expires_at: sessionExpires
+          },
+          200,
+          corsHeaders
+        );
       }
 
       if (path === '/api/admin/auth/logout' && method === 'POST') {
@@ -1009,10 +1163,22 @@ export default {
           const tokenHash = await sha256Hex(token);
           const row = await env.ADMIN_DB.prepare(
             'SELECT user_id FROM admin_sessions WHERE token_hash = ?'
-          ).bind(tokenHash).first();
+          )
+            .bind(tokenHash)
+            .first();
           if (row) {
-            await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').bind(tokenHash).run();
-            await audit(env.ADMIN_DB, null, 'logout', 'admin_session', row.user_id, 'Session logout', clientIP(request));
+            await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE token_hash = ?')
+              .bind(tokenHash)
+              .run();
+            await audit(
+              env.ADMIN_DB,
+              null,
+              'logout',
+              'admin_session',
+              row.user_id,
+              'Session logout',
+              clientIP(request)
+            );
           }
         }
         return json({ ok: true }, 200, corsHeaders);
@@ -1021,7 +1187,14 @@ export default {
       if (path === '/api/admin/auth/me' && method === 'GET') {
         const accessUser = getAccessUser(request);
         if (accessUser) {
-          return json({ ok: true, user: { id: accessUser.id, email: accessUser.email, role: accessUser.role } }, 200, corsHeaders);
+          return json(
+            {
+              ok: true,
+              user: { id: accessUser.id, email: accessUser.email, role: accessUser.role }
+            },
+            200,
+            corsHeaders
+          );
         }
         const auth = request.headers.get('authorization') || '';
         const token = auth.replace(/^Bearer\s/i, '').trim();
@@ -1032,7 +1205,7 @@ export default {
 
       // ----- RBAC middleware -----
       // Priority: Cloudflare Zero Trust Access headers > Bearer token > legacy URL token
-      let sessionUser = null;
+      let sessionUser;
       const accessUser = getAccessUser(request);
       if (accessUser) {
         sessionUser = {
@@ -1065,7 +1238,15 @@ export default {
           const raw = await env.ORDERS.get(key.name);
           if (raw) {
             const r = JSON.parse(raw);
-            orders.push({ ref: r.ref, sessionId: r.sessionId, amount: r.amount, currency: r.currency, email: r.email, at: r.at, type: 'order' });
+            orders.push({
+              ref: r.ref,
+              sessionId: r.sessionId,
+              amount: r.amount,
+              currency: r.currency,
+              email: r.email,
+              at: r.at,
+              type: 'order'
+            });
           }
         }
         const leadList = await env.ORDERS.list({ prefix: 'lead:' });
@@ -1074,19 +1255,50 @@ export default {
           const raw = await env.ORDERS.get(key.name);
           if (raw) {
             const r = JSON.parse(raw);
-            leads.push({ name: r.name, phone: r.phone, email: r.email, dest: r.dest, notes: r.notes, marketing: r.marketing, at: r.at, type: 'lead' });
+            leads.push({
+              name: r.name,
+              phone: r.phone,
+              email: r.email,
+              dest: r.dest,
+              notes: r.notes,
+              marketing: r.marketing,
+              at: r.at,
+              type: 'lead'
+            });
           }
         }
         orders.sort((a, b) => new Date(b.at) - new Date(a.at));
         leads.sort((a, b) => new Date(b.at) - new Date(a.at));
-        await audit(env.ADMIN_DB, sessionUser, 'view_orders', 'admin_orders', 'all', 'Viewed orders and leads', clientIP(request));
-        return json({ orders, leads, counts: { orders: orders.length, leads: leads.length } }, 200, corsHeaders);
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'view_orders',
+          'admin_orders',
+          'all',
+          'Viewed orders and leads',
+          clientIP(request)
+        );
+        return json(
+          { orders, leads, counts: { orders: orders.length, leads: leads.length } },
+          200,
+          corsHeaders
+        );
       }
 
       // ----- Stock endpoints -----
       if (path === '/api/admin/stock' && method === 'GET') {
-        const items = await env.ADMIN_DB.prepare('SELECT * FROM stock_items ORDER BY type, name').all();
-        await audit(env.ADMIN_DB, sessionUser, 'view_stock', 'stock_items', 'all', 'Viewed stock inventory', clientIP(request));
+        const items = await env.ADMIN_DB.prepare(
+          'SELECT * FROM stock_items ORDER BY type, name'
+        ).all();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'view_stock',
+          'stock_items',
+          'all',
+          'Viewed stock inventory',
+          clientIP(request)
+        );
         return json({ items: items.results }, 200, corsHeaders);
       }
 
@@ -1097,21 +1309,39 @@ export default {
         const changeType = String(body.change_type || '').trim();
         const quantityChange = parseInt(body.quantity_change || '0', 10);
         const reason = String(body.reason || '').trim();
-        if (!stockItemId || !changeType || !['sale', 'restock', 'adjustment', 'refund'].includes(changeType)) {
+        if (
+          !stockItemId ||
+          !changeType ||
+          !['sale', 'restock', 'adjustment', 'refund'].includes(changeType)
+        ) {
           return json({ error: 'invalid_stock_adjustment' }, 400, corsHeaders);
         }
-        const item = await env.ADMIN_DB.prepare('SELECT * FROM stock_items WHERE id = ?').bind(stockItemId).first();
+        const item = await env.ADMIN_DB.prepare('SELECT * FROM stock_items WHERE id = ?')
+          .bind(stockItemId)
+          .first();
         if (!item) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
         const newQty = item.quantity + quantityChange;
         if (newQty < 0) return json({ error: 'insufficient_stock' }, 409, corsHeaders);
         await env.ADMIN_DB.prepare(
-          'UPDATE stock_items SET quantity = ?, updated_at = datetime(\'now\') WHERE id = ?'
-        ).bind(newQty, stockItemId).run();
+          "UPDATE stock_items SET quantity = ?, updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(newQty, stockItemId)
+          .run();
         await env.ADMIN_DB.prepare(
           `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason, performed_by)
            VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(makeId(), stockItemId, changeType, quantityChange, reason, sessionUser.id).run();
-        await audit(env.ADMIN_DB, sessionUser, 'adjust_stock', 'stock_item', stockItemId, `${changeType} ${quantityChange}: ${reason}`, clientIP(request));
+        )
+          .bind(makeId(), stockItemId, changeType, quantityChange, reason, sessionUser.id)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'adjust_stock',
+          'stock_item',
+          stockItemId,
+          `${changeType} ${quantityChange}: ${reason}`,
+          clientIP(request)
+        );
         return json({ ok: true, new_quantity: newQty }, 200, corsHeaders);
       }
 
@@ -1121,79 +1351,172 @@ export default {
         const users = await env.ADMIN_DB.prepare(
           'SELECT id, email, alias_email, name, role, is_active, profile_photo_url, created_at FROM admin_users ORDER BY created_at DESC'
         ).all();
-        await audit(env.ADMIN_DB, sessionUser, 'view_users', 'admin_users', 'all', 'Viewed admin users', clientIP(request));
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'view_users',
+          'admin_users',
+          'all',
+          'Viewed admin users',
+          clientIP(request)
+        );
         return json({ users: users.results }, 200, corsHeaders);
       }
 
       if (path === '/api/admin/users' && method === 'POST') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
-        const email = String(body.email || '').toLowerCase().trim();
-        const alias_email = String(body.alias_email || '').toLowerCase().trim() || null;
+        const email = String(body.email || '')
+          .toLowerCase()
+          .trim();
+        const alias_email =
+          String(body.alias_email || '')
+            .toLowerCase()
+            .trim() || null;
         const name = String(body.name || '').trim();
         const role = String(body.role || 'staff').trim();
-        if (!email || !email.includes('@')) return json({ error: 'invalid_email' }, 400, corsHeaders);
-        if (!['super_admin', 'admin', 'staff'].includes(role)) return json({ error: 'invalid_role' }, 400, corsHeaders);
-        const existing = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE email = ?').bind(email).first();
+        if (!email || !email.includes('@'))
+          return json({ error: 'invalid_email' }, 400, corsHeaders);
+        if (!['super_admin', 'admin', 'staff'].includes(role))
+          return json({ error: 'invalid_role' }, 400, corsHeaders);
+        const existing = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE email = ?')
+          .bind(email)
+          .first();
         if (existing) return json({ error: 'user_exists' }, 409, corsHeaders);
         const id = makeId();
         await env.ADMIN_DB.prepare(
           'INSERT INTO admin_users (id, email, alias_email, name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)'
-        ).bind(id, email, alias_email, name, role).run();
-        await audit(env.ADMIN_DB, sessionUser, 'create_user', 'admin_user', id, `Created ${role}: ${email}`, clientIP(request));
+        )
+          .bind(id, email, alias_email, name, role)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_user',
+          'admin_user',
+          id,
+          `Created ${role}: ${email}`,
+          clientIP(request)
+        );
         return json({ ok: true, user: { id, email, alias_email, name, role } }, 200, corsHeaders);
       }
 
-      if (path.match(/^\/api\/admin\/users\/([^\/]+)$/) && method === 'DELETE') {
+      if (path.match(/^\/api\/admin\/users\/([^/]+)$/) && method === 'DELETE') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)$/)[1];
-        if (userId === sessionUser.id) return json({ error: 'cannot_delete_self' }, 400, corsHeaders);
+        const userId = path.match(/^\/api\/admin\/users\/([^/]+)$/)[1];
+        if (userId === sessionUser.id)
+          return json({ error: 'cannot_delete_self' }, 400, corsHeaders);
         // Supreme leaders cannot delete each other
-        const target = await env.ADMIN_DB.prepare('SELECT id, email, role FROM admin_users WHERE id = ?').bind(userId).first();
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, email, role FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
-        if (target.role === 'super_admin' && sessionUser.role === 'super_admin' && target.id !== sessionUser.id) {
+        if (
+          target.role === 'super_admin' &&
+          sessionUser.role === 'super_admin' &&
+          target.id !== sessionUser.id
+        ) {
           return json({ error: 'cannot_delete_supreme_leader' }, 403, corsHeaders);
         }
         await env.ADMIN_DB.prepare('DELETE FROM admin_users WHERE id = ?').bind(userId).run();
-        await audit(env.ADMIN_DB, sessionUser, 'delete_user', 'admin_user', userId, 'Deleted admin user', clientIP(request));
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'delete_user',
+          'admin_user',
+          userId,
+          'Deleted admin user',
+          clientIP(request)
+        );
         return json({ ok: true }, 200, corsHeaders);
       }
 
-      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/role$/) && method === 'PUT') {
+      if (path.match(/^\/api\/admin\/users\/([^/]+)\/role$/) && method === 'PUT') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/role$/)[1];
-        const target = await env.ADMIN_DB.prepare('SELECT id, email, role FROM admin_users WHERE id = ?').bind(userId).first();
+        const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/role$/)[1];
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, email, role FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
         // Cannot change supreme leader role
-        if (target.role === 'super_admin') return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
+        if (target.role === 'super_admin')
+          return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
         const body = await readBody(request);
         const newRole = String(body.role || '').trim();
-        if (!['super_admin', 'admin', 'staff'].includes(newRole)) return json({ error: 'invalid_role' }, 400, corsHeaders);
-        await env.ADMIN_DB.prepare('UPDATE admin_users SET role = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(newRole, userId).run();
-        await audit(env.ADMIN_DB, sessionUser, 'change_user_role', 'admin_user', userId, `Changed role from ${target.role} to ${newRole}`, clientIP(request));
+        if (!['super_admin', 'admin', 'staff'].includes(newRole))
+          return json({ error: 'invalid_role' }, 400, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          "UPDATE admin_users SET role = ?, updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(newRole, userId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'change_user_role',
+          'admin_user',
+          userId,
+          `Changed role from ${target.role} to ${newRole}`,
+          clientIP(request)
+        );
         return json({ ok: true, user_id: userId, new_role: newRole }, 200, corsHeaders);
       }
 
-      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/) && method === 'GET') {
+      if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'GET') {
         if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/)[1];
-        const user = await env.ADMIN_DB.prepare('SELECT id, email, profile_photo_url FROM admin_users WHERE id = ?').bind(userId).first();
+        const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
+        const user = await env.ADMIN_DB.prepare(
+          'SELECT id, email, profile_photo_url FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
         if (!user) return json({ error: 'user_not_found' }, 404, corsHeaders);
-        return json({ ok: true, user_id: user.id, email: user.email, profile_photo_url: user.profile_photo_url || null }, 200, corsHeaders);
+        return json(
+          {
+            ok: true,
+            user_id: user.id,
+            email: user.email,
+            profile_photo_url: user.profile_photo_url || null
+          },
+          200,
+          corsHeaders
+        );
       }
 
-      if (path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/) && method === 'POST') {
+      if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'POST') {
         if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const userId = path.match(/^\/api\/admin\/users\/([^\/]+)\/profile\/photo$/)[1];
-        const target = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE id = ?').bind(userId).first();
+        const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
+        const target = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE id = ?')
+          .bind(userId)
+          .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
         const body = await readBody(request);
         const photoUrl = String(body.photo_url || '').trim();
         if (!photoUrl) return json({ error: 'photo_url_required' }, 400, corsHeaders);
         // Validate URL format
-        try { new URL(photoUrl); } catch { return json({ error: 'invalid_photo_url' }, 400, corsHeaders); }
-        await env.ADMIN_DB.prepare('UPDATE admin_users SET profile_photo_url = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(photoUrl, userId).run();
-        await audit(env.ADMIN_DB, sessionUser, 'update_profile_photo', 'admin_user', userId, 'Updated profile photo', clientIP(request));
+        try {
+          new URL(photoUrl);
+        } catch {
+          return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
+        }
+        await env.ADMIN_DB.prepare(
+          "UPDATE admin_users SET profile_photo_url = ?, updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(photoUrl, userId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_profile_photo',
+          'admin_user',
+          userId,
+          'Updated profile photo',
+          clientIP(request)
+        );
         return json({ ok: true, user_id: userId, profile_photo_url: photoUrl }, 200, corsHeaders);
       }
 
@@ -1205,8 +1528,18 @@ export default {
           `SELECT al.*, u.email AS actor_email FROM audit_logs al
            LEFT JOIN admin_users u ON u.id = al.user_id
            ORDER BY al.created_at DESC LIMIT ?`
-        ).bind(limit).all();
-        await audit(env.ADMIN_DB, sessionUser, 'view_audit', 'audit_logs', 'all', 'Viewed audit logs', clientIP(request));
+        )
+          .bind(limit)
+          .all();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'view_audit',
+          'audit_logs',
+          'all',
+          'Viewed audit logs',
+          clientIP(request)
+        );
         return json({ logs: logs.results }, 200, corsHeaders);
       }
 
@@ -1227,7 +1560,15 @@ export default {
         const raw = await env.ORDERS.get(key.name);
         if (raw) {
           const r = JSON.parse(raw);
-          orders.push({ ref: r.ref, sessionId: r.sessionId, amount: r.amount, currency: r.currency, email: r.email, at: r.at, type: 'order' });
+          orders.push({
+            ref: r.ref,
+            sessionId: r.sessionId,
+            amount: r.amount,
+            currency: r.currency,
+            email: r.email,
+            at: r.at,
+            type: 'order'
+          });
         }
       }
       const leadList = await env.ORDERS.list({ prefix: 'lead:' });
@@ -1236,12 +1577,25 @@ export default {
         const raw = await env.ORDERS.get(key.name);
         if (raw) {
           const r = JSON.parse(raw);
-          leads.push({ name: r.name, phone: r.phone, email: r.email, dest: r.dest, notes: r.notes, marketing: r.marketing, at: r.at, type: 'lead' });
+          leads.push({
+            name: r.name,
+            phone: r.phone,
+            email: r.email,
+            dest: r.dest,
+            notes: r.notes,
+            marketing: r.marketing,
+            at: r.at,
+            type: 'lead'
+          });
         }
       }
       orders.sort((a, b) => new Date(b.at) - new Date(a.at));
       leads.sort((a, b) => new Date(b.at) - new Date(a.at));
-      return json({ orders, leads, counts: { orders: orders.length, leads: leads.length } }, 200, corsHeaders);
+      return json(
+        { orders, leads, counts: { orders: orders.length, leads: leads.length } },
+        200,
+        corsHeaders
+      );
     }
 
     // Admin: daily reports (protected)
@@ -1260,7 +1614,11 @@ export default {
       }
       const today = malaysiaDate();
       const list = await env.ORDERS.list({ prefix: 'report:' });
-      const dates = list.keys.map(k => k.name.replace('report:', '')).sort().reverse().slice(0, 30);
+      const dates = list.keys
+        .map((k) => k.name.replace('report:', ''))
+        .sort()
+        .reverse()
+        .slice(0, 30);
       const reports = [];
       if (!dates.includes(today)) {
         const live = await runDailyReport(env.ORDERS);
@@ -1299,7 +1657,10 @@ export default {
       for (const k of list.keys) {
         const code = k.name.replace('visit:', '');
         const count = parseInt((await env.ORDERS.get(k.name)) || '0', 10);
-        if (code === 'total') { total = count; continue; }
+        if (code === 'total') {
+          total = count;
+          continue;
+        }
         countries.push({ code, count });
       }
       countries.sort((a, b) => b.count - a.count);
@@ -1309,7 +1670,7 @@ export default {
     return json({ error: 'not found' }, 404, corsHeaders);
   },
 
-  async scheduled(controller, env, ctx) {
+  async scheduled(controller, env, _ctx) {
     await runDailyReport(env.ORDERS);
   }
 };

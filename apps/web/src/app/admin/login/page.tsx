@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mail, Lock, AlertCircle, Send, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Lock, AlertCircle, Send, ArrowRight } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin/auth';
 
@@ -15,12 +16,15 @@ const CF_ACCESS_LOGIN_URL = process.env.NEXT_PUBLIC_CF_ACCESS_LOGIN_URL || '';
 declare global {
   interface Window {
     turnstile?: {
-      render: (element: HTMLElement | string, options: {
-        siteKey: string;
-        callback: (token: string) => void;
-        'expired-callback'?: () => void;
-        'error-callback'?: () => void;
-      }) => number;
+      render: (
+        element: HTMLElement | string,
+        options: {
+          siteKey: string;
+          callback: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+        }
+      ) => number;
       reset: (widgetId: number | HTMLElement) => void;
     };
   }
@@ -66,6 +70,7 @@ const TR = {
 type Step = 'email' | 'otp' | 'success';
 
 export default function AdminLogin() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -140,8 +145,6 @@ export default function AdminLogin() {
     setTurnstileToken(null);
   };
 
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
-
   const requestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -202,7 +205,7 @@ export default function AdminLogin() {
       }
       setStep('success');
       setTimeout(() => {
-        window.location.href = '/admin/dashboard/';
+        router.replace('/admin/dashboard/');
       }, 800);
     } catch {
       setError(t('error'));
@@ -249,9 +252,7 @@ export default function AdminLogin() {
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-8 sm:p-10">
           {step === 'email' ? (
             <>
-              <p className="mb-6 text-ocean-600 text-sm">
-                {t('adminOnly')}
-              </p>
+              <p className="mb-6 text-ocean-600 text-sm">{t('adminOnly')}</p>
               <form onSubmit={requestOtp} className="space-y-4">
                 <div>
                   <label
@@ -283,7 +284,8 @@ export default function AdminLogin() {
                   disabled={loading || !turnstileToken}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3.5 transition-colors disabled:opacity-60"
                 >
-                  {loading ? t('sending') : t('sendOtp')} <Send className="h-5 w-5" aria-hidden="true" />
+                  {loading ? t('sending') : t('sendOtp')}{' '}
+                  <Send className="h-5 w-5" aria-hidden="true" />
                 </button>
               </form>
             </>
@@ -294,10 +296,7 @@ export default function AdminLogin() {
               </p>
               <form onSubmit={verifyOtp} className="space-y-4">
                 <div>
-                  <label
-                    htmlFor="adminOtp"
-                    className="mb-2 block text-sm font-bold text-ocean-700"
-                  >
+                  <label htmlFor="adminOtp" className="mb-2 block text-sm font-bold text-ocean-700">
                     {t('otpLabel')}
                   </label>
                   <input
@@ -331,7 +330,8 @@ export default function AdminLogin() {
                     disabled={loading || otp.length !== 6}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3.5 transition-colors disabled:opacity-60"
                   >
-                    {loading ? t('loggingIn') : t('verifyOtp')} <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    {loading ? t('loggingIn') : t('verifyOtp')}{' '}
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
               </form>
@@ -361,7 +361,9 @@ export default function AdminLogin() {
           <button
             onClick={() => setLang('ar')}
             className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-              lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+              lang === 'ar'
+                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                : 'bg-white text-ocean-600 border-emerald-200'
             }`}
           >
             AR
@@ -369,15 +371,14 @@ export default function AdminLogin() {
           <button
             onClick={() => setLang('en')}
             className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-              lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+              lang === 'en'
+                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                : 'bg-white text-ocean-600 border-emerald-200'
             }`}
           >
             EN
           </button>
-          <a
-            href="/"
-            className="text-sm font-bold text-ocean-500 hover:text-emerald-600"
-          >
+          <a href="/" className="text-sm font-bold text-ocean-500 hover:text-emerald-600">
             {t('backToSite')}
           </a>
         </div>

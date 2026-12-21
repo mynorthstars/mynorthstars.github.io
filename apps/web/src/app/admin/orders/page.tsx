@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ShoppingCart, Mail, FileText, Clock, Search, Download, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ShoppingCart, Search, Download, ArrowRight } from 'lucide-react';
 
 const API_BASE = 'https://northstars.my/api/admin';
 
@@ -71,7 +72,25 @@ interface Record {
   marketing?: boolean;
 }
 
+interface ApiOrder {
+  ref?: string;
+  email?: string;
+  amount?: number;
+  currency?: string;
+  at?: string;
+}
+
+interface ApiLead {
+  name?: string;
+  phone?: string;
+  email?: string;
+  dest?: string;
+  at?: string;
+  marketing?: boolean;
+}
+
 export default function AdminOrders() {
+  const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [records, setRecords] = useState<Record[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,12 +99,11 @@ export default function AdminOrders() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'order' | 'lead'>('all');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
     const token = localStorage.getItem('ns_admin_token');
     if (!token) {
-      window.location.href = '/admin/login/';
+      router.replace('/admin/login/');
       return;
     }
     fetch(`${API_BASE}/orders`, {
@@ -95,31 +113,31 @@ export default function AdminOrders() {
         if (res.status === 401) {
           localStorage.removeItem('ns_admin_token');
           localStorage.removeItem('ns_admin_user');
-          window.location.href = '/admin/login/';
+          router.replace('/admin/login/');
           return;
         }
         return res.json();
       })
       .then((data) => {
         const combined: Record[] = [
-          ...((data.orders || []).map((o: any) => ({
-            ref: o.ref,
-            email: o.email,
+          ...(data.orders || []).map((o: ApiOrder) => ({
+            ref: o.ref ?? '',
+            email: o.email ?? '',
             amount: o.amount,
             currency: o.currency,
-            at: o.at,
+            at: o.at ?? '',
             type: 'order' as const
-          }))),
-          ...((data.leads || []).map((l: any) => ({
-            ref: l.name,
+          })),
+          ...(data.leads || []).map((l: ApiLead) => ({
+            ref: l.name ?? '',
             name: l.name,
             phone: l.phone,
-            email: l.email,
+            email: l.email ?? '',
             dest: l.dest,
-            at: l.at,
+            at: l.at ?? '',
             type: 'lead' as const,
             marketing: l.marketing
-          })))
+          }))
         ];
         combined.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
         setRecords(combined);
@@ -138,7 +156,7 @@ export default function AdminOrders() {
   });
 
   const handleExport = () => {
-    const esc = (v: any) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = [['type', 'ref_or_name', 'amount_or_phone', 'email', 'detail', 'date']];
     filtered.forEach((r) => {
       if (r.type === 'order') {
@@ -147,7 +165,7 @@ export default function AdminOrders() {
         rows.push(['lead', r.name || '', r.phone || '', r.email, r.dest || '', r.at]);
       }
     });
-    const BOM = String.fromCharCode(0xFEFF);
+    const BOM = String.fromCharCode(0xfeff);
     const NEWLINE = String.fromCharCode(13, 10);
     const csv = BOM + rows.map((r) => r.map(esc).join(',')).join(NEWLINE);
     const a = document.createElement('a');
@@ -162,7 +180,7 @@ export default function AdminOrders() {
   const handleLogout = () => {
     localStorage.removeItem('ns_admin_token');
     localStorage.removeItem('ns_admin_user');
-    window.location.href = '/admin/login/';
+    router.replace('/admin/login/');
   };
 
   // Build table rows as React elements to avoid JSX map parsing issues
@@ -235,7 +253,9 @@ export default function AdminOrders() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'ar'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               AR
@@ -243,7 +263,9 @@ export default function AdminOrders() {
             <button
               onClick={() => setLang('en')}
               className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-ocean-600 border-emerald-200'
+                lang === 'en'
+                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-ocean-600 border-emerald-200'
               }`}
             >
               EN
@@ -301,7 +323,10 @@ export default function AdminOrders() {
         {/* Filters */}
         <div className="mb-6 flex flex-col sm:flex-row gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ocean-400" aria-hidden="true" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ocean-400"
+              aria-hidden="true"
+            />
             <input
               type="text"
               placeholder={t('search')}

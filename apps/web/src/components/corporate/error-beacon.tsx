@@ -10,8 +10,8 @@ export function ErrorBeacon() {
   useEffect(() => {
     const handleError = (event: ErrorEvent | string) => {
       const message = typeof event === 'string' ? event : event.message;
-      const filename = typeof event === 'string' ? '' : (event.filename || '');
-      const lineno = typeof event === 'string' ? 0 : (event.lineno || 0);
+      const filename = typeof event === 'string' ? '' : event.filename || '';
+      const lineno = typeof event === 'string' ? 0 : event.lineno || 0;
       try {
         if (!navigator.sendBeacon) return;
         const body = JSON.stringify({
