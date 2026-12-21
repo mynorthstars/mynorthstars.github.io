@@ -9,10 +9,6 @@ const API_BASE = 'https://northstars.my/api/admin/auth';
 // Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY (empty = widget disabled)
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
 
-// Cloudflare Zero Trust Access login URL - set via NEXT_PUBLIC_CF_ACCESS_LOGIN_URL
-// Example: https://your-team.cloudflareaccess.com/cdn-cgi/access/login?callback=https://northstars.my/admin/dashboard/
-const CF_ACCESS_LOGIN_URL = process.env.NEXT_PUBLIC_CF_ACCESS_LOGIN_URL || '';
-
 declare global {
   interface Window {
     turnstile?: {
@@ -83,18 +79,6 @@ export default function AdminLogin() {
   const turnstileRef = useRef<HTMLDivElement>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-
-  // If Cloudflare Zero Trust Access is configured, redirect to its login page
-  // instead of showing the OTP form. Cloudflare handles authentication at the edge.
-  useEffect(() => {
-    if (CF_ACCESS_LOGIN_URL && typeof window !== 'undefined') {
-      const callback = encodeURIComponent(window.location.origin + '/admin/dashboard/');
-      const loginUrl = CF_ACCESS_LOGIN_URL.includes('?')
-        ? CF_ACCESS_LOGIN_URL + '&callback=' + callback
-        : CF_ACCESS_LOGIN_URL + '?callback=' + callback;
-      window.location.href = loginUrl;
-    }
-  }, []);
 
   useEffect(() => {
     if (resendCountdown > 0) {
@@ -239,17 +223,25 @@ export default function AdminLogin() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-sand-100 pt-20 pb-10 px-4">
-      <div className="max-w-md w-full">
+    <main
+      className="relative min-h-screen flex items-center justify-center px-4 py-10"
+      style={{
+        backgroundImage:
+          "linear-gradient(160deg, rgba(13,18,48,0.88) 0%, rgba(9,47,44,0.82) 50%, rgba(13,18,48,0.92) 100%), url('/travel/hero-kl.jpg')",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center'
+      }}
+    >
+      <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 mb-4">
-            <Lock className="h-7 w-7" aria-hidden="true" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 backdrop-blur border border-white/20 text-gold-300 mb-4">
+            <Lock className="h-8 w-8" aria-hidden="true" />
           </div>
-          <h1 className="font-display font-extrabold text-2xl text-ocean-900 mb-2">{t('title')}</h1>
-          <p className="text-ocean-500 text-sm">{t('subtitle')}</p>
+          <h1 className="font-display font-extrabold text-2xl text-white mb-2">{t('title')}</h1>
+          <p className="text-sand-100/70 text-sm">{t('subtitle')}</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-8 sm:p-10">
+        <div className="bg-white/95 backdrop-blur rounded-2xl shadow-2xl border border-white/40 p-8 sm:p-10">
           {step === 'email' ? (
             <>
               <p className="mb-6 text-ocean-600 text-sm">{t('adminOnly')}</p>
@@ -363,7 +355,7 @@ export default function AdminLogin() {
             className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
               lang === 'ar'
                 ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                : 'bg-white text-ocean-600 border-emerald-200'
+                : 'bg-white/10 text-sand-100 border-white/20 hover:bg-white/20'
             }`}
           >
             AR
@@ -373,12 +365,12 @@ export default function AdminLogin() {
             className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
               lang === 'en'
                 ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                : 'bg-white text-ocean-600 border-emerald-200'
+                : 'bg-white/10 text-sand-100 border-white/20 hover:bg-white/20'
             }`}
           >
             EN
           </button>
-          <a href="/" className="text-sm font-bold text-ocean-500 hover:text-emerald-600">
+          <a href="/" className="text-sm font-bold text-sand-100/70 hover:text-white">
             {t('backToSite')}
           </a>
         </div>

@@ -199,10 +199,18 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
 `;
-  await DB.exec(schema);
+  // Run each statement individually – D1's exec() is unreliable with
+  // multi-statement scripts in some environments.
+  const statements = schema
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const statement of statements) {
+    await DB.prepare(statement).run();
+  }
 
   // Seed default super_admin from ADMIN_SEED_EMAIL secret if no users exist.
-  const seedEmail = typeof env.ADMIN_SEED_EMAIL !== 'undefined' ? env.ADMIN_SEED_EMAIL : '';
+  const seedEmail = env.ADMIN_SEED_EMAIL || '';
   if (seedEmail) {
     const count = await DB.prepare('SELECT COUNT(*) AS c FROM admin_users').first();
     if (count.c === 0) {
@@ -330,10 +338,9 @@ async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
 
 // ---------- OTP email via Resend ----------
 
-async function sendOtpEmail(email, otp, purpose = 'login') {
-  const apiKey = typeof RESEND_KEY !== 'undefined' ? RESEND_KEY : '';
-  const from =
-    typeof EMAIL_FROM !== 'undefined' ? EMAIL_FROM : 'Northstar Admin <onboarding@resend.dev>';
+async function sendOtpEmail(env, email, otp, purpose = 'login') {
+  const apiKey = env.RESEND_KEY || '';
+  const from = env.EMAIL_FROM || 'Northstar Admin <onboarding@resend.dev>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
     purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
@@ -407,34 +414,32 @@ async function verifyStripeSignature(payload, header, secret) {
   return diff === 0;
 }
 
-async function configValue(ORDERS, name, kvKey) {
-  const fromEnv = typeof globalThis[name] !== 'undefined' ? globalThis[name] : undefined;
+async function configValue(env, ORDERS, name, kvKey) {
+  const fromEnv = env[name];
   if (fromEnv) return fromEnv;
   return await ORDERS.get(kvKey);
 }
 
-async function stripeKeyFor(ORDERS, pkgId) {
+async function stripeKeyFor(env, ORDERS, pkgId) {
   const country = String(pkgId).split('-')[0];
   const thread = country === 'services' ? 'ecommerce' : 'travel';
   const specific = await ORDERS.get('config:stripe_key_' + thread);
   if (specific) return specific;
-  return await configValue(ORDERS, 'STRIPE_KEY', 'config:stripe_key');
+  return await configValue(env, ORDERS, 'STRIPE_KEY', 'config:stripe_key');
 }
 
-async function sendEmail(ORDERS, subject, text) {
-  const apiKey = typeof RESEND_KEY !== 'undefined' ? RESEND_KEY : '';
+async function sendEmail(env, ORDERS, subject, text) {
+  const apiKey = env.RESEND_KEY || '';
   const toRaw =
-    (typeof REPORT_EMAIL !== 'undefined' ? REPORT_EMAIL : '') ||
-    (await ORDERS.get('config:report_email')) ||
-    'sales@northstars.my';
+    env.REPORT_EMAIL || (await ORDERS.get('config:report_email')) || 'sales@northstars.my';
   const to = toRaw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   const from =
-    typeof EMAIL_FROM !== 'undefined'
-      ? EMAIL_FROM
-      : (await ORDERS.get('config:email_from')) || 'Northstar Travel <onboarding@resend.dev>';
+    env.EMAIL_FROM ||
+    (await ORDERS.get('config:email_from')) ||
+    'Northstar Travel <onboarding@resend.dev>';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -514,11 +519,11 @@ function buildReportText(r) {
   ].join('\n');
 }
 
-async function sendWhatsApp(ORDERS, text) {
-  const token = await configValue(ORDERS, 'WHATSAPP_TOKEN', 'config:whatsapp_token');
-  const phoneId = await configValue(ORDERS, 'PHONE_NUMBER_ID', 'config:phone_number_id');
-  const adminPhone = await configValue(ORDERS, 'ADMIN_PHONE', 'config:admin_phone');
-  const template = await configValue(ORDERS, 'WHATSAPP_TEMPLATE', 'config:whatsapp_template');
+async function sendWhatsApp(env, ORDERS, text) {
+  const token = await configValue(env, ORDERS, 'WHATSAPP_TOKEN', 'config:whatsapp_token');
+  const phoneId = await configValue(env, ORDERS, 'PHONE_NUMBER_ID', 'config:phone_number_id');
+  const adminPhone = await configValue(env, ORDERS, 'ADMIN_PHONE', 'config:admin_phone');
+  const template = await configValue(env, ORDERS, 'WHATSAPP_TEMPLATE', 'config:whatsapp_template');
   if (!token || !phoneId || !adminPhone) {
     return { sent: false, reason: 'whatsapp_not_configured' };
   }
@@ -560,9 +565,9 @@ async function sendWhatsApp(ORDERS, text) {
   return { sent: res.ok, reason: res.ok ? '' : JSON.stringify(data).slice(0, 300) };
 }
 
-async function sendCallMeBot(ORDERS, text) {
-  const apiKey = await configValue(ORDERS, 'CALLMEBOT_KEY', 'config:callmebot_key');
-  const adminPhone = await configValue(ORDERS, 'ADMIN_PHONE', 'config:admin_phone');
+async function sendCallMeBot(env, ORDERS, text) {
+  const apiKey = await configValue(env, ORDERS, 'CALLMEBOT_KEY', 'config:callmebot_key');
+  const adminPhone = await configValue(env, ORDERS, 'ADMIN_PHONE', 'config:admin_phone');
   if (!apiKey || !adminPhone) {
     return { channel: 'callmebot', sent: false, reason: 'callmebot_not_configured' };
   }
@@ -578,14 +583,14 @@ async function sendCallMeBot(ORDERS, text) {
   return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
 }
 
-async function runDailyReport(ORDERS) {
+async function runDailyReport(env, ORDERS) {
   const day = malaysiaDate();
   const report = await buildReport(ORDERS, day);
   const text = buildReportText(report);
   const results = [];
-  results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(ORDERS, text)));
-  results.push(await sendCallMeBot(ORDERS, text));
-  results.push(await sendEmail(ORDERS, 'تقرير نورث ستار اليومي – ' + day, text));
+  results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(env, ORDERS, text)));
+  results.push(await sendCallMeBot(env, ORDERS, text));
+  results.push(await sendEmail(env, ORDERS, 'تقرير نورث ستار اليومي – ' + day, text));
   report.channels = results;
   report.sent = results.some((r) => r.sent);
   report.sendNote = results
@@ -732,6 +737,7 @@ export default {
         await env.ORDERS.put(key, String(current + 1));
         const NL = String.fromCharCode(10);
         const mail = await sendEmail(
+          env,
           env.ORDERS,
           'طلب عرض سعر جديد – ' + (record.name || 'زائر'),
           [
@@ -843,7 +849,7 @@ export default {
       const date = String(body.date || '');
       const addons = Array.isArray(body.addons) ? body.addons : [];
 
-      const stripeKey = await stripeKeyFor(env.ORDERS, pkgId);
+      const stripeKey = await stripeKeyFor(env, env.ORDERS, pkgId);
       const priceRaw = await env.ORDERS.get('config:price_map');
       if (!stripeKey || !priceRaw)
         return json({ error: 'checkout_not_configured' }, 503, corsHeaders);
@@ -1061,7 +1067,7 @@ export default {
             request.headers.get('user-agent') || ''
           )
           .run();
-        const emailResult = await sendOtpEmail(email, otp, 'login');
+        const emailResult = await sendOtpEmail(env, email, otp, 'login');
         await audit(
           env.ADMIN_DB,
           null,
@@ -1621,7 +1627,7 @@ export default {
         .slice(0, 30);
       const reports = [];
       if (!dates.includes(today)) {
-        const live = await runDailyReport(env.ORDERS);
+        const live = await runDailyReport(env, env.ORDERS);
         live.live = true;
         reports.push(live);
       }
@@ -1646,7 +1652,7 @@ export default {
           return json({ error: 'unauthorized' }, 401, corsHeaders);
         }
       }
-      const report = await runDailyReport(env.ORDERS);
+      const report = await runDailyReport(env, env.ORDERS);
       return json(report, 200, corsHeaders);
     }
 
@@ -1671,6 +1677,6 @@ export default {
   },
 
   async scheduled(controller, env, _ctx) {
-    await runDailyReport(env.ORDERS);
+    await runDailyReport(env, env.ORDERS);
   }
 };
