@@ -203,6 +203,7 @@
   }
   .group-tab.active::after { transform: scaleX(1); }
   .group-tab.active { color: #f7941d; }
+  .group-panel { scroll-margin-top: 96px; }
 </style>
 
 <!-- Structured data for search engines -->
@@ -323,6 +324,20 @@
     </nav>
   </div>
 </header>
+
+<!-- Group thread bar: NorthStars Group → Travel (default) / eCommerce / Ventures -->
+<div class="bg-ocean-800 text-sand-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-center gap-1">
+      <span class="font-display font-extrabold text-sm text-gold-300 tracking-wide text-center sm:text-start">NorthStars Group</span>
+      <div class="flex flex-wrap items-center justify-center gap-4" role="tablist" aria-label="شركات المجموعة">
+        <button type="button" class="group-tab active pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100" data-group="travel" role="tab" aria-selected="true">NorthStar Travel</button>
+        <button type="button" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100" data-group="ecommerce" role="tab" aria-selected="false">NorthStar eCommerce</button>
+        <button type="button" class="group-tab pb-1 font-display font-bold text-sm text-sand-100/70 transition-colors hover:text-sand-100" data-group="ventures" role="tab" aria-selected="false">NorthStar Ventures</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <main id="top">
 
@@ -568,18 +583,6 @@
 <!-- CURATED PACKAGE PLANS            -->
 <!-- =============================== -->
 <section id="packages" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-  <div class="text-center max-w-2xl mx-auto mb-8">
-    <p class="eyebrow justify-center font-display text-gold-600 font-bold text-sm mb-3 inline-flex items-center">مجموعة نورث ستار</p>
-    <h2 class="font-display font-extrabold text-3xl md:text-4xl text-ocean-700">ثلاث شركات، تجربة واحدة</h2>
-  </div>
-
-  <!-- Company threads -->
-  <div class="flex flex-wrap justify-center gap-6 sm:gap-10 border-b border-emerald-100 mb-10" role="tablist" aria-label="شركات المجموعة">
-    <button type="button" class="group-tab active pb-4 font-display font-bold text-ocean-500" data-group="travel" role="tab" aria-selected="true">NorthStar Travel</button>
-    <button type="button" class="group-tab pb-4 font-display font-bold text-ocean-500" data-group="ecommerce" role="tab" aria-selected="false">NorthStar eCommerce</button>
-    <button type="button" class="group-tab pb-4 font-display font-bold text-ocean-500" data-group="ventures" role="tab" aria-selected="false">NorthStar Ventures</button>
-  </div>
-
   <!-- Thread: Travel (default) -->
   <div class="group-panel" id="group-travel">
   <div class="text-center max-w-2xl mx-auto mb-10">
@@ -1800,6 +1803,8 @@
         panels.forEach(function (p) {
           p.classList.toggle('hidden', p.id !== 'group-' + tab.getAttribute('data-group'));
         });
+        var target = document.getElementById('group-' + tab.getAttribute('data-group'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
       });
     });
