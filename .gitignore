@@ -39,3 +39,6 @@ coverage/
 
 # Local visual-review captures
 review/
+
+# Local Wrangler state
+.wrangler/
