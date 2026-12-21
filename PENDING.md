@@ -110,6 +110,8 @@ Last updated: 2026-12-21
 | 2026-12-20 | New logo, visitor counter, quote lead form, add-ons, i18n completeness |
 | 2026-12-21 | **Travel-guide EN/MS translations fixed** — 24 Arabic source strings added to `packages/i18n/dictionaries/en.json` + `ms.json` (keys kept in sync); e2e translations suite 17/17 passing |
 | 2026-12-21 | **Admin dashboard noindex** — `admin.html` given `robots noindex, nofollow` per security assessment (retained; not ported to Next.js) |
+| 2026-12-21 | **Cloudflare Pages deployment** — Next.js static export deployed to `northstars-my.pages.dev` (153 files). Legacy URL 301 redirects added via `next.config.js`. All 11 routes return 200 on `northstars.my`. Worker API (`/api/*`) intact through the custom domain. |
+| 2026-12-21 | **Custom domain cutover** — `northstars.my` attached to Pages project, verified active. DNS A records replaced with CNAME → `northstars-my.pages.dev` (proxied). Zoho MX/TXT records untouched. Worker route `northstars.my/api/*` preserved. Rollback-safe: GitHub Pages on `main` still intact. |
 
 ---
 
@@ -119,4 +121,3 @@ Last updated: 2026-12-21
 |------|---------|
 | Stripe TEST-mode verification | Only a **live** Stripe key is present (`C:\...\stripe.key`, `rk_live_...`). No TEST key (`sk_test_...`) available, so test-mode payment verification cannot run safely (live key must never be used for tests). Owner needs to provide the Stripe TEST secret key + test webhook secret. |
 | Affiliate IDs (Booking.com / Klook / Agoda) | No affiliate account IDs provided. The travel-guide keeps the exact legacy affiliate URLs (no `aid`/`cid` params) pending active accounts. Owner needs to register and share the IDs. |
-| Production cutover to Cloudflare Pages | Wrangler requires a scoped `CLOUDFLARE_API_TOKEN` (cannot be created with the Global API Key via API), and the Pages REST API requires GitHub integration set up via the dashboard. Custom-domain switch needs owner+Cloudflare dashboard action. DNS records currently still point `northstars.my` at GitHub Pages IPs (rollback-safe). |
