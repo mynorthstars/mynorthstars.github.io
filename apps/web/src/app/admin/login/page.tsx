@@ -8,6 +8,10 @@ const API_BASE = 'https://northstars.my/api/admin/auth';
 // Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY or default placeholder
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x0000000000000000000000000000000000000000';
 
+// Cloudflare Zero Trust Access login URL - set via NEXT_PUBLIC_CF_ACCESS_LOGIN_URL
+// Example: https://your-team.cloudflareaccess.com/cdn-cgi/access/login?callback=https://northstars.my/admin/dashboard/
+const CF_ACCESS_LOGIN_URL = process.env.NEXT_PUBLIC_CF_ACCESS_LOGIN_URL || '';
+
 declare global {
   interface Window {
     turnstile?: {
@@ -74,6 +78,18 @@ export default function AdminLogin() {
   const turnstileRef = useRef<HTMLDivElement>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
+
+  // If Cloudflare Zero Trust Access is configured, redirect to its login page
+  // instead of showing the OTP form. Cloudflare handles authentication at the edge.
+  useEffect(() => {
+    if (CF_ACCESS_LOGIN_URL && typeof window !== 'undefined') {
+      const callback = encodeURIComponent(window.location.origin + '/admin/dashboard/');
+      const loginUrl = CF_ACCESS_LOGIN_URL.includes('?')
+        ? CF_ACCESS_LOGIN_URL + '&callback=' + callback
+        : CF_ACCESS_LOGIN_URL + '?callback=' + callback;
+      window.location.href = loginUrl;
+    }
+  }, []);
 
   useEffect(() => {
     if (resendCountdown > 0) {

@@ -248,6 +248,43 @@ async function getSessionUser(DB, token) {
   };
 }
 
+// ---------- Cloudflare Zero Trust Access ----------
+
+// Cloudflare Access injects these headers on authenticated requests:
+//   Cf-Access-Authenticated-User-Email
+//   Cf-Access-Authenticated-User-Groups   (comma-separated)
+//   Cf-Access-Authenticated-User-Organization
+function getAccessUser(request) {
+  const email = request.headers.get('cf-access-authenticated-user-email') || '';
+  const groups = request.headers.get('cf-access-authenticated-user-groups') || '';
+  const org = request.headers.get('cf-access-authenticated-user-organization') || '';
+  if (!email) return null;
+  const role = accessGroupsToRole(groups);
+  return {
+    id: 'access_' + email.toLowerCase(),
+    email: email.toLowerCase(),
+    role: role,
+    groups: groups,
+    organization: org,
+    source: 'cloudflare_access'
+  };
+}
+
+// Map Cloudflare Access group names to our internal roles.
+// Group names are configured in the Zero Trust dashboard under Access > Groups.
+function accessGroupsToRole(groups) {
+  if (!groups) return 'staff';
+  const groupList = groups.split(',').map(g => g.trim().toLowerCase());
+  if (groupList.includes('super_admin') || groupList.includes('northstars-super-admin'))
+    return 'super_admin';
+  if (groupList.includes('admin') || groupList.includes('northstars-admin'))
+    return 'admin';
+  if (groupList.includes('staff') || groupList.includes('northstars-staff'))
+    return 'staff';
+  return 'staff';
+}
+
+
 async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
   try {
     await DB.prepare(
@@ -939,6 +976,10 @@ export default {
       }
 
       if (path === '/api/admin/auth/me' && method === 'GET') {
+        const accessUser = getAccessUser(request);
+        if (accessUser) {
+          return json({ ok: true, user: { id: accessUser.id, email: accessUser.email, role: accessUser.role } }, 200, corsHeaders);
+        }
         const auth = request.headers.get('authorization') || '';
         const token = auth.replace(/^Bearer\s/i, '').trim();
         const user = await getSessionUser(env.ADMIN_DB, token);
@@ -947,16 +988,28 @@ export default {
       }
 
       // ----- RBAC middleware -----
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
-      const sessionUser = await getSessionUser(env.ADMIN_DB, token);
-      if (!sessionUser) return json({ error: 'unauthenticated' }, 401, corsHeaders);
+      // Priority: Cloudflare Zero Trust Access headers > Bearer token > legacy URL token
+      let sessionUser = null;
+      const accessUser = getAccessUser(request);
+      if (accessUser) {
+        sessionUser = {
+          id: accessUser.id,
+          email: accessUser.email,
+          role: accessUser.role,
+          sessionId: 'access_' + accessUser.id
+        };
+      } else {
+        const auth = request.headers.get('authorization') || '';
+        const token = auth.replace(/^Bearer\s/i, '').trim();
+        sessionUser = await getSessionUser(env.ADMIN_DB, token);
+        if (!sessionUser) return json({ error: 'unauthenticated' }, 401, corsHeaders);
 
-      // Legacy token fallback (deprecated)
-      const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-      const urlToken = url.searchParams.get('token');
-      if (!token && urlToken && legacyToken && urlToken === legacyToken) {
-        sessionUser.role = 'super_admin';
+        // Legacy token fallback (deprecated)
+        const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
+        const urlToken = url.searchParams.get('token');
+        if (!token && urlToken && legacyToken && urlToken === legacyToken) {
+          sessionUser.role = 'super_admin';
+        }
       }
 
       if (!sessionUser.is_active) return json({ error: 'account_inactive' }, 403, corsHeaders);
