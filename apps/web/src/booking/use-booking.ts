@@ -109,10 +109,17 @@ export function useBooking(): UseBooking {
 
   // Entry points (package card CTA, homepage search) update the URL after the
   // wizard has mounted – follow those changes without creating a loop.
+  // Choosing a package from a card also advances past the package step: the
+  // user came to book, so the huge step-1 list must not block the journey.
   useEffect(() => {
     if (!hydrated) return;
     if (selectedPackageId && selectedPackageId !== state.packageId) {
-      setState((current) => ({ ...current, packageId: selectedPackageId }));
+      setState((current) => ({
+        ...current,
+        packageId: selectedPackageId,
+        step: current.step === 1 ? 2 : current.step
+      }));
+      setError('');
     }
   }, [selectedPackageId, hydrated, state.packageId]);
 
