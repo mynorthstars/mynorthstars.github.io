@@ -207,12 +207,12 @@ export function TravelFooter({ locale }: { locale: Locale }) {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-sand-100/70">
           <p>© 2026 Northstar Travel</p>
           <div className="flex gap-5">
-            <a href="/privacy.html" className="transition-colors hover:text-gold-300">
+            <Link href={href('/privacy/')} className="transition-colors hover:text-gold-300">
               {t('سياسة الخصوصية')}
-            </a>
-            <a href="/terms.html" className="transition-colors hover:text-gold-300">
+            </Link>
+            <Link href={href('/terms/')} className="transition-colors hover:text-gold-300">
               {t('الشروط والأحكام')}
-            </a>
+            </Link>
           </div>
         </div>
       </div>

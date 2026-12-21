@@ -1,13 +1,14 @@
 'use client';
 
 import { useLanguage } from '@northstars/i18n/react';
+import { localizePath } from '@northstars/i18n';
 
 import { ADDONS } from '@/booking/types';
 import type { UseBooking } from '@/booking/use-booking';
 import { BANK_DETAILS, paymentContext, quoteFor, summaryRows } from '@/booking/wizard';
 
 export function StepReview({ booking }: { booking: UseBooking }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { state, product, formatMoney } = booking;
   const rows = summaryRows(state, product, { t, formatMoney });
   const payment = paymentContext(state, product);
@@ -189,11 +190,11 @@ export function StepReview({ booking }: { booking: UseBooking }) {
         />
         <span>
           {t('أوافق على')}{' '}
-          <a href="/terms.html" className="text-emerald-600 underline">
+          <a href={localizePath('/terms/', locale)} className="text-emerald-600 underline">
             {t('الشروط والأحكام')}
           </a>{' '}
           {t('و')}{' '}
-          <a href="/privacy.html" className="text-emerald-600 underline">
+          <a href={localizePath('/privacy/', locale)} className="text-emerald-600 underline">
             {t('سياسة الخصوصية')}
           </a>
           .

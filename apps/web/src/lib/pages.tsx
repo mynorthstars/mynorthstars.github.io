@@ -6,6 +6,7 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 import { EcommerceExperience } from '@/experiences/ecommerce-experience';
 import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
 import { GroupExperience } from '@/experiences/group-experience';
+import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
 import { TravelExperience } from '@/experiences/travel-experience';
 import { VenturesExperience } from '@/experiences/ventures-experience';
 
@@ -49,6 +50,16 @@ export const PAGES = {
     description: 'التحقق من حالة الدفع للحجز عبر الخادم.',
     noindex: true,
     Component: BookingConfirmedExperience
+  },
+  privacy: {
+    title: 'سياسة الخصوصية',
+    description: 'سياسة الخصوصية لموقع Northstar Travel: كيف نجمع بياناتكم ونستخدمها ونحميها.',
+    Component: PrivacyExperience
+  },
+  terms: {
+    title: 'الشروط والأحكام',
+    description: 'الشروط والأحكام لاستخدام موقع Northstar Travel وخدمات السفر عبر واتساب.',
+    Component: TermsExperience
   }
 } satisfies Record<string, PageDefinition>;
 

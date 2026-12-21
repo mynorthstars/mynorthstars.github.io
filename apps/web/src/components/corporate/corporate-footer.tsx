@@ -8,7 +8,7 @@ import { useLanguage } from '@northstars/i18n/react';
 import { Container } from '@northstars/ui';
 
 export function CorporateFooter() {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
 
   return (
     <footer className="border-t border-emerald-100 bg-sand-100 text-xs text-ocean-400">
@@ -31,6 +31,16 @@ export function CorporateFooter() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href={localizePath('/privacy/', locale)} className="hover:text-emerald-600">
+                {t('سياسة الخصوصية')}
+              </Link>
+            </li>
+            <li>
+              <Link href={localizePath('/terms/', locale)} className="hover:text-emerald-600">
+                {t('الشروط والأحكام')}
+              </Link>
+            </li>
           </ul>
         </nav>
       </Container>

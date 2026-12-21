@@ -76,8 +76,8 @@ test.describe('Travel shell', () => {
     await expect(footer.getByText('تواصلوا معنا')).toBeVisible();
     await expect(footer.locator('a[href="tel:+601157829925"]')).toBeVisible();
     await expect(footer.locator('a[href="mailto:info@northstars.my"]').first()).toBeVisible();
-    await expect(footer.locator('a[href="/privacy.html"]')).toBeVisible();
-    await expect(footer.locator('a[href="/terms.html"]')).toBeVisible();
+    await expect(footer.locator('a[href="/privacy/"]')).toBeVisible();
+    await expect(footer.locator('a[href="/terms/"]')).toBeVisible();
   });
 
   test('language switching keeps the current Travel page', async ({ page }) => {

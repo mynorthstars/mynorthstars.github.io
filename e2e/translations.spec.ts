@@ -5,10 +5,14 @@ const localeRoutes = [
   '/en/ecommerce/',
   '/en/ventures/',
   '/en/group/',
+  '/en/privacy/',
+  '/en/terms/',
   '/ms/',
   '/ms/ecommerce/',
   '/ms/ventures/',
-  '/ms/group/'
+  '/ms/group/',
+  '/ms/privacy/',
+  '/ms/terms/'
 ];
 
 for (const route of localeRoutes) {
