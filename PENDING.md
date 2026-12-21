@@ -77,6 +77,24 @@ Last updated: 2026-12-21
 - **Why:** current translations are client-side; search engines index Arabic only.
 - **AI:** generate static per-language pages when content stabilizes.
 
+### 11. Inventory tracking for the store (when the catalog grows)
+- **The one real gap vs. a full e-commerce platform:** Stripe Payment Links do
+  not decrement stock. Fine while the catalog is small (each paid order is visible
+  in the admin dashboard and by email/WhatsApp), but needed once multiple SKUs
+  with limited stock are sold.
+- **Options (in order of fit):**
+  1. **KV-based stock counter in the Worker** – free, fits the current stack:
+     store `stock:<product-id>` in `northstar-orders`, decrement on each paid
+     `checkout.session.completed` webhook (product id from `metadata[package_id]`),
+     show "نفد المخزون" on the product card when zero. Small–medium effort.
+  2. **Snipcart or Lemon Squeezy** – cart + inventory + shipping UI on top of the
+     static site (transaction fee / paid tiers).
+  3. **Shopify Storefront API** – only if the business outgrows the free setup.
+- **Trigger to implement:** selling multiple SKUs, limited stock, or the first
+  overselling incident.
+- **Owner provides:** stock quantities per product (and whether to stop sales or
+  allow back-orders at zero stock).
+
 ---
 
 ## ✅ Completed
