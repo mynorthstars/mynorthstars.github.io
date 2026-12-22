@@ -24,7 +24,7 @@ const SERVER_CHAT_URL = 'https://northstars.my/api/chin-chao';
 
 /** Known non-catalog destinations the model sometimes hallucinates. */
 const HALLUCINATED_DESTINATIONS = [
-  'سريلانكا', 'سيريلانكا', 'لانكاوي', 'lankawe', 'lanka', 'sri lanka'
+  'سريلانكا', 'سيريلانكا', 'sri lanka'
 ];
 
 /** Check if the model response mentions destinations outside the catalogue. */
