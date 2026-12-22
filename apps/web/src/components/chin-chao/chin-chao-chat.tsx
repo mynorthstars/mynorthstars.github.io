@@ -24,7 +24,7 @@ const SERVER_CHAT_URL = 'https://northstars.my/api/chin-chao';
 
 /** Known non-catalog destinations the model sometimes hallucinates. */
 const HALLUCINATED_DESTINATIONS = [
-  'سريلانكا', 'lankawe', 'lanka', 'sri lanka'
+  'سريلانكا', 'سيريلانكا', 'لانكاوي', 'lankawe', 'lanka', 'sri lanka'
 ];
 
 /** Check if the model response mentions destinations outside the catalogue. */
@@ -199,7 +199,23 @@ export function ChinChaoChat() {
   const send = (text: string) => {
     const content = text.trim();
     if (!content || generating) return;
+
     const next: Message[] = [...messages, { role: 'user', content }];
+
+    // Pre-check: if the user asks about a destination outside the catalogue
+    // (e.g. Lankawe/Sri Lanka), answer immediately with the limited-knowledge
+    // message without involving the AI model at all.
+    if (mentionsNonCatalogDestination(content)) {
+      const limitedMsg =
+        uiLang === 'ar' ? 'علمي محدود في ذلك.' : 'My knowledge is limited on that.';
+      setMessages((prev) => [...prev, { role: 'user', content }, { role: 'assistant', content: limitedMsg }]);
+      setInput('');
+      setGenerating(false);
+      setError('');
+      setStreamText('');
+      return;
+    }
+
     setMessages(next);
     setInput('');
     setGenerating(true);
