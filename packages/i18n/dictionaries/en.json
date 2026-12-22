@@ -572,5 +572,12 @@
   "لم يكتمل الدفع": "Payment did not complete",
   "ألغيت عملية الدفع. يمكنكم المحاولة مرة أخرى من صفحة الحجز.": "Payment was cancelled. You can try again from the booking page.",
   "حالة الحجز": "Booking status",
-  "افتحوا هذا الرابط من رسالة الدفع أو واتساب للتحقق من حالة حجزكم.": "Open this link from the payment message or WhatsApp to check your booking status."
+  "افتحوا هذا الرابط من رسالة الدفع أو واتساب للتحقق من حالة حجزكم.": "Open this link from the payment message or WhatsApp to check your booking status.",
+  "د.إ": "AED",
+  "ر.ق": "QAR",
+  "د.ك": "KWD",
+  "د.ب": "BHD",
+  "ر.ع": "OMR",
+  "ج.م": "EGP",
+  "د.أ": "JOD"
 }

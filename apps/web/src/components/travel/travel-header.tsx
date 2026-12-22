@@ -8,7 +8,7 @@ import { BUSINESSES } from '@northstars/branding';
 import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, ButtonLink } from '@northstars/ui';
 
-import { CURRENCIES, useCurrency } from './currency-context';
+import { CURRENCIES, CURRENCY_SYMBOLS, useCurrency } from './currency-context';
 
 /** Same labels and targets as the legacy Travel header. */
 export const TRAVEL_NAV = [
@@ -86,7 +86,7 @@ export function TravelHeader() {
             >
               {CURRENCIES.map((code) => (
                 <option key={code} value={code}>
-                  {code}
+                  {CURRENCY_SYMBOLS[code]}
                 </option>
               ))}
             </select>

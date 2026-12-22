@@ -139,14 +139,45 @@ export function canUseInstallments(total: number, scheme: ResolvedScheme): boole
 
 /* ---------- Currency display ---------- */
 
-export type Currency = 'MYR' | 'SAR' | 'USD';
+export type Currency =
+  | 'MYR'
+  | 'SAR'
+  | 'AED'
+  | 'QAR'
+  | 'KWD'
+  | 'BHD'
+  | 'OMR'
+  | 'EGP'
+  | 'JOD'
+  | 'USD';
 
-/** Approximate display-only rates from MYR. Real charges always happen in MYR. */
-export const RATES: Record<Currency, number> = { MYR: 1, SAR: 0.85, USD: 0.226 };
+/**
+ * Approximate display-only rates from MYR. Real charges always happen in MYR.
+ * Gulf currencies are pegged to the USD; rates are rounded estimates.
+ */
+export const RATES: Record<Currency, number> = {
+  MYR: 1,
+  SAR: 0.85,
+  AED: 0.83,
+  QAR: 0.822,
+  KWD: 0.069,
+  BHD: 0.085,
+  OMR: 0.087,
+  EGP: 11.5,
+  JOD: 0.16,
+  USD: 0.226
+};
 
 export const CURRENCY_LABELS: Record<Currency, string> = {
   MYR: 'ر.م',
   SAR: 'ر.س',
+  AED: 'د.إ',
+  QAR: 'ر.ق',
+  KWD: 'د.ك',
+  BHD: 'د.ب',
+  OMR: 'ر.ع',
+  EGP: 'ج.م',
+  JOD: 'د.أ',
   USD: 'دولار'
 };
 

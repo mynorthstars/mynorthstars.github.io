@@ -117,7 +117,11 @@ describe('legacy data parity', () => {
   });
 
   it('keeps the same currency rates as site.js', () => {
-    expect(RATES).toEqual(legacyRates);
+    // New currencies (Gulf, Egypt, Jordan) may be added, but every legacy
+    // rate must keep its exact value.
+    for (const [code, rate] of Object.entries(legacyRates)) {
+      expect(RATES[code as keyof typeof RATES], code).toBe(rate);
+    }
   });
 });
 

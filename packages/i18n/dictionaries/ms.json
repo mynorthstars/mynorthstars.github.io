@@ -572,5 +572,12 @@
   "لم يكتمل الدفع": "Pembayaran tidak lengkap",
   "ألغيت عملية الدفع. يمكنكم المحاولة مرة أخرى من صفحة الحجز.": "Pembayaran dibatalkan. Anda boleh cuba lagi dari halaman tempahan.",
   "حالة الحجز": "Status tempahan",
-  "افتحوا هذا الرابط من رسالة الدفع أو واتساب للتحقق من حالة حجزكم.": "Buka pautan ini dari mesej pembayaran atau WhatsApp untuk menyemak status tempahan anda."
+  "افتحوا هذا الرابط من رسالة الدفع أو واتساب للتحقق من حالة حجزكم.": "Buka pautan ini dari mesej pembayaran atau WhatsApp untuk menyemak status tempahan anda.",
+  "د.إ": "AED",
+  "ر.ق": "QAR",
+  "د.ك": "KWD",
+  "د.ب": "BHD",
+  "ر.ع": "OMR",
+  "ج.م": "EGP",
+  "د.أ": "JOD"
 }
