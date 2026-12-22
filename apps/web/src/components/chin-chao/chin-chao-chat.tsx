@@ -15,7 +15,9 @@ import {
   depositUrlFor,
   findPackagesInText,
   packageById,
-  paymentUrlFor
+  PACKAGES,
+  paymentUrlFor,
+  type PackageInfo
 } from '@/data/packages';
 import type { ChatTurn } from '@/workers/chinChao.protocol';
 
@@ -31,6 +33,61 @@ const HALLUCINATED_DESTINATIONS = [
 function mentionsNonCatalogDestination(text: string): boolean {
   const lower = text.toLowerCase();
   return HALLUCINATED_DESTINATIONS.some((d) => lower.includes(d.toLowerCase()));
+}
+
+/** Levenshtein distance between two strings. */
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    Array.from({ length: n + 1 }, () => 0)
+  );
+  for (let i = 0; i <= m; i++) dp[i]![0] = i;
+  for (let j = 0; j <= n; j++) dp[0]![j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i]![j] = dp[i - 1]![j - 1]!;
+      } else {
+        dp[i]![j] = Math.min(
+          dp[i - 1]![j]! + 1,
+          dp[i]![j - 1]! + 1,
+          dp[i - 1]![j - 1]! + 1
+        );
+      }
+    }
+  }
+  return dp[m]![n]!;
+}
+
+/**
+ * Find packages matching the user's text using substring matching first,
+ * then fuzzy Levenshtein matching for typos (e.g. 'lnakawe' → 'Langkawi').
+ * Returns up to 4 unique matches.
+ */
+function findPackagesFuzzy(text: string): PackageInfo[] {
+  if (!text) return [];
+  const lower = text.toLowerCase();
+  const found: PackageInfo[] = [];
+  const seen = new Set<string>();
+
+  for (const pkg of PACKAGES) {
+    const needles = [pkg.name, pkg.nameEn, pkg.country].map((n) => n.toLowerCase());
+    // Substring match (exact names)
+    if (needles.some((n) => lower.includes(n))) {
+      if (!seen.has(pkg.id)) { found.push(pkg); seen.add(pkg.id); }
+      continue;
+    }
+    // Fuzzy match against significant words in package names
+    const words = [...pkg.name.split(' '), ...pkg.nameEn.split(' '), pkg.country];
+    for (const word of words) {
+      if (levenshtein(lower, word.toLowerCase()) <= 3) {
+        if (!seen.has(pkg.id)) { found.push(pkg); seen.add(pkg.id); }
+        break;
+      }
+    }
+  }
+  return found.slice(0, 4);
 }
 
 type Status = 'idle' | 'ready' | 'error';
@@ -96,6 +153,7 @@ export function ChinChaoChat() {
   const [input, setInput] = useState('');
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>('');
+  const [suggestedPackages, setSuggestedPackages] = useState<PackageInfo[]>([]);
 
   const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -210,8 +268,13 @@ export function ChinChaoChat() {
       setGenerating(false);
       setError('');
       setStreamText('');
+      setSuggestedPackages([]);
       return;
     }
+
+    // Find packages mentioned in the user's text to show as clickable capsules.
+    const matches = findPackagesFuzzy(content);
+    setSuggestedPackages(matches);
 
     setMessages(next);
     setInput('');
@@ -464,6 +527,44 @@ export function ChinChaoChat() {
                     </div>
                   );
                 })}
+                {/* Clickable capsules for packages matching user's last message */}
+                {suggestedPackages.length > 0 && messages[messages.length - 1]?.role === 'user' && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="text-[10px] text-ocean-400 mb-1 block">
+                      {uiLang === 'ar' ? 'الباقات المتطابقة:' : 'Matching packages:'}
+                    </span>
+                    {suggestedPackages.map((pkg) => (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        onClick={() =>
+                          send(
+                            (uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') + pkg.name
+                          )
+                        }
+                        disabled={generating}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
+                      >
+                        <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                        {pkg.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {(() => {
+                  const last = messages[messages.length - 1];
+                  return (
+                    last?.role === 'user' &&
+                    suggestedPackages.length === 0 &&
+                    last.content.trim().length > 2
+                  );
+                })() && (
+                  <div className="mt-2 text-[10px] text-ocean-400">
+                    {uiLang === 'ar'
+                      ? 'غير متوفر في قائمتنا. يرجى اختيار باقة من القائمة أعلاه.'
+                      : 'Not in our catalog. Please choose a package from the list above.'}
+                  </div>
+                )}
                 {(streamText || generating) && (
                   <div className="flex justify-start">
                     <div
