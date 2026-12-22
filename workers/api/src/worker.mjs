@@ -2004,7 +2004,7 @@ export default {
             content: String(m.content).slice(0, 4000)
           }));
         if (!messages.length) return json({ error: 'missing_messages' }, 400, corsHeaders);
-        const response = await env.AI.run('@cf/meta/llama-3.2-3b-instruct', {
+        const response = await env.AI.run('@cf/mistral/mistral-7b-instruct-v0.1', {
           messages,
           max_tokens: 300
         });
