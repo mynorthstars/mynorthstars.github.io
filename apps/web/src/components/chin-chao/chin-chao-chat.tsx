@@ -183,7 +183,13 @@ export function ChinChaoChat() {
     setGenerating(true);
     setError('');
     setStreamText('');
-    const turns: ChatTurn[] = next.map((m) => ({ role: m.role, content: m.content }));
+    // Build turns for the Workers AI API. The first message is the assistant
+    // greeting, which must be skipped because Workers AI requires roles to
+    // alternate system → user → assistant → user → ... (the greeting breaks
+    // the alternation if sent as the first non-system message).
+    const turns: ChatTurn[] = next
+      .slice(1)
+      .map((m) => ({ role: m.role, content: m.content }));
     void requestServerReply(content, turns);
   };
 
