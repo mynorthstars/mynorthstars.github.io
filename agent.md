@@ -49,7 +49,7 @@ do not expect revenue from the others. Old URLs `products.html` and
 - `src/app/admin/` – dashboard, login, orders, reports, stock, users, audit, sessions, profile, chat, inquiries
 - `src/components/admin/` – shared shell (`admin-shell.tsx`), stock page, users page, audit page, stock page, users page, profile page, sessions page, chat page, inquiry page, stock page
 - `src/components/chin-chao/` – «خادم زربيان» (Khadem Zurbian) chatbot component
-- `src/data/` – packages catalogue, navigation targets, Khadem Zurbian prompt
+- `src/data/` – packages catalogue, navigation targets, Khadem Zurbian prompt, chin-chao fallback config (GitHub-stored backup: system prompt, model list, payment URLs, navigation whitelist)
 - `src/workers/` – Khadem Zurbian Web Worker protocol and implementation
 
 ### Cloudflare Worker API (`workers/api/`)
