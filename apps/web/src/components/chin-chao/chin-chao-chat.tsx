@@ -15,7 +15,6 @@ import {
   depositUrlFor,
   findPackagesInText,
   packageById,
-  PACKAGES,
   paymentUrlFor
 } from '@/data/packages';
 import type { ChatTurn } from '@/workers/chinChao.protocol';
@@ -28,79 +27,10 @@ const HALLUCINATED_DESTINATIONS = [
   'سريلانكا', 'سيريلانكا', 'sri lanka'
 ];
 
-/** Build valid destination keywords from the catalogue packages. */
-function buildValidDestinationKeywords(): string[] {
-  const keywords = new Set<string>();
-  for (const pkg of PACKAGES) {
-    // Country name (Arabic + English)
-    keywords.add(pkg.country);
-    keywords.add(pkg.nameEn.split(' ')[0]!); // e.g. "Malaysia", "Thailand"
-    // City names from summary (split by · and · and space)
-    for (const part of pkg.summary.split('·')) {
-      const word = part.trim();
-      if (word.length > 2) keywords.add(word);
-    }
-    // Tags
-    for (const tag of pkg.tags) keywords.add(tag);
-  }
-  return Array.from(keywords);
-}
-
-const VALID_DESTINATION_KEYWORDS = buildValidDestinationKeywords();
-
-/** Levenshtein distance between two strings. */
-function levenshtein(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    Array.from({ length: n + 1 }, () => 0)
-  );
-  for (let i = 0; i <= m; i++) dp[i]![0] = i;
-  for (let j = 0; j <= n; j++) dp[0]![j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      if (a[i - 1] === b[j - 1]) {
-        dp[i]![j] = dp[i - 1]![j - 1]!;
-      } else {
-        dp[i]![j] = Math.min(
-          dp[i - 1]![j]! + 1, // deletion
-          dp[i]![j - 1]! + 1, // insertion
-          dp[i - 1]![j - 1]! + 1 // substitution
-        );
-      }
-    }
-  }
-  return dp[m]![n]!;
-}
-
-/**
- * Check if a word is a close fuzzy match to any valid catalogue destination.
- * Returns the matched keyword or null.
- */
-function fuzzyMatchDestination(word: string): string | null {
-  const w = word.toLowerCase();
-  let best: string | null = null;
-  let bestDist = Infinity;
-  for (const kw of VALID_DESTINATION_KEYWORDS) {
-    const d = levenshtein(w, kw.toLowerCase());
-    if (d < bestDist) {
-      bestDist = d;
-      best = kw;
-    }
-  }
-  // Accept matches within 3 edit distance (covers common typos like lnakawe → لنكاوي)
-  return bestDist <= 3 ? best : null;
-}
-
 /** Check if text mentions a destination outside the catalogue. */
 function mentionsNonCatalogDestination(text: string): boolean {
   const lower = text.toLowerCase();
-  // Known hallucinated destinations (not fuzzy-matched - these are clearly wrong)
-  if (HALLUCINATED_DESTINATIONS.some((d) => lower.includes(d.toLowerCase())))
-    return true;
-  // Split text into words and check each against valid destinations with fuzzy matching
-  const words = lower.split(/[\s،.،·–—\-/]+/).filter((w) => w.length > 2);
-  return words.some((w) => fuzzyMatchDestination(w) === null);
+  return HALLUCINATED_DESTINATIONS.some((d) => lower.includes(d.toLowerCase()));
 }
 
 type Status = 'idle' | 'ready' | 'error';
