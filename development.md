@@ -2,7 +2,7 @@
 
 Northstar Travel website monorepo. The project is in the middle of migrating from a static HTML/JS marketing site (GitHub Pages) to a Next.js app with shared packages and a Cloudflare Workers API.
 
-Live site: **https://northstars.my** (GitHub Pages)
+Live site: **https://northstars.my** (Cloudflare Pages, Next.js static export)
 
 ---
 
@@ -97,7 +97,7 @@ NorthStars_Website/
 | Testing | Vitest (unit), Playwright (e2e) |
 | Linting | ESLint + TypeScript ESLint |
 | Formatting | Prettier |
-| Deployment (web) | GitHub Pages (static) / Vercel (Next.js, TBD) |
+| Deployment (web) | Cloudflare Pages (`northstars-my`, production branch `main`) |
 | Deployment (worker) | Cloudflare Workers (wrangler) |
 
 ---
@@ -225,9 +225,9 @@ To add a new shared package, create it under `packages/` with a `package.json`, 
 
 ---
 
-## The Static Site (Current Production)
+## The Static Site (legacy, kept for rollback)
 
-The root directory contains the current live static site (GitHub Pages, `northstars.my`). It is plain HTML/CSS/JS with no build step.
+The root directory contains the original static site (plain HTML/CSS/JS, no build step). It was the production site on GitHub Pages and is kept as a rollback; `northstars.my` now serves the Next.js export.
 
 ### Editing the static site
 
@@ -385,11 +385,12 @@ Seasonal pricing rules live in the `SEASONS` array (booking logic) – first mat
 
 ### Web app (Next.js)
 
-The Next.js app is not yet the production deployment target. When ready:
+The Next.js app is the production site on `northstars.my` (Cloudflare Pages).
 
 ```powershell
 pnpm build
-# Deploy output (apps/web/out) to your static host or Vercel
+# Deploy the static export (apps/web/out) to Cloudflare Pages:
+pnpm exec wrangler pages deploy apps/web/out --project-name northstars-my --branch main
 ```
 
 ### Worker API

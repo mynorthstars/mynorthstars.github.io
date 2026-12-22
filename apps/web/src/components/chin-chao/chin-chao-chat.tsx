@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, MapPin, MessageCircle, Send, X } from 'lucide-react';
 
+import { localizePath } from '@northstars/i18n';
+
 import { FALLBACK_SYSTEM_PROMPT } from '@/data/chinChaoFallbackConfig';
 import {
   isExplicitNavigationRequest,
   splitGoTag,
   stripGoTags,
+  targetLabel,
   type NavigationTarget
 } from '@/data/navigationTargets';
 import {
@@ -22,7 +25,7 @@ import {
 import type { ChatTurn } from '@/workers/chinChao.protocol';
 
 // Server-only endpoint. No local model download is offered to regular users.
-const SERVER_CHAT_URL = 'https://northstars.my/api/chin-chao';
+const SERVER_CHAT_URL = '/api/chin-chao';
 
 /** Levenshtein distance between two strings. */
 function levenshtein(a: string, b: string): number {
@@ -47,18 +50,20 @@ function levenshtein(a: string, b: string): number {
 
 /**
  * Find packages matching the user's text using substring matching first,
- * then fuzzy Levenshtein matching for typos (e.g. 'lnakawe' → 'Langkawi').
- * Returns up to 4 unique matches.
+ * then fuzzy Levenshtein matching per word for typos (e.g. 'lnakawe' →
+ * 'Langkawi'). Returns up to 4 unique matches.
  */
 function findPackagesFuzzy(text: string): PackageInfo[] {
   if (!text) return [];
   const lower = text.toLowerCase();
+  const words = lower.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
   const found: PackageInfo[] = [];
   const seen = new Set<string>();
 
   for (const pkg of PACKAGES) {
-    const needles = [pkg.name, pkg.nameEn, pkg.country].map((n) => n.toLowerCase());
-    // Substring match (exact names)
+    // Full names only for the substring pass – the bare country word would
+    // match every package of that country.
+    const needles = [pkg.name, pkg.nameEn].map((n) => n.toLowerCase());
     if (needles.some((n) => lower.includes(n))) {
       if (!seen.has(pkg.id)) {
         found.push(pkg);
@@ -66,16 +71,21 @@ function findPackagesFuzzy(text: string): PackageInfo[] {
       }
       continue;
     }
-    // Fuzzy match against significant words in package names
-    const words = [...pkg.name.split(' '), ...pkg.nameEn.split(' '), pkg.country];
-    for (const word of words) {
-      if (levenshtein(lower, word.toLowerCase()) <= 3) {
-        if (!seen.has(pkg.id)) {
-          found.push(pkg);
-          seen.add(pkg.id);
-        }
-        break;
-      }
+    // Fuzzy match a single word against the package's significant words, so a
+    // typo like 'lnakawe' still finds Langkawi but a whole sentence never does.
+    // The bare country word is excluded – it would match every package there.
+    const targets = [...pkg.name.split(' '), ...pkg.nameEn.split(' ')]
+      .map((w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''))
+      .filter((w) => w.length > 3 && w !== pkg.country.toLowerCase());
+    const hit = words.some((word) =>
+      targets.some((target) => {
+        const distance = levenshtein(word, target);
+        return distance <= Math.max(1, Math.floor(target.length / 4));
+      })
+    );
+    if (hit && !seen.has(pkg.id)) {
+      found.push(pkg);
+      seen.add(pkg.id);
     }
   }
   return found.slice(0, 4);
@@ -138,6 +148,7 @@ const TR = {
 export function ChinChaoChat() {
   const [open, setOpen] = useState(false);
   const [uiLang, setUiLang] = useState<'ar' | 'en'>('ar');
+  const [routeLocale, setRouteLocale] = useState<'ar' | 'en' | 'ms'>('ar');
   const [status, setStatus] = useState<Status>('idle');
   const [messages, setMessages] = useState<Message[]>([]);
   const [streamText, setStreamText] = useState('');
@@ -148,13 +159,16 @@ export function ChinChaoChat() {
 
   const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
+  const chatPanelRef = useRef<HTMLElement | null>(null);
 
   const t = TR[uiLang];
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
 
   useEffect(() => {
     const docLang = document.documentElement.lang || '';
-    setUiLang(docLang.startsWith('en') || docLang.startsWith('ms') ? 'en' : 'ar');
+    const locale = docLang.startsWith('ms') ? 'ms' : docLang.startsWith('en') ? 'en' : 'ar';
+    setRouteLocale(locale);
+    setUiLang(locale === 'ar' ? 'ar' : 'en');
   }, []);
 
   // Keep the message list scrolled to the newest message.
@@ -170,6 +184,11 @@ export function ChinChaoChat() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  // Move focus into the panel on open (and keep it reachable for keyboard users).
+  useEffect(() => {
+    if (open) chatPanelRef.current?.focus();
   }, [open]);
 
   /** Workers AI server fallback – same prompt and [GO:] parsing as the local model. */
@@ -190,7 +209,11 @@ export function ChinChaoChat() {
       if (cleanText || target) {
         setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: cleanText || (target ? target.label : ''), target }
+          {
+            role: 'assistant',
+            content: cleanText || (target ? targetLabel(target, routeLocale) : ''),
+            target
+          }
         ]);
       }
       if (target && isExplicitNavigationRequest(content)) {
@@ -210,11 +233,13 @@ export function ChinChaoChat() {
    *  - same route → smooth scroll and a 2s highlight ring
    */
   const executeTarget = (target: NavigationTarget) => {
-    const [pathPartRaw, hash = ''] = target.href.split('#');
+    // Stay in the visitor's language (the targets are written as Arabic paths).
+    const href = localizePath(target.href, routeLocale);
+    const [pathPartRaw, hash = ''] = href.split('#');
     const targetPath = (pathPartRaw || '').split('?')[0] || '/';
     const normalize = (p: string) => p.replace(/\/+$/, '') || '/';
     if (normalize(targetPath) !== normalize(window.location.pathname)) {
-      router.push(target.href);
+      router.push(href);
       return;
     }
     const scroll = () => {
@@ -271,7 +296,12 @@ export function ChinChaoChat() {
             key={pkg.id}
             type="button"
             data-testid="package-chip"
-            onClick={() => send((uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') + pkg.name)}
+            onClick={() =>
+              send(
+                (uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') +
+                  (routeLocale === 'ar' ? pkg.name : pkg.nameEn)
+              )
+            }
             disabled={generating}
             className="inline-flex items-center gap-1 rounded-full border border-gold-300 bg-gold-50 px-2.5 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
           >
@@ -331,8 +361,9 @@ export function ChinChaoChat() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? t.close : t.open}
         aria-expanded={open}
+        aria-controls="chin-chao-panel"
         data-testid="chin-chao-launcher"
-        className="fixed bottom-4 end-4 z-[70] inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-transform hover:scale-105 hover:bg-emerald-700"
+        className="fixed bottom-24 end-4 z-[70] inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-transform hover:scale-105 hover:bg-emerald-700 md:bottom-4"
       >
         {open ? (
           <X className="h-6 w-6" aria-hidden="true" />
@@ -343,8 +374,13 @@ export function ChinChaoChat() {
 
       {open && (
         <section
+          ref={chatPanelRef}
+          id="chin-chao-panel"
+          role="dialog"
+          aria-modal="false"
           aria-label={t.title}
-          className="fixed bottom-20 end-4 z-[70] flex h-[min(34rem,72vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl"
+          tabIndex={-1}
+          className="fixed bottom-20 end-4 z-[70] flex h-[min(34rem,72vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl focus:outline-none"
         >
           {/* Header */}
           <header className="flex items-center gap-2 bg-ocean-900 px-4 py-3 text-white">
@@ -438,7 +474,7 @@ export function ChinChaoChat() {
                         {m.role === 'assistant' && target && (
                           <>
                             <a
-                              href={target.href}
+                              href={localizePath(target.href, routeLocale)}
                               target="_blank"
                               rel="noopener"
                               data-testid="go-link"
@@ -449,7 +485,8 @@ export function ChinChaoChat() {
                               className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
                             >
                               <MapPin className="h-3 w-3" aria-hidden="true" />
-                              {uiLang === 'ar' ? 'اذهب إلى' : 'Go to'}: {target.label}
+                              {uiLang === 'ar' ? 'اذهب إلى' : 'Go to'}:{' '}
+                              {targetLabel(target, routeLocale)}
                             </a>
                             {renderPaymentButtons(target)}
                           </>
@@ -506,7 +543,10 @@ export function ChinChaoChat() {
                         key={pkg.id}
                         type="button"
                         onClick={() =>
-                          send((uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') + pkg.name)
+                          send(
+                            (uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') +
+                              (routeLocale === 'ar' ? pkg.name : pkg.nameEn)
+                          )
                         }
                         disabled={generating}
                         className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"

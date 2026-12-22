@@ -39,6 +39,23 @@ describe('seasonal rules', () => {
     expect(seasonFor('')?.multiplier).toBeUndefined();
     expect(seasonFor('2026-07-01')).toBeNull();
   });
+
+  it('never mixes date formats in one rule', () => {
+    // A mixed rule falls back to month-day comparison instead of a bogus
+    // lexical comparison of "2027-01-05" against "12-15".
+    expect(inDateRange('2027-01-05', '12-15', '2027-01-10')).toBe(true);
+    expect(inDateRange('2027-02-05', '12-15', '2027-01-10')).toBe(false);
+  });
+
+  it('has no pinned season that already expired', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const rule of SEASONS) {
+      if (rule.to.length > 5) {
+        // Fails on purpose once the date passes – update the season data then.
+        expect(rule.to >= today, `season "${rule.label}" expired – update SEASONS`).toBe(true);
+      }
+    }
+  });
 });
 
 describe('quote', () => {
@@ -145,6 +162,11 @@ describe('booking reference', () => {
   it('builds NS-YYMMDD-XXX', () => {
     const ref = makeReference(new Date(2026, 0, 5), () => 0.123456);
     expect(ref).toMatch(/^NS-260105-[A-Z0-9]{3}$/);
+  });
+
+  it('always pads the random suffix to three characters', () => {
+    expect(makeReference(new Date(2026, 0, 5), () => 0)).toMatch(/^NS-260105-[A-Z0-9]{3}$/);
+    expect(makeReference(new Date(2026, 0, 5), () => 0.5)).toMatch(/^NS-260105-[A-Z0-9]{3}$/);
   });
 });
 

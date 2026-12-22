@@ -209,7 +209,8 @@ test('Stripe webhook stores a paid order that the order endpoint can verify', as
     paid: true,
     ref: 'NS-REF-1',
     amount: 490000,
-    currency: 'myr'
+    currency: 'myr',
+    status: 'paid'
   });
 });
 
@@ -235,6 +236,87 @@ test('checkout answers 503 while Stripe is not configured in KV', async () => {
   );
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: 'checkout_not_configured' });
+});
+
+// ---- Checkout pricing ----
+
+const PRICE_MAP = {
+  packages: { 'malaysia-0': 4900, 'services-0': 250 },
+  addons: { insurance: 120 },
+  seasons: [{ from: '12-15', to: '01-10', multiplier: 1.3 }]
+};
+
+async function checkout({ body, stock = null } = {}) {
+  const kv = createMockKV({
+    'config:stripe_key': 'sk_test_mock',
+    'config:price_map': JSON.stringify(PRICE_MAP)
+  });
+  let stripeForm = null;
+  const fetchMock = async (url, init) => {
+    if (String(url).includes('api.stripe.com/v1/checkout/sessions')) {
+      stripeForm = new URLSearchParams(String(init.body));
+      return new Response(
+        JSON.stringify({
+          id: 'cs_test_mock',
+          url: 'https://checkout.stripe.com/c/pay/cs_test_mock'
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const bindings = { ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET };
+  if (stock) {
+    bindings.ADMIN_DB = superAdminD1((sql) => {
+      if (sql.includes('FROM stock_items WHERE id = ?')) return stock;
+      return undefined;
+    });
+  }
+  const { dispatch } = await setup({ kv, bindings, fetchMock });
+  const response = await dispatch(
+    makeRequest('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ pkgId: 'malaysia-0', mode: 'full', ref: 'NS-BUY', ...body })
+    })
+  );
+  return { response, data: await response.json(), stripeForm };
+}
+
+test('checkout charges the base price', async () => {
+  const { response, data, stripeForm } = await checkout({ body: { date: '2026-06-01' } });
+  assert.equal(response.status, 200);
+  assert.equal(data.amount, 4900);
+  assert.equal(stripeForm.get('line_items[0][price_data][unit_amount]'), '490000');
+});
+
+test('checkout applies the seasonal multiplier to packages', async () => {
+  const { data } = await checkout({ body: { date: '2026-12-20' } });
+  assert.equal(data.amount, 6370);
+});
+
+test('checkout does not season standalone services', async () => {
+  const { data } = await checkout({ body: { pkgId: 'services-0', date: '2026-12-20' } });
+  assert.equal(data.amount, 250);
+});
+
+test('checkout adds the selected add-ons', async () => {
+  const { data } = await checkout({ body: { date: '2026-06-01', addons: ['insurance'] } });
+  assert.equal(data.amount, 5020);
+});
+
+test('checkout charges a 20% deposit', async () => {
+  const { data } = await checkout({ body: { date: '2026-06-01', mode: 'deposit' } });
+  assert.equal(data.amount, 980);
+});
+
+test('checkout refuses a sold-out package', async () => {
+  const { response, data } = await checkout({
+    body: { date: '2026-06-01' },
+    stock: { quantity: 0, reserved: 0 }
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(data, { error: 'out_of_stock' });
 });
 
 test('unknown routes return 404', async () => {

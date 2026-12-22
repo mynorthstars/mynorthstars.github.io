@@ -139,8 +139,10 @@ test.describe('quote form', () => {
 
     await expect(page.locator('#qSuccess')).toBeVisible();
     const opened = await page.evaluate(() => window.__opened);
-    expect(opened[0]).toMatch(/^https:\/\/wa\.me\/601157829925\?text=/);
-    const message = decodeURIComponent(opened[0].split('text=')[1]);
+    // The tab is pre-opened synchronously, then pointed at WhatsApp.
+    const waUrl = opened.find((u) => String(u).startsWith('https://wa.me/'));
+    expect(waUrl).toMatch(/^https:\/\/wa\.me\/601157829925\?text=/);
+    const message = decodeURIComponent(String(waUrl).split('text=')[1]);
     expect(message).toContain('Quote Tester');
     expect(message).toContain('عائلة من 4');
     // Fields are cleared after a successful handoff

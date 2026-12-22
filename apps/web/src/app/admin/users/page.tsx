@@ -143,6 +143,7 @@ export default function AdminUsers() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [creating, setCreating] = useState(false);
+  const [creatingBusy, setCreatingBusy] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newAlias, setNewAlias] = useState('');
@@ -162,6 +163,7 @@ export default function AdminUsers() {
 
   const loadUsers = () => {
     setLoading(true);
+    setError('');
     adminFetch('/users')
       .then((res) => {
         if (res.status === 401 || res.status === 403) {
@@ -201,57 +203,84 @@ export default function AdminUsers() {
       });
   }, [currentUser, isSuperAdmin]);
 
+  // One place for busy state + network error handling on every mutation.
+  const runAction = async (
+    id: string,
+    action: () => Promise<Response>
+  ): Promise<Record<string, unknown> | null> => {
+    setBusyId(id);
+    setError('');
+    setMessage('');
+    try {
+      const res = await action();
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        setError(String(data.error || t('error')));
+        return null;
+      }
+      return data;
+    } catch {
+      setError(t('error'));
+      return null;
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingBusy) return;
+    setCreatingBusy(true);
     setError('');
-    const res = await adminFetch('/users', {
-      method: 'POST',
-      body: JSON.stringify({ email: newEmail, name: newName, alias_email: newAlias, role: newRole })
-    });
-    if (!res.ok) {
+    try {
+      const res = await adminFetch('/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: newEmail,
+          name: newName,
+          alias_email: newAlias,
+          role: newRole
+        })
+      });
       const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
+      if (!res.ok) {
+        setError(data.error || t('error'));
+        return;
+      }
+      setNewEmail('');
+      setNewName('');
+      setNewAlias('');
+      setNewRole('staff');
+      setCreating(false);
+      loadUsers();
+    } catch {
+      setError(t('error'));
+    } finally {
+      setCreatingBusy(false);
     }
-    setNewEmail('');
-    setNewName('');
-    setNewAlias('');
-    setNewRole('staff');
-    setCreating(false);
-    loadUsers();
   };
 
   const toggleActive = async (u: AdminUser) => {
     if (u.is_active && !confirm(t('confirmDeactivate'))) return;
-    setBusyId(u.id);
-    setError('');
-    const res = await adminFetch('/users/' + encodeURIComponent(u.id), {
-      method: 'PUT',
-      body: JSON.stringify({ is_active: !u.is_active })
-    });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
-    }
+    const ok = await runAction(u.id, () =>
+      adminFetch('/users/' + encodeURIComponent(u.id), {
+        method: 'PUT',
+        body: JSON.stringify({ is_active: !u.is_active })
+      })
+    );
+    if (!ok) return;
     setUsers(users.map((x) => (x.id === u.id ? { ...x, is_active: x.is_active ? 0 : 1 } : x)));
   };
 
   const changeRole = async (u: AdminUser, role: string) => {
     if (role === u.role) return;
-    setBusyId(u.id);
-    setError('');
-    const res = await adminFetch('/users/' + encodeURIComponent(u.id), {
-      method: 'PUT',
-      body: JSON.stringify({ role })
-    });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
-    }
+    const ok = await runAction(u.id, () =>
+      adminFetch('/users/' + encodeURIComponent(u.id), {
+        method: 'PUT',
+        body: JSON.stringify({ role })
+      })
+    );
+    if (!ok) return;
     setUsers(users.map((x) => (x.id === u.id ? { ...x, role } : x)));
   };
 
@@ -263,34 +292,25 @@ export default function AdminUsers() {
   };
 
   const saveEditUser = async (u: AdminUser) => {
-    setBusyId(u.id);
-    setError('');
-    const res = await adminFetch('/users/' + encodeURIComponent(u.id), {
-      method: 'PUT',
-      body: JSON.stringify({ name: editName, alias_email: editAlias })
-    });
-    if (!res.ok) {
-      setBusyId(null);
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
-    }
+    const ok = await runAction(u.id, () =>
+      adminFetch('/users/' + encodeURIComponent(u.id), {
+        method: 'PUT',
+        body: JSON.stringify({ name: editName, alias_email: editAlias })
+      })
+    );
+    if (!ok) return;
     let photoUrl = u.profile_photo_url || '';
     const nextPhoto = editPhoto.trim();
     if (nextPhoto !== (u.profile_photo_url || '')) {
-      const photoRes = await adminFetch('/users/' + encodeURIComponent(u.id) + '/profile/photo', {
-        method: 'POST',
-        body: JSON.stringify({ photo_url: nextPhoto })
-      });
-      if (!photoRes.ok) {
-        setBusyId(null);
-        const data = await photoRes.json().catch(() => ({}));
-        setError(data.error || t('error'));
-        return;
-      }
+      const photoOk = await runAction(u.id, () =>
+        adminFetch('/users/' + encodeURIComponent(u.id) + '/profile/photo', {
+          method: 'POST',
+          body: JSON.stringify({ photo_url: nextPhoto })
+        })
+      );
+      if (!photoOk) return;
       photoUrl = nextPhoto;
     }
-    setBusyId(null);
     setUsers(
       users.map((x) =>
         x.id === u.id
@@ -302,35 +322,21 @@ export default function AdminUsers() {
   };
 
   const unlockUser = async (u: AdminUser) => {
-    setBusyId(u.id);
-    setError('');
-    const res = await adminFetch('/users/' + encodeURIComponent(u.id), {
-      method: 'PUT',
-      body: JSON.stringify({ unlock: true })
-    });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
-    }
+    const ok = await runAction(u.id, () =>
+      adminFetch('/users/' + encodeURIComponent(u.id), {
+        method: 'PUT',
+        body: JSON.stringify({ unlock: true })
+      })
+    );
+    if (!ok) return;
     setUsers(users.map((x) => (x.id === u.id ? { ...x, locked_until: null, failures: 0 } : x)));
   };
 
   const resendOtp = async (u: AdminUser) => {
-    setBusyId(u.id);
-    setError('');
-    setMessage('');
-    const res = await adminFetch('/users/' + encodeURIComponent(u.id) + '/send-otp', {
-      method: 'POST'
-    });
-    setBusyId(null);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || t('error'));
-      return;
-    }
-    setMessage(data.email_sent ? t('otpSent') : t('otpFailed'));
+    const data = await runAction(u.id, () =>
+      adminFetch('/users/' + encodeURIComponent(u.id) + '/send-otp', { method: 'POST' })
+    );
+    if (data) setMessage(data.email_sent ? t('otpSent') : t('otpFailed'));
   };
 
   const saveAllowlist = async () => {
@@ -360,14 +366,10 @@ export default function AdminUsers() {
       setError(t('cannotDeleteSelf'));
       return;
     }
-    setBusyId(id);
-    const res = await adminFetch('/users/' + encodeURIComponent(id), { method: 'DELETE' });
-    setBusyId(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
-    }
+    const ok = await runAction(id, () =>
+      adminFetch('/users/' + encodeURIComponent(id), { method: 'DELETE' })
+    );
+    if (!ok) return;
     setUsers(users.filter((u) => u.id !== id));
   };
 
@@ -508,9 +510,10 @@ export default function AdminUsers() {
                 </div>
                 <button
                   type="submit"
-                  className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3 transition-colors"
+                  disabled={creatingBusy}
+                  className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3 transition-colors disabled:opacity-60"
                 >
-                  {t('create')}
+                  {creatingBusy ? t('saving') : t('create')}
                 </button>
                 <button
                   type="button"
@@ -528,12 +531,24 @@ export default function AdminUsers() {
               <table className="w-full text-sm">
                 <thead className="bg-sand-100 text-ocean-600">
                   <tr>
-                    <th className="px-4 py-3 font-bold text-start">{t('email')}</th>
-                    <th className="px-4 py-3 font-bold text-start">{t('name')}</th>
-                    <th className="px-4 py-3 font-bold text-start">{t('role')}</th>
-                    <th className="px-4 py-3 font-bold text-start">{t('status')}</th>
-                    <th className="px-4 py-3 font-bold text-start">{t('date')}</th>
-                    <th className="px-4 py-3 font-bold text-start">{t('actions')}</th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('email')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('name')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('role')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('status')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('date')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-emerald-50">

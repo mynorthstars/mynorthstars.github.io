@@ -124,7 +124,7 @@ test('the draft survives a reload', async ({ page }) => {
 test('language switching keeps the booking data', async ({ page }) => {
   await fillToReview(page);
   await page.locator('header select').selectOption('en');
-  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(page).toHaveURL(/\/en\/(\?.*)?$/);
   await expect(page.getByTestId('wizard-summary')).toContainText('React Tester');
   await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
 });

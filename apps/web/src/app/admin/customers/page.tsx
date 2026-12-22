@@ -94,12 +94,7 @@ interface Customer {
   events: CustomerEvent[];
 }
 
-/** Normalise a phone number so local (011…) and international (6011…) forms match. */
-function normalizePhone(raw: string): string {
-  let digits = (raw || '').replace(/[^0-9]/g, '');
-  if (digits.startsWith('0')) digits = '60' + digits.slice(1);
-  return digits;
-}
+import { normalizePhone } from '@/lib/phone';
 
 export default function AdminCustomers() {
   const router = useRouter();
@@ -383,7 +378,15 @@ export default function AdminCustomers() {
                     <Fragment key={c.key}>
                       <tr
                         onClick={() => setExpanded(expanded === c.key ? null : c.key)}
-                        className="hover:bg-emerald-50 cursor-pointer"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setExpanded(expanded === c.key ? null : c.key);
+                          }
+                        }}
+                        tabIndex={0}
+                        aria-expanded={expanded === c.key}
+                        className="hover:bg-emerald-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500"
                       >
                         <td className="px-4 py-3 font-bold text-ocean-800">{c.name || '-'}</td>
                         <td className="px-4 py-3 text-ocean-700" dir="ltr">

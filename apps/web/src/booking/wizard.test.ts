@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_PAYMENT_SCHEME } from '@northstars/travel-core';
+
 import { PAYMENT_LINKS, productById } from '@/catalogue';
 
-import { ADDONS, GUEST_OPTIONS, initialBookingState, type BookingState } from './types';
+import {
+  ADDONS,
+  GUEST_OPTIONS,
+  defaultAddons,
+  initialBookingState,
+  type BookingState
+} from './types';
 import {
   BOOKING_DRAFT_KEY,
   BOOKING_ORDERS_KEY,
@@ -212,8 +220,15 @@ describe('payment links', () => {
   });
 
   it('never uses a deposit link when the deposit is not 20%', () => {
-    // indonesia-0 has no fixed link at all
-    expect(paymentLinkFor(booking({ packageId: 'indonesia-0', payMode: 'deposit' }))).toBe('');
+    const scheme = { ...DEFAULT_PAYMENT_SCHEME, depositRate: 0.25 };
+    expect(paymentLinkFor(booking({ payMode: 'deposit' }), undefined, PAYMENT_LINKS, scheme)).toBe(
+      ''
+    );
+  });
+
+  it('never uses a fixed link when add-ons are selected', () => {
+    const withAddon = booking({ addons: { ...defaultAddons(), insurance: true } });
+    expect(paymentLinkFor(withAddon)).toBe('');
   });
 
   it('returns nothing for installments or unknown products', () => {

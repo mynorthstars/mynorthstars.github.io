@@ -17,6 +17,8 @@ export function BackToTop({ label }: { label: string }) {
     <button
       type="button"
       aria-label={label}
+      tabIndex={visible ? 0 : -1}
+      aria-hidden={!visible}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={
         'fixed bottom-24 left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white shadow-soft transition-opacity duration-300 hover:bg-emerald-700 md:bottom-6 ' +

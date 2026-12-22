@@ -69,10 +69,13 @@ export function normalizePhone(phone: string): string {
 /** Step-specific validation, mirroring the legacy wizard. */
 export function validateStep(state: BookingState, minDate = ''): StepValidation {
   switch (state.step) {
-    case 1:
-      return productById(state.packageId)
+    case 1: {
+      const product = productById(state.packageId);
+      // Quote-only services have no online price – they cannot be booked here.
+      return product && product.myr !== null
         ? { ok: true }
         : { ok: false, error: 'الرجاء اختيار الباقة أولًا.', field: 'package' };
+    }
     case 2:
       if (!state.date) return { ok: false, error: 'الرجاء تحديد تاريخ السفر.', field: 'date' };
       if (!isIsoDate(state.date))
@@ -134,6 +137,21 @@ export function activeAddonIds(state: BookingState): AddonId[] {
 
 export function toggleAddon(state: BookingState, id: AddonId): BookingState {
   return { ...state, addons: { ...state.addons, [id]: !state.addons[id] } };
+}
+
+/**
+ * Keep the payment plan valid for the current selection: switching to a
+ * cheaper package can remove the deposit/installment options.
+ */
+export function normalizePaymentPlan(state: BookingState): BookingState {
+  const quoted = quoteFor(state);
+  const scheme = schemeFor(state.packageId);
+  const deposit = depositAmount(quoted.total, scheme.depositRate);
+  if (state.payMode === 'installments' && !canUseInstallments(quoted.total, scheme)) {
+    return { ...state, payMode: deposit >= 1 ? 'deposit' : 'full' };
+  }
+  if (state.payMode === 'deposit' && deposit < 1) return { ...state, payMode: 'full' };
+  return state;
 }
 
 /* ---------- Pricing (travel-core only) ---------- */
@@ -199,13 +217,16 @@ export function paymentContext(
 export function paymentLinkFor(
   state: BookingState,
   product: TravelProduct | undefined = productById(state.packageId),
-  links: PaymentLinks = PAYMENT_LINKS
+  links: PaymentLinks = PAYMENT_LINKS,
+  schemeConfig: PaymentSchemeConfig = DEFAULT_PAYMENT_SCHEME
 ): string {
   if (state.payMode === 'installments') return '';
   const quoted = quoteFor(state, product);
   // Fixed-amount links cannot reflect seasonal surcharges
   if (quoted.season) return '';
-  const scheme = schemeFor(state.packageId);
+  // …nor add-ons: the link would charge less than the displayed total.
+  if (quoted.addonTotal > 0) return '';
+  const scheme = schemeFor(state.packageId, schemeConfig);
   // The Stripe deposit links were created for exactly 20%
   if (state.payMode === 'deposit' && scheme.depositRate !== 0.2) return '';
   if (state.payMode === 'deposit' && depositAmount(quoted.total, scheme.depositRate) < 1) return '';

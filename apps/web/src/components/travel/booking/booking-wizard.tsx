@@ -77,6 +77,14 @@ export function BookingWizard() {
         >
           {success ? (
             <SuccessPanel booking={booking} />
+          ) : !booking.ready ? (
+            <div role="status" aria-busy="true" className="space-y-4 p-5 md:p-8">
+              <span className="sr-only">{t('جاري التحميل...')}</span>
+              <div className="h-10 animate-pulse rounded-xl bg-sand-100" />
+              <div className="h-12 animate-pulse rounded-xl bg-sand-100" />
+              <div className="h-12 animate-pulse rounded-xl bg-sand-100" />
+              <div className="h-24 animate-pulse rounded-xl bg-sand-100" />
+            </div>
           ) : (
             <>
               <BookingStepper state={state} onJump={booking.jumpTo} />

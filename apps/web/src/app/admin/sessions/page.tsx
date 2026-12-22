@@ -25,6 +25,7 @@ const TR = {
     actions: 'إجراء',
     current: 'الجلسة الحالية',
     active: 'نشطة',
+    expired: 'منتهية',
     revoke: 'إلغاء',
     revokeAll: 'إلغاء كل الجلسات الأخرى',
     revokeAllConfirm: 'هل تريد إلغاء كل الجلسات الأخرى؟ سيتم تسجيل خروج جميع الأجهزة الأخرى.',
@@ -47,6 +48,7 @@ const TR = {
     actions: 'Action',
     current: 'Current session',
     active: 'Active',
+    expired: 'Expired',
     revoke: 'Revoke',
     revokeAll: 'Revoke all other sessions',
     revokeAllConfirm: 'Revoke every other session? All other devices will be logged out.',
@@ -82,6 +84,7 @@ export default function AdminSessions() {
 
   const fetchSessions = () => {
     setLoading(true);
+    setError('');
     adminFetch('/sessions')
       .then((res) => {
         if (res.status === 401) {
@@ -189,12 +192,24 @@ export default function AdminSessions() {
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
                 <tr>
-                  <th className="px-4 py-3 font-bold text-start">{t('createdAt')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('expiresAt')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('ip')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('device')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('status')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('actions')}</th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('createdAt')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('expiresAt')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('ip')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('device')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('status')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('actions')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-50">
@@ -238,7 +253,7 @@ export default function AdminSessions() {
                           {isCurrent ? (
                             <AdminBadge tone="gold">{t('current')}</AdminBadge>
                           ) : expired ? (
-                            <AdminBadge tone="red">expired</AdminBadge>
+                            <AdminBadge tone="red">{t('expired')}</AdminBadge>
                           ) : (
                             <AdminBadge tone="emerald">{t('active')}</AdminBadge>
                           )}

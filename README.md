@@ -14,7 +14,8 @@ This is a **monorepo** containing three layers:
 
 | Layer | Location | Technology |
 |-------|----------|------------|
-| **Public website** | Root (`index.html`, `ecommerce/`, etc.) | Static HTML + Tailwind (compiled), vanilla JS, AR/EN/MS i18n |
+| **Public website** (production) | `apps/web/` | Next.js App Router, Tailwind CSS 4, AR/EN/MS i18n |
+| **Legacy static site** (rollback) | Root (`index.html`, `ecommerce/`, etc.) | Static HTML + Tailwind (compiled), vanilla JS |
 | **Admin panel** | `apps/web/src/app/admin/` | Next.js App Router (React 19), Tailwind CSS 4 |
 | **API Worker** | `workers/api/src/worker.mjs` | Cloudflare Worker + D1 database + Workers KV |
 

@@ -37,7 +37,10 @@ export function LanguageSwitcher({ tone = 'onDark', className = '' }: LanguageSw
     } catch {
       /* storage may be unavailable */
     }
-    router.push(localizePath(pathname, next));
+    // Keep the query string and hash: /booking-confirmed/?session_id=… must
+    // survive a language switch (and package/date on the home page).
+    const suffix = window.location.search + window.location.hash;
+    router.push(localizePath(pathname, next) + suffix);
   }
 
   return (

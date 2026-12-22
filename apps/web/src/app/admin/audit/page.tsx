@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ScrollText, Download, Search, RefreshCw } from 'lucide-react';
 
@@ -100,9 +100,12 @@ export default function AdminAudit() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const canView = !user || user.role === 'super_admin' || user.role === 'admin';
+  const requestRef = useRef(0);
 
   const fetchLogs = (append = false) => {
     setLoading(true);
+    setError('');
+    const requestId = ++requestRef.current;
     const offset = append ? logs.length : 0;
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (fromDate) params.set('from', fromDate);
@@ -123,8 +126,13 @@ export default function AdminAudit() {
         return res.json();
       })
       .then((data) => {
-        if (!data) return;
-        setLogs((prev) => (append ? [...prev, ...(data.logs || [])] : data.logs || []));
+        // Ignore stale responses when filters changed while loading.
+        if (!data || requestId !== requestRef.current) return;
+        setLogs((prev) => {
+          if (!append) return data.logs || [];
+          const seen = new Set(prev.map((l) => l.id));
+          return [...prev, ...(data.logs || []).filter((l: AuditLog) => !seen.has(l.id))];
+        });
         setTotal(data.total ?? 0);
         if (data.facets) setFacets(data.facets);
       })
@@ -307,12 +315,24 @@ export default function AdminAudit() {
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
                 <tr>
-                  <th className="px-4 py-3 font-bold text-start">{t('date')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('actor')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('action')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('resource')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('details')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('ip')}</th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('date')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('actor')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('action')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('resource')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('details')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('ip')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-50">
@@ -373,6 +393,7 @@ export default function AdminAudit() {
           <div className="mt-4 text-center">
             <button
               onClick={() => fetchLogs(true)}
+              disabled={loading}
               className="rounded-full border border-emerald-200 bg-white px-6 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
             >
               {t('loadMore')} ({logs.length}/{total})

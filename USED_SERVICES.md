@@ -4,7 +4,7 @@
 > **Never write secrets here** – only *where* they are stored.
 > For AI assistants: this file + `agent.md` + `PENDING.md` are the project memory.
 
-Last updated: 2026-12-21
+Last updated: 2026-12-23
 
 ---
 
@@ -12,8 +12,8 @@ Last updated: 2026-12-21
 
 | Service | What it does | Credentials stored in | Status | Cost |
 | --- | --- | --- | --- | --- |
-| **GitHub** (`mynorthstars/mynorthstars.github.io`) | Code repository + GitHub Pages website hosting (northstars.my) | Windows Credential Manager `git:https://github.com` | ✅ Active | Free |
-| **Cloudflare** (account `northstars.my`) | DNS for northstars.my, proxy/CDN, security headers, **Workers** (northstar-api: orders, leads, tracking, reports, admin), **Workers KV** (`northstar-orders`), **Cron Trigger** (`0 13 * * *` = 21:00 MYT daily report), workers.dev subdomain `northstars-my` | Windows Credential Manager `git:https://api.cloudflare.com` (email + Global API Key) | ✅ Active | Free tier |
+| **GitHub** (`mynorthstars/mynorthstars.github.io`) | Code repository (GitHub Pages still serves the legacy static site as a rollback) | Windows Credential Manager `git:https://github.com` | ✅ Active | Free |
+| **Cloudflare** (account `northstars.my`) | DNS for northstars.my, proxy/CDN, security headers, **Pages** (`northstars-my` – hosts the Next.js site at northstars.my), **Workers** (`northstar-api`: orders, leads, tracking, reports, admin, staff chat/calls), **Workers KV** (`northstar-orders`), **D1** (`northstar-admin`), **Cron Trigger** (`0 13 * * *` = 21:00 MYT daily report), **Realtime TURN** (staff calls), workers.dev subdomain `northstars-my` | Windows Credential Manager `git:https://api.cloudflare.com` (email + Global API Key) | ✅ Active | Free tier |
 | **Namecheap** | Domain registrar for northstars.my | Owner's account | ✅ Active | Yearly domain fee |
 | **Zoho Mail** | Email hosting/receiving for @northstars.my (MX, SPF, DKIM, DMARC in Cloudflare DNS) | Owner's account | ✅ Active | Free plan |
 
@@ -55,7 +55,7 @@ Last updated: 2026-12-21
 | Tool | Purpose |
 | --- | --- |
 | `create-stripe-links.ps1` + `stripe-packages.json` | Creates Stripe Product/Price/Payment Link for each package |
-| `admin.html` + `/api/admin/orders` | Internal dashboard (orders, leads, daily reports, CSV export) |
+| Next.js admin (`apps/web/src/app/admin/`) + `/api/admin/*` | Internal dashboard (orders, customers, reports, stock, users, audit, sessions, staff chat, inquiries, settings) |
 | `PENDING.md`, `agent.md`, `docs/` | Project memory and business documentation |
 
 ---
@@ -67,7 +67,8 @@ GitHub         Windows Credential Manager   git:https://github.com
 Cloudflare     Windows Credential Manager   git:https://api.cloudflare.com
 Stripe         C:\Users\...\Temp\opencode\stripe.key
 Resend         Windows Credential Manager   resend_api  (+ KV config:resend_key)
-Admin token    KV config:admin_token        (+ admin-token.local.txt, gitignored)
+Admin token    KV config:admin_token        (legacy token, deprecated)
 CallMeBot      KV config:callmebot_key      (pending)
 WhatsApp API   KV config:whatsapp_token ... (pending)
+TURN           Worker secrets TURN_KEY_ID, TURN_KEY_API_TOKEN
 ```

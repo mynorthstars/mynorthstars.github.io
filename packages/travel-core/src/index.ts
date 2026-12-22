@@ -23,11 +23,13 @@ export const SEASONS: readonly SeasonRule[] = [
 
 export function inDateRange(date: string, from: string, to: string): boolean {
   if (!date) return false;
-  const monthDay = date.slice(5);
-  if (from.length === 5 && to.length === 5) {
-    return from <= to ? monthDay >= from && monthDay <= to : monthDay >= from || monthDay <= to;
-  }
-  return date >= from && date <= to;
+  // Full-date bounds compare full dates; anything else compares month-day so
+  // a mixed rule can never fall back to a meaningless lexical comparison.
+  const bothFull = from.length > 5 && to.length > 5;
+  const value = bothFull ? date : date.slice(5);
+  const start = bothFull ? from : from.slice(-5);
+  const end = bothFull ? to : to.slice(-5);
+  return start <= end ? value >= start && value <= end : value >= start || value <= end;
 }
 
 export function seasonFor(date: string, rules: readonly SeasonRule[] = SEASONS): SeasonRule | null {
@@ -106,11 +108,11 @@ export interface PaymentSchemeConfig {
 }
 
 /** Same defaults as PAYMENT in the legacy booking module. */
-export const DEFAULT_PAYMENT_SCHEME: PaymentSchemeConfig = {
+export const DEFAULT_PAYMENT_SCHEME: PaymentSchemeConfig = Object.freeze({
   depositRate: 0.2,
-  installments: { enabled: true, months: 3, minTotal: 3000 },
-  packageSchemes: {}
-};
+  installments: Object.freeze({ enabled: true, months: 3, minTotal: 3000 }),
+  packageSchemes: Object.freeze({})
+});
 
 export interface ResolvedScheme {
   depositRate: number;
@@ -146,7 +148,7 @@ export type Currency =
  * Approximate display-only rates from MYR. Real charges always happen in MYR.
  * Gulf currencies are pegged to the USD; rates are rounded estimates.
  */
-export const RATES: Record<Currency, number> = {
+export const RATES: Record<Currency, number> = Object.freeze({
   MYR: 1,
   SAR: 0.85,
   AED: 0.83,
@@ -157,7 +159,7 @@ export const RATES: Record<Currency, number> = {
   EGP: 11.5,
   JOD: 0.16,
   USD: 0.226
-};
+});
 
 export const CURRENCY_LABELS: Record<Currency, string> = {
   MYR: 'ر.م',
@@ -180,7 +182,12 @@ export function convert(amountMyr: number, currency: Currency): number {
 }
 
 export function formatAmount(amount: number): string {
-  return amount.toLocaleString('en-US');
+  // Two decimals only when there is a fraction (6.9 -> "6.90", 4900 -> "4,900").
+  const hasFraction = Math.abs(amount % 1) > 1e-9;
+  return amount.toLocaleString('en-US', {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: 2
+  });
 }
 
 export function formatMoney(amountMyr: number, currency: Currency, label?: string): string {
@@ -194,7 +201,7 @@ export function makeReference(now: Date = new Date(), random: () => number = Mat
     String(now.getFullYear()).slice(2) +
     String(now.getMonth() + 1).padStart(2, '0') +
     String(now.getDate()).padStart(2, '0');
-  const rand = random().toString(36).slice(2, 5).toUpperCase();
+  const rand = random().toString(36).slice(2).padEnd(3, '0').slice(0, 3).toUpperCase();
   return `NS-${stamp}-${rand}`;
 }
 

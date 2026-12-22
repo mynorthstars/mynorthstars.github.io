@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { BUSINESSES } from '@northstars/branding';
+import { localizePath } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, ButtonLink } from '@northstars/ui';
 
@@ -24,7 +25,7 @@ const WHATSAPP = 'https://wa.me/601157829925';
 const PHONE = 'tel:+601157829925';
 
 export function TravelHeader() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { currency, setCurrency } = useCurrency();
   const [open, setOpen] = useState(false);
   const brand = BUSINESSES.travel;
@@ -36,7 +37,7 @@ export function TravelHeader() {
       className="sticky top-0 z-40 border-b border-emerald-100 bg-sand-50/95 backdrop-blur transition-shadow"
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
-        <Link href="/" className="shrink-0">
+        <Link href={localizePath('/', locale)} className="shrink-0">
           <BrandMark
             brand={brand}
             showDescriptor

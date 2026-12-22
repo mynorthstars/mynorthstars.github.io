@@ -12,19 +12,27 @@ export default function GlobalNotFound() {
         <h1 className="mt-4 font-display text-3xl font-extrabold text-ocean-700">
           الصفحة غير موجودة
         </h1>
-        <p className="mt-3 text-ocean-500">الرابط الذي تبحث عنه غير متوفر أو تم نقله.</p>
+        <p className="mt-1 font-display text-lg font-bold text-ocean-500">
+          Page not found · Halaman tidak dijumpai
+        </p>
+        <p className="mt-3 text-ocean-500">
+          الرابط الذي تبحث عنه غير متوفر أو تم نقله.
+          <span className="block text-sm text-ocean-400">
+            The link you are looking for is unavailable or has moved.
+          </span>
+        </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a
             href="/"
             className="rounded-full bg-gold-400 px-6 py-2.5 font-display text-sm font-bold text-ocean-900 transition-colors hover:bg-gold-500"
           >
-            العودة للرئيسية
+            العودة للرئيسية / Home
           </a>
           <a
             href="/group/"
             className="rounded-full border border-emerald-200 bg-white px-6 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:border-emerald-400"
           >
-            مجموعة نورث ستار
+            مجموعة نورث ستار / Group
           </a>
         </div>
       </main>

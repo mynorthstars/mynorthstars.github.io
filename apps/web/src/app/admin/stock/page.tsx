@@ -176,9 +176,11 @@ export default function AdminStock() {
 
   const loadAll = () => {
     setLoading(true);
+    setError('');
     Promise.all([
       adminFetch('/stock'),
-      adminFetch('/stock/history?limit=100'),
+      // Adjustment history is admin-only in the Worker.
+      canWrite ? adminFetch('/stock/history?limit=100') : Promise.resolve(null),
       adminFetch('/alerts/low-stock')
     ])
       .then(async ([stockRes, historyRes, alertsRes]) => {
@@ -188,7 +190,7 @@ export default function AdminStock() {
         }
         const stockData = await stockRes.json();
         setItems(stockData.items || []);
-        if (historyRes.ok) {
+        if (historyRes && historyRes.ok) {
           const historyData = await historyRes.json();
           setHistory(historyData.adjustments || []);
         }
@@ -213,11 +215,15 @@ export default function AdminStock() {
     if (alertsEnabled === null) return;
     const next = !alertsEnabled;
     setAlertsEnabled(next);
-    const res = await adminFetch('/alerts/low-stock', {
-      method: 'PUT',
-      body: JSON.stringify({ enabled: next })
-    });
-    if (!res.ok) setAlertsEnabled(!next);
+    try {
+      const res = await adminFetch('/alerts/low-stock', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: next })
+      });
+      if (!res.ok) setAlertsEnabled(!next);
+    } catch {
+      setAlertsEnabled(!next);
+    }
   };
 
   const startAdjust = (itemId: string) => {
@@ -229,22 +235,31 @@ export default function AdminStock() {
   };
 
   const submitAdjust = async (itemId: string) => {
-    const res = await adminFetch('/stock/adjust', {
-      method: 'POST',
-      body: JSON.stringify({
-        stock_item_id: itemId,
-        change_type: adjustType,
-        quantity_change: parseInt(adjustQty, 10),
-        reason: adjustReason
-      })
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await adminFetch('/stock/adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          stock_item_id: itemId,
+          change_type: adjustType,
+          quantity_change: parseInt(adjustQty, 10),
+          reason: adjustReason
+        })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t('error'));
+        return;
+      }
+      setAdjusting(null);
+      loadAll();
+    } catch {
+      setError(t('error'));
+    } finally {
+      setSaving(false);
     }
-    setAdjusting(null);
-    loadAll();
   };
 
   const startEdit = (item: StockItem) => {
@@ -257,67 +272,85 @@ export default function AdminStock() {
   };
 
   const submitEdit = async (itemId: string) => {
+    if (saving) return;
     setSaving(true);
-    const res = await adminFetch('/stock/' + encodeURIComponent(itemId), {
-      method: 'PUT',
-      body: JSON.stringify({
-        name: editName,
-        low_stock_threshold: parseInt(editThreshold, 10) || 0,
-        unit_cost: editCost === '' ? null : Number(editCost),
-        supplier: editSupplier
-      })
-    });
-    setSaving(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
+    setError('');
+    try {
+      const res = await adminFetch('/stock/' + encodeURIComponent(itemId), {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: editName,
+          low_stock_threshold: parseInt(editThreshold, 10) || 0,
+          unit_cost: editCost === '' ? null : Number(editCost),
+          supplier: editSupplier
+        })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t('error'));
+        return;
+      }
+      setEditing(null);
+      loadAll();
+    } catch {
+      setError(t('error'));
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
-    loadAll();
   };
 
   const deleteItem = async (itemId: string) => {
     if (!confirm(t('deleteConfirm'))) return;
-    const res = await adminFetch('/stock/' + encodeURIComponent(itemId), { method: 'DELETE' });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
+    setError('');
+    try {
+      const res = await adminFetch('/stock/' + encodeURIComponent(itemId), { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t('error'));
+        return;
+      }
+      loadAll();
+    } catch {
+      setError(t('error'));
     }
-    loadAll();
   };
 
   const submitCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError('');
-    const res = await adminFetch('/stock', {
-      method: 'POST',
-      body: JSON.stringify({
-        id: newId,
-        name: newName,
-        type: newType,
-        quantity: parseInt(newQty, 10) || 0,
-        low_stock_threshold: parseInt(newThreshold, 10) || 5,
-        unit_cost: newCost === '' ? null : Number(newCost),
-        supplier: newSupplier
-      })
-    });
-    setSaving(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || t('error'));
-      return;
+    try {
+      const res = await adminFetch('/stock', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: newId,
+          name: newName,
+          type: newType,
+          quantity: parseInt(newQty, 10) || 0,
+          low_stock_threshold: parseInt(newThreshold, 10) || 5,
+          unit_cost: newCost === '' ? null : Number(newCost),
+          supplier: newSupplier
+        })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || t('error'));
+        return;
+      }
+      setCreating(false);
+      setNewId('');
+      setNewName('');
+      setNewQty('');
+      setNewThreshold('5');
+      setNewCost('');
+      setNewSupplier('');
+      loadAll();
+    } catch {
+      setError(t('error'));
+    } finally {
+      setSaving(false);
     }
-    setCreating(false);
-    setNewId('');
-    setNewName('');
-    setNewQty('');
-    setNewThreshold('5');
-    setNewCost('');
-    setNewSupplier('');
-    loadAll();
   };
 
   const handleExport = () => {
@@ -403,16 +436,18 @@ export default function AdminStock() {
             >
               <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
             </button>
-            <label className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-ocean-600">
-              <input
-                type="checkbox"
-                checked={alertsEnabled === true}
-                onChange={toggleAlerts}
-                disabled={alertsEnabled === null}
-                className="h-4 w-4 accent-emerald-600"
-              />
-              {t('dailyAlerts')}
-            </label>
+            {canWrite && (
+              <label className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-ocean-600">
+                <input
+                  type="checkbox"
+                  checked={alertsEnabled === true}
+                  onChange={toggleAlerts}
+                  disabled={alertsEnabled === null}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                {t('dailyAlerts')}
+              </label>
+            )}
           </div>
         </div>
 
@@ -554,13 +589,27 @@ export default function AdminStock() {
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
                 <tr>
-                  <th className="px-4 py-3 font-bold text-start">{t('id')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('name')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('type')}</th>
-                  <th className="px-4 py-3 font-bold">{t('quantity')}</th>
-                  <th className="px-4 py-3 font-bold">{t('available')}</th>
-                  <th className="px-4 py-3 font-bold">{t('threshold')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('adjust')}</th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('id')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('name')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('type')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('quantity')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('available')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('threshold')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('adjust')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-50">
@@ -743,70 +792,92 @@ export default function AdminStock() {
           </div>
         </div>
 
-        <div className="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-          <div className="p-6 border-b border-emerald-50 flex items-center gap-2">
-            <History className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            <h3 className="font-display font-bold text-lg text-ocean-700">{t('history')}</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-sand-100 text-ocean-600">
-                <tr>
-                  <th className="px-4 py-3 font-bold text-start">{t('when')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('historyItem')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('adjustmentType')}</th>
-                  <th className="px-4 py-3 font-bold">{t('change')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('reason')}</th>
-                  <th className="px-4 py-3 font-bold text-start">{t('by')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-emerald-50">
-                {history.length === 0 ? (
+        {canWrite && (
+          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+            <div className="p-6 border-b border-emerald-50 flex items-center gap-2">
+              <History className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+              <h3 className="font-display font-bold text-lg text-ocean-700">{t('history')}</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-sand-100 text-ocean-600">
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">
-                      {t('noHistory')}
-                    </td>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('when')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('historyItem')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('adjustmentType')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('change')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('reason')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('by')}
+                    </th>
                   </tr>
-                ) : (
-                  history.map((h) => (
-                    <tr key={h.id} className="hover:bg-emerald-50">
-                      <td className="px-4 py-3 text-ocean-600" dir="ltr">
-                        {new Date(h.created_at + 'Z').toLocaleString(
-                          lang === 'ar' ? 'ar-SA' : 'en-US'
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-ocean-700">{h.item_name || h.stock_item_id}</td>
-                      <td className="px-4 py-3">
-                        <AdminBadge
-                          tone={
-                            h.change_type === 'sale'
-                              ? 'ocean'
-                              : h.change_type === 'refund'
-                                ? 'red'
-                                : 'emerald'
-                          }
-                        >
-                          {h.change_type}
-                        </AdminBadge>
-                      </td>
-                      <td
-                        className={`px-4 py-3 font-bold ${h.quantity_change >= 0 ? 'text-emerald-600' : 'text-red-600'}`}
-                        dir="ltr"
-                      >
-                        {h.quantity_change > 0 ? '+' : ''}
-                        {h.quantity_change}
-                      </td>
-                      <td className="px-4 py-3 text-ocean-500">{h.reason || '-'}</td>
-                      <td className="px-4 py-3 text-ocean-500" dir="ltr">
-                        {h.performed_by_email || '-'}
+                </thead>
+                <tbody className="divide-y divide-emerald-50">
+                  {history.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">
+                        {t('noHistory')}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    history.map((h) => (
+                      <tr key={h.id} className="hover:bg-emerald-50">
+                        <td className="px-4 py-3 text-ocean-600" dir="ltr">
+                          {new Date(h.created_at + 'Z').toLocaleString(
+                            lang === 'ar' ? 'ar-SA' : 'en-US'
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-ocean-700">
+                          {h.item_name || h.stock_item_id}
+                        </td>
+                        <td className="px-4 py-3">
+                          <AdminBadge
+                            tone={
+                              h.change_type === 'sale'
+                                ? 'ocean'
+                                : h.change_type === 'refund'
+                                  ? 'red'
+                                  : 'emerald'
+                            }
+                          >
+                            {h.change_type === 'sale'
+                              ? t('sale')
+                              : h.change_type === 'restock'
+                                ? t('restock')
+                                : h.change_type === 'refund'
+                                  ? t('refund')
+                                  : t('adjustment')}
+                          </AdminBadge>
+                        </td>
+                        <td
+                          className={`px-4 py-3 font-bold ${h.quantity_change >= 0 ? 'text-emerald-600' : 'text-red-600'}`}
+                          dir="ltr"
+                        >
+                          {h.quantity_change > 0 ? '+' : ''}
+                          {h.quantity_change}
+                        </td>
+                        <td className="px-4 py-3 text-ocean-500">{h.reason || '-'}</td>
+                        <td className="px-4 py-3 text-ocean-500" dir="ltr">
+                          {h.performed_by_email || '-'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </AdminShell>
   );

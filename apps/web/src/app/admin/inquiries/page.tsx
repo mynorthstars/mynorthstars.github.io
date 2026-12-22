@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Inbox, Mail, MessageCircle, Send } from 'lucide-react';
 
@@ -12,6 +12,8 @@ import {
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
+import { useFocusTrap } from '@/lib/use-focus-trap';
+import { normalizePhone } from '@/lib/phone';
 
 const TR = {
   ar: {
@@ -37,7 +39,9 @@ const TR = {
     yes: 'نعم',
     no: 'لا',
     close: 'إغلاق',
-    emailNote: 'يُرسل عبر خدمة بريد نورث ستار (Cloudflare Email أو Resend).'
+    emailNote: 'يُرسل عبر خدمة بريد نورث ستار (Cloudflare Email أو Resend).',
+    forbidden: 'الرد بالبريد متاح للمدير العام والمدير فقط.',
+    defaultSubject: 'رد على استفسارك – نورث ستار للسياحة والسفر'
   },
   en: {
     title: 'Customer Inquiries',
@@ -62,7 +66,9 @@ const TR = {
     yes: 'Yes',
     no: 'No',
     close: 'Close',
-    emailNote: 'Sent via NorthStar’s email service (Cloudflare Email or Resend).'
+    emailNote: 'Sent via NorthStar’s email service (Cloudflare Email or Resend).',
+    forbidden: 'Email replies are available to super admins and admins only.',
+    defaultSubject: 'Re: your inquiry – Northstar Travel'
   }
 };
 
@@ -89,8 +95,12 @@ export default function AdminInquiries() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [flash, setFlash] = useState('');
+  const replyDialogRef = useRef<HTMLDivElement | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
+  const canReply = Boolean(user) && user?.role !== 'staff';
+
+  useFocusTrap(Boolean(selected), replyDialogRef, () => setSelected(null));
 
   useEffect(() => {
     if (!user) return;
@@ -112,9 +122,11 @@ export default function AdminInquiries() {
   const openReply = (lead: Lead) => {
     setSelected(lead);
     setTo(lead.email || '');
-    setSubject('رد على استفسارك – نورث ستار للسياحة والسفر');
+    setSubject(t('defaultSubject'));
     setText(
-      `مرحبًا ${lead.name || ''},\n\nشكرًا لتواصلك مع نورث ستار بخصوص ${lead.dest || 'رحلتك'}.\n\n`
+      lang === 'ar'
+        ? `مرحبًا ${lead.name || ''},\n\nشكرًا لتواصلك مع نورث ستار بخصوص ${lead.dest || 'رحلتك'}.\n\n`
+        : `Hello ${lead.name || ''},\n\nThank you for contacting Northstar Travel about ${lead.dest || 'your trip'}.\n\n`
     );
     setFlash('');
     setError('');
@@ -125,17 +137,24 @@ export default function AdminInquiries() {
     setSending(true);
     setError('');
     setFlash('');
-    const res = await adminFetch('/staff/inquiries/reply', {
-      method: 'POST',
-      body: JSON.stringify({ to, subject, text })
-    });
-    const data = await res.json().catch(() => ({}));
-    setSending(false);
-    if (!res.ok || !data.ok) {
-      setError((data.reason || data.error || t('failed')) + '');
-      return;
+    try {
+      const res = await adminFetch('/staff/inquiries/reply', {
+        method: 'POST',
+        body: JSON.stringify({ to, subject, text })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(
+          res.status === 403 ? t('forbidden') : (data.reason || data.error || t('failed')) + ''
+        );
+        return;
+      }
+      setFlash(t('sent'));
+    } catch {
+      setError(t('error'));
+    } finally {
+      setSending(false);
     }
-    setFlash(t('sent'));
   };
 
   const handleLogout = async () => {
@@ -242,15 +261,17 @@ export default function AdminInquiries() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            onClick={() => openReply(lead)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
-                          >
-                            <Mail className="h-3.5 w-3.5" aria-hidden="true" /> {t('reply')}
-                          </button>
+                          {canReply && (
+                            <button
+                              onClick={() => openReply(lead)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                            >
+                              <Mail className="h-3.5 w-3.5" aria-hidden="true" /> {t('reply')}
+                            </button>
+                          )}
                           {lead.phone && (
                             <a
-                              href={'https://wa.me/' + lead.phone.replace(/[^0-9]/g, '')}
+                              href={'https://wa.me/' + normalizePhone(lead.phone)}
                               target="_blank"
                               rel="noopener"
                               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
@@ -275,10 +296,12 @@ export default function AdminInquiries() {
           onClick={() => setSelected(null)}
         >
           <div
+            ref={replyDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="inquiryReplyTitle"
-            className="w-full max-w-lg rounded-2xl border border-emerald-100 bg-white p-6 shadow-xl"
+            tabIndex={-1}
+            className="w-full max-w-lg rounded-2xl border border-emerald-100 bg-white p-6 shadow-xl focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">

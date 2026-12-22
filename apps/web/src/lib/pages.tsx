@@ -1,15 +1,7 @@
 import type { Metadata } from 'next';
-import type { ComponentType } from 'react';
+import type { Locale } from '@northstars/i18n';
 
-import { localizePath, translate, type Locale } from '@northstars/i18n';
-
-import { EcommerceExperience } from '@/experiences/ecommerce-experience';
-import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
-import { GroupExperience } from '@/experiences/group-experience';
-import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
-import { TravelGuideExperience } from '@/experiences/travel-guide-experience';
-import { TravelExperience } from '@/experiences/travel-experience';
-import { VenturesExperience } from '@/experiences/ventures-experience';
+import { localizePath, translate } from '@northstars/i18n';
 
 export interface PageDefinition {
   /** Arabic source title (also the dictionary key). */
@@ -18,7 +10,6 @@ export interface PageDefinition {
   description: string;
   /** Keep private/verification pages out of search engines. */
   noindex?: boolean;
-  Component: ComponentType<{ locale: Locale }>;
 }
 
 /**
@@ -28,52 +19,44 @@ export interface PageDefinition {
 export const PAGES = {
   '': {
     title: 'NorthStar Travel',
-    description: 'السياحة والسفر: باقات، مرشدون ناطقون بالعربية، وحجز مباشر.',
-    Component: TravelExperience
+    description: 'السياحة والسفر: باقات، مرشدون ناطقون بالعربية، وحجز مباشر.'
   },
   ecommerce: {
     title: 'NorthStar eCommerce',
-    description: 'المتجر الإلكتروني: حليب الصويا والمنتجات الحلال مع التوصيل والدفع الآمن.',
-    Component: EcommerceExperience
+    description: 'المتجر الإلكتروني: حليب الصويا والمنتجات الحلال مع التوصيل والدفع الآمن.'
   },
   ventures: {
     title: 'NorthStar Ventures',
-    description: 'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.',
-    Component: VenturesExperience
+    description: 'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.'
   },
   group: {
     title: 'مجموعة نورث ستار',
-    description: 'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.',
-    Component: GroupExperience
+    description: 'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.'
   },
   'booking-confirmed': {
     title: 'تم الاستلام',
     description: 'التحقق من حالة الدفع للحجز عبر الخادم.',
-    noindex: true,
-    Component: BookingConfirmedExperience
+    noindex: true
   },
   privacy: {
     title: 'سياسة الخصوصية',
-    description: 'سياسة الخصوصية لموقع Northstar Travel: كيف نجمع بياناتكم ونستخدمها ونحميها.',
-    Component: PrivacyExperience
+    description: 'سياسة الخصوصية لموقع Northstar Travel: كيف نجمع بياناتكم ونستخدمها ونحميها.'
   },
   terms: {
     title: 'الشروط والأحكام',
-    description: 'الشروط والأحكام لاستخدام موقع Northstar Travel وخدمات السفر عبر واتساب.',
-    Component: TermsExperience
+    description: 'الشروط والأحكام لاستخدام موقع Northstar Travel وخدمات السفر عبر واتساب.'
   },
   'travel-guide': {
     title: 'دليل ماليزيا للمسافر العربي',
     description:
-      'دليل السفر إلى ماليزيا للمسافر العربي: أفضل وقت للزيارة، أين تسكن في كوالالمبور، الأكل الحلال، التنقل، والجولات الموصى بها.',
-    Component: TravelGuideExperience
+      'دليل السفر إلى ماليزيا للمسافر العربي: أفضل وقت للزيارة، أين تسكن في كوالالمبور، الأكل الحلال، التنقل، والجولات الموصى بها.'
   }
 } satisfies Record<string, PageDefinition>;
 
 export type PageKey = keyof typeof PAGES;
 
 export function isPageKey(key: string): key is PageKey {
-  return key in PAGES;
+  return Object.hasOwn(PAGES, key);
 }
 
 /** URL path of a page in the default (Arabic) locale. */
@@ -85,9 +68,13 @@ export function pagePath(key: string): string {
 export function pageMetadata(key: PageKey, locale: Locale): Metadata {
   const page: PageDefinition = PAGES[key];
   const path = pagePath(key);
+  const title = translate(page.title, locale);
+  const description = translate(page.description, locale);
+  const url = `https://northstars.my${localizePath(path, locale)}`;
   return {
-    title: translate(page.title, locale),
-    description: translate(page.description, locale),
+    // Avoid "NorthStars Group · NorthStars Group" when the title is the site name.
+    title: title.includes('NorthStars Group') ? { absolute: title } : title,
+    description,
     ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: {
       canonical: localizePath(path, locale),
@@ -97,6 +84,28 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
         ms: localizePath(path, 'ms'),
         'x-default': path
       }
+    },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: 'NorthStars Group',
+      locale: locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms',
+      type: 'website',
+      images: [
+        {
+          url: '/brand/logo.png',
+          width: 1024,
+          height: 1024,
+          alt: 'NorthStars Group'
+        }
+      ]
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
+      images: ['/brand/logo.png']
     }
   };
 }
@@ -108,29 +117,26 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   const url = `https://northstars.my${localizePath(path, locale)}`;
   const name = translate(page.title, locale);
   const description = translate(page.description, locale);
+  const inLanguage = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms';
+  const orgId = 'https://northstars.my/#organization';
+  const siteId = 'https://northstars.my/#website';
 
-  const base: Record<string, unknown> = {
-    '@context': 'https://schema.org',
+  const node: Record<string, unknown> = {
     '@type': 'WebPage',
     '@id': url + '#webpage',
     url,
     name,
     description,
-    inLanguage: locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms',
-    isPartOf: {
-      '@id': 'https://northstars.my/#organization'
-    }
+    inLanguage,
+    isPartOf: { '@id': siteId },
+    about: { '@id': orgId }
   };
 
   if (key === '') {
-    return {
-      ...base,
+    Object.assign(node, {
       '@type': ['WebPage', 'TravelAgency'],
-      '@id': url + '#travelagency',
       legalName: 'Northstar Travel',
       name: 'NorthStar Travel',
-      description,
-      url,
       telephone: '+601157829925',
       priceRange: 'RM 10 - RM 9,599',
       address: {
@@ -141,53 +147,47 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         postalCode: '50450',
         addressCountry: 'MY'
       },
-      areaServed: ['MY', 'TH', 'ID', 'SG', 'TR'],
-      hasOfferCatalog: {
-        '@id': url + '#offercatalog'
-      }
-    };
-  }
-
-  if (key === 'ecommerce') {
-    return {
-      ...base,
+      areaServed: ['MY', 'TH', 'ID', 'SG', 'TR']
+    });
+  } else if (key === 'ecommerce') {
+    Object.assign(node, {
       '@type': ['WebPage', 'Store'],
       name: 'NorthStar eCommerce',
-      description: translate(
-        'المتجر الإلكتروني: حليب الصويا والمنتجات الحلال مع التوصيل والدفع الآمن.',
-        locale
-      ),
-      url,
       telephone: '+601157829925'
-    };
+    });
+  } else if (key === 'ventures') {
+    Object.assign(node, { '@type': ['WebPage', 'Organization'], name: 'NorthStar Ventures' });
+  } else if (key === 'group') {
+    Object.assign(node, { '@type': ['WebPage', 'Organization'], name: 'NorthStars Group' });
   }
 
-  if (key === 'ventures') {
-    return {
-      ...base,
-      '@type': ['WebPage', 'Organization'],
-      name: 'NorthStar Ventures',
-      description: translate(
-        'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.',
-        locale
-      ),
-      url,
-      telephone: '+601157829925'
-    };
-  }
-
-  if (key === 'group') {
-    return {
-      ...base,
-      '@type': ['WebPage', 'Organization'],
-      name: 'NorthStars Group',
-      description: translate(
-        'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.',
-        locale
-      ),
-      url
-    };
-  }
-
-  return base;
+  // Every referenced @id is defined in the same graph.
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': orgId,
+        name: 'NorthStars Group',
+        url: 'https://northstars.my',
+        logo: 'https://northstars.my/brand/logo.png',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
+          addressLocality: 'Kuala Lumpur',
+          postalCode: '50450',
+          addressCountry: 'MY'
+        }
+      },
+      {
+        '@type': 'WebSite',
+        '@id': siteId,
+        url: 'https://northstars.my',
+        name: 'NorthStars Group',
+        publisher: { '@id': orgId },
+        inLanguage
+      },
+      node
+    ]
+  };
 }

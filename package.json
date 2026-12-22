@@ -14,8 +14,8 @@
     "test:all": "pnpm test && pnpm test:worker",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "format": "prettier --write apps packages workers/api/test e2e scripts vitest.config.ts vitest.setup.ts eslint.config.mjs playwright.config.ts",
-    "format:check": "prettier --check apps packages workers/api/test e2e scripts vitest.config.ts vitest.setup.ts eslint.config.mjs playwright.config.ts"
+    "format": "prettier --write apps packages workers/api/test e2e scripts vitest.config.mts vitest.setup.ts eslint.config.mjs playwright.config.ts",
+    "format:check": "prettier --check apps packages workers/api/test e2e scripts vitest.config.mts vitest.setup.ts eslint.config.mjs playwright.config.ts"
   },
   "prettier": "@northstars/config/prettier",
   "pnpm": {

@@ -63,6 +63,9 @@ const TR = {
     invalidOtp: 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
     otpExpired: 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
     ipBlocked: 'عنوان IP الخاص بك غير مسموح له بالوصول إلى لوحة الإدارة.',
+    rateLimited: 'محاولات كثيرة – انتظر قليلًا ثم أعد المحاولة.',
+    turnstileFailed: 'فشل التحقق الأمني. أعد المحاولة.',
+    missingCredentials: 'يرجى إدخال البريد الإلكتروني والرمز.',
     locked:
       'تم قفل الحساب مؤقتًا بعد محاولات خاطئة متكررة. حاول بعد ١٥ دقيقة أو اطلب من المدير العام فتح القفل.',
     backToSite: 'العودة للموقع',
@@ -94,6 +97,9 @@ const TR = {
     invalidOtp: 'Invalid or expired verification code.',
     otpExpired: 'The code expired. Request a new one.',
     ipBlocked: 'Your IP address is not allowed to access the admin panel.',
+    rateLimited: 'Too many attempts – wait a moment and try again.',
+    turnstileFailed: 'Security verification failed. Try again.',
+    missingCredentials: 'Enter your email and the verification code.',
     locked:
       'Account temporarily locked after repeated wrong codes. Try again in 15 minutes or ask a super admin to unlock it.',
     backToSite: 'Back to website',
@@ -137,6 +143,9 @@ export default function AdminLogin() {
     if (code === 'otp_expired') return t('otpExpired');
     if (code === 'invalid_otp') return t('invalidOtp');
     if (code === 'ip_not_allowed') return t('ipBlocked');
+    if (code === 'rate_limited') return t('rateLimited');
+    if (code === 'turnstile_failed' || code === 'turnstile_required') return t('turnstileFailed');
+    if (code === 'missing_credentials') return t('missingCredentials');
     return code || t('error');
   };
 
@@ -428,7 +437,7 @@ export default function AdminLogin() {
                   </div>
                 </div>
                 <form onSubmit={verifyOtp} className="space-y-4">
-                  <OtpBoxes value={otp} onChange={setOtp} dir="ltr" />
+                  <OtpBoxes value={otp} onChange={setOtp} dir="ltr" label={t('otpLabel')} />
                   {error && (
                     <p className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-600">
                       <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -547,11 +556,13 @@ function LockCountdown({ until, lang }: { until: string; lang: 'ar' | 'en' }) {
 function OtpBoxes({
   value,
   onChange,
-  dir
+  dir,
+  label
 }: {
   value: string;
   onChange: (value: string) => void;
   dir: 'ltr' | 'rtl';
+  label: string;
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -594,7 +605,7 @@ function OtpBoxes({
           inputMode="numeric"
           autoComplete={index === 0 ? 'one-time-code' : 'off'}
           maxLength={1}
-          aria-label={`OTP digit ${index + 1}`}
+          aria-label={`${label} ${index + 1}`}
           value={value[index] ?? ''}
           onChange={(e) => handleChange(index, e.target.value)}
           onKeyDown={(e) => handleKeyDown(index, e)}

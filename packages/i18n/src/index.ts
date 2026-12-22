@@ -26,10 +26,21 @@ export const DEFAULT_LOCALE: Locale = 'ar';
 /** Same storage key as the legacy site, so the language choice carries over. */
 export const LOCALE_STORAGE_KEY = 'northstar-locale';
 
-export const DICTIONARIES: Record<Exclude<Locale, 'ar'>, Record<string, string>> = { en, ms };
+/** Keys are Arabic source strings – normalise whitespace like the legacy engine. */
+export function normalizeKey(value: string): string {
+  return String(value).replace(/\s+/g, ' ').trim();
+}
+
+const normalizeDictionary = (dictionary: Record<string, string>) =>
+  Object.fromEntries(Object.entries(dictionary).map(([key, value]) => [normalizeKey(key), value]));
+
+export const DICTIONARIES: Record<Exclude<Locale, 'ar'>, Record<string, string>> = {
+  en: normalizeDictionary(en),
+  ms: normalizeDictionary(ms)
+};
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === 'string' && value in LOCALES;
+  return typeof value === 'string' && Object.hasOwn(LOCALES, value);
 }
 
 export function dirFor(locale: Locale): Direction {
@@ -39,7 +50,9 @@ export function dirFor(locale: Locale): Direction {
 /** Translate an Arabic source string. Unknown strings fall back to Arabic. */
 export function translate(source: string, locale: Locale): string {
   if (locale === 'ar' || !source) return source;
-  return DICTIONARIES[locale][source] ?? source;
+  const dictionary = DICTIONARIES[locale];
+  const key = normalizeKey(source);
+  return Object.hasOwn(dictionary, key) ? (dictionary[key] ?? source) : source;
 }
 
 /** Same detection order as the legacy engine: stored choice, then browser languages, then Arabic. */
@@ -65,12 +78,15 @@ export function localeFromPath(pathname: string): Locale {
   return first && first !== 'ar' && isLocale(first) ? first : DEFAULT_LOCALE;
 }
 
-/** The pathname without its locale prefix. */
+/** The pathname without its locale prefix (also handles `/ar/…` and query strings). */
 export function stripLocale(pathname: string): string {
-  const locale = localeFromPath(pathname);
-  if (locale === DEFAULT_LOCALE) return pathname;
-  const rest = pathname.slice(locale.length + 1);
-  return rest.startsWith('/') ? rest : '/' + rest;
+  const marker = pathname.search(/[?#]/);
+  const pathOnly = marker >= 0 ? pathname.slice(0, marker) : pathname;
+  const suffix = marker >= 0 ? pathname.slice(marker) : '';
+  const first = pathOnly.split('/').filter(Boolean)[0];
+  if (!first || !isLocale(first)) return pathname;
+  const rest = pathOnly.replace(new RegExp('^/' + first), '');
+  return (rest || '/') + suffix;
 }
 
 /** The same page in another locale. */

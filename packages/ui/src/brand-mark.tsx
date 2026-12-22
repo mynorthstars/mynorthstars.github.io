@@ -35,6 +35,7 @@ export function BrandMark({
   size = 'md',
   className = ''
 }: BrandMarkProps) {
+  const logoPx = size === 'md' ? 44 : 32;
   const logo = size === 'md' ? 'h-11 w-11' : 'h-8 w-8';
   const name = tone === 'onDark' ? 'text-white' : 'text-emerald-700';
   const detail = tone === 'onDark' ? 'text-sand-100/60' : 'text-ocean-500';
@@ -49,8 +50,8 @@ export function BrandMark({
       <img
         src="/brand/logo.svg"
         alt=""
-        width={44}
-        height={44}
+        width={logoPx}
+        height={logoPx}
         className={logo + ' object-contain'}
       />
       <span className="leading-tight">

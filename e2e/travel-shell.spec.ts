@@ -29,6 +29,9 @@ test.describe('Travel shell', () => {
     for (const [label, href] of TRAVEL_NAV) {
       await expect(travelHeader.locator(`a[href="${href}"]`).first()).toContainText(label);
     }
+    // Below md the CTA lives in the mobile menu (the header button is hidden).
+    const width = page.viewportSize()?.width ?? 1280;
+    if (width < 768) await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await expect(travelHeader.getByRole('link', { name: 'احجز الآن' }).first()).toHaveAttribute(
       'href',
       '#book'

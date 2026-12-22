@@ -112,6 +112,15 @@ function clientIP(request) {
   );
 }
 
+/** Profile photo URLs must be plain https links (never javascript:/data:). */
+function validPhotoUrl(value) {
+  try {
+    return new URL(String(value)).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Admin IP allowlist (opt-in) ----------
 // Entries: exact IPv4/IPv6, or IPv4 CIDR (e.g. 203.0.113.0/24). Empty = allow all.
 
@@ -156,12 +165,16 @@ function cors(allowedOrigin) {
 
 async function readBody(request) {
   const ct = request.headers.get('content-type') || '';
-  if (ct.includes('application/json')) return await request.json();
-  if (ct.includes('form-urlencoded')) {
-    const form = await request.formData();
-    const obj = {};
-    for (const [k, v] of form) obj[k] = v;
-    return obj;
+  try {
+    if (ct.includes('application/json')) return await request.json();
+    if (ct.includes('form-urlencoded')) {
+      const form = await request.formData();
+      const obj = {};
+      for (const [k, v] of form) obj[k] = v;
+      return obj;
+    }
+  } catch {
+    /* malformed or empty body – treat as empty so routes answer 400, not 500 */
   }
   return {};
 }
@@ -176,9 +189,16 @@ const RATE_LIMITS = {
   // Staff messaging / calls / customer email replies.
   '/api/admin/staff/threads': { max: 30, window: 60 },
   '/api/admin/staff/calls': { max: 60, window: 60 },
+  '/api/admin/staff/call-rooms': { max: 60, window: 60 },
   '/api/admin/staff/inquiries/reply': { max: 10, window: 60 },
-  // Public Chin-Chao server fallback – protects the free Workers AI allowance.
-  '/api/chin-chao': { max: 20, window: 60 }
+  // AI endpoints – protect the free Workers AI allowance.
+  '/api/chin-chao': { max: 20, window: 60 },
+  '/api/ai/itinerary': { max: 20, window: 60 },
+  // Public write endpoints that burn KV / email / Stripe quota.
+  '/api/lead': { max: 10, window: 60 },
+  '/api/visit': { max: 30, window: 60 },
+  '/api/track': { max: 60, window: 60 },
+  '/api/event': { max: 60, window: 60 }
 };
 
 async function checkRateLimit(DB, request) {
@@ -194,7 +214,13 @@ async function checkRateLimit(DB, request) {
   const now = Date.now();
   if (row && new Date(row.expires_at) > now) {
     if (row.quantity >= cfg.max) return false;
-    await DB.prepare('UPDATE rate_limits SET quantity = quantity + 1 WHERE id = ?').bind(key).run();
+    // Conditional increment – concurrent requests cannot exceed the limit.
+    const upd = await DB.prepare(
+      'UPDATE rate_limits SET quantity = quantity + 1 WHERE id = ? AND quantity < ?'
+    )
+      .bind(key, cfg.max)
+      .run();
+    if (upd.meta && upd.meta.changes === 0) return false;
   } else {
     await DB.prepare(
       'INSERT OR REPLACE INTO rate_limits (id, quantity, expires_at) VALUES (?, 1, ?)'
@@ -208,8 +234,7 @@ async function checkRateLimit(DB, request) {
 // ---------- D1 initialization ----------
 
 async function ensureSchema(env) {
-  const DB = env.ADMIN_DB;
-  const schema = `
+  const DB = env.ADMIN_DB;  const schema = `
 CREATE TABLE IF NOT EXISTS rate_limits (
   id TEXT PRIMARY KEY,
   quantity INTEGER NOT NULL DEFAULT 0,
@@ -424,17 +449,35 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
   ];
 
   for (const leader of supremeLeaders) {
-    const existing = await DB.prepare('SELECT id FROM admin_users WHERE email = ?')
-      .bind(leader.email)
+    // Match by id as well: a leader may have changed their own email, and
+    // re-inserting the old one would violate the primary key on every request.
+    const existing = await DB.prepare('SELECT id FROM admin_users WHERE email = ? OR id = ?')
+      .bind(leader.email, leader.id)
       .first();
     if (!existing) {
-      await DB.prepare(
-        `INSERT INTO admin_users (id, email, alias_email, name, role, is_active)
-         VALUES (?, ?, ?, ?, ?, 1)`
-      )
-        .bind(leader.id, leader.email, leader.alias_email, leader.name, leader.role)
-        .run();
+      try {
+        await DB.prepare(
+          `INSERT INTO admin_users (id, email, alias_email, name, role, is_active)
+           VALUES (?, ?, ?, ?, ?, 1)`
+        )
+          .bind(leader.id, leader.email, leader.alias_email, leader.name, leader.role)
+          .run();
+      } catch {
+        /* best effort – never break request handling on seeding */
+      }
     }
+  }
+}
+
+// Run the idempotent schema setup at most once per isolate.
+let schemaReady = false;
+async function ensureSchemaOnce(env) {
+  if (schemaReady) return;
+  try {
+    await ensureSchema(env);
+    schemaReady = true;
+  } catch {
+    /* D1 may not be configured yet – retry on the next request */
   }
 }
 
@@ -449,6 +492,18 @@ async function sha256Hex(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Cryptographically random 6-digit OTP (uniform via rejection sampling). */
+function generateOtp() {
+  const limit = Math.floor(4294967296 / 900000) * 900000;
+  const buf = new Uint32Array(1);
+  let value;
+  do {
+    crypto.getRandomValues(buf);
+    value = buf[0];
+  } while (value >= limit);
+  return String(100000 + (value % 900000));
+}
+
 async function getSessionUser(DB, token) {
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
@@ -456,7 +511,8 @@ async function getSessionUser(DB, token) {
     `SELECT s.id, s.user_id, s.expires_at, u.id AS u_id, u.email, u.role, u.is_active
      FROM admin_sessions s
      JOIN admin_users u ON u.id = s.user_id
-     WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.is_active = 1`
+     WHERE s.token_hash = ? AND datetime(s.expires_at) > datetime('now')
+       AND u.is_active = 1 AND s.id NOT LIKE 'otp_%'`
   )
     .bind(tokenHash)
     .first();
@@ -476,16 +532,13 @@ async function consumeBackupCode(DB, userId, code) {
     .replace(/[^A-Z0-9]/g, '');
   if (!normalized) return false;
   const hash = await sha256Hex(normalized);
-  const row = await DB.prepare(
-    'SELECT id FROM backup_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL'
+  // Atomic consume – two concurrent logins cannot both use the same code.
+  const upd = await DB.prepare(
+    "UPDATE backup_codes SET used_at = datetime('now') WHERE user_id = ? AND code_hash = ? AND used_at IS NULL"
   )
     .bind(userId, hash)
-    .first();
-  if (!row) return false;
-  await DB.prepare("UPDATE backup_codes SET used_at = datetime('now') WHERE id = ?")
-    .bind(row.id)
     .run();
-  return true;
+  return Boolean(upd.meta && upd.meta.changes > 0);
 }
 
 // ---------- Login lockout ----------
@@ -574,6 +627,8 @@ async function verifyAccessJwt(jwt, teamDomain, aud) {
     const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(headerB64)));
     const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payloadB64)));
     if (payload.exp && payload.exp * 1000 < Date.now()) return null;
+    // Only accept JWTs issued by this team's Access instance for this app.
+    if (teamDomain && payload.iss !== 'https://' + teamDomain) return null;
     const tokenAud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
     if (aud && !tokenAud.includes(aud)) return null;
     const keys = await getAccessKeys(teamDomain);
@@ -599,36 +654,30 @@ async function verifyAccessJwt(jwt, teamDomain, aud) {
 }
 
 async function getAccessUser(request, env) {
-  const email = request.headers.get('cf-access-authenticated-user-email') || '';
-  if (!email) return null;
   const teamDomain = env.CF_ACCESS_TEAM_DOMAIN || '';
-  if (!teamDomain) return null;
+  const aud = env.CF_ACCESS_AUD || '';
+  // Fail closed: without both settings the Cf-Access headers are ignored.
+  if (!teamDomain || !aud) return null;
   const jwt = request.headers.get('cf-access-jwt-assertion') || '';
-  const payload = await verifyAccessJwt(jwt, teamDomain, env.CF_ACCESS_AUD || '');
-  if (!payload) return null;
-  const groups = request.headers.get('cf-access-authenticated-user-groups') || '';
-  const org = request.headers.get('cf-access-authenticated-user-organization') || '';
-  const role = accessGroupsToRole(groups);
+  const payload = await verifyAccessJwt(jwt, teamDomain, aud);
+  const email = String(payload?.email || '')
+    .toLowerCase()
+    .trim();
+  if (!email) return null;
+  // Map the Access identity onto a real admin user so the role comes from
+  // our own RBAC table (never from attacker-controllable request headers).
+  const row = await env.ADMIN_DB.prepare(
+    'SELECT id, email, role FROM admin_users WHERE email = ? AND is_active = 1'
+  )
+    .bind(email)
+    .first();
+  if (!row) return null;
   return {
-    id: 'access_' + email.toLowerCase(),
-    email: email.toLowerCase(),
-    role: role,
-    groups: groups,
-    organization: org,
+    id: row.id,
+    email: row.email,
+    role: row.role,
     source: 'cloudflare_access'
   };
-}
-
-// Map Cloudflare Access group names to our internal roles.
-// Group names are configured in the Zero Trust dashboard under Access > Groups.
-function accessGroupsToRole(groups) {
-  if (!groups) return 'staff';
-  const groupList = groups.split(',').map((g) => g.trim().toLowerCase());
-  if (groupList.includes('super_admin') || groupList.includes('northstars-super-admin'))
-    return 'super_admin';
-  if (groupList.includes('admin') || groupList.includes('northstars-admin')) return 'admin';
-  if (groupList.includes('staff') || groupList.includes('northstars-staff')) return 'staff';
-  return 'staff';
 }
 
 async function audit(DB, actor, action, resourceType, resourceId, details, ip) {
@@ -736,9 +785,51 @@ async function bump(ORDERS, key) {
   return cur + 1;
 }
 
+/**
+ * KV list() returns at most 1000 keys per call – page through the cursor so
+ * admin lists never silently truncate as data grows.
+ */
+async function listAll(kv, prefix) {
+  const keys = [];
+  let cursor;
+  for (;;) {
+    const page = await kv.list(cursor ? { prefix, cursor } : { prefix });
+    keys.push(...page.keys);
+    if (page.list_complete || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  return { keys };
+}
+
 function publicOrder(raw, corsHeaders) {
   const r = JSON.parse(raw);
-  return json({ paid: true, ref: r.ref, amount: r.amount, currency: r.currency }, 200, corsHeaders);
+  const status = r.status || 'paid';
+  const active = !['refunded', 'cancelled'].includes(status);
+  return json(
+    { paid: active, ref: r.ref, amount: r.amount, currency: r.currency, status },
+    200,
+    corsHeaders
+  );
+}
+
+/**
+ * Shared auth for the legacy admin routes (/api/reports*): the IP allowlist
+ * applies first, then the legacy token or a Bearer admin session.
+ * Returns an error code, or null when the request may proceed.
+ */
+async function legacyAdminAuth(request, env, url) {
+  const allowRaw = await env.ORDERS.get('config:admin_ip_allowlist');
+  if (allowRaw && allowRaw.trim() && !ipAllowed(clientIP(request), allowRaw)) {
+    return 'ip_not_allowed';
+  }
+  const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
+  const urlToken = url.searchParams.get('token') || request.headers.get('x-admin-token');
+  if (urlToken && legacyToken && urlToken === legacyToken) return null;
+  if (!env.ADMIN_DB) return 'unauthorized';
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.replace(/^Bearer\s/i, '').trim();
+  const sessionUser = await getSessionUser(env.ADMIN_DB, token);
+  return sessionUser ? null : 'unauthorized';
 }
 
 async function verifyStripeSignature(payload, header, secret) {
@@ -832,7 +923,7 @@ async function sendEmail(env, ORDERS, subject, text, recipients) {
 
 async function buildReport(ORDERS, day) {
   const prefix = 'd:' + day + ':';
-  const list = await ORDERS.list({ prefix });
+  const list = await listAll(ORDERS, prefix);
   const events = {};
   const countries = {};
   for (const k of list.keys) {
@@ -1168,7 +1259,7 @@ async function buildAnalyticsReport(env) {
       ['lead:', 'leads'],
       ['order:', 'orders']
     ]) {
-      const entries = await env.ORDERS.list({ prefix });
+      const entries = await listAll(env.ORDERS, prefix);
       for (const key of entries.keys) {
         const raw = await env.ORDERS.get(key.name);
         if (!raw) continue;
@@ -1651,20 +1742,23 @@ export default {
 
     if (method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-    // Initialize D1 schema on every request (idempotent).
-    let DB = env.ADMIN_DB;
-    if (DB) {
-      try {
-        await ensureSchema(env);
-      } catch {
-        /* D1 may not be configured yet */
+    // CSRF: browsers attach Origin to cross-site state-changing requests.
+    // Server-to-server callers (Stripe webhook, WhatsApp) send no Origin.
+    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+      const origin = request.headers.get('origin');
+      if (origin && origin !== allowedOrigin) {
+        return json({ error: 'forbidden_origin' }, 403, corsHeaders);
       }
     }
 
-    // Rate limiting for write-heavy admin endpoints + the AI fallback.
-    const rateLimited = path.startsWith(ADMIN_PATH_PREFIX)
-      ? method === 'POST' || method === 'PUT' || method === 'DELETE'
-      : path === '/api/chin-chao' && method === 'POST';
+    // Initialize D1 schema once per isolate (idempotent).
+    let DB = env.ADMIN_DB;
+    if (DB) {
+      await ensureSchemaOnce(env);
+    }
+
+    // Rate limiting for write requests (per-IP buckets, only for configured paths).
+    const rateLimited = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
     if (rateLimited && DB) {
       if (!(await checkRateLimit(DB, request))) {
         return json({ error: 'rate_limited' }, 429, corsHeaders);
@@ -1725,8 +1819,50 @@ export default {
             addons: meta.addons ? String(meta.addons).split(',').filter(Boolean) : [],
             at: new Date().toISOString()
           };
-          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
-          if (record.ref) await env.ORDERS.put('order:' + record.ref, JSON.stringify(record));
+          const existingRaw = record.ref ? await env.ORDERS.get('order:' + record.ref) : null;
+          const existing = existingRaw ? JSON.parse(existingRaw) : null;
+          // First payment owns the record: never erase admin-set lifecycle
+          // fields (status, notes, refund, stock) on a duplicated/replayed webhook.
+          const merged = existing
+            ? {
+                ...record,
+                at: existing.at || record.at,
+                status: existing.status,
+                notes: existing.notes,
+                refund_id: existing.refund_id,
+                refund_amount: existing.refund_amount,
+                refunded_at: existing.refunded_at,
+                stockAdjusted: existing.stockAdjusted,
+                updated_at: existing.updated_at,
+                updated_by: existing.updated_by
+              }
+            : record;
+
+          // One booking consumes one stock unit (best effort, atomic).
+          const baseId = packageId.split(':')[0];
+          if (env.ADMIN_DB && baseId && !merged.stockAdjusted) {
+            try {
+              const upd = await env.ADMIN_DB.prepare(
+                "UPDATE stock_items SET quantity = quantity - 1, updated_at = datetime('now') WHERE id = ? AND quantity - reserved >= 1"
+              )
+                .bind(baseId)
+                .run();
+              if (upd.meta && upd.meta.changes > 0) {
+                await env.ADMIN_DB.prepare(
+                  `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+                   VALUES (?, ?, 'sale', -1, ?)`
+                )
+                  .bind(makeId(), baseId, 'Stripe order ' + (record.ref || record.sessionId))
+                  .run();
+                merged.stockAdjusted = true;
+              }
+            } catch {
+              /* stock tracking is best-effort */
+            }
+          }
+
+          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(merged));
+          if (record.ref) await env.ORDERS.put('order:' + record.ref, JSON.stringify(merged));
         }
       }
       return json({ received: true }, 200, corsHeaders);
@@ -1759,14 +1895,16 @@ export default {
     if (path === '/api/lead' && method === 'POST') {
       try {
         const body = await readBody(request);
+        const text = (value, max) => String(value || '').trim().slice(0, max);
         const record = {
-          name: body.name || '',
-          phone: body.phone || '',
-          email: body.email || '',
-          dest: body.dest || '',
-          notes: body.notes || '',
+          name: text(body.name, 120),
+          phone: text(body.phone, 40),
+          email: text(body.email, 160),
+          dest: text(body.dest, 120),
+          notes: text(body.notes, 2000),
           marketing: !!body.marketing,
-          at: body.at || new Date().toISOString(),
+          // Server-side timestamp – clients must not control report ordering.
+          at: new Date().toISOString(),
           source: 'website-quote-form'
         };
         const id = 'lead:' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
@@ -1799,7 +1937,7 @@ export default {
 
     // Stats
     if (path === '/api/stats' && method === 'GET') {
-      const list = await env.ORDERS.list({ prefix: 'stat:' });
+      const list = await listAll(env.ORDERS, 'stat:');
       const stats = {};
       for (const k of list.keys) {
         stats[k.name.replace('stat:', '')] = parseInt((await env.ORDERS.get(k.name)) || '0', 10);
@@ -1844,59 +1982,62 @@ export default {
         /* ignore */
       }
 
-      // Cloudflare Turnstile verification for checkout
+      // Cloudflare Turnstile verification for checkout (strict when a token is present).
       const turnstileToken = String(body.turnstile_token || '').trim();
-      if (turnstileToken) {
-        const turnstileSecret =
-          typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
-        if (turnstileSecret) {
-          try {
-            const verifyRes = await fetch(
-              'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body:
-                  'secret=' +
-                  encodeURIComponent(turnstileSecret) +
-                  '&response=' +
-                  encodeURIComponent(turnstileToken) +
-                  '&remoteip=' +
-                  encodeURIComponent(clientIP(request))
-              }
-            );
-            const verifyData = await verifyRes.json();
-            if (!verifyData.success) {
-              return json(
-                {
-                  error: 'turnstile_failed',
-                  detail: verifyData['error-codes']?.join(', ') || 'unknown'
-                },
-                403,
-                corsHeaders
-              );
-            }
-          } catch {
-            /* Turnstile verification error - allow through */
-          }
+      const turnstileSecret =
+        typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+      if (turnstileSecret && turnstileToken) {
+        let verifyData;
+        try {
+          const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body:
+              'secret=' +
+              encodeURIComponent(turnstileSecret) +
+              '&response=' +
+              encodeURIComponent(turnstileToken) +
+              '&remoteip=' +
+              encodeURIComponent(clientIP(request))
+          });
+          verifyData = await verifyRes.json();
+        } catch {
+          return json({ error: 'turnstile_failed' }, 403, corsHeaders);
         }
+        if (!verifyData.success) {
+          return json(
+            {
+              error: 'turnstile_failed',
+              detail: verifyData['error-codes']?.join(', ') || 'unknown'
+            },
+            403,
+            corsHeaders
+          );
+        }
+      } else if (turnstileSecret && env.TURNSTILE_REQUIRED === '1') {
+        return json({ error: 'turnstile_required' }, 403, corsHeaders);
       }
 
       const pkgId = String(body.pkgId || '').slice(0, 40);
       const ref = String(body.ref || '').slice(0, 40);
       const mode = body.mode === 'deposit' ? 'deposit' : 'full';
-      const date = String(body.date || '');
-      const addons = Array.isArray(body.addons) ? body.addons : [];
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? String(body.date) : '';
+      const addons = Array.isArray(body.addons)
+        ? body.addons.slice(0, 10).map((a) => String(a).slice(0, 40))
+        : [];
 
       const stripeKey = await stripeKeyFor(env, env.ORDERS, pkgId);
       const priceRaw = await env.ORDERS.get('config:price_map');
       if (!stripeKey || !priceRaw)
         return json({ error: 'checkout_not_configured' }, 503, corsHeaders);
       const map = JSON.parse(priceRaw);
-      const base = map.packages && map.packages[pkgId];
+      const base =
+        map.packages && Object.prototype.hasOwnProperty.call(map.packages, pkgId)
+          ? map.packages[pkgId]
+          : undefined;
       if (!base) return json({ error: 'unknown_package' }, 400, corsHeaders);
 
-      // Stock check via D1
+      // Stock check via D1 – one booking consumes one unit of the package.
       if (env.ADMIN_DB) {
         try {
           const stock = await env.ADMIN_DB.prepare(
@@ -1904,12 +2045,8 @@ export default {
           )
             .bind(pkgId)
             .first();
-          if (stock) {
-            const available = stock.quantity - stock.reserved;
-            const needed = mode === 'deposit' ? Math.round((base * 0.2) / 10) * 10 : base;
-            if (available < needed) {
-              return json({ error: 'out_of_stock' }, 409, corsHeaders);
-            }
+          if (stock && stock.quantity - stock.reserved < 1) {
+            return json({ error: 'out_of_stock' }, 409, corsHeaders);
           }
         } catch {
           /* stock check failure – allow checkout */
@@ -1917,8 +2054,10 @@ export default {
       }
 
       let mult = 1;
-      if (base >= 50) {
-        (map.seasons || []).some(function (s) {
+      // Standalone services are never seasonal (same rule as the client and the
+      // legacy site); only travel packages get the seasonal multiplier.
+      if (base >= 50 && !pkgId.startsWith('services-')) {
+        const season = (map.seasons || []).find(function (s) {
           const from = s.from;
           const to = s.to;
           if (!date) return false;
@@ -1930,6 +2069,7 @@ export default {
           }
           return date >= from && date <= to;
         });
+        if (season && Number(season.multiplier) > 0) mult = Number(season.multiplier);
       }
       let amount = base * mult;
       addons.forEach(function (id) {
@@ -1987,13 +2127,17 @@ export default {
     if (path === '/api/ai/itinerary' && method === 'POST') {
       try {
         const body = await readBody(request);
-        const destination = String(body.destination || '').slice(0, 100);
-        const days = parseInt(body.days || '0', 10);
-        const budget = parseInt(body.budget || '0', 10);
-        const interests = Array.isArray(body.interests)
-          ? body.interests.join(', ')
-          : String(body.interests || '').slice(0, 200);
-        const travelers = parseInt(body.travelers || '1', 10);
+        const destination = String(body.destination || '')
+          .trim()
+          .slice(0, 100);
+        const days = Math.min(Math.max(parseInt(body.days || '0', 10) || 0, 0), 30);
+        const budget = Math.min(Math.max(parseInt(body.budget || '0', 10) || 0, 0), 1000000);
+        const interests = (
+          Array.isArray(body.interests)
+            ? body.interests.slice(0, 12).map((s) => String(s).slice(0, 40)).join(', ')
+            : String(body.interests || '')
+        ).slice(0, 200);
+        const travelers = Math.min(Math.max(parseInt(body.travelers || '1', 10) || 1, 1), 30);
 
         if (!destination || !days || !budget) {
           return json({ error: 'destination, days, and budget are required' }, 400, corsHeaders);
@@ -2092,42 +2236,40 @@ export default {
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         }
 
-        // Cloudflare Turnstile verification
+        // Cloudflare Turnstile verification (strict when a token is present).
         const turnstileToken = String(body.turnstile_token || '').trim();
-        if (turnstileToken) {
-          const turnstileSecret =
-            typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
-          if (turnstileSecret) {
-            try {
-              const verifyRes = await fetch(
-                'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-                {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                  body:
-                    'secret=' +
-                    encodeURIComponent(turnstileSecret) +
-                    '&response=' +
-                    encodeURIComponent(turnstileToken) +
-                    '&remoteip=' +
-                    encodeURIComponent(clientIP(request))
-                }
-              );
-              const verifyData = await verifyRes.json();
-              if (!verifyData.success) {
-                return json(
-                  {
-                    error: 'turnstile_failed',
-                    detail: verifyData['error-codes']?.join(', ') || 'unknown'
-                  },
-                  403,
-                  corsHeaders
-                );
-              }
-            } catch {
-              /* Turnstile verification failed - allow through but log */
-            }
+        const turnstileSecret =
+          typeof env.TURNSTILE_SECRET_KEY !== 'undefined' ? env.TURNSTILE_SECRET_KEY : '';
+        if (turnstileSecret && turnstileToken) {
+          let verifyData;
+          try {
+            const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body:
+                'secret=' +
+                encodeURIComponent(turnstileSecret) +
+                '&response=' +
+                encodeURIComponent(turnstileToken) +
+                '&remoteip=' +
+                encodeURIComponent(clientIP(request))
+            });
+            verifyData = await verifyRes.json();
+          } catch {
+            return json({ error: 'turnstile_failed' }, 403, corsHeaders);
           }
+          if (!verifyData.success) {
+            return json(
+              {
+                error: 'turnstile_failed',
+                detail: verifyData['error-codes']?.join(', ') || 'unknown'
+              },
+              403,
+              corsHeaders
+            );
+          }
+        } else if (turnstileSecret && env.TURNSTILE_REQUIRED === '1') {
+          return json({ error: 'turnstile_required' }, 403, corsHeaders);
         }
 
         const user = await env.ADMIN_DB.prepare(
@@ -2136,13 +2278,27 @@ export default {
           .bind(email)
           .first();
         if (!user) {
-          return json({ ok: true, message: 'If the email exists, an OTP has been sent.' });
+          // Same shape as a successful send – do not reveal registered emails.
+          return json(
+            { ok: true, email_sent: true, message: 'If the email exists, an OTP has been sent.' },
+            200,
+            corsHeaders
+          );
         }
         const lockedUntil = await checkLockout(env.ADMIN_DB, user.id);
         if (lockedUntil) {
           return json({ error: 'account_locked', locked_until: lockedUntil }, 429, corsHeaders);
         }
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        // Per-account cooldown so one address cannot be flooded with OTP mail.
+        const cooldownKey = 'otp_cd:' + user.id;
+        if (await env.ORDERS.get(cooldownKey)) {
+          return json(
+            { ok: true, email_sent: true, message: 'If the email exists, an OTP has been sent.' },
+            200,
+            corsHeaders
+          );
+        }
+        const otp = generateOtp();
         const otpHash = await sha256Hex(otp);
         const expires = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
         await env.ADMIN_DB.prepare(
@@ -2159,6 +2315,13 @@ export default {
           )
           .run();
         const emailResult = await sendOtpEmail(env, email, otp, 'login');
+        if (emailResult.sent) {
+          try {
+            await env.ORDERS.put(cooldownKey, '1', { expirationTtl: 60 });
+          } catch {
+            /* cooldown is best-effort */
+          }
+        }
         await audit(
           env.ADMIN_DB,
           null,
@@ -2172,7 +2335,9 @@ export default {
           {
             ok: true,
             email_sent: emailResult.sent,
-            message: emailResult.sent ? 'OTP sent to ' + email : 'Email service not configured.'
+            message: emailResult.sent
+              ? 'If the email exists, an OTP has been sent.'
+              : 'Email service not configured.'
           },
           200,
           corsHeaders
@@ -2194,9 +2359,14 @@ export default {
           .bind(email)
           .first();
         if (!user) return json({ error: 'invalid_otp' }, 401, corsHeaders);
+        let viaBackupCode = false;
         const lockedUntil = await checkLockout(env.ADMIN_DB, user.id);
         if (lockedUntil) {
-          return json({ error: 'account_locked', locked_until: lockedUntil }, 429, corsHeaders);
+          // High-entropy backup codes still work while the account is OTP-locked.
+          viaBackupCode = await consumeBackupCode(env.ADMIN_DB, user.id, otp);
+          if (!viaBackupCode) {
+            return json({ error: 'account_locked', locked_until: lockedUntil }, 429, corsHeaders);
+          }
         }
         const session = await env.ADMIN_DB.prepare(
           'SELECT token_hash, expires_at FROM admin_sessions WHERE id = ? AND user_id = ?'
@@ -2205,11 +2375,11 @@ export default {
           .first();
         const otpHash = await sha256Hex(otp);
         const otpMatches =
+          !viaBackupCode &&
           session &&
           new Date(session.expires_at) > new Date() &&
           session.token_hash === otpHash;
-        let viaBackupCode = false;
-        if (!otpMatches) {
+        if (!otpMatches && !viaBackupCode) {
           // Fallback: a one-time backup code works even without an OTP session.
           viaBackupCode = await consumeBackupCode(env.ADMIN_DB, user.id, otp);
         }
@@ -2334,12 +2504,8 @@ export default {
         }
         if (body.profile_photo_url !== undefined) {
           const photoUrl = String(body.profile_photo_url || '').trim();
-          if (photoUrl) {
-            try {
-              new URL(photoUrl);
-            } catch {
-              return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
-            }
+          if (photoUrl && !validPhotoUrl(photoUrl)) {
+            return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
           }
           fields.push('profile_photo_url = ?');
           values.push(photoUrl || null);
@@ -2423,18 +2589,11 @@ export default {
         const token = auth.replace(/^Bearer\s/i, '').trim();
         sessionUser = await getSessionUser(env.ADMIN_DB, token);
         if (!sessionUser) return json({ error: 'unauthenticated' }, 401, corsHeaders);
-
-        // Legacy token fallback (deprecated)
-        const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-        const urlToken = url.searchParams.get('token');
-        if (!token && urlToken && legacyToken && urlToken === legacyToken) {
-          sessionUser.role = 'super_admin';
-        }
       }
 
       // ----- Orders endpoint -----
       if (path === '/api/admin/orders' && method === 'GET') {
-        const orderList = await env.ORDERS.list({ prefix: 'order:' });
+        const orderList = await listAll(env.ORDERS, 'order:');
         const orders = [];
         for (const key of orderList.keys) {
           const raw = await env.ORDERS.get(key.name);
@@ -2460,11 +2619,12 @@ export default {
               status: r.status || 'paid',
               notes: r.notes || '',
               updated_at: r.updated_at || '',
+              updated_by: r.updated_by || '',
               type: 'order'
             });
           }
         }
-        const leadList = await env.ORDERS.list({ prefix: 'lead:' });
+        const leadList = await listAll(env.ORDERS, 'lead:');
         const leads = [];
         for (const key of leadList.keys) {
           const raw = await env.ORDERS.get(key.name);
@@ -2518,7 +2678,7 @@ export default {
       }
 
       if (path === '/api/admin/stock/adjust' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const stockItemId = String(body.stock_item_id || '').trim();
         const changeType = String(body.change_type || '').trim();
@@ -2533,17 +2693,20 @@ export default {
         ) {
           return json({ error: 'invalid_stock_adjustment' }, 400, corsHeaders);
         }
-        const item = await env.ADMIN_DB.prepare('SELECT * FROM stock_items WHERE id = ?')
-          .bind(stockItemId)
-          .first();
-        if (!item) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
-        const newQty = item.quantity + quantityChange;
-        if (newQty < 0) return json({ error: 'insufficient_stock' }, 409, corsHeaders);
-        await env.ADMIN_DB.prepare(
-          "UPDATE stock_items SET quantity = ?, updated_at = datetime('now') WHERE id = ?"
+        // Atomic relative update: concurrent adjustments cannot overwrite each other.
+        const upd = await env.ADMIN_DB.prepare(
+          "UPDATE stock_items SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ? AND quantity + ? >= 0"
         )
-          .bind(newQty, stockItemId)
+          .bind(quantityChange, stockItemId, quantityChange)
           .run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          const exists = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+            .bind(stockItemId)
+            .first();
+          return exists
+            ? json({ error: 'insufficient_stock' }, 409, corsHeaders)
+            : json({ error: 'stock_item_not_found' }, 404, corsHeaders);
+        }
         await env.ADMIN_DB.prepare(
           `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason, performed_by)
            VALUES (?, ?, ?, ?, ?, ?)`
@@ -2559,7 +2722,10 @@ export default {
           `${changeType} ${quantityChange}: ${reason}`,
           clientIP(request)
         );
-        return json({ ok: true, new_quantity: newQty }, 200, corsHeaders);
+        const after = await env.ADMIN_DB.prepare('SELECT quantity FROM stock_items WHERE id = ?')
+          .bind(stockItemId)
+          .first();
+        return json({ ok: true, new_quantity: after ? after.quantity : null }, 200, corsHeaders);
       }
 
       // ----- User management (super_admin only) -----
@@ -2597,6 +2763,8 @@ export default {
         const name = String(body.name || '').trim();
         const role = String(body.role || 'staff').trim();
         if (!email || !email.includes('@'))
+          return json({ error: 'invalid_email' }, 400, corsHeaders);
+        if (alias_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alias_email))
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         if (!['super_admin', 'admin', 'staff'].includes(role))
           return json({ error: 'invalid_role' }, 400, corsHeaders);
@@ -2724,13 +2892,8 @@ export default {
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
         const body = await readBody(request);
         const photoUrl = String(body.photo_url || '').trim();
-        if (!photoUrl) return json({ error: 'photo_url_required' }, 400, corsHeaders);
-        // Validate URL format
-        try {
-          new URL(photoUrl);
-        } catch {
-          return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
-        }
+        // Empty clears the photo; anything else must be a plain https URL.
+        if (photoUrl && !validPhotoUrl(photoUrl)) return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
         await env.ADMIN_DB.prepare(
           "UPDATE admin_users SET profile_photo_url = ?, updated_at = datetime('now') WHERE id = ?"
         )
@@ -2833,7 +2996,7 @@ export default {
 
       // ----- Daily reports (session-authenticated) -----
       if (path === '/api/admin/reports' && method === 'GET') {
-        const list = await env.ORDERS.list({ prefix: 'report:' });
+        const list = await listAll(env.ORDERS, 'report:');
         const dates = list.keys
           .map((k) => k.name.replace('report:', ''))
           .sort()
@@ -2843,6 +3006,13 @@ export default {
         for (const d of dates) {
           const raw = await env.ORDERS.get('report:' + d);
           if (raw) reports.push(JSON.parse(raw));
+        }
+        // Live view of today until the scheduled report is stored (read-only).
+        const today = malaysiaDate();
+        if (!dates.includes(today)) {
+          const live = await buildReport(env.ORDERS, today);
+          live.live = true;
+          reports.unshift(live);
         }
         return json({ reports }, 200, corsHeaders);
       }
@@ -2949,7 +3119,7 @@ export default {
 
       // ----- Dashboard stats -----
       if (path === '/api/admin/stats' && method === 'GET') {
-        const orderList = await env.ORDERS.list({ prefix: 'order:' });
+        const orderList = await listAll(env.ORDERS, 'order:');
         let revenue = 0;
         let ordersCount = 0;
         for (const key of orderList.keys) {
@@ -2963,7 +3133,7 @@ export default {
             /* skip malformed record */
           }
         }
-        const leadList = await env.ORDERS.list({ prefix: 'lead:' });
+        const leadList = await listAll(env.ORDERS, 'lead:');
         let stockItems = 0;
         let lowStock = 0;
         try {
@@ -3001,7 +3171,7 @@ export default {
           const date = new Date(today - i * 86400000).toISOString().slice(0, 10);
           series.set(date, { date, amount: 0, orders: 0 });
         }
-        const orderList = await env.ORDERS.list({ prefix: 'order:' });
+        const orderList = await listAll(env.ORDERS, 'order:');
         for (const key of orderList.keys) {
           const raw = await env.ORDERS.get(key.name);
           if (!raw) continue;
@@ -3066,6 +3236,10 @@ export default {
         record.updated_at = new Date().toISOString();
         record.updated_by = sessionUser.email;
         await env.ORDERS.put('order:' + ref, JSON.stringify(record));
+        // Keep the session copy (used by the public status endpoints) in sync.
+        if (record.sessionId) {
+          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
+        }
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -3205,7 +3379,30 @@ export default {
         record.refunded_by = sessionUser.email;
         record.updated_at = record.refunded_at;
         record.updated_by = sessionUser.email;
+        // Return the stock unit consumed when the order was paid.
+        const refundBaseId = String(record.packageId || '').split(':')[0];
+        if (record.stockAdjusted && env.ADMIN_DB && refundBaseId) {
+          try {
+            await env.ADMIN_DB.prepare(
+              "UPDATE stock_items SET quantity = quantity + 1, updated_at = datetime('now') WHERE id = ?"
+            )
+              .bind(refundBaseId)
+              .run();
+            await env.ADMIN_DB.prepare(
+              `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+               VALUES (?, ?, 'refund', 1, ?)`
+            )
+              .bind(makeId(), refundBaseId, 'Refund ' + refundData.id)
+              .run();
+            record.stockAdjusted = false;
+          } catch {
+            /* stock tracking is best-effort */
+          }
+        }
         await env.ORDERS.put('order:' + ref, JSON.stringify(record));
+        if (record.sessionId) {
+          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
+        }
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -3244,9 +3441,16 @@ export default {
           .bind(id)
           .first();
         if (existing) return json({ error: 'stock_item_exists' }, 409, corsHeaders);
-        const quantity = parseInt(body.quantity || '0', 10) || 0;
-        const threshold = parseInt(body.low_stock_threshold || '5', 10) || 5;
-        const unitCost = body.unit_cost == null ? null : Number(body.unit_cost);
+        const quantityRaw = parseInt(body.quantity ?? '0', 10);
+        const quantity = Number.isFinite(quantityRaw) ? Math.max(quantityRaw, 0) : 0;
+        const thresholdRaw = parseInt(body.low_stock_threshold ?? '5', 10);
+        const threshold = Number.isFinite(thresholdRaw) ? Math.max(thresholdRaw, 0) : 5;
+        const unitCostRaw =
+          body.unit_cost == null || body.unit_cost === '' ? null : Number(body.unit_cost);
+        const unitCost =
+          unitCostRaw !== null && Number.isFinite(unitCostRaw) && unitCostRaw >= 0
+            ? unitCostRaw
+            : null;
         const supplier = String(body.supplier || '').trim() || null;
         await env.ADMIN_DB.prepare(
           `INSERT INTO stock_items (id, name, type, quantity, low_stock_threshold, unit_cost, supplier)
@@ -3298,12 +3502,19 @@ export default {
           values.push(String(body.name).trim().slice(0, 200));
         }
         if (body.low_stock_threshold !== undefined) {
+          const th = parseInt(body.low_stock_threshold, 10);
+          if (!Number.isFinite(th) || th < 0)
+            return json({ error: 'invalid_threshold' }, 400, corsHeaders);
           fields.push('low_stock_threshold = ?');
-          values.push(parseInt(body.low_stock_threshold, 10) || 0);
+          values.push(th);
         }
         if (body.unit_cost !== undefined) {
+          const uc =
+            body.unit_cost == null || body.unit_cost === '' ? null : Number(body.unit_cost);
+          if (uc !== null && (!Number.isFinite(uc) || uc < 0))
+            return json({ error: 'invalid_unit_cost' }, 400, corsHeaders);
           fields.push('unit_cost = ?');
-          values.push(body.unit_cost == null ? null : Number(body.unit_cost));
+          values.push(uc);
         }
         if (body.supplier !== undefined) {
           fields.push('supplier = ?');
@@ -3488,7 +3699,9 @@ export default {
         const fields = [];
         const values = [];
         if (body.is_active !== undefined) {
-          const active = body.is_active ? 1 : 0;
+          // Accept real booleans / 0|1 only – the string "false" must not activate.
+          const active =
+            body.is_active === true || body.is_active === 1 || body.is_active === '1' ? 1 : 0;
           if (!active && userId === sessionUser.id) {
             return json({ error: 'cannot_deactivate_self' }, 400, corsHeaders);
           }
@@ -3503,8 +3716,12 @@ export default {
           values.push(String(body.name).trim().slice(0, 120));
         }
         if (body.alias_email !== undefined) {
+          const alias = String(body.alias_email).toLowerCase().trim();
+          if (alias && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alias)) {
+            return json({ error: 'invalid_email' }, 400, corsHeaders);
+          }
           fields.push('alias_email = ?');
-          values.push(String(body.alias_email).toLowerCase().trim() || null);
+          values.push(alias || null);
         }
         if (body.role !== undefined) {
           const newRole = String(body.role).trim();
@@ -3564,7 +3781,7 @@ export default {
           .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
         if (!target.is_active) return json({ error: 'user_inactive' }, 400, corsHeaders);
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = generateOtp();
         const otpHash = await sha256Hex(otp);
         const expires = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
         await env.ADMIN_DB.prepare(
@@ -3651,7 +3868,7 @@ export default {
                   Authorization: 'Bearer ' + turnKeyToken,
                   'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ ttl: 86400 })
+                body: JSON.stringify({ ttl: 600 })
               }
             );
             const data = await res.json().catch(() => ({}));
@@ -3780,7 +3997,7 @@ export default {
           `SELECT m.id, m.thread_id, m.sender_id, m.body, m.message_type, m.created_at,
                   u.email AS sender_email, u.name AS sender_name
            FROM staff_messages m LEFT JOIN admin_users u ON u.id = m.sender_id
-           WHERE m.thread_id = ? ORDER BY m.created_at ASC LIMIT 300`
+           WHERE m.thread_id = ? ORDER BY m.created_at DESC LIMIT 300`
         )
           .bind(threadId)
           .all();
@@ -3789,7 +4006,7 @@ export default {
         )
           .bind(threadId, sessionUser.id)
           .run();
-        return json({ messages: messages.results }, 200, corsHeaders);
+        return json({ messages: messages.results.reverse() }, 200, corsHeaders);
       }
 
       if (staffMessagesMatch && method === 'POST') {
@@ -4300,7 +4517,7 @@ export default {
       if (!(urlToken && legacyToken && urlToken === legacyToken)) {
         return json({ error: 'unauthorized' }, 401, corsHeaders);
       }
-      const orderList = await env.ORDERS.list({ prefix: 'order:' });
+      const orderList = await listAll(env.ORDERS, 'order:');
       const orders = [];
       for (const key of orderList.keys) {
         const raw = await env.ORDERS.get(key.name);
@@ -4317,7 +4534,7 @@ export default {
           });
         }
       }
-      const leadList = await env.ORDERS.list({ prefix: 'lead:' });
+      const leadList = await listAll(env.ORDERS, 'lead:');
       const leads = [];
       for (const key of leadList.keys) {
         const raw = await env.ORDERS.get(key.name);
@@ -4346,28 +4563,26 @@ export default {
 
     // Admin: daily reports (protected)
     if (path === '/api/reports' && method === 'GET') {
-      const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-      const urlToken = url.searchParams.get('token') || request.headers.get('x-admin-token');
-      if (!(urlToken && legacyToken && urlToken === legacyToken)) {
-        if (env.ADMIN_DB) {
-          const auth = request.headers.get('authorization') || '';
-          const token = auth.replace(/^Bearer\s/i, '').trim();
-          const sessionUser = await getSessionUser(env.ADMIN_DB, token);
-          if (!sessionUser) return json({ error: 'unauthorized' }, 401, corsHeaders);
-        } else {
-          return json({ error: 'unauthorized' }, 401, corsHeaders);
-        }
+      const authError = await legacyAdminAuth(request, env, url);
+      if (authError) {
+        return json(
+          { error: authError },
+          authError === 'ip_not_allowed' ? 403 : 401,
+          corsHeaders
+        );
       }
       const today = malaysiaDate();
-      const list = await env.ORDERS.list({ prefix: 'report:' });
+      const list = await listAll(env.ORDERS, 'report:');
       const dates = list.keys
         .map((k) => k.name.replace('report:', ''))
         .sort()
         .reverse()
         .slice(0, 30);
       const reports = [];
+      // Live view of today, read-only: sending stays in the cron and the
+      // explicit POST /api/reports/run action.
       if (!dates.includes(today)) {
-        const live = await runDailyReport(env, env.ORDERS);
+        const live = await buildReport(env.ORDERS, today);
         live.live = true;
         reports.push(live);
       }
@@ -4380,24 +4595,20 @@ export default {
 
     // Admin: generate today's report on demand (protected)
     if (path === '/api/reports/run' && method === 'POST') {
-      const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-      const urlToken = url.searchParams.get('token') || request.headers.get('x-admin-token');
-      if (!(urlToken && legacyToken && urlToken === legacyToken)) {
-        if (env.ADMIN_DB) {
-          const auth = request.headers.get('authorization') || '';
-          const token = auth.replace(/^Bearer\s/i, '').trim();
-          const sessionUser = await getSessionUser(env.ADMIN_DB, token);
-          if (!sessionUser) return json({ error: 'unauthorized' }, 401, corsHeaders);
-        } else {
-          return json({ error: 'unauthorized' }, 401, corsHeaders);
-        }
+      const authError = await legacyAdminAuth(request, env, url);
+      if (authError) {
+        return json(
+          { error: authError },
+          authError === 'ip_not_allowed' ? 403 : 401,
+          corsHeaders
+        );
       }
       const report = await runDailyReport(env, env.ORDERS);
       return json(report, 200, corsHeaders);
     }
 
     if (path === '/api/visitors' && method === 'GET') {
-      const list = await env.ORDERS.list({ prefix: 'visit:' });
+      const list = await listAll(env.ORDERS, 'visit:');
       let total = 0;
       const countries = [];
       for (const k of list.keys) {

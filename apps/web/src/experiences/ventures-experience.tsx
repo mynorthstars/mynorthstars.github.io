@@ -14,9 +14,6 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
 
-const WHATSAPP_PARTNER =
-  'https://wa.me/601157829925?text=' + encodeURIComponent('مرحباً أرغب بالتواصل بخصوص شراكة أعمال');
-
 const SERVICES = [
   {
     title: 'تأسيس الشركات الأجنبية',
@@ -42,6 +39,13 @@ const SERVICES = [
 
 export function VenturesExperience({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
+  const whatsappPartner =
+    'https://wa.me/601157829925?text=' +
+    encodeURIComponent(
+      locale === 'ar'
+        ? 'مرحباً أرغب بالتواصل بخصوص شراكة أعمال'
+        : 'Hello, I would like to discuss a business partnership'
+    );
 
   return (
     <>
@@ -49,7 +53,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
         <BusinessPageHeader
           business="ventures"
           nav={[{ label: 'المنتجات', href: '/ecommerce/' }]}
-          cta={{ label: 'ابدأ شراكتك', href: WHATSAPP_PARTNER }}
+          cta={{ label: 'ابدأ شراكتك', href: whatsappPartner }}
         />
 
         <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
@@ -122,7 +126,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   </a>
                 </div>
                 <a
-                  href={WHATSAPP_PARTNER}
+                  href={whatsappPartner}
                   target="_blank"
                   rel="noopener"
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-gold-400 px-7 py-3.5 font-display font-bold text-ocean-900 transition-colors hover:bg-gold-500 sm:ms-8"

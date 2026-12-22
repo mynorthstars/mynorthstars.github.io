@@ -64,6 +64,18 @@ describe('translate', () => {
     const msKeys = Object.keys(ms).sort();
     expect(msKeys).toEqual(enKeys);
     expect(enKeys.length).toBeGreaterThan(400);
+
+    // Values must be real translations – non-empty and no Arabic left over.
+    const arabic = /[\u0600-\u06FF]/;
+    for (const [name, dictionary] of [
+      ['en', en],
+      ['ms', ms]
+    ] as const) {
+      for (const [key, value] of Object.entries(dictionary)) {
+        expect(String(value).trim(), `${name}:${key}`).not.toBe('');
+        expect(arabic.test(String(value)), `${name}:${key}`).toBe(false);
+      }
+    }
   });
 });
 
@@ -87,5 +99,12 @@ describe('URL-based locales', () => {
     expect(localizePath('/en/ecommerce/', 'ms')).toBe('/ms/ecommerce/');
     expect(localizePath('/en/ecommerce/', 'ar')).toBe('/ecommerce/');
     expect(localizePath('/', 'ms')).toBe('/ms/');
+  });
+
+  it('strips an explicit /ar/ prefix and keeps query strings', () => {
+    expect(stripLocale('/ar/ecommerce/')).toBe('/ecommerce/');
+    expect(stripLocale('/en?x=1')).toBe('/?x=1');
+    expect(stripLocale('/ms/ecommerce/?a=b#c')).toBe('/ecommerce/?a=b#c');
+    expect(localizePath('/ar/ecommerce/', 'en')).toBe('/en/ecommerce/');
   });
 });

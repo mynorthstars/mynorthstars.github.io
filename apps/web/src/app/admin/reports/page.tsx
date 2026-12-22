@@ -130,9 +130,11 @@ export default function AdminReports() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const canDelete = user?.role === 'super_admin';
+  const canManage = Boolean(user) && user?.role !== 'staff';
 
   const fetchReports = () => {
     setLoading(true);
+    setError('');
     adminFetch('/reports')
       .then((res) => {
         if (res.status === 401) {
@@ -165,11 +167,15 @@ export default function AdminReports() {
     if (scheduleEnabled === null) return;
     const next = !scheduleEnabled;
     setScheduleEnabled(next);
-    const res = await adminFetch('/reports/settings', {
-      method: 'PUT',
-      body: JSON.stringify({ enabled: next })
-    });
-    if (!res.ok) setScheduleEnabled(!next);
+    try {
+      const res = await adminFetch('/reports/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: next })
+      });
+      if (!res.ok) setScheduleEnabled(!next);
+    } catch {
+      setScheduleEnabled(!next);
+    }
   };
 
   const generateReport = async () => {
@@ -188,12 +194,16 @@ export default function AdminReports() {
 
   const deleteReport = async (date: string) => {
     if (!confirm(t('deleteConfirm'))) return;
-    const res = await adminFetch('/reports/' + date, { method: 'DELETE' });
-    if (!res.ok) {
+    try {
+      const res = await adminFetch('/reports/' + date, { method: 'DELETE' });
+      if (!res.ok) {
+        setError(t('error'));
+        return;
+      }
+      setReports(reports.filter((r) => r.date !== date));
+    } catch {
       setError(t('error'));
-      return;
     }
-    setReports(reports.filter((r) => r.date !== date));
   };
 
   const shareLatest = () => {
@@ -205,17 +215,38 @@ export default function AdminReports() {
       .slice(0, 6)
       .map(([c, n]) => flagEmoji(c) + ' ' + c + ': ' + n)
       .join(' · ');
-    const text = [
-      '🌙 تقرير نورث ستار اليومي – ' + latest.date,
-      '👣 الزيارات: ' + (latest.visits || 0) + (top ? ' (' + top + ')' : ''),
-      '📦 نقرات الباقات: ' + (f.packageClicks || 0),
-      '🧭 بدأوا الحجز: ' + (f.started || 0) + ' · وصلوا للمراجعة: ' + (f.reachedReview || 0),
-      '💳 نقرات الدفع: ' + (f.payClicks || 0) + ' · طلبات واتساب: ' + (f.whatsappOrders || 0),
-      '📉 توقفوا بعد البدء: ' +
-        (f.dropAfterStart || 0) +
-        ' · توقفوا عند الدفع: ' +
-        (f.dropAtPayment || 0)
-    ].join(String.fromCharCode(10));
+    const ar = lang === 'ar';
+    const text = (
+      ar
+        ? [
+            '🌙 تقرير نورث ستار اليومي – ' + latest.date,
+            '👣 الزيارات: ' + (latest.visits || 0) + (top ? ' (' + top + ')' : ''),
+            '📦 نقرات الباقات: ' + (f.packageClicks || 0),
+            '🧭 بدأوا الحجز: ' + (f.started || 0) + ' · وصلوا للمراجعة: ' + (f.reachedReview || 0),
+            '💳 نقرات الدفع: ' + (f.payClicks || 0) + ' · طلبات واتساب: ' + (f.whatsappOrders || 0),
+            '📉 توقفوا بعد البدء: ' +
+              (f.dropAfterStart || 0) +
+              ' · توقفوا عند الدفع: ' +
+              (f.dropAtPayment || 0)
+          ]
+        : [
+            '🌙 Northstar daily report – ' + latest.date,
+            '👣 Visits: ' + (latest.visits || 0) + (top ? ' (' + top + ')' : ''),
+            '📦 Package clicks: ' + (f.packageClicks || 0),
+            '🧭 Booking started: ' +
+              (f.started || 0) +
+              ' · Reached review: ' +
+              (f.reachedReview || 0),
+            '💳 Payment clicks: ' +
+              (f.payClicks || 0) +
+              ' · WhatsApp orders: ' +
+              (f.whatsappOrders || 0),
+            '📉 Dropped after start: ' +
+              (f.dropAfterStart || 0) +
+              ' · Dropped at payment: ' +
+              (f.dropAtPayment || 0)
+          ]
+    ).join(String.fromCharCode(10));
     window.open(
       'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text),
       '_blank',
@@ -297,13 +328,13 @@ export default function AdminReports() {
         r.date,
         String(r.visits),
         String(Object.keys(r.countries || {}).length),
-        String(r.funnel.packageClicks),
-        String(r.funnel.started),
-        String(r.funnel.reachedReview),
-        String(r.funnel.payClicks),
-        String(r.funnel.whatsappOrders),
-        String(r.funnel.dropAfterStart),
-        String(r.funnel.dropAtPayment),
+        String(r.funnel?.packageClicks ?? 0),
+        String(r.funnel?.started ?? 0),
+        String(r.funnel?.reachedReview ?? 0),
+        String(r.funnel?.payClicks ?? 0),
+        String(r.funnel?.whatsappOrders ?? 0),
+        String(r.funnel?.dropAfterStart ?? 0),
+        String(r.funnel?.dropAtPayment ?? 0),
         r.sent ? 'yes' : 'no'
       ]);
     });
@@ -429,16 +460,18 @@ export default function AdminReports() {
           >
             <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
           </button>
-          <label className="inline-flex items-center gap-2 text-sm font-bold text-ocean-600">
-            <input
-              type="checkbox"
-              checked={scheduleEnabled === true}
-              onChange={toggleSchedule}
-              disabled={scheduleEnabled === null}
-              className="h-4 w-4 accent-emerald-600"
-            />
-            {t('autoReport')}
-          </label>
+          {canManage && (
+            <label className="inline-flex items-center gap-2 text-sm font-bold text-ocean-600">
+              <input
+                type="checkbox"
+                checked={scheduleEnabled === true}
+                onChange={toggleSchedule}
+                disabled={scheduleEnabled === null}
+                className="h-4 w-4 accent-emerald-600"
+              />
+              {t('autoReport')}
+            </label>
+          )}
         </div>
 
         <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
@@ -469,18 +502,44 @@ export default function AdminReports() {
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
                 <tr>
-                  <th className="px-4 py-3 font-bold text-start">{t('date')}</th>
-                  <th className="px-4 py-3 font-bold">{t('visits')}</th>
-                  <th className="px-4 py-3 font-bold">{t('countries')}</th>
-                  <th className="px-4 py-3 font-bold">{t('pkgClicks')}</th>
-                  <th className="px-4 py-3 font-bold">{t('started')}</th>
-                  <th className="px-4 py-3 font-bold">{t('reachedReview')}</th>
-                  <th className="px-4 py-3 font-bold">{t('payClicks')}</th>
-                  <th className="px-4 py-3 font-bold">{t('waOrders')}</th>
-                  <th className="px-4 py-3 font-bold">{t('dropAfterStart')}</th>
-                  <th className="px-4 py-3 font-bold">{t('dropAtPayment')}</th>
-                  <th className="px-4 py-3 font-bold">{t('sent')}</th>
-                  {canDelete && <th className="px-4 py-3 font-bold">{t('delete')}</th>}
+                  <th scope="col" className="px-4 py-3 font-bold text-start">
+                    {t('date')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('visits')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('countries')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('pkgClicks')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('started')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('reachedReview')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('payClicks')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('waOrders')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('dropAfterStart')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('dropAtPayment')}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-bold">
+                    {t('sent')}
+                  </th>
+                  {canDelete && (
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('delete')}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-50">
@@ -528,25 +587,25 @@ export default function AdminReports() {
                         {Object.keys(r.countries || {}).length}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.packageClicks}
+                        {r.funnel?.packageClicks ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.started}
+                        {r.funnel?.started ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.reachedReview}
+                        {r.funnel?.reachedReview ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.payClicks}
+                        {r.funnel?.payClicks ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.whatsappOrders}
+                        {r.funnel?.whatsappOrders ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.dropAfterStart}
+                        {r.funnel?.dropAfterStart ?? 0}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
-                        {r.funnel.dropAtPayment}
+                        {r.funnel?.dropAtPayment ?? 0}
                       </td>
                       <td className="px-4 py-3">
                         <AdminBadge tone={r.sent ? 'emerald' : 'red'}>

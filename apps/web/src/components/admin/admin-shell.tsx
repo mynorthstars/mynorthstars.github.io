@@ -59,7 +59,15 @@ export async function adminFetch(path: string, init: RequestInit = {}): Promise<
   const token = getAdminToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  return fetch(ADMIN_API + path, { ...init, headers });
+  const res = await fetch(ADMIN_API + path, { ...init, headers });
+  // One place handles expired sessions: clear locally and bounce to login.
+  if (res.status === 401 && token && typeof window !== 'undefined') {
+    clearAdminSession();
+    if (!window.location.pathname.startsWith('/admin/login')) {
+      window.location.replace('/admin/login/');
+    }
+  }
+  return res;
 }
 
 /** Invalidate the session server-side, then locally. */
@@ -102,23 +110,35 @@ export function useRequireAdmin(): AdminUser | null {
       return;
     }
     // Token exists but the cached user is missing – hydrate it from the API.
-    adminFetch('/auth/me')
-      .then((res) => {
+    // Retry once on transient failures, then fall back to the login page so
+    // the page can never sit in a permanent loading state.
+    let cancelled = false;
+    const hydrate = async (attempt = 0): Promise<void> => {
+      try {
+        const res = await adminFetch('/auth/me');
         if (res.status === 401) {
           clearAdminSession();
           router.replace('/admin/login/');
-          return null;
+          return;
         }
-        return res.ok ? res.json() : null;
-      })
-      .then((data) => {
-        if (!data || !data.user) return;
+        if (!res.ok) throw new Error('me');
+        const data = await res.json();
+        if (cancelled || !data?.user) return;
         localStorage.setItem('ns_admin_user', JSON.stringify(data.user));
         setUser(data.user);
-      })
-      .catch(() => {
-        /* keep the page in its loading state */
-      });
+      } catch {
+        if (cancelled) return;
+        if (attempt < 1) {
+          setTimeout(() => void hydrate(attempt + 1), 2000);
+          return;
+        }
+        router.replace('/admin/login/');
+      }
+    };
+    void hydrate();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
   return user;
 }
@@ -189,15 +209,19 @@ export function AdminShell({
   const showExpiryWarning = minutesLeft !== null && minutesLeft <= 15;
 
   const extendSession = async () => {
-    const res = await adminFetch('/auth/refresh', { method: 'POST' });
-    if (!res.ok) {
-      router.replace('/admin/login/');
-      return;
+    try {
+      const res = await adminFetch('/auth/refresh', { method: 'POST' });
+      if (!res.ok) {
+        router.replace('/admin/login/');
+        return;
+      }
+      const data = await res.json();
+      localStorage.setItem('ns_admin_expires', data.expires_at || '');
+      setExpiresAt(data.expires_at || '');
+      setNow(Date.now());
+    } catch {
+      /* network error – the warning stays, the user can retry */
     }
-    const data = await res.json();
-    localStorage.setItem('ns_admin_expires', data.expires_at || '');
-    setExpiresAt(data.expires_at || '');
-    setNow(Date.now());
   };
 
   const toggleTheme = () => {

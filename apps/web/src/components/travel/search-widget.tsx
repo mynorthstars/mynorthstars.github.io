@@ -42,8 +42,10 @@ export function SearchWidget({ locale }: { locale: Locale }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Client-only value: today's date
-    setMinDate(new Date().toISOString().split('T')[0] ?? '');
+    // Client-only value: today's date in the local calendar (not UTC).
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    setMinDate(local.toISOString().split('T')[0] ?? '');
   }, []);
 
   // Prefill from a shared URL query (reload, back/forward, search from another section)

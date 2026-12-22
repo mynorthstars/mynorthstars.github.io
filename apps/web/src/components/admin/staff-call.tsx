@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Phone, PhoneCall, PhoneOff, Video, VideoOff } from 'lucide-react';
 
 import { adminFetch } from './admin-shell';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 const POLL_MS = 1500;
 
@@ -27,7 +28,8 @@ const TR = {
     callError: 'تعذر إجراء المكالمة.',
     noAnswer: 'لم يتم الرد',
     openFallbackRoom: 'فتح غرفة بديلة (Jitsi)',
-    networkNote: 'على شبكات الشركات قد تحتاج المكالمات إلى خادم TURN.'
+    networkNote: 'على شبكات الشركات قد تحتاج المكالمات إلى خادم TURN.',
+    close: 'إغلاق'
   },
   en: {
     audioCall: 'Audio call',
@@ -48,7 +50,8 @@ const TR = {
     callError: 'Could not start the call.',
     noAnswer: 'No answer',
     openFallbackRoom: 'Open fallback room (Jitsi)',
-    networkNote: 'On strict corporate networks calls may require a TURN server.'
+    networkNote: 'On strict corporate networks calls may require a TURN server.',
+    close: 'Close'
   }
 };
 
@@ -101,6 +104,7 @@ export function StaffCall({
   const callRef = useRef<CallInfo | null>(null);
   const phaseRef = useRef<Phase>('idle');
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const startedAtRef = useRef<string>('');
 
   useEffect(() => {
@@ -158,12 +162,11 @@ export function StaffCall({
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') setPhase('active');
       if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
-        setPhase((current) => {
-          if (current === 'idle') return current;
+        // Updaters must stay pure – decide outside setPhase.
+        if (phaseRef.current !== 'idle') {
           setError(t.callError);
-          return 'idle';
-        });
-        cleanup();
+          cleanup();
+        }
       }
     };
     return pc;
@@ -267,6 +270,9 @@ export function StaffCall({
     cleanup();
   };
 
+  // Keyboard users stay inside the call overlay; Escape hangs up.
+  useFocusTrap(Boolean(call) && phase !== 'idle', overlayRef, endCall);
+
   const toggleMute = () => {
     const enabled = !muted;
     localStreamRef.current?.getAudioTracks().forEach((track) => {
@@ -292,6 +298,7 @@ export function StaffCall({
         if (!res.ok) return;
         const data = await res.json();
         if (data.call) setIncoming(data.call);
+        else setIncoming(null);
       } catch {
         /* retry next tick */
       }
@@ -381,6 +388,23 @@ export function StaffCall({
         </div>
       )}
 
+      {/* Errors that outlive the overlay (call ended, media permission, ...) */}
+      {!call && error && (
+        <div
+          role="alert"
+          className="fixed bottom-4 end-4 z-[90] flex max-w-xs items-start gap-2 rounded-xl border border-red-200 bg-white p-3 text-xs font-bold text-red-600 shadow-lg"
+        >
+          <span>{error}</span>
+          <button
+            onClick={() => setError('')}
+            aria-label={t.close}
+            className="ms-auto text-red-400 hover:text-red-600"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Incoming call */}
       {incoming && (
         <div
@@ -414,11 +438,13 @@ export function StaffCall({
       {/* Active call overlay */}
       {call && phase !== 'idle' && (
         <div
+          ref={overlayRef}
           role="dialog"
           aria-modal="true"
           aria-label={t.active}
           data-testid="call-overlay"
-          className="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-ocean-900/95 p-6 text-white"
+          tabIndex={-1}
+          className="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-ocean-900/95 p-6 text-white focus:outline-none"
         >
           <p className="mb-2 font-display text-lg font-bold">{peerLabel || calleeLabel}</p>
           <p className="mb-4 text-sm text-sand-100/70">

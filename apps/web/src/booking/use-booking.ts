@@ -19,6 +19,7 @@ import {
   goNext,
   handoffFor,
   canJumpTo,
+  normalizePaymentPlan,
   orderRecord,
   parseDraft,
   paymentContext,
@@ -78,7 +79,12 @@ export function useBooking(): UseBooking {
   // or a draft restore must not add query parameters by itself.
   const interactedRef = useRef(false);
 
-  const minDate = useMemo(() => new Date().toISOString().split('T')[0] ?? '', []);
+  const minDate = useMemo(() => {
+    // Local calendar date – toISOString() is UTC and can be yesterday/tomorrow.
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().split('T')[0] ?? '';
+  }, []);
 
   const formatMoney = useCallback(
     (myr: number) => {
@@ -98,10 +104,15 @@ export function useBooking(): UseBooking {
       draft = null;
     }
     const base = draft ?? initialBookingState();
+    const validPackage = (id?: string | null) => (id && productById(id) ? id : '');
     setState({
       ...base,
       // Same default as the legacy wizard: the first package is preselected
-      packageId: url.selectedPackageId ?? (base.packageId || PACKAGES[0]?.id || ''),
+      packageId:
+        validPackage(url.selectedPackageId) ||
+        validPackage(base.packageId) ||
+        PACKAGES[0]?.id ||
+        '',
       date: url.date || base.date
     });
     setHydrated(true);
@@ -128,6 +139,15 @@ export function useBooking(): UseBooking {
     setState((current) => ({ ...current, date: urlDate }));
   }, [urlDate, hydrated, state.date]);
 
+  // Keep the payment plan valid when the package (or season/date) changes.
+  useEffect(() => {
+    if (!hydrated) return;
+    setState((current) => {
+      const next = normalizePaymentPlan(current);
+      return next === current ? current : next;
+    });
+  }, [hydrated, state.packageId, state.date, state.guestsIndex, state.addons]);
+
   // Persist the draft on every change (the legacy only saved on navigation –
   // documented improvement) and drop it once the booking was submitted.
   useEffect(() => {
@@ -146,7 +166,7 @@ export function useBooking(): UseBooking {
     const url = readTravelState(window.location.search);
     if (state.packageId && url.selectedPackageId !== state.packageId)
       selectPackage(state.packageId);
-    if (state.date && url.date !== state.date) setDate(state.date);
+    if (url.date !== state.date) setDate(state.date);
   }, [state.packageId, state.date, hydrated, selectPackage, setDate]);
 
   const product = productById(state.packageId);
@@ -182,10 +202,14 @@ export function useBooking(): UseBooking {
 
   const submit = useCallback(async () => {
     if (submittingRef.current || success) return; // duplicate-submission guard
-    const validation = validateStep({ ...state, step: 4 }, minDate);
-    if (!validation.ok) {
-      setError(validation.error ?? '');
-      return;
+    // Re-validate every step – a restored draft can bypass the stepper.
+    for (const step of [1, 2, 3, 4] as WizardStep[]) {
+      const validation = validateStep({ ...state, step }, minDate);
+      if (!validation.ok) {
+        setError(validation.error ?? '');
+        setState((current) => ({ ...current, step }));
+        return;
+      }
     }
     setError('');
     submittingRef.current = true;

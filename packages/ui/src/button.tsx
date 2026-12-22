@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import { twMerge } from 'tailwind-merge';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
@@ -19,7 +20,9 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 function classes(variant: ButtonVariant, size: ButtonSize, className: string): string {
-  return [BASE, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(' ');
+  // twMerge resolves conflicts so callers can override base utilities
+  // (e.g. className="hidden md:inline-flex" actually hides the button).
+  return twMerge(BASE, VARIANTS[variant], SIZES[size], className);
 }
 
 interface CommonProps {

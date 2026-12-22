@@ -8,8 +8,10 @@
 import { PACKAGES } from './packages';
 
 export interface NavigationTarget {
-  /** Human label shown in the chat link. */
+  /** Human label shown in the chat (Arabic source). */
   label: string;
+  /** English label for EN/MS pages. */
+  labelEn?: string;
   /** Destination route (may include ?tab= and #hash). */
   href: string;
   /** Tab key to activate on the destination page, if any. */
@@ -18,36 +20,78 @@ export interface NavigationTarget {
   sectionId: string;
 }
 
-const COUNTRY_LABELS: Record<string, string> = {
-  malaysia: 'ماليزيا',
-  thailand: 'تايلاند',
-  indonesia: 'إندونيسيا',
-  singapore: 'سنغافورة',
-  turkey: 'تركيا'
+const COUNTRY_LABELS: Record<string, { ar: string; en: string }> = {
+  malaysia: { ar: 'ماليزيا', en: 'Malaysia' },
+  thailand: { ar: 'تايلاند', en: 'Thailand' },
+  indonesia: { ar: 'إندونيسيا', en: 'Indonesia' },
+  singapore: { ar: 'سنغافورة', en: 'Singapore' },
+  turkey: { ar: 'تركيا', en: 'Turkey' }
 };
 
 const targets: Record<string, NavigationTarget> = {
-  home: { label: 'الرئيسية', href: '/', sectionId: 'top' },
-  destinations: { label: 'الوجهات', href: '/#destinations', sectionId: 'destinations' },
-  packages: { label: 'الباقات الشاملة', href: '/#packages', sectionId: 'packages' },
-  services: { label: 'الخدمات', href: '/#services', sectionId: 'services' },
+  home: { label: 'الرئيسية', labelEn: 'Home', href: '/', sectionId: 'top' },
+  destinations: {
+    label: 'الوجهات',
+    labelEn: 'Destinations',
+    href: '/#destinations',
+    sectionId: 'destinations'
+  },
+  packages: {
+    label: 'الباقات الشاملة',
+    labelEn: 'Travel packages',
+    href: '/#packages',
+    sectionId: 'packages'
+  },
+  services: {
+    label: 'الخدمات',
+    labelEn: 'Services',
+    href: '/#services',
+    sectionId: 'services'
+  },
   'extra-services': {
     label: 'خدمات إضافية',
+    labelEn: 'Extra services',
     href: '/#extra-services',
     sectionId: 'extra-services'
   },
-  'why-us': { label: 'لماذا نورث ستار', href: '/#why-us', sectionId: 'why-us' },
-  booking: { label: 'احجز الآن', href: '/#book', sectionId: 'book' },
-  ecommerce: { label: 'المتجر الإلكتروني', href: '/ecommerce/', sectionId: 'top' },
-  ventures: { label: 'شراكات الأعمال', href: '/ventures/', sectionId: 'top' },
-  group: { label: 'مجموعة نورث ستار', href: '/group/', sectionId: 'top' },
-  'travel-guide': { label: 'دليل السفر', href: '/travel-guide/', sectionId: 'top' }
+  'why-us': {
+    label: 'لماذا نورث ستار',
+    labelEn: 'Why Northstar',
+    href: '/#why-us',
+    sectionId: 'why-us'
+  },
+  booking: { label: 'احجز الآن', labelEn: 'Book now', href: '/#book', sectionId: 'book' },
+  ecommerce: {
+    label: 'المتجر الإلكتروني',
+    labelEn: 'Online store',
+    href: '/ecommerce/',
+    sectionId: 'top'
+  },
+  ventures: {
+    label: 'شراكات الأعمال',
+    labelEn: 'Business partnerships',
+    href: '/ventures/',
+    sectionId: 'top'
+  },
+  group: {
+    label: 'مجموعة نورث ستار',
+    labelEn: 'NorthStars Group',
+    href: '/group/',
+    sectionId: 'top'
+  },
+  'travel-guide': {
+    label: 'دليل السفر',
+    labelEn: 'Travel guide',
+    href: '/travel-guide/',
+    sectionId: 'top'
+  }
 };
 
 // One target per country tab in the packages section.
-for (const [key, label] of Object.entries(COUNTRY_LABELS)) {
+for (const [key, labels] of Object.entries(COUNTRY_LABELS)) {
   targets['tab-' + key] = {
-    label: 'تبويب ' + label,
+    label: 'تبويب ' + labels.ar,
+    labelEn: labels.en + ' tab',
     href: '/?tab=' + key + '#packages',
     tabId: key,
     sectionId: 'packages'
@@ -60,6 +104,7 @@ for (const pkg of PACKAGES) {
   const isService = countryKey === 'services';
   targets['pkg-' + pkg.id] = {
     label: pkg.name,
+    labelEn: pkg.nameEn,
     href: isService ? '/#svc-' + pkg.id : '/?tab=' + countryKey + '#pkg-' + pkg.id,
     tabId: isService ? undefined : countryKey,
     sectionId: isService ? 'svc-' + pkg.id : 'pkg-' + pkg.id
@@ -69,7 +114,13 @@ for (const pkg of PACKAGES) {
 export const NAVIGATION_TARGETS: Record<string, NavigationTarget> = targets;
 
 export function targetById(id: string): NavigationTarget | undefined {
-  return NAVIGATION_TARGETS[id];
+  // Own-property check – ids like 'toString' must not resolve prototype members.
+  return Object.hasOwn(NAVIGATION_TARGETS, id) ? NAVIGATION_TARGETS[id] : undefined;
+}
+
+/** Localized link label for a target. */
+export function targetLabel(target: NavigationTarget, locale: string): string {
+  return locale === 'ar' ? target.label : target.labelEn || target.label;
 }
 
 /**

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, PhoneOff, Users, Video, VideoOff } from 'lucide-react';
 
 import { adminFetch, getStoredAdminUser } from './admin-shell';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 const POLL_MS = 1500;
 
@@ -86,6 +87,7 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
   const localStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, PeerEntry>>(new Map());
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
@@ -242,6 +244,10 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
       // Peer offers are created only by the polling loop's deterministic rule
       // (smaller user id initiates), so both sides never offer at once.
     } catch {
+      // Never leave the camera/microphone running after a failed join.
+      localStreamRef.current?.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+      setLocalStream(null);
       setError(t.mediaError);
     } finally {
       setJoining(false);
@@ -271,6 +277,11 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
     closeAll();
   };
 
+  // Keyboard users stay inside the call overlay; Escape leaves the call.
+  useFocusTrap(inRoom, overlayRef, () => {
+    void leave();
+  });
+
   // Room polling: participants, offers addressed to me, answers to my offers, ICE.
   useEffect(() => {
     if (!inRoom) return;
@@ -289,6 +300,24 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
           return;
         }
         setParticipants(state.participants);
+        // Drop peers/tiles for participants who left, otherwise their video
+        // freezes forever and a rejoin reuses a dead peer connection.
+        const activeIds = new Set(state.participants.map((p) => p.id));
+        peersRef.current.forEach((entry, userId) => {
+          if (!activeIds.has(userId)) {
+            entry.pc.close();
+            peersRef.current.delete(userId);
+          }
+        });
+        setRemoteStreams((prev) => {
+          const next: Record<string, MediaStream> = {};
+          let changed = false;
+          for (const [id, stream] of Object.entries(prev)) {
+            if (activeIds.has(id)) next[id] = stream;
+            else changed = true;
+          }
+          return changed ? next : prev;
+        });
         const myId = getStoredAdminUser()?.id || '';
 
         // Every pair without a signaling row is initiated by the user with
@@ -392,6 +421,12 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
 
   return (
     <>
+      {!inRoom && error && (
+        <p role="alert" className="mt-1 text-xs font-bold text-red-600">
+          {error}
+        </p>
+      )}
+
       {!inRoom && threadId && (
         <div className="flex items-center gap-2">
           <button
@@ -418,11 +453,13 @@ export function StaffGroupCall({ threadId, lang }: { threadId: string | null; la
 
       {inRoom && (
         <div
+          ref={overlayRef}
           role="dialog"
           aria-modal="true"
           aria-label={t.groupCall}
           data-testid="group-call-overlay"
-          className="fixed inset-0 z-[95] flex flex-col bg-ocean-900/95 p-4 text-white sm:p-6"
+          tabIndex={-1}
+          className="fixed inset-0 z-[95] flex flex-col bg-ocean-900/95 p-4 text-white sm:p-6 focus:outline-none"
         >
           <div className="mb-3 flex items-center justify-between">
             <p className="font-display text-sm font-bold">

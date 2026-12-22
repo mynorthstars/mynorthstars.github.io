@@ -9,6 +9,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  getStoredAdminUser,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -181,6 +182,11 @@ export default function AdminProfile() {
         return;
       }
       setProfile((p) => (p ? { ...p, ...data.user } : data.user));
+      // Keep the cached identity used by every other admin page in sync.
+      const stored = getStoredAdminUser();
+      if (stored && data.user) {
+        localStorage.setItem('ns_admin_user', JSON.stringify({ ...stored, ...data.user }));
+      }
       setMessage(t('saved'));
     } catch {
       setError(t('error'));

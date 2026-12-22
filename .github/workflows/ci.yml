@@ -27,6 +27,8 @@ jobs:
       - run: pnpm test:all
       - run: pnpm build
 
-      # End-to-end tests run against the exported static site
+      # End-to-end tests run against the exported static site.
+      # The chin-chao (WebGPU/model) and calls (system Chrome + local Worker)
+      # projects need hardware/services that GitHub runners do not provide.
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm exec playwright test --project=desktop --project=tablet --project=mobile --project=legacy

@@ -27,6 +27,8 @@ import {
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
+import { useFocusTrap } from '@/lib/use-focus-trap';
+import { normalizePhone } from '@/lib/phone';
 
 const TR = {
   ar: {
@@ -410,38 +412,7 @@ export default function AdminOrders() {
 
   // Focus trap for the order dialog: focus moves into the dialog on open,
   // Tab cycles inside it, Escape closes it and focus returns to the trigger.
-  useEffect(() => {
-    if (!selected) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    dialog?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelected(null);
-        return;
-      }
-      if (e.key !== 'Tab' || !dialog) return;
-      const focusables = dialog.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      previous?.focus?.();
-    };
-  }, [selected]);
+  useFocusTrap(Boolean(selected), dialogRef, () => setSelected(null));
 
   const saveOrder = async () => {
     if (!selected) return;
@@ -522,7 +493,7 @@ export default function AdminOrders() {
   };
 
   const waLink = (o: OrderRecord) => {
-    const phone = (o.phone || '').replace(/[^0-9]/g, '');
+    const phone = normalizePhone(o.phone || '');
     const ar = lang === 'ar';
     const lines = [
       (ar ? 'مرحبًا ' : 'Hello ') + (o.customerName || '') + (ar ? '،' : ','),
@@ -817,7 +788,15 @@ export default function AdminOrders() {
                     <tr
                       key={r.key}
                       onClick={() => r.type === 'order' && r.order && openOrder(r.order)}
-                      className={`hover:bg-emerald-50 ${r.type === 'order' ? 'cursor-pointer' : ''}`}
+                      onKeyDown={(e) => {
+                        if (r.type !== 'order' || !r.order) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openOrder(r.order);
+                        }
+                      }}
+                      tabIndex={r.type === 'order' ? 0 : -1}
+                      className={`hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 ${r.type === 'order' ? 'cursor-pointer' : ''}`}
                     >
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         {r.type === 'order' && r.order ? (

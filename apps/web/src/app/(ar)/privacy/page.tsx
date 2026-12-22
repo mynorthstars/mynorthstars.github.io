@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 
-import { PAGES, pageMetadata } from '@/lib/pages';
+import { pageMetadata } from '@/lib/pages';
+import { PrivacyExperience } from '@/experiences/legal-experience';
 
 export const metadata: Metadata = pageMetadata('privacy', 'ar');
 
 export default function PrivacyPage() {
-  const { Component } = PAGES.privacy;
+  const Component = PrivacyExperience;
   return <Component locale="ar" />;
 }

@@ -1,0 +1,28 @@
+import type { ComponentType } from 'react';
+
+import type { Locale } from '@northstars/i18n';
+
+import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
+import { EcommerceExperience } from '@/experiences/ecommerce-experience';
+import { GroupExperience } from '@/experiences/group-experience';
+import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
+import { TravelGuideExperience } from '@/experiences/travel-guide-experience';
+import { TravelExperience } from '@/experiences/travel-experience';
+import { VenturesExperience } from '@/experiences/ventures-experience';
+
+import type { PageKey } from './pages';
+
+/**
+ * Heavy page components, kept out of `pages.tsx`: routes that only need
+ * titles/descriptions/JSON-LD must not bundle every experience.
+ */
+export const PAGE_COMPONENTS: Record<PageKey, ComponentType<{ locale: Locale }>> = {
+  '': TravelExperience,
+  ecommerce: EcommerceExperience,
+  ventures: VenturesExperience,
+  group: GroupExperience,
+  'booking-confirmed': BookingConfirmedExperience,
+  privacy: PrivacyExperience,
+  terms: TermsExperience,
+  'travel-guide': TravelGuideExperience
+};

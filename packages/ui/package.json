@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "@northstars/branding": "workspace:*",
-    "@northstars/i18n": "workspace:*"
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "react": ">=19",

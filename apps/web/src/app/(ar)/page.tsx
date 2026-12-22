@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 
-import { PAGES, pageJsonLd, pageMetadata } from '@/lib/pages';
+import { pageJsonLd, pageMetadata } from '@/lib/pages';
+import { TravelExperience } from '@/experiences/travel-experience';
 
 export const metadata: Metadata = pageMetadata('', 'ar');
 
 export default function HomePage() {
-  const { Component } = PAGES[''];
+  const Component = TravelExperience;
   const jsonLd = pageJsonLd('', 'ar');
   return (
     <>

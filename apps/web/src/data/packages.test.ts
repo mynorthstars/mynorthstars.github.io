@@ -17,11 +17,12 @@ describe('Chin-Chao package catalogue', () => {
   });
 
   it('matches packages mentioned by their Arabic or English name', () => {
+    // The duration alone is ambiguous – only the package with a unique name wins.
     const byArabic = findPackagesInText('أنصحك بماليزيا · 7 أيام / 6 ليالٍ لأنها مناسبة');
-    expect(byArabic.map((p) => p.id)).toContain('malaysia-0');
+    expect(byArabic.map((p) => p.id)).toEqual(['malaysia-0']);
 
     const byEnglish = findPackagesInText('Try the Cappadocia 4 days / 3 nights option.');
-    expect(byEnglish.map((p) => p.id)).toContain('turkey-2');
+    expect(byEnglish.map((p) => p.id)).toEqual(['turkey-2']);
 
     expect(findPackagesInText('مرحبا كيف حالك')).toEqual([]);
   });

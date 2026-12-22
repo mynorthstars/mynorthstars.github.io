@@ -377,13 +377,26 @@ export function depositUrlFor(pkgId: string): string | undefined {
 export function findPackagesInText(text: string): PackageInfo[] {
   if (!text) return [];
   const haystack = text.toLowerCase();
-  const found: PackageInfo[] = [];
-  for (const pkg of PACKAGES) {
+  const candidates = PACKAGES.map((pkg) => {
     const shortAr = pkg.name.split('·').pop()?.trim() || pkg.name;
     // Country-less English name, e.g. "Cappadocia 4 days / 3 nights".
     const shortEn = pkg.nameEn.replace(/^(Malaysia|Thailand|Indonesia|Singapore|Turkey)\s*/i, '');
-    const needles = [pkg.name, pkg.nameEn, shortAr, shortEn].map((n) => n.toLowerCase());
-    if (needles.some((n) => n.length > 4 && haystack.includes(n))) found.push(pkg);
+    const needles = [...new Set([pkg.name, pkg.nameEn, shortAr, shortEn])]
+      .map((n) => n.toLowerCase())
+      .filter((n) => n.length > 4);
+    return { pkg, needles };
+  });
+  // A needle shared by several packages (e.g. "7 days / 6 nights") is not
+  // distinctive – only unique needles may select a package.
+  const counts = new Map<string, number>();
+  for (const { needles } of candidates) {
+    for (const needle of needles) counts.set(needle, (counts.get(needle) || 0) + 1);
+  }
+  const found: PackageInfo[] = [];
+  for (const { pkg, needles } of candidates) {
+    if (needles.some((needle) => counts.get(needle) === 1 && haystack.includes(needle))) {
+      found.push(pkg);
+    }
   }
   return found.slice(0, 4);
 }

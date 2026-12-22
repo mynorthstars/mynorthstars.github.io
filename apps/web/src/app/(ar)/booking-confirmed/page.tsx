@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 
-import { PAGES, pageMetadata } from '@/lib/pages';
+import { pageMetadata } from '@/lib/pages';
+import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
 
 export const metadata: Metadata = pageMetadata('booking-confirmed', 'ar');
 
 export default function BookingConfirmedPage() {
-  const { Component } = PAGES['booking-confirmed'];
+  const Component = BookingConfirmedExperience;
   return <Component locale="ar" />;
 }

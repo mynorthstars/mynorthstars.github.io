@@ -84,15 +84,18 @@ export function PackagesSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const { query, date, selectedPackageId, selectPackage, clearQuery } = useTravelSearch();
 
-  const [country, setCountry] = useState<CountryKey>('malaysia');
+  const [country, setCountry] = useState<CountryKey | 'all'>('malaysia');
+  const tabs = [{ key: 'all' as const, label: 'جميع الوجهات' }, ...COUNTRIES];
   const { currency } = useCurrency();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // The search query selects the country tab.
+  // The search query selects the country tab ("all" shows every country).
   useEffect(() => {
     if (!query) return;
-    const mapped = DESTINATION_COUNTRIES[query.dest];
-    if (mapped && mapped !== 'all') setCountry(mapped);
+    const mapped = Object.hasOwn(DESTINATION_COUNTRIES, query.dest)
+      ? DESTINATION_COUNTRIES[query.dest]
+      : undefined;
+    if (mapped) setCountry(mapped);
   }, [query]);
 
   // External tab control + deep links (e.g. from «خادم زربيان»):
@@ -119,7 +122,10 @@ export function PackagesSection({ locale }: { locale: Locale }) {
     return () => window.removeEventListener('northstar:tab', onTab);
   }, []);
 
-  const products = packagesByCountry(country);
+  const products =
+    country === 'all'
+      ? COUNTRIES.flatMap((entry) => packagesByCountry(entry.key))
+      : packagesByCountry(country);
 
   const matchedIds = useMemo(() => {
     if (!query || query.type === 'باقة مخصصة') return [];
@@ -146,11 +152,11 @@ export function PackagesSection({ locale }: { locale: Locale }) {
     if (event.key === 'ArrowRight') next = rtl ? index - 1 : index + 1;
     else if (event.key === 'ArrowLeft') next = rtl ? index + 1 : index - 1;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = COUNTRIES.length - 1;
+    else if (event.key === 'End') next = tabs.length - 1;
     if (next === null) return;
     event.preventDefault();
-    const target = (next + COUNTRIES.length) % COUNTRIES.length;
-    const entry = COUNTRIES[target];
+    const target = (next + tabs.length) % tabs.length;
+    const entry = tabs[target];
     if (!entry) return;
     setCountry(entry.key);
     tabRefs.current[target]?.focus();
@@ -248,7 +254,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
             aria-label={t('وجهات الباقات')}
             className="flex flex-wrap gap-2 sm:gap-6"
           >
-            {COUNTRIES.map((entry, index) => {
+            {tabs.map((entry, index) => {
               const active = entry.key === country;
               return (
                 <button

@@ -64,7 +64,8 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     tagline: 'Yusof Business Partnership',
     href: '/ventures/',
     icon: 'briefcase',
-    accent: '#b86408'
+    // AA-contrast adjusted (matches --color-gold-600); the legacy #b86408 fails.
+    accent: '#a85a07'
   }
 };
 
@@ -79,13 +80,15 @@ export function brandFor(key: BrandKey): Brand {
 
 /**
  * The business a pathname belongs to. The URL is the source of truth for
- * the selected business; the group page belongs to no business.
+ * the selected business; the group page and non-business pages belong to none.
  */
 export function businessForPath(pathname: string): BusinessKey | null {
   const path = pathname.replace(/\/index\.html$/, '/');
-  if (/^\/group(\/|$)/.test(path)) return null;
+  if (/^\/group(\.html)?(\/|$)/.test(path)) return null;
   const match = (['ecommerce', 'ventures'] as const).find(
     (key) => path === `/${key}` || path.startsWith(`/${key}/`)
   );
-  return match ?? DEFAULT_BUSINESS;
+  if (match) return match;
+  // Travel owns the home page; other pages (privacy, terms, guide…) belong to none.
+  return path === '/' ? DEFAULT_BUSINESS : null;
 }

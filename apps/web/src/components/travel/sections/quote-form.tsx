@@ -84,23 +84,34 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       at: new Date().toISOString(),
       source: 'quote-form'
     };
-    const whatsappMessage =
-      'طلب عرض سعر جديد 📋\n' +
-      '• الاسم: ' +
-      payload.name +
-      '\n' +
-      '• الجوال: ' +
-      payload.phone +
-      '\n' +
-      '• البريد: ' +
-      payload.email +
-      '\n' +
-      '• الوجهة: ' +
-      payload.dest +
-      (payload.notes ? '\n• ملاحظات: ' + payload.notes : '') +
-      '\n• موافق على العروض: ' +
-      (marketing ? 'نعم' : 'لا');
+    const ar = locale === 'ar';
+    const whatsappMessage = (
+      ar
+        ? [
+            'طلب عرض سعر جديد 📋',
+            '• الاسم: ' + payload.name,
+            '• الجوال: ' + payload.phone,
+            '• البريد: ' + payload.email,
+            '• الوجهة: ' + payload.dest,
+            payload.notes ? '• ملاحظات: ' + payload.notes : '',
+            '• موافق على العروض: ' + (marketing ? 'نعم' : 'لا')
+          ]
+        : [
+            'New quote request 📋',
+            '• Name: ' + payload.name,
+            '• Phone: ' + payload.phone,
+            '• Email: ' + payload.email,
+            '• Destination: ' + payload.dest,
+            payload.notes ? '• Notes: ' + payload.notes : '',
+            '• Marketing opt-in: ' + (marketing ? 'yes' : 'no')
+          ]
+    )
+      .filter(Boolean)
+      .join('\n');
 
+    // Open the WhatsApp tab synchronously – after an await the browser may
+    // consider the user activation expired and block the popup.
+    const waWindow = window.open('about:blank', '_blank');
     try {
       // Best effort – the legacy behaviour always continues to WhatsApp
       await fetch('/api/lead', {
@@ -112,7 +123,10 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       /* the lead continues through WhatsApp */
     }
 
-    window.open(WHATSAPP + '?text=' + encodeURIComponent(whatsappMessage), '_blank', 'noopener');
+    const waUrl = WHATSAPP + '?text=' + encodeURIComponent(whatsappMessage);
+    if (waWindow) waWindow.location.href = waUrl;
+    // Popup blocked: retry once as a normal popup instead of leaving the page.
+    else window.open(waUrl, '_blank', 'noopener');
     setSending(false);
     setSuccess(true);
     reset();

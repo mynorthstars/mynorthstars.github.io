@@ -13,7 +13,7 @@ const QUICK_LINKS = [
   { label: 'لماذا نحن؟', href: '#why-us' },
   { label: 'احجز الآن', href: '#book' },
   { label: 'الأسئلة الشائعة', href: '#faq' },
-  { label: 'دليل السفر', href: '/travel-guide.html' },
+  { label: 'دليل السفر', href: '/travel-guide/' },
   { label: 'المنتجات', href: '/ecommerce/' },
   { label: 'شراكات الأعمال', href: '/ventures/' },
   { label: 'عن المجموعة', href: '/group/' }
@@ -205,7 +205,9 @@ export function TravelFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-sand-100/70">
-          <p>© 2026 Northstar Travel</p>
+          <p>
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Northstar Travel
+          </p>
           <div className="flex gap-5">
             <Link href={href('/privacy/')} className="transition-colors hover:text-gold-300">
               {t('سياسة الخصوصية')}

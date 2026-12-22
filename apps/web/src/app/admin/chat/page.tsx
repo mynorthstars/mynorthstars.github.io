@@ -114,12 +114,14 @@ export default function AdminChat() {
   const [newType, setNewType] = useState('direct');
   const [newMemberIds, setNewMemberIds] = useState<Set<string>>(new Set());
   const listRef = useRef<HTMLDivElement | null>(null);
+  const activeIdRef = useRef<string | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
   const isSuper = user?.role === 'super_admin';
 
   const loadThreads = () => {
+    setError('');
     adminFetch('/staff/threads')
       .then((res) => {
         if (res.status === 401) {
@@ -140,24 +142,30 @@ export default function AdminChat() {
 
   const archiveThread = async () => {
     if (!activeId) return;
-    const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/archive', {
-      method: 'PUT',
-      body: JSON.stringify({ archived: true })
-    });
-    if (!res.ok) {
+    try {
+      const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/archive', {
+        method: 'PUT',
+        body: JSON.stringify({ archived: true })
+      });
+      if (!res.ok) {
+        setError(t('error'));
+        return;
+      }
+      setActiveId(null);
+      setMessages([]);
+      loadThreads();
+    } catch {
       setError(t('error'));
-      return;
     }
-    setActiveId(null);
-    setMessages([]);
-    loadThreads();
   };
 
   const loadMessages = (threadId: string) => {
     adminFetch('/staff/threads/' + encodeURIComponent(threadId) + '/messages')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data) setMessages(data.messages || []);
+        // Ignore responses for a thread the user already switched away from.
+        if (!data || activeIdRef.current !== threadId) return;
+        setMessages(data.messages || []);
       })
       .catch(() => {
         /* polling – retry next tick */
@@ -185,10 +193,13 @@ export default function AdminChat() {
   }, [user]);
 
   useEffect(() => {
+    activeIdRef.current = activeId;
     if (!activeId) {
       setMessages([]);
       return;
     }
+    // Clear the previous thread immediately – the fetch fills the new one.
+    setMessages([]);
     loadMessages(activeId);
     const timer = setInterval(() => loadMessages(activeId), 4000);
     return () => clearInterval(timer);
@@ -204,41 +215,50 @@ export default function AdminChat() {
     if (!text || !activeId || sending) return;
     setSending(true);
     setError('');
-    const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/messages', {
-      method: 'POST',
-      body: JSON.stringify({ body: text })
-    });
-    setSending(false);
-    if (!res.ok) {
+    try {
+      const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/messages', {
+        method: 'POST',
+        body: JSON.stringify({ body: text })
+      });
+      if (!res.ok) {
+        setError(t('error'));
+        return;
+      }
+      setInput('');
+      loadMessages(activeId);
+    } catch {
       setError(t('error'));
-      return;
+    } finally {
+      setSending(false);
     }
-    setInput('');
-    loadMessages(activeId);
   };
 
   const createThread = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = await adminFetch('/staff/threads', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newTitle,
-        type: newType,
-        member_ids: Array.from(newMemberIds)
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || t('error'));
-      return;
+    try {
+      const res = await adminFetch('/staff/threads', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newTitle,
+          type: newType,
+          member_ids: Array.from(newMemberIds)
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || t('error'));
+        return;
+      }
+      setCreating(false);
+      setNewTitle('');
+      setNewType('direct');
+      setNewMemberIds(new Set());
+      setActiveId(data.thread.id);
+      loadThreads();
+    } catch {
+      setError(t('error'));
     }
-    setCreating(false);
-    setNewTitle('');
-    setNewType('direct');
-    setNewMemberIds(new Set());
-    setActiveId(data.thread.id);
-    loadThreads();
   };
 
   const toggleMember = (id: string) => {
