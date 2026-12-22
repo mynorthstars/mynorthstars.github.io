@@ -26,6 +26,9 @@ const TR = {
     current: 'الجلسة الحالية',
     active: 'نشطة',
     revoke: 'إلغاء',
+    revokeAll: 'إلغاء كل الجلسات الأخرى',
+    revokeAllConfirm: 'هل تريد إلغاء كل الجلسات الأخرى؟ سيتم تسجيل خروج جميع الأجهزة الأخرى.',
+    revoking: 'جاري الإلغاء...',
     refresh: 'تحديث',
     loading: 'جاري التحميل...',
     noSessions: 'لا توجد جلسات',
@@ -45,6 +48,9 @@ const TR = {
     current: 'Current session',
     active: 'Active',
     revoke: 'Revoke',
+    revokeAll: 'Revoke all other sessions',
+    revokeAllConfirm: 'Revoke every other session? All other devices will be logged out.',
+    revoking: 'Revoking...',
     refresh: 'Refresh',
     loading: 'Loading...',
     noSessions: 'No sessions',
@@ -69,6 +75,7 @@ export default function AdminSessions() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [current, setCurrent] = useState('');
   const [loading, setLoading] = useState(true);
+  const [revokingAll, setRevokingAll] = useState(false);
   const [error, setError] = useState('');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
@@ -109,6 +116,29 @@ export default function AdminSessions() {
     setSessions(sessions.filter((s) => s.id !== id));
   };
 
+  const revokeAllOthers = async () => {
+    const others = sessions.filter((s) => s.id !== current);
+    if (others.length === 0) return;
+    if (!confirm(t('revokeAllConfirm'))) return;
+    setError('');
+    setRevokingAll(true);
+    try {
+      for (const s of others) {
+        const res = await adminFetch('/sessions/' + encodeURIComponent(s.id), {
+          method: 'DELETE'
+        });
+        if (!res.ok && res.status !== 401) {
+          const data = await res.json().catch(() => ({}));
+          setError(data.error || t('error'));
+          break;
+        }
+      }
+      fetchSessions();
+    } finally {
+      setRevokingAll(false);
+    }
+  };
+
   const handleLogout = async () => {
     await adminLogout();
     router.replace('/admin/login/');
@@ -136,6 +166,16 @@ export default function AdminSessions() {
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('refresh')}
           </button>
+          {sessions.some((s) => s.id !== current) && (
+            <button
+              onClick={revokeAllOthers}
+              disabled={revokingAll}
+              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-60"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {revokingAll ? t('revoking') : t('revokeAll')}
+            </button>
+          )}
         </div>
 
         {error && (

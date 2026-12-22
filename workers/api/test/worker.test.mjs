@@ -9,6 +9,54 @@ import { loadWorker, createMockKV, makeRequest, stripeSignature } from './helper
 const ADMIN_TOKEN = 'test-admin-token';
 const WEBHOOK_SECRET = 'whsec_test_secret';
 
+// Minimal D1 stand-in: routes SQL to a handler and records every statement.
+function createMockD1(handler = () => null) {
+  const calls = [];
+  const run = (sql, args, kind) => {
+    calls.push({ sql, args, kind });
+    return handler(sql, args, kind);
+  };
+  return {
+    calls,
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            first: async () => run(sql, args, 'first'),
+            run: async () => run(sql, args, 'run'),
+            all: async () => run(sql, args, 'all')
+          };
+        },
+        first: async () => run(sql, [], 'first'),
+        run: async () => run(sql, [], 'run'),
+        all: async () => run(sql, [], 'all')
+      };
+    }
+  };
+}
+
+// D1 stub that resolves a super_admin session (any bearer token).
+function superAdminD1(extra = () => undefined) {
+  return createMockD1((sql, args, kind) => {
+    const mine = extra(sql, args, kind);
+    if (mine !== undefined) return mine;
+    if (sql.includes('FROM admin_sessions s')) {
+      return {
+        id: 'sess_test',
+        user_id: 'admin_test',
+        u_id: 'admin_test',
+        email: 'boss@northstars.my',
+        role: 'super_admin',
+        is_active: 1,
+        expires_at: '2099-01-01T00:00:00.000Z'
+      };
+    }
+    if (kind === 'run') return {};
+    if (kind === 'all') return { results: [] };
+    return null;
+  });
+}
+
 function setup(overrides = {}) {
   return loadWorker({
     bindings: { ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET },
@@ -206,4 +254,117 @@ test('the scheduled report handler stores a daily report', async () => {
   assert.ok(report.date);
   assert.ok(report.funnel);
   assert.equal(report.sent, false);
+});
+
+test('admin IP allowlist blocks requests from unknown IPs', async () => {
+  const kv = createMockKV({ 'config:admin_ip_allowlist': '203.0.113.0/24' });
+  const { dispatch } = await setup({
+    kv,
+    bindings: {
+      ADMIN_TOKEN,
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ADMIN_DB: superAdminD1()
+    }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/auth/request-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.9' },
+      body: jsonBody({ email: 'admin@northstars.my' })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: 'ip_not_allowed', ip: '198.51.100.9' });
+});
+
+test('admin IP allowlist accepts a matching CIDR', async () => {
+  const kv = createMockKV({ 'config:admin_ip_allowlist': '203.0.113.0/24' });
+  const { dispatch } = await setup({
+    kv,
+    bindings: {
+      ADMIN_TOKEN,
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ADMIN_DB: superAdminD1()
+    }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/auth/request-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '203.0.113.42' },
+      body: jsonBody({ email: 'admin@northstars.my' })
+    })
+  );
+  assert.equal(response.status, 200);
+});
+
+test('IP allowlist settings validate entries and persist to KV', async () => {
+  const kv = createMockKV();
+  const { dispatch } = await setup({
+    kv,
+    bindings: {
+      ADMIN_TOKEN,
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ADMIN_DB: superAdminD1()
+    }
+  });
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer test-session-token'
+  };
+
+  const invalid = await dispatch(
+    makeRequest('/api/admin/security/ip-allowlist', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({ allowlist: 'not-an-ip' })
+    })
+  );
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error, 'invalid_allowlist_entry');
+
+  const saved = await dispatch(
+    makeRequest('/api/admin/security/ip-allowlist', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({ allowlist: '203.0.113.7, 10.0.0.0/8' })
+    })
+  );
+  assert.equal(saved.status, 200);
+  assert.equal(await kv.get('config:admin_ip_allowlist'), '203.0.113.7, 10.0.0.0/8');
+});
+
+test('backup codes are generated once and stored hashed', async () => {
+  const db = superAdminD1((sql, args, kind) => {
+    if (sql.includes('COUNT(*) AS c FROM backup_codes')) return { c: 10 };
+    if (kind === 'run') return {};
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: {
+      ADMIN_TOKEN,
+      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      ADMIN_DB: db
+    }
+  });
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer test-session-token'
+  };
+
+  const generated = await dispatch(
+    makeRequest('/api/admin/auth/backup-codes', { method: 'POST', headers })
+  );
+  assert.equal(generated.status, 200);
+  const { codes } = await generated.json();
+  assert.equal(codes.length, 10);
+  codes.forEach((code) => assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/));
+
+  const inserts = db.calls.filter((c) => c.sql.includes('INSERT INTO backup_codes'));
+  assert.equal(inserts.length, 10);
+  const plain = new Set(codes.map((c) => c.replace(/-/g, '')));
+  inserts.forEach(({ args }) => assert.ok(!plain.has(args[2])));
+
+  const remaining = await dispatch(makeRequest('/api/admin/auth/backup-codes', { headers }));
+  assert.equal(remaining.status, 200);
+  assert.equal((await remaining.json()).remaining, 10);
 });

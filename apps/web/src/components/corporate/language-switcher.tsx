@@ -24,16 +24,12 @@ export function LanguageSwitcher({ tone = 'onDark', className = '' }: LanguageSw
   const dark = tone === 'onDark';
 
   const shellClass = dark ? 'border-white/20' : 'border-emerald-200';
-  const selectClass = dark
-    ? 'bg-white/10 text-sand-100'
-    : 'bg-white text-ocean-600';
+  const selectClass = dark ? 'bg-white/10 text-sand-100' : 'bg-white text-ocean-600';
   const dividerClass = dark ? 'border-white/20' : 'border-emerald-200';
   // The English segment always keeps a filled gold background so it is
   // instantly visible whatever language the page is in.
   const englishClass =
-    locale === 'en'
-      ? 'bg-gold-400 text-ocean-900'
-      : 'bg-gold-400 text-ocean-900 hover:bg-gold-500';
+    locale === 'en' ? 'bg-gold-400 text-ocean-900' : 'bg-gold-400 text-ocean-900 hover:bg-gold-500';
 
   function switchTo(next: Locale) {
     try {

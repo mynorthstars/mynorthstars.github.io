@@ -47,7 +47,12 @@ const TR = {
     delete: 'حذف',
     deleteConfirm: 'هل تريد حذف تقرير هذا اليوم؟',
     deleted: 'تم الحذف',
-    latest: 'أحدث تقرير'
+    latest: 'أحدث تقرير',
+    funnelTitle: 'قمع التحويل (النطاق المحدد)',
+    last7: 'آخر 7 أيام',
+    last30: 'آخر 30 يومًا',
+    last90: 'آخر 90 يومًا',
+    clearRange: 'مسح'
   },
   en: {
     title: 'Daily Reports',
@@ -79,7 +84,12 @@ const TR = {
     delete: 'Delete',
     deleteConfirm: 'Delete this day\u2019s report?',
     deleted: 'Deleted',
-    latest: 'Latest report'
+    latest: 'Latest report',
+    funnelTitle: 'Conversion funnel (selected range)',
+    last7: 'Last 7 days',
+    last30: 'Last 30 days',
+    last90: 'Last 90 days',
+    clearRange: 'Clear'
   }
 };
 
@@ -223,6 +233,48 @@ export default function AdminReports() {
     [reports, fromDate, toDate]
   );
 
+  const funnelAgg = useMemo(() => {
+    const agg = {
+      visits: 0,
+      packageClicks: 0,
+      started: 0,
+      reachedReview: 0,
+      payClicks: 0,
+      whatsappOrders: 0
+    };
+    filtered.forEach((r) => {
+      agg.visits += r.funnel?.visits ?? r.visits ?? 0;
+      agg.packageClicks += r.funnel?.packageClicks ?? 0;
+      agg.started += r.funnel?.started ?? 0;
+      agg.reachedReview += r.funnel?.reachedReview ?? 0;
+      agg.payClicks += r.funnel?.payClicks ?? 0;
+      agg.whatsappOrders += r.funnel?.whatsappOrders ?? 0;
+    });
+    return agg;
+  }, [filtered]);
+
+  const funnelStages = [
+    { key: 'visits', label: t('visits'), value: funnelAgg.visits },
+    { key: 'packageClicks', label: t('pkgClicks'), value: funnelAgg.packageClicks },
+    { key: 'started', label: t('started'), value: funnelAgg.started },
+    { key: 'reachedReview', label: t('reachedReview'), value: funnelAgg.reachedReview },
+    { key: 'payClicks', label: t('payClicks'), value: funnelAgg.payClicks },
+    { key: 'whatsappOrders', label: t('waOrders'), value: funnelAgg.whatsappOrders }
+  ];
+  const funnelMax = Math.max(...funnelStages.map((s) => s.value), 1);
+
+  const setPreset = (days: number) => {
+    const isoLocal = (d: Date) => {
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+    };
+    const to = new Date();
+    const from = new Date();
+    from.setDate(from.getDate() - (days - 1));
+    setFromDate(isoLocal(from));
+    setToDate(isoLocal(to));
+  };
+
   const handleExport = () => {
     const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = [
@@ -327,6 +379,32 @@ export default function AdminReports() {
         )}
 
         <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
+          <div className="flex items-center gap-2">
+            {[
+              { days: 7, label: t('last7') },
+              { days: 30, label: t('last30') },
+              { days: 90, label: t('last90') }
+            ].map((p) => (
+              <button
+                key={p.days}
+                onClick={() => setPreset(p.days)}
+                className="rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              >
+                {p.label}
+              </button>
+            ))}
+            {(fromDate || toDate) && (
+              <button
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className="rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-bold text-ocean-500 hover:bg-sand-100 transition-colors"
+              >
+                {t('clearRange')}
+              </button>
+            )}
+          </div>
           <label className="text-sm font-bold text-ocean-600">
             {t('from')}
             <input
@@ -361,6 +439,29 @@ export default function AdminReports() {
             />
             {t('autoReport')}
           </label>
+        </div>
+
+        <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+          <h3 className="font-display font-bold text-ocean-900 mb-4">{t('funnelTitle')}</h3>
+          <div className="space-y-3">
+            {funnelStages.map((s) => {
+              const pct = Math.round((s.value / funnelMax) * 100);
+              return (
+                <div key={s.key} className="flex items-center gap-3">
+                  <span className="w-32 shrink-0 text-xs font-bold text-ocean-600">{s.label}</span>
+                  <div className="h-6 flex-1 overflow-hidden rounded-lg bg-sand-100">
+                    <div
+                      className="h-full rounded-lg bg-emerald-500 transition-all"
+                      style={{ width: Math.max(pct, s.value > 0 ? 2 : 0) + '%' }}
+                    />
+                  </div>
+                  <span className="w-14 text-end text-xs font-bold text-ocean-800" dir="ltr">
+                    {s.value.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">

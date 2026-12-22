@@ -45,6 +45,16 @@ const TR = {
     error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
     currency: 'ر.م',
     revenue30: 'الإيرادات – آخر ٣٠ يومًا',
+    monthlyRevenue: 'الإيرادات الشهرية',
+    funnel7: 'مسار التحويل – آخر ٧ أيام',
+    leadsTitle: 'آخر طلبات العروض',
+    viewAllLeads: 'عرض الكل',
+    noLeads: 'لا توجد طلبات عروض',
+    visits: 'الزيارات',
+    pkgClicks: 'نقرات الباقات',
+    started: 'بدأوا الحجز',
+    payClicks: 'نقرات الدفع',
+    waOrders: 'طلبات واتساب',
     apiOnline: 'الخدمة متصلة',
     apiOffline: 'الخدمة غير متصلة'
   },
@@ -69,6 +79,16 @@ const TR = {
     error: 'An error occurred. Please try again.',
     currency: 'MYR',
     revenue30: 'Revenue – last 30 days',
+    monthlyRevenue: 'Monthly revenue',
+    funnel7: 'Conversion funnel – last 7 days',
+    leadsTitle: 'Recent Quote Requests',
+    viewAllLeads: 'View all',
+    noLeads: 'No quote requests',
+    visits: 'Visits',
+    pkgClicks: 'Package clicks',
+    started: 'Started booking',
+    payClicks: 'Payment clicks',
+    waOrders: 'WhatsApp orders',
     apiOnline: 'API online',
     apiOffline: 'API offline'
   }
@@ -83,12 +103,32 @@ interface Order {
   status?: string;
 }
 
+interface Lead {
+  name?: string;
+  phone?: string;
+  email?: string;
+  dest?: string;
+  at?: string;
+}
+
+interface FunnelTotals {
+  visits: number;
+  packageClicks: number;
+  started: number;
+  reachedReview: number;
+  payClicks: number;
+  whatsappOrders: number;
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [lang, setLang] = useAdminLang();
   const user = useRequireAdmin();
   const [stats, setStats] = useState({ orders: 0, leads: 0, revenue: 0, lowStock: 0 });
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [recentLeads, setRecentLeads] = useState<Lead[]>([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState<Array<[string, number]>>([]);
+  const [funnel, setFunnel] = useState<FunnelTotals | null>(null);
   const [revenueSeries, setRevenueSeries] = useState<
     Array<{ date: string; amount: number; orders: number }>
   >([]);
@@ -99,6 +139,16 @@ export default function AdminDashboard() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const maxRevenue = Math.max(...revenueSeries.map((d) => d.amount), 1);
+  const funnelStages = funnel
+    ? [
+        { key: 'visits', label: t('visits'), value: funnel.visits },
+        { key: 'packageClicks', label: t('pkgClicks'), value: funnel.packageClicks },
+        { key: 'started', label: t('started'), value: funnel.started },
+        { key: 'payClicks', label: t('payClicks'), value: funnel.payClicks },
+        { key: 'whatsappOrders', label: t('waOrders'), value: funnel.whatsappOrders }
+      ]
+    : [];
+  const funnelMax = Math.max(...funnelStages.map((s) => s.value), 1);
 
   useEffect(() => {
     if (!user) return;
@@ -106,9 +156,10 @@ export default function AdminDashboard() {
       adminFetch('/orders'),
       adminFetch('/stats'),
       adminFetch('/health'),
-      adminFetch('/stats/revenue')
+      adminFetch('/stats/revenue'),
+      adminFetch('/reports')
     ])
-      .then(async ([ordersRes, statsRes, healthRes, revenueRes]) => {
+      .then(async ([ordersRes, statsRes, healthRes, revenueRes, reportsRes]) => {
         if (ordersRes.status === 401) {
           router.replace('/admin/login/');
           return;
@@ -122,7 +173,44 @@ export default function AdminDashboard() {
           const revenueData = await revenueRes.json();
           setRevenueSeries(revenueData.series || []);
         }
-        setRecentOrders((ordersData.orders || []).slice(0, 5));
+        if (reportsRes.ok) {
+          const reportsData = await reportsRes.json();
+          const reports: Array<{ funnel?: Record<string, number> }> = reportsData.reports || [];
+          if (reports.length > 0) {
+            const agg: FunnelTotals = {
+              visits: 0,
+              packageClicks: 0,
+              started: 0,
+              reachedReview: 0,
+              payClicks: 0,
+              whatsappOrders: 0
+            };
+            reports.slice(0, 7).forEach((r) => {
+              const f = r.funnel || {};
+              agg.visits += f.visits || 0;
+              agg.packageClicks += f.packageClicks || 0;
+              agg.started += f.started || 0;
+              agg.reachedReview += f.reachedReview || 0;
+              agg.payClicks += f.payClicks || 0;
+              agg.whatsappOrders += f.whatsappOrders || 0;
+            });
+            setFunnel(agg);
+          }
+        }
+        const allOrders: Order[] = ordersData.orders || [];
+        const months = new Map<string, number>();
+        allOrders.forEach((o) => {
+          if (!o.at) return;
+          const month = String(o.at).slice(0, 7);
+          months.set(month, (months.get(month) || 0) + (Number(o.amount) || 0));
+        });
+        setMonthlyRevenue(
+          Array.from(months.entries())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .slice(0, 6)
+        );
+        setRecentOrders(allOrders.slice(0, 5));
+        setRecentLeads((ordersData.leads || []).slice(0, 5));
         setStats({
           orders: statsData.orders ?? ordersData.counts?.orders ?? 0,
           leads: statsData.leads ?? ordersData.counts?.leads ?? 0,
@@ -213,25 +301,76 @@ export default function AdminDashboard() {
               <StatCard icon={Box} label={t('lowStock')} value={stats.lowStock} color="red" />
             </div>
 
-            {revenueSeries.length > 0 && (
-              <div className="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
-                <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
-                  {t('revenue30')}
-                </h3>
-                <div className="flex h-28 items-end gap-0.5" role="img" aria-label={t('revenue30')}>
-                  {revenueSeries.map((day) => (
-                    <div
-                      key={day.date}
-                      title={`${day.date} · ${(day.amount / 100).toLocaleString()} ${t('currency')} · ${day.orders}`}
-                      className="flex-1 rounded-t bg-emerald-500/80 transition-colors hover:bg-emerald-600"
-                      style={{
-                        height: `${Math.max(2, Math.round((day.amount / maxRevenue) * 100))}%`
-                      }}
-                    />
-                  ))}
+            <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {revenueSeries.length > 0 && (
+                <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                  <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
+                    {t('revenue30')}
+                  </h3>
+                  <div
+                    className="flex h-28 items-end gap-0.5"
+                    role="img"
+                    aria-label={t('revenue30')}
+                  >
+                    {revenueSeries.map((day) => (
+                      <div
+                        key={day.date}
+                        title={`${day.date} · ${(day.amount / 100).toLocaleString()} ${t('currency')} · ${day.orders}`}
+                        className="flex-1 rounded-t bg-emerald-500/80 transition-colors hover:bg-emerald-600"
+                        style={{
+                          height: `${Math.max(2, Math.round((day.amount / maxRevenue) * 100))}%`
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {monthlyRevenue.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {monthlyRevenue.map(([month, amount]) => (
+                        <span
+                          key={month}
+                          className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700"
+                          dir="ltr"
+                        >
+                          {month} · {(amount / 100).toLocaleString()} {t('currency')}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+
+              {funnelStages.length > 0 && (
+                <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                  <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
+                    {t('funnel7')}
+                  </h3>
+                  <div className="space-y-2.5">
+                    {funnelStages.map((s) => (
+                      <div key={s.key} className="flex items-center gap-3">
+                        <span className="w-24 shrink-0 text-xs font-bold text-ocean-600">
+                          {s.label}
+                        </span>
+                        <div className="h-5 flex-1 overflow-hidden rounded-lg bg-sand-100">
+                          <div
+                            className="h-full rounded-lg bg-gold-500 transition-all"
+                            style={{
+                              width:
+                                Math.max(
+                                  Math.round((s.value / funnelMax) * 100),
+                                  s.value > 0 ? 2 : 0
+                                ) + '%'
+                            }}
+                          />
+                        </div>
+                        <span className="w-12 text-end text-xs font-bold text-ocean-800" dir="ltr">
+                          {s.value.toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
@@ -275,15 +414,52 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
-                <h3 className="font-display font-bold text-lg text-ocean-700 mb-6">
-                  {t('quickActions')}
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <QuickAction icon={FileText} label={t('reportsTitle')} href="/admin/reports/" />
-                  <QuickAction icon={Box} label={t('stockTitle')} href="/admin/stock/" />
-                  <QuickAction icon={Users} label={t('usersTitle')} href="/admin/users/" />
-                  <QuickAction icon={ScrollText} label={t('auditTitle')} href="/admin/audit/" />
+              <div className="space-y-8">
+                <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+                  <h3 className="font-display font-bold text-lg text-ocean-700 mb-6">
+                    {t('quickActions')}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <QuickAction icon={FileText} label={t('reportsTitle')} href="/admin/reports/" />
+                    <QuickAction icon={Box} label={t('stockTitle')} href="/admin/stock/" />
+                    <QuickAction icon={Users} label={t('usersTitle')} href="/admin/users/" />
+                    <QuickAction icon={ScrollText} label={t('auditTitle')} href="/admin/audit/" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+                  <div className="p-6 border-b border-emerald-50 flex items-center justify-between">
+                    <h3 className="font-display font-bold text-lg text-ocean-700">
+                      {t('leadsTitle')}
+                    </h3>
+                    <Link
+                      href="/admin/inquiries/"
+                      className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                    >
+                      {t('viewAllLeads')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  </div>
+                  <div className="divide-y divide-emerald-50">
+                    {recentLeads.length === 0 ? (
+                      <div className="p-6 text-center text-ocean-400 text-sm">{t('noLeads')}</div>
+                    ) : (
+                      recentLeads.map((l, i) => (
+                        <div key={`${l.at || ''}-${i}`} className="p-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="font-bold text-ocean-800">{l.name || '-'}</p>
+                            {l.dest && (
+                              <span className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-bold text-gold-600">
+                                {l.dest}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-ocean-400" dir="ltr">
+                            {l.phone || l.email || '-'}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

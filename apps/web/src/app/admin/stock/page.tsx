@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Box, Edit, Plus, RefreshCw, Trash2, Download, History } from 'lucide-react';
+import { Box, Edit, Plus, RefreshCw, Trash2, Download, History, AlertTriangle } from 'lucide-react';
 
 import {
   AdminBadge,
@@ -61,7 +61,9 @@ const TR = {
     delete: 'حذف',
     deleteConfirm: 'حذف هذا العنصر نهائيًا مع سجل حركاته؟',
     export: 'تصدير CSV',
-    dailyAlerts: 'تنبيه يومي بالمخزون المنخفض'
+    dailyAlerts: 'تنبيه يومي بالمخزون المنخفض',
+    lowStockAlertTitle: 'تنبيه المخزون المنخفض',
+    lowStockAlertEmpty: 'لا توجد عناصر عند حد التنبيه'
   },
   en: {
     title: 'Stock Management',
@@ -110,7 +112,9 @@ const TR = {
     delete: 'Delete',
     deleteConfirm: 'Permanently delete this item and its adjustment history?',
     export: 'Export CSV',
-    dailyAlerts: 'Daily low-stock alerts'
+    dailyAlerts: 'Daily low-stock alerts',
+    lowStockAlertTitle: 'Low stock alerts',
+    lowStockAlertEmpty: 'No items at or below threshold'
   }
 };
 
@@ -203,6 +207,7 @@ export default function AdminStock() {
   }, [user]);
 
   const availableQty = (item: StockItem) => item.quantity - item.reserved;
+  const lowStockItems = items.filter((i) => availableQty(i) <= i.low_stock_threshold);
 
   const toggleAlerts = async () => {
     if (alertsEnabled === null) return;
@@ -519,6 +524,30 @@ export default function AdminStock() {
             </div>
           </form>
         )}
+
+        <div className="mb-6 rounded-2xl border border-gold-200 bg-gold-50 p-4">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-gold-700">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {t('lowStockAlertTitle')} ({lowStockItems.length})
+          </h3>
+          {lowStockItems.length === 0 ? (
+            <p className="text-xs text-gold-700/70">{t('lowStockAlertEmpty')}</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {lowStockItems.map((item) => (
+                <span
+                  key={item.id}
+                  className="rounded-full border border-gold-200 bg-white px-3 py-1 text-xs font-bold text-gold-700"
+                >
+                  {item.name} ·{' '}
+                  <span dir="ltr">
+                    {availableQty(item)}/{item.low_stock_threshold}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
           <div className="overflow-x-auto">

@@ -38,11 +38,7 @@ function levenshtein(a: string, b: string): number {
       if (a[i - 1] === b[j - 1]) {
         dp[i]![j] = dp[i - 1]![j - 1]!;
       } else {
-        dp[i]![j] = Math.min(
-          dp[i - 1]![j]! + 1,
-          dp[i]![j - 1]! + 1,
-          dp[i - 1]![j - 1]! + 1
-        );
+        dp[i]![j] = Math.min(dp[i - 1]![j]! + 1, dp[i]![j - 1]! + 1, dp[i - 1]![j - 1]! + 1);
       }
     }
   }
@@ -64,14 +60,20 @@ function findPackagesFuzzy(text: string): PackageInfo[] {
     const needles = [pkg.name, pkg.nameEn, pkg.country].map((n) => n.toLowerCase());
     // Substring match (exact names)
     if (needles.some((n) => lower.includes(n))) {
-      if (!seen.has(pkg.id)) { found.push(pkg); seen.add(pkg.id); }
+      if (!seen.has(pkg.id)) {
+        found.push(pkg);
+        seen.add(pkg.id);
+      }
       continue;
     }
     // Fuzzy match against significant words in package names
     const words = [...pkg.name.split(' '), ...pkg.nameEn.split(' '), pkg.country];
     for (const word of words) {
       if (levenshtein(lower, word.toLowerCase()) <= 3) {
-        if (!seen.has(pkg.id)) { found.push(pkg); seen.add(pkg.id); }
+        if (!seen.has(pkg.id)) {
+          found.push(pkg);
+          seen.add(pkg.id);
+        }
         break;
       }
     }
@@ -255,9 +257,7 @@ export function ChinChaoChat() {
     // greeting, which must be skipped because Workers AI requires roles to
     // alternate system → user → assistant → user → ... (the greeting breaks
     // the alternation if sent as the first non-system message).
-    const turns: ChatTurn[] = next
-      .slice(1)
-      .map((m) => ({ role: m.role, content: m.content }));
+    const turns: ChatTurn[] = next.slice(1).map((m) => ({ role: m.role, content: m.content }));
     void requestServerReply(content, turns);
   };
 
@@ -419,9 +419,7 @@ export function ChinChaoChat() {
                   const target = m.target;
                   // Also detect packages mentioned in the text so payment
                   // buttons show even if the model omits [GO:<id>] tags.
-                  const textPackages = m.role === 'assistant'
-                    ? findPackagesInText(m.content)
-                    : [];
+                  const textPackages = m.role === 'assistant' ? findPackagesInText(m.content) : [];
                   return (
                     <div
                       key={i}
@@ -508,9 +506,7 @@ export function ChinChaoChat() {
                         key={pkg.id}
                         type="button"
                         onClick={() =>
-                          send(
-                            (uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') + pkg.name
-                          )
+                          send((uiLang === 'ar' ? 'أرغب في: ' : 'I want: ') + pkg.name)
                         }
                         disabled={generating}
                         className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"

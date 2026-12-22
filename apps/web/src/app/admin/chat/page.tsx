@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessagesSquare, Plus, Send, Users, Megaphone, Lock } from 'lucide-react';
+import { MessagesSquare, Plus, Send, Users, Megaphone, Lock, Archive } from 'lucide-react';
 
 import {
   AdminBadge,
@@ -136,6 +136,21 @@ export default function AdminChat() {
       })
       .catch(() => setError(t('error')))
       .finally(() => setLoadingThreads(false));
+  };
+
+  const archiveThread = async () => {
+    if (!activeId) return;
+    const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/archive', {
+      method: 'PUT',
+      body: JSON.stringify({ archived: true })
+    });
+    if (!res.ok) {
+      setError(t('error'));
+      return;
+    }
+    setActiveId(null);
+    setMessages([]);
+    loadThreads();
   };
 
   const loadMessages = (threadId: string) => {
@@ -419,6 +434,13 @@ export default function AdminChat() {
                     <p className="text-xs text-ocean-400">{typeLabel(activeThread.type)}</p>
                   </div>
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={archiveThread}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-ocean-100 px-4 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-ocean-50"
+                    >
+                      <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('archive')}
+                    </button>
                     <StaffGroupCall threadId={activeThread.id} lang={lang} />
                     <StaffCall
                       threadId={activeThread.id}

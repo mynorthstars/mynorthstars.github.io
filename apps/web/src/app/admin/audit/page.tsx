@@ -33,7 +33,10 @@ const TR = {
     forbidden: 'سجلات التدقيق متاحة للمدير العام والمدير فقط.',
     loadMore: 'تحميل المزيد',
     from: 'من',
-    to: 'إلى'
+    to: 'إلى',
+    allUsers: 'كل المستخدمين',
+    allActions: 'كل الإجراءات',
+    allResources: 'كل الموارد'
   },
   en: {
     title: 'Audit Log',
@@ -55,7 +58,10 @@ const TR = {
     forbidden: 'Audit logs are available to super admins and admins only.',
     loadMore: 'Load more',
     from: 'From',
-    to: 'To'
+    to: 'To',
+    allUsers: 'All users',
+    allActions: 'All actions',
+    allResources: 'All resources'
   }
 };
 
@@ -83,6 +89,14 @@ export default function AdminAudit() {
   const [total, setTotal] = useState(0);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [userId, setUserId] = useState('');
+  const [action, setAction] = useState('');
+  const [resourceType, setResourceType] = useState('');
+  const [facets, setFacets] = useState<{
+    actions: string[];
+    resourceTypes: string[];
+    users: Array<{ id: string; email: string }>;
+  }>({ actions: [], resourceTypes: [], users: [] });
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const canView = !user || user.role === 'super_admin' || user.role === 'admin';
@@ -90,8 +104,13 @@ export default function AdminAudit() {
   const fetchLogs = (append = false) => {
     setLoading(true);
     const offset = append ? logs.length : 0;
-    const range = `${fromDate ? '&from=' + fromDate : ''}${toDate ? '&to=' + toDate : ''}`;
-    adminFetch(`/audit?limit=${limit}&offset=${offset}${range}`)
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (fromDate) params.set('from', fromDate);
+    if (toDate) params.set('to', toDate);
+    if (userId) params.set('user_id', userId);
+    if (action) params.set('action', action);
+    if (resourceType) params.set('resource_type', resourceType);
+    adminFetch(`/audit?${params.toString()}`)
       .then((res) => {
         if (res.status === 401) {
           router.replace('/admin/login/');
@@ -107,6 +126,7 @@ export default function AdminAudit() {
         if (!data) return;
         setLogs((prev) => (append ? [...prev, ...(data.logs || [])] : data.logs || []));
         setTotal(data.total ?? 0);
+        if (data.facets) setFacets(data.facets);
       })
       .catch(() => setError(t('error')))
       .finally(() => setLoading(false));
@@ -120,7 +140,7 @@ export default function AdminAudit() {
       return;
     }
     fetchLogs();
-  }, [user, limit, fromDate, toDate]);
+  }, [user, limit, fromDate, toDate, userId, action, resourceType]);
 
   const handleLogout = async () => {
     await adminLogout();
@@ -227,18 +247,59 @@ export default function AdminAudit() {
           </div>
         )}
 
-        <div className="mb-6 relative">
-          <Search
-            className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ocean-400"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            placeholder={t('search')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-          />
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1">
+            <Search
+              className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ocean-400"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              placeholder={t('search')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-xl border border-emerald-200 bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+          <select
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            aria-label={t('actor')}
+            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+          >
+            <option value="">{t('allUsers')}</option>
+            {facets.users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.email}
+              </option>
+            ))}
+          </select>
+          <select
+            value={action}
+            onChange={(e) => setAction(e.target.value)}
+            aria-label={t('action')}
+            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+          >
+            <option value="">{t('allActions')}</option>
+            {facets.actions.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+          <select
+            value={resourceType}
+            onChange={(e) => setResourceType(e.target.value)}
+            aria-label={t('resource')}
+            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+          >
+            <option value="">{t('allResources')}</option>
+            {facets.resourceTypes.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">

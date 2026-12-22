@@ -140,16 +140,7 @@ export function canUseInstallments(total: number, scheme: ResolvedScheme): boole
 /* ---------- Currency display ---------- */
 
 export type Currency =
-  | 'MYR'
-  | 'SAR'
-  | 'AED'
-  | 'QAR'
-  | 'KWD'
-  | 'BHD'
-  | 'OMR'
-  | 'EGP'
-  | 'JOD'
-  | 'USD';
+  'MYR' | 'SAR' | 'AED' | 'QAR' | 'KWD' | 'BHD' | 'OMR' | 'EGP' | 'JOD' | 'USD';
 
 /**
  * Approximate display-only rates from MYR. Real charges always happen in MYR.

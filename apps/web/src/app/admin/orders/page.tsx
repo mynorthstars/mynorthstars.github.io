@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowDown,
@@ -10,7 +10,9 @@ import {
   ChevronRight,
   Download,
   Inbox,
+  Mail,
   MessageCircle,
+  RotateCcw,
   Save,
   Search,
   ShoppingCart,
@@ -82,7 +84,21 @@ const TR = {
     apply: 'تطبيق',
     clearSelection: 'مسح التحديد',
     bulkStatus: 'تغيير حالة المحدد',
-    whatsapp: 'واتساب'
+    whatsapp: 'واتساب',
+    addons: 'الإضافات',
+    resendReceipt: 'إرسال الإيصال',
+    sendingReceipt: 'جاري الإرسال...',
+    receiptSent: 'تم إرسال الإيصال إلى العميل',
+    receiptFailed: 'تعذّر إرسال الإيصال',
+    receiptNoEmail: 'لا يوجد بريد إلكتروني لهذا الطلب',
+    exportSelected: 'تصدير المحدد',
+    waMessage: 'رسالة تأكيد الحجز',
+    refundStripe: 'استرداد عبر Stripe',
+    refunding: 'جاري الاسترداد...',
+    refundConfirm: 'سيتم استرداد المبلغ المدفوع لهذا الطلب عبر Stripe. لا يمكن التراجع. متابعة؟',
+    refundDone: 'تم الاسترداد',
+    refundFailed: 'تعذّر الاسترداد',
+    refundId: 'معرّف الاسترداد'
   },
   en: {
     title: 'Order Management',
@@ -139,7 +155,22 @@ const TR = {
     apply: 'Apply',
     clearSelection: 'Clear selection',
     bulkStatus: 'Set status for selected',
-    whatsapp: 'WhatsApp'
+    whatsapp: 'WhatsApp',
+    addons: 'Add-ons',
+    resendReceipt: 'Send receipt',
+    sendingReceipt: 'Sending...',
+    receiptSent: 'Receipt sent to the customer',
+    receiptFailed: 'Could not send the receipt',
+    receiptNoEmail: 'This order has no email address',
+    exportSelected: 'Export selected',
+    waMessage: 'Booking confirmation message',
+    refundStripe: 'Refund via Stripe',
+    refunding: 'Refunding...',
+    refundConfirm:
+      'The paid amount for this order will be refunded via Stripe. This cannot be undone. Continue?',
+    refundDone: 'Refund issued',
+    refundFailed: 'Refund failed',
+    refundId: 'Refund ID'
   }
 };
 
@@ -162,6 +193,10 @@ interface OrderRecord {
   packageId?: string;
   mode?: string;
   travelDate?: string;
+  addons?: string[];
+  refund_id?: string;
+  refund_amount?: number;
+  refunded_at?: string;
 }
 
 interface LeadRecord {
@@ -212,10 +247,16 @@ export default function AdminOrders() {
   const [selectedRefs, setSelectedRefs] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState('fulfilled');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptFlash, setReceiptFlash] = useState('');
+  const [refundBusy, setRefundBusy] = useState(false);
+  const [refundFlash, setRefundFlash] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
 
   const canEdit = user?.role === 'super_admin' || user?.role === 'admin';
+  const canRefund = user?.role === 'super_admin';
 
   useEffect(() => {
     if (!user) return;
@@ -363,16 +404,43 @@ export default function AdminOrders() {
     setDraftStatus(o.status || 'paid');
     setDraftNotes(o.notes || '');
     setSavedFlash(false);
+    setReceiptFlash('');
+    setRefundFlash('');
   };
 
-  // Close the order dialog with Escape.
+  // Focus trap for the order dialog: focus moves into the dialog on open,
+  // Tab cycles inside it, Escape closes it and focus returns to the trigger.
   useEffect(() => {
     if (!selected) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    dialog?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null);
+      if (e.key === 'Escape') {
+        setSelected(null);
+        return;
+      }
+      if (e.key !== 'Tab' || !dialog) return;
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
   }, [selected]);
 
   const saveOrder = async () => {
@@ -403,12 +471,86 @@ export default function AdminOrders() {
     }
   };
 
-  const handleExport = () => {
+  const resendReceipt = async () => {
+    if (!selected) return;
+    if (!selected.email) {
+      setReceiptFlash(t('receiptNoEmail'));
+      return;
+    }
+    setReceiptBusy(true);
+    setReceiptFlash('');
+    try {
+      const res = await adminFetch('/orders/' + encodeURIComponent(selected.ref) + '/receipt', {
+        method: 'POST'
+      });
+      const data = await res.json().catch(() => ({}));
+      setReceiptFlash(res.ok ? t('receiptSent') : data.error || t('receiptFailed'));
+    } catch {
+      setReceiptFlash(t('receiptFailed'));
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
+
+  const issueRefund = async () => {
+    if (!selected) return;
+    if (!confirm(t('refundConfirm'))) return;
+    setRefundBusy(true);
+    setRefundFlash('');
+    try {
+      const res = await adminFetch('/orders/' + encodeURIComponent(selected.ref) + '/refund', {
+        method: 'POST'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setRefundFlash(data.error === 'already_refunded' ? t('refundDone') : t('refundFailed'));
+        return;
+      }
+      setSelected(data.order);
+      setDraftStatus('refunded');
+      setRows((prev) =>
+        prev.map((r) =>
+          r.type === 'order' && r.order?.ref === data.order.ref ? { ...r, order: data.order } : r
+        )
+      );
+      setRefundFlash(t('refundDone') + ' · ' + (data.refund?.id || ''));
+    } catch {
+      setRefundFlash(t('refundFailed'));
+    } finally {
+      setRefundBusy(false);
+    }
+  };
+
+  const waLink = (o: OrderRecord) => {
+    const phone = (o.phone || '').replace(/[^0-9]/g, '');
+    const ar = lang === 'ar';
+    const lines = [
+      (ar ? 'مرحبًا ' : 'Hello ') + (o.customerName || '') + (ar ? '،' : ','),
+      ar ? 'تم تأكيد حجزك:' : 'Your booking is confirmed:',
+      (ar ? 'رقم الحجز: ' : 'Booking ref: ') + o.ref,
+      o.packageId ? (ar ? 'الباقة: ' : 'Package: ') + o.packageId : '',
+      o.travelDate ? (ar ? 'تاريخ السفر: ' : 'Travel date: ') + o.travelDate : '',
+      o.amount
+        ? (ar ? 'المبلغ: ' : 'Amount: ') +
+          (o.amount / 100).toLocaleString() +
+          ' ' +
+          (o.currency || 'MYR').toUpperCase()
+        : '',
+      ar ? 'شكرًا لثقتك بنا.' : 'Thank you for choosing us.',
+      'NorthStars Group'
+    ].filter(Boolean);
+    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
+  };
+
+  const handleExport = (onlySelected = false) => {
+    const source = onlySelected
+      ? sorted.filter((r) => r.type === 'order' && r.order && selectedRefs.has(r.order.ref))
+      : filtered;
     const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rowsCsv = [
       ['type', 'ref_or_name', 'amount_or_phone', 'email', 'detail', 'status', 'date']
     ];
-    filtered.forEach((r) => {
+    source.forEach((r) => {
       if (r.type === 'order') {
         rowsCsv.push([
           'order',
@@ -436,7 +578,11 @@ export default function AdminOrders() {
     const csv = BOM + rowsCsv.map((r) => r.map(esc).join(',')).join(NEWLINE);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = 'northstar-orders-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download =
+      'northstar-orders-' +
+      (onlySelected ? 'selected-' : '') +
+      new Date().toISOString().slice(0, 10) +
+      '.csv';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -475,7 +621,7 @@ export default function AdminOrders() {
             <p className="text-sm text-ocean-500">{t('subtitle')}</p>
           </div>
           <button
-            onClick={handleExport}
+            onClick={() => handleExport()}
             className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
@@ -605,6 +751,12 @@ export default function AdminOrders() {
               className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               {bulkBusy ? t('saving') : t('apply')}
+            </button>
+            <button
+              onClick={() => handleExport(true)}
+              className="rounded-lg border border-gold-200 bg-white px-4 py-1.5 text-sm font-bold text-gold-700 transition-colors hover:bg-gold-100"
+            >
+              {t('exportSelected')}
             </button>
             <button
               onClick={() => setSelectedRefs(new Set())}
@@ -763,10 +915,12 @@ export default function AdminOrders() {
           onClick={() => setSelected(null)}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="orderDetailTitle"
-            className="bg-white rounded-2xl shadow-xl border border-emerald-100 w-full max-w-lg max-h-[90vh] overflow-y-auto"
+            tabIndex={-1}
+            className="bg-white rounded-2xl shadow-xl border border-emerald-100 w-full max-w-lg max-h-[90vh] overflow-y-auto focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-5 border-b border-emerald-50">
@@ -838,6 +992,22 @@ export default function AdminOrders() {
                     </p>
                   </div>
                 )}
+                {selected.addons && selected.addons.length > 0 && (
+                  <div className="col-span-2">
+                    <p className="text-xs font-bold text-ocean-400">{t('addons')}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {selected.addons.map((addon) => (
+                        <span
+                          key={addon}
+                          className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-bold text-gold-600"
+                          dir="ltr"
+                        >
+                          {addon}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {selected.mode && (
                   <div>
                     <p className="text-xs font-bold text-ocean-400">{t('paymentMode')}</p>
@@ -864,6 +1034,22 @@ export default function AdminOrders() {
                         lang === 'ar' ? 'ar-SA' : 'en-US'
                       )}
                     </p>
+                  </div>
+                )}
+                {selected.refund_id && (
+                  <div className="col-span-2 rounded-xl border border-gold-200 bg-gold-50 p-3">
+                    <p className="text-xs font-bold text-gold-700">
+                      {t('refundId')}: <span dir="ltr">{selected.refund_id}</span>
+                    </p>
+                    {selected.refund_amount ? (
+                      <p className="text-xs text-gold-700" dir="ltr">
+                        {(selected.refund_amount / 100).toLocaleString()}{' '}
+                        {(selected.currency || 'myr').toUpperCase()}
+                        {selected.refunded_at
+                          ? ' · ' + new Date(selected.refunded_at).toLocaleString()
+                          : ''}
+                      </p>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -920,17 +1106,49 @@ export default function AdminOrders() {
                 </div>
               )}
 
-              {selected.phone && (
-                <a
-                  href={'https://wa.me/' + selected.phone.replace(/[^0-9]/g, '')}
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  {t('whatsapp')}: <span dir="ltr">{selected.phone}</span>
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-3">
+                {selected.phone && (
+                  <a
+                    href={waLink(selected)}
+                    target="_blank"
+                    rel="noopener"
+                    title={t('waMessage')}
+                    className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    {t('whatsapp')}: <span dir="ltr">{selected.phone}</span>
+                  </a>
+                )}
+                {canEdit && (
+                  <button
+                    onClick={resendReceipt}
+                    disabled={receiptBusy}
+                    className="inline-flex items-center gap-2 rounded-full border border-ocean-100 px-5 py-2.5 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    {receiptBusy ? t('sendingReceipt') : t('resendReceipt')}
+                  </button>
+                )}
+                {receiptFlash && (
+                  <span className="text-sm font-bold text-ocean-600">{receiptFlash}</span>
+                )}
+                {canRefund &&
+                  selected.sessionId &&
+                  !selected.refund_id &&
+                  selected.status !== 'refunded' && (
+                    <button
+                      onClick={issueRefund}
+                      disabled={refundBusy}
+                      className="inline-flex items-center gap-2 rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      {refundBusy ? t('refunding') : t('refundStripe')}
+                    </button>
+                  )}
+                {refundFlash && (
+                  <span className="text-sm font-bold text-red-600">{refundFlash}</span>
+                )}
+              </div>
             </div>
           </div>
         </div>

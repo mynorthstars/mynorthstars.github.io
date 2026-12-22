@@ -26,6 +26,7 @@ export default [
       '**/.next/**',
       '**/out/**',
       '**/node_modules/**',
+      '**/.wrangler/**',
       '**/*.d.ts',
       // Legacy static site – untouched during the migration
       'assets/**',
@@ -42,6 +43,13 @@ export default [
     files: ['workers/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.serviceworker, ...globals.node, ...workerGlobals }
+    }
+  },
+  {
+    // Staff PWA service worker lives in public/ and runs in a service-worker scope.
+    files: ['apps/web/public/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.serviceworker, ...globals.browser }
     }
   },
   {

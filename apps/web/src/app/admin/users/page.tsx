@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users, UserPlus, Trash2, Power, Unlock, Pencil } from 'lucide-react';
+import { Users, UserPlus, Trash2, Power, Unlock, Pencil, Send } from 'lucide-react';
 
 import {
   AdminBadge,
@@ -21,6 +21,7 @@ const TR = {
     addUser: 'إضافة مستخدم',
     email: 'البريد الإلكتروني',
     alias: 'البريد البديل',
+    photo: 'رابط الصورة الشخصية',
     name: 'الاسم',
     role: 'الدور',
     status: 'الحالة',
@@ -37,6 +38,14 @@ const TR = {
     newRole: 'الدور',
     create: 'إنشاء',
     cancel: 'إلغاء',
+    saving: 'جاري الحفظ...',
+    saved: 'تم الحفظ',
+    allowlistTitle: 'قائمة عناوين IP المسموح لها',
+    allowlistHint:
+      'مفصولة بفواصل: عنوان IPv4 أو IPv6 أو نطاق CIDR مثل 203.0.113.0/24. اتركها فارغة للسماح للجميع. تحذير: إذا لم تُدرج عنوانك الحالي فقد تُقفل خارج اللوحة (يمكن مسحها من لوحة Cloudflare KV).',
+    currentIp: 'عنوانك الحالي',
+    saveAllowlist: 'حفظ القائمة',
+    invalidAllowlist: 'عنصر غير صالح:',
     delete: 'حذف',
     confirmDelete: 'هل أنت متأكد من حذف هذا المستخدم؟',
     cannotDeleteSelf: 'لا يمكنك حذف حسابك الخاص',
@@ -50,6 +59,9 @@ const TR = {
     you: 'أنت',
     locked: 'مقفل',
     unlock: 'فتح القفل',
+    resendOtp: 'إرسال رمز دخول',
+    otpSent: 'تم إرسال رمز الدخول',
+    otpFailed: 'تعذّر إرسال الرمز (خدمة البريد غير مهيأة)',
     edit: 'تعديل',
     save: 'حفظ',
     supremeLeader: 'قائد أعلى (محمي)',
@@ -61,6 +73,7 @@ const TR = {
     addUser: 'Add User',
     email: 'Email Address',
     alias: 'Alias Email',
+    photo: 'Profile photo URL',
     name: 'Name',
     role: 'Role',
     status: 'Status',
@@ -77,6 +90,14 @@ const TR = {
     newRole: 'Role',
     create: 'Create',
     cancel: 'Cancel',
+    saving: 'Saving...',
+    saved: 'Saved',
+    allowlistTitle: 'Admin IP allowlist',
+    allowlistHint:
+      'Comma-separated IPv4, IPv6 or CIDR ranges (e.g. 203.0.113.0/24). Leave empty to allow everyone. Warning: if you omit your current IP you can lock yourself out (clear it from the Cloudflare KV dashboard).',
+    currentIp: 'Your current IP',
+    saveAllowlist: 'Save allowlist',
+    invalidAllowlist: 'Invalid entry:',
     delete: 'Delete',
     confirmDelete: 'Are you sure you want to delete this user?',
     cannotDeleteSelf: 'Cannot delete your own account',
@@ -90,6 +111,9 @@ const TR = {
     you: 'You',
     locked: 'Locked',
     unlock: 'Unlock',
+    resendOtp: 'Send login code',
+    otpSent: 'Login code sent',
+    otpFailed: 'Could not send the code (email service not configured)',
     edit: 'Edit',
     save: 'Save',
     supremeLeader: 'Supreme Leader (protected)',
@@ -104,6 +128,7 @@ interface AdminUser {
   name?: string;
   role: string;
   is_active: number;
+  profile_photo_url?: string;
   created_at: string;
   failures?: number;
   locked_until?: string | null;
@@ -116,6 +141,7 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
   const [creating, setCreating] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
@@ -125,6 +151,11 @@ export default function AdminUsers() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editAlias, setEditAlias] = useState('');
+  const [editPhoto, setEditPhoto] = useState('');
+  const [allowlist, setAllowlist] = useState('');
+  const [currentIp, setCurrentIp] = useState('');
+  const [savingAllowlist, setSavingAllowlist] = useState(false);
+  const [allowlistMsg, setAllowlistMsg] = useState('');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const isSuperAdmin = currentUser?.role === 'super_admin';
@@ -154,6 +185,21 @@ export default function AdminUsers() {
     }
     loadUsers();
   }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser || !isSuperAdmin) return;
+    adminFetch('/security/ip-allowlist')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setAllowlist(data.allowlist || '');
+          setCurrentIp(data.current_ip || '');
+        }
+      })
+      .catch(() => {
+        /* optional */
+      });
+  }, [currentUser, isSuperAdmin]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,23 +259,44 @@ export default function AdminUsers() {
     setEditingId(u.id);
     setEditName(u.name || '');
     setEditAlias(u.alias_email || '');
+    setEditPhoto(u.profile_photo_url || '');
   };
 
-  const saveEditUser = async (id: string) => {
-    setBusyId(id);
+  const saveEditUser = async (u: AdminUser) => {
+    setBusyId(u.id);
     setError('');
-    const res = await adminFetch('/users/' + encodeURIComponent(id), {
+    const res = await adminFetch('/users/' + encodeURIComponent(u.id), {
       method: 'PUT',
       body: JSON.stringify({ name: editName, alias_email: editAlias })
     });
-    setBusyId(null);
     if (!res.ok) {
+      setBusyId(null);
       const data = await res.json().catch(() => ({}));
       setError(data.error || t('error'));
       return;
     }
+    let photoUrl = u.profile_photo_url || '';
+    const nextPhoto = editPhoto.trim();
+    if (nextPhoto !== (u.profile_photo_url || '')) {
+      const photoRes = await adminFetch('/users/' + encodeURIComponent(u.id) + '/profile/photo', {
+        method: 'POST',
+        body: JSON.stringify({ photo_url: nextPhoto })
+      });
+      if (!photoRes.ok) {
+        setBusyId(null);
+        const data = await photoRes.json().catch(() => ({}));
+        setError(data.error || t('error'));
+        return;
+      }
+      photoUrl = nextPhoto;
+    }
+    setBusyId(null);
     setUsers(
-      users.map((x) => (x.id === id ? { ...x, name: editName, alias_email: editAlias } : x))
+      users.map((x) =>
+        x.id === u.id
+          ? { ...x, name: editName, alias_email: editAlias, profile_photo_url: photoUrl }
+          : x
+      )
     );
     setEditingId(null);
   };
@@ -248,6 +315,43 @@ export default function AdminUsers() {
       return;
     }
     setUsers(users.map((x) => (x.id === u.id ? { ...x, locked_until: null, failures: 0 } : x)));
+  };
+
+  const resendOtp = async (u: AdminUser) => {
+    setBusyId(u.id);
+    setError('');
+    setMessage('');
+    const res = await adminFetch('/users/' + encodeURIComponent(u.id) + '/send-otp', {
+      method: 'POST'
+    });
+    setBusyId(null);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.error || t('error'));
+      return;
+    }
+    setMessage(data.email_sent ? t('otpSent') : t('otpFailed'));
+  };
+
+  const saveAllowlist = async () => {
+    setSavingAllowlist(true);
+    setAllowlistMsg('');
+    const res = await adminFetch('/security/ip-allowlist', {
+      method: 'PUT',
+      body: JSON.stringify({ allowlist })
+    });
+    const data = await res.json().catch(() => ({}));
+    setSavingAllowlist(false);
+    if (!res.ok) {
+      setAllowlistMsg(
+        data.error === 'invalid_allowlist_entry'
+          ? t('invalidAllowlist') + ' ' + (data.entry || '')
+          : data.error || t('error')
+      );
+      return;
+    }
+    setAllowlist(data.allowlist || '');
+    setAllowlistMsg(t('saved'));
   };
 
   const handleDelete = async (id: string) => {
@@ -302,6 +406,44 @@ export default function AdminUsers() {
           {error && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-bold">
               {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+              {message}
+            </div>
+          )}
+
+          {isSuperAdmin && (
+            <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+              <h3 className="font-display font-bold text-lg text-ocean-700 mb-1">
+                {t('allowlistTitle')}
+              </h3>
+              <p className="text-xs text-ocean-500 mb-3">{t('allowlistHint')}</p>
+              <p className="mb-3 text-xs font-bold text-ocean-600">
+                {t('currentIp')}: <span dir="ltr">{currentIp || '–'}</span>
+              </p>
+              <textarea
+                value={allowlist}
+                onChange={(e) => setAllowlist(e.target.value)}
+                rows={2}
+                dir="ltr"
+                placeholder="203.0.113.0/24, 198.51.100.7"
+                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+              />
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  onClick={saveAllowlist}
+                  disabled={savingAllowlist}
+                  className="rounded-full bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-sm font-bold text-white transition-colors disabled:opacity-60"
+                >
+                  {savingAllowlist ? t('saving') : t('saveAllowlist')}
+                </button>
+                {allowlistMsg && (
+                  <span className="text-sm font-bold text-ocean-600">{allowlistMsg}</span>
+                )}
+              </div>
             </div>
           )}
 
@@ -423,12 +565,24 @@ export default function AdminUsers() {
                             ) : null}
                           </td>
                           <td className="px-4 py-3 text-ocean-600">
-                            {u.name || '-'}
-                            {self ? (
-                              <span className="ms-2">
-                                <AdminBadge tone="gold">{t('you')}</AdminBadge>
+                            <div className="flex items-center gap-2">
+                              {u.profile_photo_url && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={u.profile_photo_url}
+                                  alt=""
+                                  className="h-7 w-7 rounded-full border border-emerald-100 object-cover"
+                                />
+                              )}
+                              <span>
+                                {u.name || '-'}
+                                {self ? (
+                                  <span className="ms-2">
+                                    <AdminBadge tone="gold">{t('you')}</AdminBadge>
+                                  </span>
+                                ) : null}
                               </span>
-                            ) : null}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             {leader ? (
@@ -474,9 +628,16 @@ export default function AdminUsers() {
                                   dir="ltr"
                                   className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
                                 />
+                                <input
+                                  value={editPhoto}
+                                  onChange={(e) => setEditPhoto(e.target.value)}
+                                  placeholder={t('photo')}
+                                  dir="ltr"
+                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                />
                                 <div className="flex gap-2">
                                   <button
-                                    onClick={() => saveEditUser(u.id)}
+                                    onClick={() => saveEditUser(u)}
                                     disabled={busyId === u.id}
                                     className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                                   >
@@ -514,6 +675,16 @@ export default function AdminUsers() {
                                   >
                                     <Unlock className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                                     {t('unlock')}
+                                  </button>
+                                )}
+                                {u.is_active && (
+                                  <button
+                                    onClick={() => resendOtp(u)}
+                                    disabled={busyId === u.id}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors disabled:opacity-50"
+                                  >
+                                    <Send className="h-3.5 w-3.5" aria-hidden="true" />{' '}
+                                    {t('resendOtp')}
                                   </button>
                                 )}
                                 {!self && !leader && (

@@ -208,6 +208,12 @@ export function AdminShell({
 
   return (
     <main className={`min-h-screen bg-sand-100 pb-12 ${theme === 'dark' ? 'admin-dark' : ''}`}>
+      <a
+        href="#admin-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ocean-800 focus:shadow"
+      >
+        {t('تخطي إلى المحتوى', 'Skip to content')}
+      </a>
       <header className="bg-ocean-900 text-sand-100 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-50 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -297,7 +303,7 @@ export function AdminShell({
           </a>
         </div>
       )}
-      {children}
+      <div id="admin-content">{children}</div>
     </main>
   );
 }

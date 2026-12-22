@@ -143,12 +143,19 @@ export const FALLBACK_DEPOSIT_LINKS: Record<string, string> = {
 };
 
 /** Navigation targets whitelist for [GO:<id>] tags. */
-export const FALLBACK_NAVIGATION_TARGETS: Record<string, { label: string; href: string; sectionId: string; tabId?: string }> = {
+export const FALLBACK_NAVIGATION_TARGETS: Record<
+  string,
+  { label: string; href: string; sectionId: string; tabId?: string }
+> = {
   home: { label: 'الرئيسية', href: '/', sectionId: 'top' },
   destinations: { label: 'الوجهات', href: '/#destinations', sectionId: 'destinations' },
   packages: { label: 'الباقات الشاملة', href: '/#packages', sectionId: 'packages' },
   services: { label: 'الخدمات', href: '/#services', sectionId: 'services' },
-  'extra-services': { label: 'خدمات إضافية', href: '/#extra-services', sectionId: 'extra-services' },
+  'extra-services': {
+    label: 'خدمات إضافية',
+    href: '/#extra-services',
+    sectionId: 'extra-services'
+  },
   'why-us': { label: 'لماذا نورث ستار', href: '/#why-us', sectionId: 'why-us' },
   booking: { label: 'احجز الآن', href: '/#book', sectionId: 'book' },
   ecommerce: { label: 'المتجر الإلكتروني', href: '/ecommerce/', sectionId: 'top' },

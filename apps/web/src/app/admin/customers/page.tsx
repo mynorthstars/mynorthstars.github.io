@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users2, Search, MessageCircle, Download, Inbox } from 'lucide-react';
+import { Users2, Search, MessageCircle, Mail, Download, Inbox } from 'lucide-react';
 
 import {
   AdminBadge,
@@ -387,7 +387,18 @@ export default function AdminCustomers() {
                       >
                         <td className="px-4 py-3 font-bold text-ocean-800">{c.name || '-'}</td>
                         <td className="px-4 py-3 text-ocean-700" dir="ltr">
-                          {c.email || '-'}
+                          {c.email ? (
+                            <a
+                              href={'mailto:' + c.email}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 text-emerald-700 hover:underline"
+                            >
+                              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                              {c.email}
+                            </a>
+                          ) : (
+                            '-'
+                          )}
                         </td>
                         <td className="px-4 py-3 text-ocean-600" dir="ltr">
                           {c.phone || '-'}

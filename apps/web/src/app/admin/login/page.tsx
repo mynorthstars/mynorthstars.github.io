@@ -62,6 +62,7 @@ const TR = {
     error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
     invalidOtp: 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
     otpExpired: 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
+    ipBlocked: 'عنوان IP الخاص بك غير مسموح له بالوصول إلى لوحة الإدارة.',
     locked:
       'تم قفل الحساب مؤقتًا بعد محاولات خاطئة متكررة. حاول بعد ١٥ دقيقة أو اطلب من المدير العام فتح القفل.',
     backToSite: 'العودة للموقع',
@@ -92,6 +93,7 @@ const TR = {
     error: 'An error occurred. Please try again.',
     invalidOtp: 'Invalid or expired verification code.',
     otpExpired: 'The code expired. Request a new one.',
+    ipBlocked: 'Your IP address is not allowed to access the admin panel.',
     locked:
       'Account temporarily locked after repeated wrong codes. Try again in 15 minutes or ask a super admin to unlock it.',
     backToSite: 'Back to website',
@@ -134,6 +136,7 @@ export default function AdminLogin() {
     if (code === 'account_locked') return t('locked');
     if (code === 'otp_expired') return t('otpExpired');
     if (code === 'invalid_otp') return t('invalidOtp');
+    if (code === 'ip_not_allowed') return t('ipBlocked');
     return code || t('error');
   };
 

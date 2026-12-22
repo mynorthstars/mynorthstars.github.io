@@ -82,6 +82,11 @@ do not expect revenue from the others. Old URLs `products.html` and
 - `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
 - `DELETE /api/admin/users/:id` – delete admin user (super_admin)
 - `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET/POST /api/admin/auth/backup-codes` – 2FA backup codes (generate shows codes once)
+- `POST /api/admin/orders/:ref/receipt` – resend booking receipt email
+- `POST /api/admin/orders/:ref/refund` – initiate a Stripe refund (super_admin)
+- `POST /api/admin/users/:id/send-otp` – resend login OTP (super_admin)
+- `GET/PUT /api/admin/security/ip-allowlist` – admin IP allowlist (super_admin)
 - `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
 - `GET /api/admin/auth/me` / `PUT` – current session user + profile update
 - `POST /api/admin/auth/refresh` – sliding session refresh
@@ -323,6 +328,11 @@ The Worker runs at `https://northstars.my/api/*` and handles:
 - `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
 - `DELETE /api/admin/users/:id` – delete admin user (super_admin)
 - `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET/POST /api/admin/auth/backup-codes` – 2FA backup codes (generate shows codes once)
+- `POST /api/admin/orders/:ref/receipt` – resend booking receipt email
+- `POST /api/admin/orders/:ref/refund` – initiate a Stripe refund (super_admin)
+- `POST /api/admin/users/:id/send-otp` – resend login OTP (super_admin)
+- `GET/PUT /api/admin/security/ip-allowlist` – admin IP allowlist (super_admin)
 - `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
 - `GET /api/admin/auth/me` / `PUT` – current session user + profile update
 - `POST /api/admin/auth/refresh` – sliding session refresh
@@ -577,6 +587,11 @@ The Worker runs at `https://northstars.my/api/*` and handles:
 - `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
 - `DELETE /api/admin/users/:id` – delete admin user (super_admin)
 - `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET/POST /api/admin/auth/backup-codes` – 2FA backup codes (generate shows codes once)
+- `POST /api/admin/orders/:ref/receipt` – resend booking receipt email
+- `POST /api/admin/orders/:ref/refund` – initiate a Stripe refund (super_admin)
+- `POST /api/admin/users/:id/send-otp` – resend login OTP (super_admin)
+- `GET/PUT /api/admin/security/ip-allowlist` – admin IP allowlist (super_admin)
 - `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
 - `GET /api/admin/auth/me` / `PUT` – current session user + profile update
 - `POST /api/admin/auth/refresh` – sliding session refresh
@@ -824,6 +839,11 @@ The Worker runs at `https://northstars.my/api/*` and handles:
 - `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
 - `DELETE /api/admin/users/:id` – delete admin user (super_admin)
 - `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET/POST /api/admin/auth/backup-codes` – 2FA backup codes (generate shows codes once)
+- `POST /api/admin/orders/:ref/receipt` – resend booking receipt email
+- `POST /api/admin/orders/:ref/refund` – initiate a Stripe refund (super_admin)
+- `POST /api/admin/users/:id/send-otp` – resend login OTP (super_admin)
+- `GET/PUT /api/admin/security/ip-allowlist` – admin IP allowlist (super_admin)
 - `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
 - `GET /api/admin/auth/me` / `PUT` – current session user + profile update
 - `POST /api/admin/auth/refresh` – sliding session refresh
@@ -1071,6 +1091,11 @@ The Worker runs at `https://northstars.my/api/*` and handles:
 - `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
 - `DELETE /api/admin/users/:id` – delete admin user (super_admin)
 - `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET/POST /api/admin/auth/backup-codes` – 2FA backup codes (generate shows codes once)
+- `POST /api/admin/orders/:ref/receipt` – resend booking receipt email
+- `POST /api/admin/orders/:ref/refund` – initiate a Stripe refund (super_admin)
+- `POST /api/admin/users/:id/send-otp` – resend login OTP (super_admin)
+- `GET/PUT /api/admin/security/ip-allowlist` – admin IP allowlist (super_admin)
 - `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
 - `GET /api/admin/auth/me` / `PUT` – current session user + profile update
 - `POST /api/admin/auth/refresh` – sliding session refresh

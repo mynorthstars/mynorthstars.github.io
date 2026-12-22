@@ -19,10 +19,14 @@
 //     POST /api/admin/auth/logout       invalidate session
 //     POST /api/admin/auth/refresh      extend the current session (sliding TTL)
 //     GET  /api/admin/auth/me           get current session user
-//     PUT  /api/admin/auth/me           update own name / photo
+//     PUT  /api/admin/auth/me           update own name / email / photo
+//     GET  /api/admin/auth/backup-codes remaining 2FA backup codes
+//     POST /api/admin/auth/backup-codes generate 10 new backup codes (replaces old)
 //     GET  /api/admin/orders            list paid orders + leads (RBAC)
 //     GET  /api/admin/orders/:ref       order detail
 //     PUT  /api/admin/orders/:ref/status  set paid/fulfilled/cancelled/refunded (+ notes)
+//     POST /api/admin/orders/:ref/receipt resend the booking receipt email (admin+)
+//     POST /api/admin/orders/:ref/refund  initiate a Stripe refund (super_admin)
 //     GET  /api/admin/reports           list stored daily reports
 //     POST /api/admin/reports/run       generate today's report
 //     DELETE /api/admin/reports/:date   delete a stored report (super_admin)
@@ -41,12 +45,19 @@
 //     GET  /api/admin/users             list admin users (super_admin only)
 //     POST /api/admin/users             create admin user (super_admin only)
 //     PUT  /api/admin/users/:id         update role/active/name/alias/unlock (super_admin)
+//     POST /api/admin/users/:id/send-otp resend login OTP to a user (super_admin)
 //     DELETE /api/admin/users/:id       delete admin user (super_admin)
 //     GET  /api/admin/sessions          list own sessions
 //     DELETE /api/admin/sessions/:id    revoke a session
-//     GET  /api/admin/audit             audit logs (super_admin/admin, limit/offset/from/to)
+//     GET/PUT /api/admin/security/ip-allowlist  admin IP allowlist (super_admin)
+//     GET  /api/admin/audit             audit logs (super_admin/admin, limit/offset/from/to/user/action/resource)
 //     GET  /api/admin/health            DB/KV/Integration status
 //     GET  /api/admin/rtc/ice           WebRTC ICE servers (STUN + short-lived TURN)
+//   STAFF (RBAC):
+//     GET/POST /api/admin/staff/threads              list/create threads
+//     GET/POST /api/admin/staff/threads/:id/messages list/send messages
+//     PUT  /api/admin/staff/threads/:id/archive      archive a thread (members)
+//     POST /api/admin/staff/inquiries/reply          reply to an inquiry by email (admin+)
 //   ADMIN LEGACY (token-based, kept for backwards compat):
 //     GET  /api/admin/orders?token=xxx
 //     GET  /api/reports?token=xxx
@@ -99,6 +110,40 @@ function clientIP(request) {
   return (
     request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown'
   );
+}
+
+// ---------- Admin IP allowlist (opt-in) ----------
+// Entries: exact IPv4/IPv6, or IPv4 CIDR (e.g. 203.0.113.0/24). Empty = allow all.
+
+function ipv4ToInt(ip) {
+  const parts = String(ip).split('.');
+  if (parts.length !== 4) return null;
+  const nums = parts.map((p) => parseInt(p, 10));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+  return ((nums[0] << 24) >>> 0) + (nums[1] << 16) + (nums[2] << 8) + nums[3];
+}
+
+function ipMatchesEntry(ip, entry) {
+  const e = String(entry).trim();
+  if (!e) return false;
+  if (e === ip) return true;
+  if (!e.includes('/')) return false;
+  const [range, bitsRaw] = e.split('/');
+  const bits = parseInt(bitsRaw, 10);
+  if (!range || !Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+  const ipInt = ipv4ToInt(ip);
+  const rangeInt = ipv4ToInt(range);
+  if (ipInt === null || rangeInt === null) return false;
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return (ipInt & mask) === (rangeInt & mask);
+}
+
+function ipAllowed(ip, listRaw) {
+  const entries = String(listRaw || '')
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  if (!entries.length) return true;
+  return entries.some((e) => ipMatchesEntry(ip, e));
 }
 
 function cors(allowedOrigin) {
@@ -176,6 +221,10 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   locked_until TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS admin_kv (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
 CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE NOT NULL COLLATE NOCASE,
@@ -195,6 +244,13 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   ip TEXT,
   user_agent TEXT
+);
+CREATE TABLE IF NOT EXISTS backup_codes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS stock_items (
   id TEXT PRIMARY KEY,
@@ -308,6 +364,7 @@ CREATE INDEX IF NOT EXISTS idx_admin_users_email ON admin_users(email);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_user ON admin_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token ON admin_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON admin_sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_backup_codes_user ON backup_codes(user_id);
 CREATE INDEX IF NOT EXISTS idx_stock_items_type ON stock_items(type);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_item ON stock_adjustments(stock_item_id);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_created ON stock_adjustments(created_at);
@@ -410,6 +467,25 @@ async function getSessionUser(DB, token) {
     role: row.role,
     sessionId: row.id
   };
+}
+
+/** Consume a one-time backup code (2FA fallback when email OTP is unavailable). */
+async function consumeBackupCode(DB, userId, code) {
+  const normalized = String(code || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+  if (!normalized) return false;
+  const hash = await sha256Hex(normalized);
+  const row = await DB.prepare(
+    'SELECT id FROM backup_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL'
+  )
+    .bind(userId, hash)
+    .first();
+  if (!row) return false;
+  await DB.prepare("UPDATE backup_codes SET used_at = datetime('now') WHERE id = ?")
+    .bind(row.id)
+    .run();
+  return true;
 }
 
 // ---------- Login lockout ----------
@@ -1320,28 +1396,12 @@ async function buildAnalyticsReport(env) {
     escapeHtml(titleText) +
     '</h3>';
 
-  const deltaBadge = (value) => {
-    const up = value > 0;
-    const flat = !value;
-    const bg = flat ? '#eef1f3' : up ? '#e6f7ef' : '#fdecea';
-    const color = flat ? '#54646e' : up ? '#12805c' : '#c0392b';
-    const arrow = flat ? '' : up ? '▲ +' : '▼ ';
-    return (
-      '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:' +
-      bg +
-      ';color:' +
-      color +
-      ';font-size:12px;font-weight:700;">' +
-      arrow +
-      value +
-      '%</span>'
-    );
-  };
-
-  const kpiCard = (label, value, delta) => {
-    const d = delta ? (delta > 0 ? '+' : '') + delta + '%' : '';
-    const dColor = delta > 0 ? '#12805c' : delta < 0 ? '#c0392b' : '#54646e';
-    const arrow = delta > 0 ? '▲' : delta < 0 ? '▼' : '–';
+  const kpiCard = (label, value, deltaText) => {
+    const text = String(deltaText == null ? '' : deltaText);
+    const positive = text.startsWith('+');
+    const negative = text.startsWith('-');
+    const dColor = positive ? '#12805c' : negative ? '#c0392b' : '#54646e';
+    const arrow = positive ? '▲' : negative ? '▼' : '';
     return (
       '<td style="padding:0 6px;vertical-align:top;" width="25%">' +
       '<div style="background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:14px 16px;">' +
@@ -1354,12 +1414,12 @@ async function buildAnalyticsReport(env) {
       '<div style="margin-top:7px;font-size:10.5px;font-weight:700;color:' +
       dColor +
       ';">' +
-      arrow +
-      ' ' +
-      Math.abs(delta) +
-      '%</div>' +
+      (arrow ? arrow + ' ' : '') +
+      escapeHtml(text.replace(/^[+-]/, '')) +
+      '</div>' +
       '</div></td>'
     );
+  };
 
   const calloutBox = (calloutText) => {
     return (
@@ -1421,15 +1481,6 @@ async function buildAnalyticsReport(env) {
         )
         .join('')
     : '<tr><td style="font-size:13px;color:#54646e;">not available</td></tr>';
-
-  const referrerLine = topReferrers.length
-    ? '<p style="margin:8px 0 0;font-size:12px;color:#8a9aa3;">Referrers: ' +
-      topReferrers
-        .slice(0, 5)
-        .map((r) => escapeHtml(r.label) + ' (' + fmt(r.count) + ')')
-        .join(' · ') +
-      '</p>'
-    : '';
 
   const activityCard = (label, value, accent) =>
     '<td style="padding:0 6px;vertical-align:top;" width="25%">' +
@@ -1584,7 +1635,6 @@ async function sendAnalyticsReportEmail(env) {
 }
 
 // ---------- Main request handler ----------
-}
 
 export default {
   async fetch(request, env, _ctx) {
@@ -1672,6 +1722,7 @@ export default {
             packageId,
             mode: packageId.endsWith(':deposit') ? 'deposit' : 'full',
             travelDate: meta.travel_date || '',
+            addons: meta.addons ? String(meta.addons).split(',').filter(Boolean) : [],
             at: new Date().toISOString()
           };
           await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
@@ -1911,6 +1962,7 @@ export default {
       );
       form.set('metadata[package_id]', pkgId + ':' + mode);
       form.set('metadata[travel_date]', date);
+      if (addons.length) form.set('metadata[addons]', addons.join(',').slice(0, 500));
 
       const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
@@ -2023,6 +2075,13 @@ export default {
     // ---------- ADMIN ROUTES (D1 + RBAC) ----------
 
     if (path.startsWith(ADMIN_PATH_PREFIX) && env.ADMIN_DB) {
+      // Optional admin IP allowlist (opt-in; empty config = allow all).
+      // Enforced for every admin route, including login.
+      const allowlistRaw = await env.ORDERS.get('config:admin_ip_allowlist');
+      if (allowlistRaw && allowlistRaw.trim() && !ipAllowed(clientIP(request), allowlistRaw)) {
+        return json({ error: 'ip_not_allowed', ip: clientIP(request) }, 403, corsHeaders);
+      }
+
       // ----- Auth routes (no session required) -----
       if (path === '/api/admin/auth/request-otp' && method === 'POST') {
         const body = await readBody(request);
@@ -2144,19 +2203,24 @@ export default {
         )
           .bind('otp_' + user.id, user.id)
           .first();
-        if (!session) {
-          await recordOtpFailure(env.ADMIN_DB, user.id);
-          return json({ error: 'invalid_otp' }, 401, corsHeaders);
-        }
-        if (new Date(session.expires_at) <= new Date()) {
-          await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
-            .bind('otp_' + user.id)
-            .run();
-          await recordOtpFailure(env.ADMIN_DB, user.id);
-          return json({ error: 'otp_expired' }, 401, corsHeaders);
-        }
         const otpHash = await sha256Hex(otp);
-        if (session.token_hash !== otpHash) {
+        const otpMatches =
+          session &&
+          new Date(session.expires_at) > new Date() &&
+          session.token_hash === otpHash;
+        let viaBackupCode = false;
+        if (!otpMatches) {
+          // Fallback: a one-time backup code works even without an OTP session.
+          viaBackupCode = await consumeBackupCode(env.ADMIN_DB, user.id, otp);
+        }
+        if (!otpMatches && !viaBackupCode) {
+          if (session && new Date(session.expires_at) <= new Date()) {
+            await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
+              .bind('otp_' + user.id)
+              .run();
+            await recordOtpFailure(env.ADMIN_DB, user.id);
+            return json({ error: 'otp_expired' }, 401, corsHeaders);
+          }
           await recordOtpFailure(env.ADMIN_DB, user.id);
           return json({ error: 'invalid_otp' }, 401, corsHeaders);
         }
@@ -2189,7 +2253,7 @@ export default {
           'login',
           'admin_session',
           sessionId,
-          'OTP login',
+          viaBackupCode ? 'Backup-code login' : 'OTP login',
           clientIP(request)
         );
         return json(
@@ -2248,7 +2312,12 @@ export default {
         const token = auth.replace(/^Bearer\s/i, '').trim();
         const user = await getSessionUser(env.ADMIN_DB, token);
         if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
-        return json({ ok: true, user }, 200, corsHeaders);
+        const profile = await env.ADMIN_DB.prepare(
+          'SELECT id, email, alias_email, name, role, profile_photo_url FROM admin_users WHERE id = ?'
+        )
+          .bind(user.id)
+          .first();
+        return json({ ok: true, user: profile || user }, 200, corsHeaders);
       }
 
       if (path === '/api/admin/auth/me' && method === 'PUT') {
@@ -2275,6 +2344,23 @@ export default {
           fields.push('profile_photo_url = ?');
           values.push(photoUrl || null);
         }
+        let emailChanged = '';
+        if (body.email !== undefined) {
+          const newEmail = String(body.email).trim().toLowerCase().slice(0, 160);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail))
+            return json({ error: 'invalid_email' }, 400, corsHeaders);
+          if (newEmail !== String(user.email).toLowerCase()) {
+            const taken = await env.ADMIN_DB.prepare(
+              'SELECT id FROM admin_users WHERE email = ? AND id != ?'
+            )
+              .bind(newEmail, user.id)
+              .first();
+            if (taken) return json({ error: 'email_taken' }, 409, corsHeaders);
+            fields.push('email = ?');
+            values.push(newEmail);
+            emailChanged = user.email + ' -> ' + newEmail;
+          }
+        }
         if (!fields.length) return json({ error: 'nothing_to_update' }, 400, corsHeaders);
         values.push(user.id);
         await env.ADMIN_DB.prepare(
@@ -2288,11 +2374,11 @@ export default {
           'update_own_profile',
           'admin_user',
           user.id,
-          'Updated own profile',
+          emailChanged ? 'Updated own profile (email: ' + emailChanged + ')' : 'Updated own profile',
           clientIP(request)
         );
         const updated = await env.ADMIN_DB.prepare(
-          'SELECT id, email, name, role, profile_photo_url FROM admin_users WHERE id = ?'
+          'SELECT id, email, alias_email, name, role, profile_photo_url FROM admin_users WHERE id = ?'
         )
           .bind(user.id)
           .first();
@@ -2361,6 +2447,15 @@ export default {
               total: r.total,
               currency: r.currency,
               email: r.email,
+              customerName: r.customerName,
+              phone: r.phone,
+              packageId: r.packageId,
+              mode: r.mode,
+              travelDate: r.travelDate,
+              addons: r.addons || [],
+              refund_id: r.refund_id,
+              refund_amount: r.refund_amount,
+              refunded_at: r.refunded_at,
               at: r.at,
               status: r.status || 'paid',
               notes: r.notes || '',
@@ -2660,6 +2755,9 @@ export default {
         const offset = Math.max(parseInt(url.searchParams.get('offset') || '0', 10) || 0, 0);
         const from = (url.searchParams.get('from') || '').trim();
         const to = (url.searchParams.get('to') || '').trim();
+        const userId = (url.searchParams.get('user_id') || '').trim();
+        const action = (url.searchParams.get('action') || '').trim();
+        const resourceType = (url.searchParams.get('resource_type') || '').trim();
         const conditions = [];
         const filterParams = [];
         if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
@@ -2669,6 +2767,18 @@ export default {
         if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
           conditions.push('al.created_at <= ?');
           filterParams.push(to + ' 23:59:59');
+        }
+        if (userId) {
+          conditions.push('al.user_id = ?');
+          filterParams.push(userId);
+        }
+        if (action) {
+          conditions.push('al.action = ?');
+          filterParams.push(action);
+        }
+        if (resourceType) {
+          conditions.push('al.resource_type = ?');
+          filterParams.push(resourceType);
         }
         const whereSql = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
         const logs = await env.ADMIN_DB.prepare(
@@ -2693,8 +2803,29 @@ export default {
           'Viewed audit logs',
           clientIP(request)
         );
+        const actions = await env.ADMIN_DB.prepare(
+          'SELECT DISTINCT action FROM audit_logs ORDER BY action'
+        ).all();
+        const resourceTypes = await env.ADMIN_DB.prepare(
+          'SELECT DISTINCT resource_type FROM audit_logs ORDER BY resource_type'
+        ).all();
+        const actors = await env.ADMIN_DB.prepare(
+          `SELECT DISTINCT al.user_id, u.email FROM audit_logs al
+           LEFT JOIN admin_users u ON u.id = al.user_id
+           WHERE al.user_id IS NOT NULL ORDER BY u.email`
+        ).all();
         return json(
-          { logs: logs.results, total: totalRow ? totalRow.c : 0, limit, offset },
+          {
+            logs: logs.results,
+            total: totalRow ? totalRow.c : 0,
+            limit,
+            offset,
+            facets: {
+              actions: actions.results.map((r) => r.action),
+              resourceTypes: resourceTypes.results.map((r) => r.resource_type),
+              users: actors.results.map((r) => ({ id: r.user_id, email: r.email || r.user_id }))
+            }
+          },
           200,
           corsHeaders
         );
@@ -2955,6 +3086,146 @@ export default {
         return json({ order: JSON.parse(raw) }, 200, corsHeaders);
       }
 
+      // Resend the booking receipt to the customer by email.
+      const orderReceiptMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/receipt$/);
+      if (orderReceiptMatch && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderReceiptMatch[1]);
+        const raw = await env.ORDERS.get('order:' + ref);
+        if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        const record = JSON.parse(raw);
+        if (!record.email) return json({ error: 'order_has_no_email' }, 400, corsHeaders);
+        const money = ((Number(record.amount) || 0) / 100).toLocaleString('en-MY');
+        const lines = [
+          'مرحبًا ' + (record.customerName || '') + '،',
+          '',
+          'شكرًا لحجزك مع نورث ستار للسياحة والسفر. هذه تفاصيل حجزك:',
+          '',
+          'رقم الحجز: ' + record.ref,
+          'الباقة: ' + (record.packageId || '-'),
+          'نوع الدفع: ' + (record.mode === 'deposit' ? 'دفعة حجز' : 'دفع كامل'),
+          'المبلغ المدفوع: ' + money + ' MYR',
+          'تاريخ السفر: ' + (record.travelDate || 'غير محدد'),
+          'تاريخ الدفع: ' + (record.at || ''),
+          '',
+          'فريقنا سيتواصل معك قريبًا لتأكيد باقي التفاصيل.',
+          'للتواصل عبر واتساب: +601157829925',
+          '',
+          'NorthStars Group – فريق الإدارة'
+        ];
+        const mail = await sendEmail(
+          env,
+          env.ORDERS,
+          'تأكيد الحجز ' + record.ref + ' – نورث ستار',
+          lines.join('\n'),
+          [record.email]
+        );
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'resend_receipt',
+          'order',
+          ref,
+          'Receipt email ' + (mail.sent ? 'sent' : 'failed') + ' to ' + record.email,
+          clientIP(request)
+        );
+        return json(
+          { ok: mail.sent, email_sent: mail.sent, reason: mail.reason || '' },
+          mail.sent ? 200 : 502,
+          corsHeaders
+        );
+      }
+
+      // Initiate a Stripe refund for a paid order (super_admin only).
+      // Optional body: { amount } in cents for a partial refund.
+      const orderRefundMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/refund$/);
+      if (orderRefundMatch && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderRefundMatch[1]);
+        const raw = await env.ORDERS.get('order:' + ref);
+        if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        const record = JSON.parse(raw);
+        if (record.refund_id) {
+          return json({ error: 'already_refunded', refund_id: record.refund_id }, 409, corsHeaders);
+        }
+        if (!record.sessionId) return json({ error: 'no_stripe_session' }, 400, corsHeaders);
+        const stripeKey = await stripeKeyFor(env, env.ORDERS, record.packageId);
+        if (!stripeKey) return json({ error: 'stripe_not_configured' }, 503, corsHeaders);
+        const sessionRes = await fetch(
+          'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(record.sessionId),
+          { headers: { Authorization: 'Bearer ' + stripeKey } }
+        );
+        const sessionData = await sessionRes.json().catch(() => ({}));
+        if (!sessionRes.ok) {
+          return json(
+            {
+              error: 'stripe_error',
+              detail: String((sessionData.error && sessionData.error.message) || '').slice(0, 200)
+            },
+            502,
+            corsHeaders
+          );
+        }
+        const paymentIntent = sessionData.payment_intent;
+        if (!paymentIntent) return json({ error: 'no_payment_intent' }, 400, corsHeaders);
+        const body = await readBody(request).catch(() => ({}));
+        const refundForm = new URLSearchParams();
+        refundForm.set('payment_intent', String(paymentIntent));
+        if (body.amount !== undefined) {
+          const amount = parseInt(body.amount, 10);
+          const paid = Number(record.amount) || 0;
+          if (!Number.isFinite(amount) || amount <= 0 || amount > paid) {
+            return json({ error: 'invalid_refund_amount' }, 400, corsHeaders);
+          }
+          refundForm.set('amount', String(amount));
+        }
+        const refundRes = await fetch('https://api.stripe.com/v1/refunds', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + stripeKey,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: refundForm.toString()
+        });
+        const refundData = await refundRes.json().catch(() => ({}));
+        if (!refundRes.ok) {
+          return json(
+            {
+              error: 'refund_failed',
+              detail: String((refundData.error && refundData.error.message) || '').slice(0, 200)
+            },
+            502,
+            corsHeaders
+          );
+        }
+        record.status = 'refunded';
+        record.refund_id = refundData.id;
+        record.refund_amount = refundData.amount;
+        record.refunded_at = new Date().toISOString();
+        record.refunded_by = sessionUser.email;
+        record.updated_at = record.refunded_at;
+        record.updated_by = sessionUser.email;
+        await env.ORDERS.put('order:' + ref, JSON.stringify(record));
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'refund_order',
+          'order',
+          ref,
+          'Stripe refund ' + refundData.id + ' (' + refundData.amount + ' cents)',
+          clientIP(request)
+        );
+        return json(
+          {
+            ok: true,
+            refund: { id: refundData.id, amount: refundData.amount, status: refundData.status },
+            order: record
+          },
+          200,
+          corsHeaders
+        );
+      }
+
       // ----- Stock: create / update / delete / history -----
       if (path === '/api/admin/stock' && method === 'POST') {
         if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
@@ -3119,6 +3390,89 @@ export default {
         return json({ ok: true }, 200, corsHeaders);
       }
 
+      // ----- Backup codes (2FA fallback when email OTP is unavailable) -----
+      if (path === '/api/admin/auth/backup-codes' && method === 'GET') {
+        const row = await env.ADMIN_DB.prepare(
+          'SELECT COUNT(*) AS c FROM backup_codes WHERE user_id = ? AND used_at IS NULL'
+        )
+          .bind(sessionUser.id)
+          .first();
+        return json({ remaining: row ? row.c : 0 }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/auth/backup-codes' && method === 'POST') {
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const codes = [];
+        for (let i = 0; i < 10; i++) {
+          let raw = '';
+          for (let j = 0; j < 8; j++) {
+            raw += alphabet[crypto.getRandomValues(new Uint8Array(1))[0] % alphabet.length];
+          }
+          codes.push(raw.slice(0, 4) + '-' + raw.slice(4));
+        }
+        await env.ADMIN_DB.prepare('DELETE FROM backup_codes WHERE user_id = ?')
+          .bind(sessionUser.id)
+          .run();
+        for (const code of codes) {
+          const hash = await sha256Hex(code.replace(/-/g, ''));
+          await env.ADMIN_DB.prepare(
+            'INSERT INTO backup_codes (id, user_id, code_hash) VALUES (?, ?, ?)'
+          )
+            .bind(makeId(), sessionUser.id, hash)
+            .run();
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'generate_backup_codes',
+          'admin_user',
+          sessionUser.id,
+          'Generated 10 new backup codes',
+          clientIP(request)
+        );
+        return json({ ok: true, codes }, 200, corsHeaders);
+      }
+
+      // ----- Admin IP allowlist settings (super_admin) -----
+      if (path === '/api/admin/security/ip-allowlist' && method === 'GET') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const raw = await env.ORDERS.get('config:admin_ip_allowlist');
+        return json({ allowlist: raw || '', current_ip: clientIP(request) }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/security/ip-allowlist' && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const value = String(body.allowlist || '')
+          .trim()
+          .slice(0, 2000);
+        const entries = value.split(/[\s,]+/).filter(Boolean);
+        for (const entry of entries) {
+          const [range, bits] = entry.split('/');
+          const isV4 = ipv4ToInt(range) !== null;
+          const isV6 = range.includes(':');
+          const bitsNum = bits === undefined ? null : parseInt(bits, 10);
+          if (
+            (!isV4 && !isV6) ||
+            (bits !== undefined && (!isV4 || !Number.isInteger(bitsNum) || bitsNum < 0 || bitsNum > 32))
+          ) {
+            return json({ error: 'invalid_allowlist_entry', entry }, 400, corsHeaders);
+          }
+        }
+        if (value) await env.ORDERS.put('config:admin_ip_allowlist', value);
+        else await env.ORDERS.delete('config:admin_ip_allowlist');
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_ip_allowlist',
+          'security',
+          'ip_allowlist',
+          value ? 'Allowlist set (' + entries.length + ' entries)' : 'Allowlist cleared',
+          clientIP(request)
+        );
+        return json({ ok: true, allowlist: value }, 200, corsHeaders);
+      }
+
       // ----- Update admin user (active flag, name, alias) -----
       const userUpdateMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
       if (userUpdateMatch && method === 'PUT') {
@@ -3196,6 +3550,44 @@ export default {
           clientIP(request)
         );
         return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Resend login OTP / invitation for a user (super_admin) -----
+      const userOtpMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/send-otp$/);
+      if (userOtpMatch && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = decodeURIComponent(userOtpMatch[1]);
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, email, is_active FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        if (!target.is_active) return json({ error: 'user_inactive' }, 400, corsHeaders);
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpHash = await sha256Hex(otp);
+        const expires = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
+        await env.ADMIN_DB.prepare(
+          `INSERT OR REPLACE INTO admin_sessions (id, user_id, token_hash, expires_at, ip, user_agent)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind('otp_' + userId, userId, otpHash, expires, clientIP(request), 'admin-resend')
+          .run();
+        const emailResult = await sendOtpEmail(env, target.email, otp, 'login');
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'resend_otp',
+          'admin_user',
+          userId,
+          'Resent login OTP to ' + target.email,
+          clientIP(request)
+        );
+        return json(
+          { ok: true, email_sent: emailResult.sent, reason: emailResult.reason || '' },
+          200,
+          corsHeaders
+        );
       }
 
       // ----- Health check -----
@@ -3422,6 +3814,32 @@ export default {
           .bind(threadId)
           .run();
         return json({ ok: true, id: messageId }, 200, corsHeaders);
+      }
+
+      // Archive / unarchive a thread (members only).
+      const staffArchiveMatch = path.match(/^\/api\/admin\/staff\/threads\/([^/]+)\/archive$/);
+      if (staffArchiveMatch && (method === 'PUT' || method === 'POST')) {
+        const threadId = decodeURIComponent(staffArchiveMatch[1]);
+        if (!(await staffIsMember(threadId))) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const body = await readBody(request).catch(() => ({}));
+        const archived = body.archived === false ? 0 : 1;
+        await env.ADMIN_DB.prepare(
+          "UPDATE staff_threads SET is_archived = ?, updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(archived, threadId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          archived ? 'archive_thread' : 'unarchive_thread',
+          'staff_thread',
+          threadId,
+          archived ? 'Archived thread' : 'Unarchived thread',
+          clientIP(request)
+        );
+        return json({ ok: true, archived: Boolean(archived) }, 200, corsHeaders);
       }
 
       // Reply to a customer inquiry by email (Cloudflare Email binding or Resend).
