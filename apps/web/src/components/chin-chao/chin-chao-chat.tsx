@@ -349,6 +349,11 @@ export function ChinChaoChat() {
               <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-sand-50 p-4">
                 {messages.map((m, i) => {
                   const target = m.target;
+                  // Also detect packages mentioned in the text so payment
+                  // buttons show even if the model omits [GO:<id>] tags.
+                  const textPackages = m.role === 'assistant'
+                    ? findPackagesInText(m.content)
+                    : [];
                   return (
                     <div
                       key={i}
@@ -382,6 +387,43 @@ export function ChinChaoChat() {
                             </a>
                             {renderPaymentButtons(target)}
                           </>
+                        )}
+                        {m.role === 'assistant' && textPackages.length > 0 && !target && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {textPackages.map((pkg) => {
+                              const payUrl = paymentUrlFor(pkg.id);
+                              const depUrl = depositUrlFor(pkg.id);
+                              if (!payUrl && !depUrl) return null;
+                              return (
+                                <div key={pkg.id} className="flex flex-col gap-1">
+                                  {payUrl && (
+                                    <a
+                                      href={payUrl}
+                                      target="_blank"
+                                      rel="noopener"
+                                      data-testid="pay-now"
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
+                                    >
+                                      <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                                      {t.payNow}
+                                    </a>
+                                  )}
+                                  {depUrl && (
+                                    <a
+                                      href={depUrl}
+                                      target="_blank"
+                                      rel="noopener"
+                                      data-testid="pay-deposit"
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100"
+                                    >
+                                      <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                                      {t.payDeposit}
+                                    </a>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
                     </div>
