@@ -24,17 +24,6 @@ import type { ChatTurn } from '@/workers/chinChao.protocol';
 // Server-only endpoint. No local model download is offered to regular users.
 const SERVER_CHAT_URL = 'https://northstars.my/api/chin-chao';
 
-/** Known non-catalog destinations the model sometimes hallucinates. */
-const HALLUCINATED_DESTINATIONS = [
-  'سريلانكا', 'سيريلانكا', 'sri lanka'
-];
-
-/** Check if text mentions a destination outside the catalogue. */
-function mentionsNonCatalogDestination(text: string): boolean {
-  const lower = text.toLowerCase();
-  return HALLUCINATED_DESTINATIONS.some((d) => lower.includes(d.toLowerCase()));
-}
-
 /** Levenshtein distance between two strings. */
 function levenshtein(a: string, b: string): number {
   const m = a.length;
@@ -194,18 +183,12 @@ export function ChinChaoChat() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'server_error');
       const { text: cleanText, target } = splitGoTag(data.reply || '');
-      // Reject responses that mention destinations outside the catalogue
-      // (model hallucination, e.g. suggesting Sri Lanka packages).
-      const safeText =
-        cleanText && mentionsNonCatalogDestination(cleanText)
-          ? uiLang === 'ar'
-            ? 'علمي محدود في ذلك.'
-            : 'My knowledge is limited on that.'
-          : cleanText;
-      if (safeText || target) {
+      // No blocking — basic conversation always works; system prompt constrains
+      // the model to catalog-only packages.
+      if (cleanText || target) {
         setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: safeText || (target ? target.label : ''), target }
+          { role: 'assistant', content: cleanText || (target ? target.label : ''), target }
         ]);
       }
       if (target && isExplicitNavigationRequest(content)) {
@@ -257,22 +240,9 @@ export function ChinChaoChat() {
 
     const next: Message[] = [...messages, { role: 'user', content }];
 
-    // Pre-check: if the user asks about a destination outside the catalogue
-    // (e.g. Lankawe/Sri Lanka), answer immediately with the limited-knowledge
-    // message without involving the AI model at all.
-    if (mentionsNonCatalogDestination(content)) {
-      const limitedMsg =
-        uiLang === 'ar' ? 'علمي محدود في ذلك.' : 'My knowledge is limited on that.';
-      setMessages((prev) => [...prev, { role: 'user', content }, { role: 'assistant', content: limitedMsg }]);
-      setInput('');
-      setGenerating(false);
-      setError('');
-      setStreamText('');
-      setSuggestedPackages([]);
-      return;
-    }
-
     // Find packages mentioned in the user's text to show as clickable capsules.
+    // No blocking — basic conversation always works; fuzzy matching only
+    // suggests catalog packages for misspelled destinations.
     const matches = findPackagesFuzzy(content);
     setSuggestedPackages(matches);
 
@@ -549,20 +519,6 @@ export function ChinChaoChat() {
                         {pkg.name}
                       </button>
                     ))}
-                  </div>
-                )}
-                {(() => {
-                  const last = messages[messages.length - 1];
-                  return (
-                    last?.role === 'user' &&
-                    suggestedPackages.length === 0 &&
-                    last.content.trim().length > 2
-                  );
-                })() && (
-                  <div className="mt-2 text-[10px] text-ocean-400">
-                    {uiLang === 'ar'
-                      ? 'غير متوفر في قائمتنا. يرجى اختيار باقة من القائمة أعلاه.'
-                      : 'Not in our catalog. Please choose a package from the list above.'}
                   </div>
                 )}
                 {(streamText || generating) && (
