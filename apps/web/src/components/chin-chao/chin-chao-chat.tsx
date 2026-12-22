@@ -22,6 +22,20 @@ import type { ChatTurn } from '@/workers/chinChao.protocol';
 // Server-only endpoint. No local model download is offered to regular users.
 const SERVER_CHAT_URL = 'https://northstars.my/api/chin-chao';
 
+/** Known non-catalog destinations the model sometimes hallucinates. */
+const HALLUCINATED_DESTINATIONS = [
+  'سريلانكا', 'lankawe', 'lanka', 'sri lanka'
+];
+
+/** Check if the model response mentions destinations outside the catalogue. */
+function mentionsNonCatalogDestination(text: string): boolean {
+  const lower = text.toLowerCase();
+  // Check for known hallucinated destinations
+  if (HALLUCINATED_DESTINATIONS.some((d) => lower.includes(d.toLowerCase())))
+    return true;
+  return false;
+}
+
 type Status = 'idle' | 'ready' | 'error';
 
 interface Message {
@@ -125,10 +139,18 @@ export function ChinChaoChat() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'server_error');
       const { text: cleanText, target } = splitGoTag(data.reply || '');
-      if (cleanText || target) {
+      // Reject responses that mention destinations outside the catalogue
+      // (model hallucination, e.g. suggesting Sri Lanka packages).
+      const safeText =
+        cleanText && mentionsNonCatalogDestination(cleanText)
+          ? uiLang === 'ar'
+            ? 'علمي محدود في ذلك.'
+            : 'My knowledge is limited on that.'
+          : cleanText;
+      if (safeText || target) {
         setMessages((prev) => [
           ...prev,
-          { role: 'assistant', content: cleanText || (target ? target.label : ''), target }
+          { role: 'assistant', content: safeText || (target ? target.label : ''), target }
         ]);
       }
       if (target && isExplicitNavigationRequest(content)) {
