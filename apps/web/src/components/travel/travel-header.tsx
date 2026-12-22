@@ -41,6 +41,7 @@ export function TravelHeader() {
             brand={brand}
             showDescriptor
             descriptor={t(brand.descriptor)}
+            secondaryClassName="hidden sm:block"
             tone="onLight"
             size="sm"
           />

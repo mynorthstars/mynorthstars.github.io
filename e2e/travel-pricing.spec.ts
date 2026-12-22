@@ -93,7 +93,12 @@ test('package selection and date survive a refresh', async ({ page }) => {
   await expect(page).toHaveURL(/package=malaysia-2/);
   await page.reload();
 
-  // URL state is restored by the wizard (card highlight is covered by travel-booking)
+  // The draft may have been saved before or after the card entry advanced the
+  // wizard, so accept either restored step and jump back to step 1 if needed.
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
+  if ((await page.locator('#wizPackage').count()) === 0) {
+    await page.getByTestId('booking-stepper').getByRole('button', { name: 'الباقة' }).click();
+  }
   await expect(page.locator('#wizPackage')).toHaveValue('malaysia-2');
   await expect(page.locator('#dateInput')).toHaveValue(OFF_SEASON_DATE);
   await expect(page).toHaveURL(/date=/);

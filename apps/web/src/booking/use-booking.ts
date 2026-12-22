@@ -246,15 +246,21 @@ export function useBooking(): UseBooking {
   }, [state, success, minDate, t, formatMoney]);
 
   const restart = useCallback(() => {
+    // A fresh booking must also clear the URL state, otherwise the
+    // follow-URL effect below would immediately re-apply the old package
+    // and jump back past step 1.
+    interactedRef.current = false;
     setState(initialBookingState());
     setSuccess(null);
     setError('');
+    selectPackage('');
+    setDate('');
     try {
       window.sessionStorage.removeItem(BOOKING_DRAFT_KEY);
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [selectPackage, setDate]);
 
   return {
     state,

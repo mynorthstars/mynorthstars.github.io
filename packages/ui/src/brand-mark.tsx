@@ -11,6 +11,8 @@ export interface BrandMarkProps {
   showTagline?: boolean;
   /** Translated descriptor override (for callers inside the i18n provider). */
   descriptor?: string;
+  /** Extra classes for the secondary (descriptor/tagline) line, e.g. responsive hiding. */
+  secondaryClassName?: string;
   /** Translated tagline override. */
   tagline?: string;
   tone?: BrandMarkTone;
@@ -27,6 +29,7 @@ export function BrandMark({
   showDescriptor = false,
   showTagline = false,
   descriptor,
+  secondaryClassName = '',
   tagline,
   tone = 'onDark',
   size = 'md',
@@ -61,7 +64,9 @@ export function BrandMark({
           {brand.name}
         </span>
         {secondary ? (
-          <span className={'block text-[11px] font-medium ' + detail}>{secondary}</span>
+          <span className={'block text-[11px] font-medium ' + detail + ' ' + secondaryClassName}>
+            {secondary}
+          </span>
         ) : null}
       </span>
     </span>

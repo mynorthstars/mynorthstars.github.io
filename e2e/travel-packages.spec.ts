@@ -101,6 +101,9 @@ test('choosing a product records it and the booking notice shows it', async ({ p
     'data-selected',
     'true'
   );
+  // Choosing a card advances to the details step; jump back to confirm the selection.
+  await expect(page.locator('#wizDate')).toBeVisible();
+  await page.getByTestId('booking-stepper').getByRole('button', { name: 'الباقة' }).click();
   await expect(page.locator('#wizPackage')).toHaveValue('malaysia-2');
 });
 
@@ -132,9 +135,13 @@ test('package content is translated on the English route', async ({ page }) => {
 test('no horizontal overflow on any migrated page at this viewport', async ({ page }) => {
   for (const path of ['/', '/en/', '/ms/ventures/', '/ecommerce/']) {
     await page.goto(path);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
+    const overflow = await page.evaluate(() => {
+      const doc = document.documentElement;
+      // Classic scrollbars are counted in scrollWidth by this engine, so
+      // subtract their width before measuring real content overflow.
+      const scrollbar = window.innerWidth - doc.clientWidth;
+      return doc.scrollWidth - doc.clientWidth - scrollbar;
+    });
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
