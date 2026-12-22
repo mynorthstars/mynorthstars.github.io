@@ -27,20 +27,85 @@ do not expect revenue from the others. Old URLs `products.html` and
 
 ## Stack
 
-- Static HTML + **precompiled Tailwind** (`assets/css/tailwind.css`, built by the
-  standalone CLI from `assets/css/input.css`). The brand theme lives in
-  `assets/js/tailwind-config.js` (single source of truth, read by `tailwind.config.js`
-  at build time). Rebuild after changing classes:
-  `tailwindcss -c tailwind.config.js -i assets/css/input.css -o assets/css/tailwind.css --minify`
-- JS modules in `assets/js/`: `site.js` (core UI), `i18n.js` (AR/EN/MS engine),
-  `booking.js` (4-step wizard, packages read from the cards, seasonal pricing,
-  Stripe links, payment plans/channels, add-ons, marketing opt-in, quote-lead form)
-- Dictionaries: `assets/i18n/en.js`, `assets/i18n/ms.js` – keys are the Arabic
-  source text; add new strings there when adding Arabic text to the HTML
-- Cloudflare Worker API: `workers/northstar-api/worker.mjs` (Stripe webhook +
-  order status at `northstars.my/api/*`)
-- Business model: `docs/business-model.md`
-- Hosting: GitHub Pages from `main`, custom domain `northstars.my` (CNAME file)
+| Layer | Technology |
+|-------|-----------|
+| Static site | HTML/Tailwind (root `/`, GitHub Pages) |
+| Admin panel | Next.js App Router (`apps/web/`) |
+| API Worker | Cloudflare Workers + Workers KV + D1 (`workers/api/`) |
+| Package manager | pnpm 12 |
+| Node.js | >=22 |
+
+### Static site (current production, root dir)
+- `index.html` – home page (hero, services, destinations, packages, booking wizard)
+- `assets/js/booking.js` – core UI, 4-step wizard, packages read from cards, seasonal pricing, Stripe links, payment plans/channels, add-ons, marketing opt-in, quote-lead form
+- `assets/js/site.js` – header, mobile menu, package tabs, currency toggle, toast. Exposes `window.Northstar`.
+- `assets/js/i18n.js` – language engine (AR/EN/MS)
+- `assets/i18n/en.js`, `assets/i18n/ms.js` – dictionaries (keys are Arabic source text)
+- `assets/css/input.css` → `assets/css/tailwind.css` via standalone Tailwind CLI
+- `tailwind.config.js` – Tailwind config
+- `package.json` (root) – workspace config
+
+### Next.js admin app (`apps/web/`)
+- `src/app/admin/` – dashboard, login, orders, reports, stock, users, audit, sessions, profile, chat, inquiries
+- `src/components/admin/` – shared shell (`admin-shell.tsx`), stock page, users page, audit page, stock page, users page, profile page, sessions page, chat page, inquiry page, stock page
+- `src/components/chin-chao/` – «خادم زربيان» (Khadem Zurbian) chatbot component
+- `src/data/` – packages catalogue, navigation targets, Khadem Zurbian prompt
+- `src/workers/` – Khadem Zurbian Web Worker protocol and implementation
+
+### Cloudflare Worker API (`workers/api/`)
+- `src/worker.mjs` – all admin, orders, leads, stock, reports, analytics, chat signaling, reports endpoints
+- `src/test/worker.test.mjs` – Worker tests (node:test)
+- `migrations/` – D1 schema migrations
+- `wrangler.toml` – deployment config
+- `wrangler.e2e.toml` – local dev config (no remote bindings)
+- `.dev.vars.example` – local dev vars example
+
+### Routes (admin, RBAC: super_admin/admin/staff)
+- `GET /api/admin/orders` – list orders + leads
+- `GET /api/admin/orders/:ref` – order detail
+- `PUT /api/admin/orders/:ref/status` – status lifecycle (paid→fulfilled/cancelled/refunded) + notes
+- `GET /api/admin/reports` – daily reports
+- `POST /api/admin/reports/run` – on-demand report generation
+- `DELETE /api/admin/reports/:date` – delete daily report (super_admin)
+- `GET /api/admin/reports/settings` / `PUT` – automatic report toggle
+- `GET /api/admin/stats` – dashboard stats (orders, leads, revenue, low stock)
+- `GET /api/admin/stats/revenue` – 30-day revenue series
+- `GET /api/admin/alerts/low-stock` / `PUT` – low-stock alerts toggle
+- `GET /api/admin/stock` – list stock items (admin+)
+- `POST /api/admin/stock` – create stock item (admin+)
+- `PUT /api/admin/stock/:id` – edit stock item (admin+)
+- `DELETE /api/admin/stock/:id` – delete stock item (super_admin)
+- `GET /api/admin/stock/history` – adjustment history
+- `POST /api/admin/stock/adjust` – adjust stock quantity (RBAC: admin+)
+- `GET /api/admin/users` – list admin users (super_admin only)
+- `POST /api/admin/users` – create admin user (super_admin only)
+- `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
+- `DELETE /api/admin/users/:id` – delete admin user (super_admin)
+- `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
+- `GET /api/admin/auth/me` / `PUT` – current session user + profile update
+- `POST /api/admin/auth/refresh` – sliding session refresh
+- `GET /api/admin/health` – DB/KV/integrations health check
+
+### Routes (admin/calls)
+- `POST /api/admin/staff/calls` – start a call (validates session membership + callee, ends stale calls)
+- `GET /api/admin/staff/calls/incoming` – ringing calls for callee (2-min window)
+- `GET /api/admin/staff/calls/:id` – call state
+- `PUT/POST /api/admin/staff/calls/:id/offer` – set Stripe offer (caller only)
+- `PUT/POST /api/admin/staff/calls/:id/answer` – set Stripe answer (callee only)
+- `PUT/POST /api/admin/staff/calls/:id/status` – accepted/declined/ended
+- `PUT/POST /api/admin/staff/calls/:id/ice` – exchange ICE candidates
+- `GET /api/admin/staff/call-rooms` – list/create stock rooms
+- `POST /api/admin/staff/call-rooms` – create stock room
+- `GET /api/admin/staff/call-rooms/:id` – room details
+- `PUT /api/admin/staff/call-rooms/:id/status` – activate/deactivate (super_admin)
+- `PUT /api/admin/staff/call-rooms/:id/delete` – delete room (super_admin)
+
+### Routes (public)
+- `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference + checkout session
+- `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status (paid/ref/amount/currency only)
+- `POST /api/event/:name` – anonymous funnel counter
+- `GET /api/stats` – funnel counters (wizard_start, pay_online, order_whatsapp, lang_*)
 
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
@@ -109,27 +174,16 @@ Payment architecture in the site:
 **Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
 Link for each listed package via the Stripe API (key from the temp path, never printed).
 Deposits (20%) are created for packages of RM 1,000 or more.
-- The `/api/stripe-webhook` Worker endpoint records paid orders (by booking
-  reference and Checkout Session) in KV; `booking-confirmed.html` verifies
-  `?session_id=` against it.
-
-To add a payment link for a new package:
-1. Create the product/price/payment link with the Stripe API (product name in
-   Arabic, `currency=myr`, amount in cents, `metadata[package_id]` =
-   `"<package-id>:full"`, redirect URL
-   `https://northstars.my/booking-confirmed.html?session_id={CHECKOUT_SESSION_ID}`).
-2. Add the returned `buy.stripe.com/...` URL to `PAYMENT.links.byPackage`.
-3. Deposit links must be exactly 20% (the wizard falls back to WhatsApp otherwise).
-4. Commit + push.
 
 Sandbox testing (test mode, no real money):
 - Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
   ("Tour Package" RM 4,500 in the Stripe sandbox account).
 - Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
-- No Stripe *test API key* is stored on this machine. For sandbox API calls,
+- No Stripe **test API key** is stored on this machine. For sandbox API calls,
   create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
 
-Caveats:- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
   amount (RM 1 was GrabPay-only, RM 10 shows cards).
 - Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
   to WhatsApp during peak seasons.
@@ -194,7 +248,8 @@ Caveats:- FPX is only shown to customers in Malaysia paying in MYR; cards have a
   configured channel at once and records each result in the report (`channels`):
   - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
     Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
-    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` / `config:whatsapp_template`).
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` /
+    `config:whatsapp_template`).
   - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
     or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
     the CallMeBot number from your own WhatsApp to receive an API key.
@@ -206,114 +261,997 @@ Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
 WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
 Business Profile, real photos/reviews, cron verification, more SEO pages.
 
-## Admin orders page
+## Admin panel
 
-- **File:** `admin.html` — simple password-protected table view of all orders + leads (AR/EN switchable).
-- **Worker endpoint:** `GET https://northstars.my/api/admin/orders?token=xxx`
-- **Where the token lives (NEVER commit it – the repo is public):**
-  - Primary: Workers KV key `config:admin_token` in namespace `northstar-orders`
-    (the Worker reads it when no `ADMIN_TOKEN` secret is set).
-  - Local copy for the owner: `admin-token.local.txt` in the repo root (gitignored).
-  - You may also set it as a Worker secret `ADMIN_TOKEN` via the Cloudflare dashboard (Workers → northstar-api → Settings → Variables).
-- What it shows: paid orders (`order:*`) and quote leads (`lead:*`), sorted newest first, with counts.
-- Not public — without the correct token it returns 401.
+The admin panel is a Next.js application at `apps/web/src/app/admin/` with
+OTP email login and RBAC (super_admin / admin / staff). Live at
+`https://northstars.my/admin/`.
 
-### Admin login troubleshooting
+### Pages
+| Page | Path | Description |
+|------|------|-------------|
+| Dashboard | `/admin/dashboard/` | KPI stats (orders, leads, revenue, low stock), recent orders, API health indicator |
+| Login | `/admin/login/` | OTP email login with rate limiting and lockout |
+| Orders | `/admin/orders/` | View all orders + leads, detail drill-down, status lifecycle (paid→fulfilled/cancelled/refunded), internal notes, search, date filter, pagination, CSV export, bulk status updates |
+| Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print view, delete (super_admin), date range, CSV export |
+| Stock | `/admin/stock/` | Add/edit/delete stock items, adjustment history, CSV export, low-stock alerts toggle |
+| Users | `/admin/users/` | List users, create/delete, activate/deactivate, change role (super_admin), edit name/alias |
+| Audit Log | `/admin/audit/` | All admin actions with filters (user, action, date range, resource type), pagination, CSV export |
+| Sessions | `/admin/sessions/` | View active sessions, revoke sessions (except current) |
+| Profile | `/admin/profile/` | View and edit own name and profile photo URL |
+| Customers | `/admin/customers/` | Aggregate orders + leads by customer (email/phone matching), WhatsApp contact links, export |
+| Chat | `/admin/chat/` | 1:1 real-time chat between admin users via WebRTC signaling through the Worker |
+| Inquiries | `/admin/inquiries/` | View quote leads, reply by email, WhatsApp links |
 
-| Problem | Cause | Fix |
-|---------|-------|-----|
-| "كلمة مرور غير صحيحة" (wrong password) | Typed token doesn't match the stored token | Re-enter carefully. Case-sensitive. Get the current token from `admin-token.local.txt`. |
-| `401 unauthorized` from API | Token missing, wrong, or was rotated | Use the token from `admin-token.local.txt` (KV `config:admin_token`). |
-| Page loads but tables empty | No orders/leads yet | Normal if nobody has booked or requested a quote. Counts show `0`. |
+### Auth
+- **OTP email login**: email → OTP (Resend) → verify → session token (24h TTL)
+- **Rate limiting**: 5 wrong OTP codes → 15-minute lockout
+- **Session refresh**: sliding 24-hour TTL with 15-minute warning before expiry
+- **RBAC**: super_admin / admin / staff role hierarchy enforced in the Worker
 
-### Rotating the admin token
+## Cloudflare Workers API (`workers/api/`)
 
-1. Generate a new random token (e.g. 28 letters/numbers).
-2. Write it to KV `config:admin_token` via the Cloudflare API
-   (`PUT /accounts/<account>/storage/kv/namespaces/<ns>/values/config:admin_token`)
-   or the Cloudflare dashboard (Workers KV → northstar-orders).
-3. Update `admin-token.local.txt` locally.
-4. No redeploy needed – the Worker reads the token from KV on each request.
+The Worker runs at `https://northstars.my/api/*` and handles:
 
-**Never put the token in a committed file, chat, or the website files.**
-The repo is public: anything committed is readable by anyone.
+### Orders & Leads
+- `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference
+- `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status
 
-## Multi-account Stripe (future – do not be surprised if asked)
+### Funnel & Stats
+- `POST /api/event/:name` – anonymous funnel counter
+- `GET /api/stats` – funnel counters
 
-Today **all revenue goes to one Stripe account** (NORTH STAR SERVICES) and that is
-intentional. The owner has said eCommerce has another bank account and Ventures may
-follow, so a request to **separate Stripe accounts per thread** may come later.
+### Admin (RBAC)
+- `GET /api/admin/orders` – list orders + leads
+- `GET /api/admin/orders/:ref` – order detail
+- `PUT /api/admin/orders/:ref/status` – status lifecycle + notes
+- `GET /api/admin/reports` – daily funnel reports
+- `POST /api/admin/reports/run` – on-demand report generation
+- `DELETE /api/admin/reports/:date` – delete daily report (super_admin)
+- `GET /api/admin/reports/settings` / `PUT` – automatic report toggle
+- `GET /api/admin/stats` – dashboard statistics
+- `GET /api/admin/stats/revenue` – 30-day revenue series
+- `GET /api/admin/alerts/low-stock` / `PUT` – low-stock alerts toggle
+- `GET /api/admin/stock` – list stock items (admin+)
+- `POST /api/admin/stock` – create stock item (admin+)
+- `PUT /api/admin/stock/:id` – edit stock item (admin+)
+- `DELETE /api/admin/stock/:id` – delete stock item (super_admin)
+- `GET /api/admin/stock/history` – adjustment history
+- `POST /api/admin/stock/adjust` – adjust stock quantity (RBAC: admin+)
+- `GET /api/admin/users` – list admin users (super_admin only)
+- `POST /api/admin/users` – create admin user (super_admin only)
+- `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
+- `DELETE /api/admin/users/:id` – delete admin user (super_admin)
+- `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
+- `GET /api/admin/auth/me` / `PUT` – current session user + profile update
+- `POST /api/admin/auth/refresh` – sliding session refresh
+- `GET /api/admin/health` – DB/KV/integrations health check
 
-The code is already flexible:
-- **Dynamic checkout** (`/api/checkout`): uses `stripeKeyFor(pkgId)` – it reads
-  `config:stripe_key_<thread>` first (`<thread>` = `travel` or `ecommerce`;
-  `services-*` package IDs map to `ecommerce`), then falls back to `config:stripe_key`.
-- **Webhook**: `/api/stripe-webhook` accepts signatures from the main
-  `STRIPE_WEBHOOK_SECRET` **or** any `config:stripe_webhook_secret_<thread>` in KV.
-- **Fixed Payment Links**: just create them under the new Stripe account and paste
-  the new `buy.stripe.com` URLs into `booking.js` (`PAYMENT.links.byPackage`) or
-  `products.html`.
+### Staff calls (WebRTC)
+- `POST /api/admin/staff/calls` – start a call (validates session membership + callee)
+- `GET /api/admin/staff/calls/incoming` – ringing calls for callee (2-min window)
+- `GET /api/admin/staff/calls/:id` – call state
+- `PUT/POST /api/admin/staff/calls/:id/offer` – set Stripe offer (caller only)
+- `PUT/POST /api/admin/staff/calls/:id/answer` – set Stripe answer (callee only)
+- `PUT/POST /api/admin/staff/calls/:id/status` – accepted/declined/ended
+- `PUT/POST /api/admin/staff/calls/:id/ice` – exchange ICE candidates
+- `POST /api/admin/staff/call-rooms` – create stock room
+- `GET /api/admin/staff/call-rooms/:id` – room details
+- `PUT /api/admin/staff/call-rooms/:id/status` – activate/deactivate (super_admin)
+- `PUT /api/admin/staff/call-rooms/:id/delete` – delete room (super_admin)
+- `POST /api/admin/staff/call-rooms/:id/peers` – create peer offer
+- `PUT/POST /api/admin/staff/call-rooms/:id/peers/:peerId/answer` – set peer answer
+- `POST/GET /api/admin/staff/call-rooms/:id/peers/:peerId/ice` – exchange ICE candidates
 
-To split an account later (no code change needed):
-1. Store the new account's secret key in KV: `config:stripe_key_ecommerce`
-   (or `config:stripe_key_ventures` etc.).
-2. In the new Stripe account, add a webhook endpoint
-   `https://northstars.my/api/stripe-webhook` for `checkout.session.completed` and
-   `checkout.session.async_payment_succeeded`, and store its signing secret as
-   `config:stripe_webhook_secret_ecommerce`.
-3. Recreate the fixed Payment Links under the new account and update their URLs.
+### Routing & Deployment
+- `northstars.my/admin/*` → Next.js admin app (Cloudflare Pages)
+- `northstars.my/api/*` → Cloudflare Worker (`northstar-api`)
+- `northstars.my/*` → Static site (GitHub Pages via Cloudflare Pages)
 
-## Architecture decision – no VPS for the store
+### Routes & Deploy
+- `northstars.my/api/*` → Cloudflare Worker (`northstar-api`)
+- `northstars.my/admin/*` → Next.js admin app (Cloudflare Pages)
+- `northstars.my/*` → Static site (GitHub Pages via Cloudflare Pages)
 
-Reviewed 2026-12-21: **do not get a VPS** for NorthStar eCommerce. The current stack
-already matches the recommended serverless storefront:
-- Frontend: static HTML on **GitHub Pages** (served via Cloudflare CDN/proxy).
-- Backend logic: **Cloudflare Worker** (`northstar-api`) + **Workers KV**.
-- Payments/orders: **Stripe** Payment Links + dynamic Checkout Sessions + webhook.
-- Email notifications: **Resend**. Admin dashboard: `admin.html`.
+Deploying a Worker change requires the Cloudflare account (wrangler or the Workers API); everything else on the site deploys with git push.
 
-A VPS would only make sense if the catalog grows to thousands of SKUs with complex
-custom inventory rules, or if a database-heavy platform (WooCommerce/Magento/Odoo)
-is adopted later. Current gap vs. a full platform: no automatic stock/inventory
-counts (Payment Links don't track stock) – handle stock manually via WhatsApp, or
-add a KV-based stock counter / Snipcart / Lemon Squeezy when the catalog grows.
+---
 
-## Infrastructure identifiers (not secrets)
+## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
-- Cloudflare zone `northstars.my`: `c590dec8a10975f4d9741dcd6fdedeb5`
-- Cloudflare account: `8b68b0bca686504f41c713b6a7f5fed0`
-- Workers KV namespace `northstar-orders`: `99b19ad8234842c2a142a0f3a4e07624`
-- Worker name: `northstar-api` (route `northstars.my/api/*`)
-- GitHub repo: `mynorthstars/mynorthstars.github.io`
-- Stripe account: NORTH STAR SERVICES (Malaysia, MYR)
-- Stripe shipping rates (used by product Payment Links):
-  - `shr_1UotoeRGnsR6KcrLDz89Qbew` – Malaysia delivery RM 10
-  - `shr_1UotoeRGnsR6KcrL6dYw4MOE` – International shipping RM 30
-- Product store: `ecommerce/index.html` (soya milk 250/500/1000 ml, RM 3/6/12) with Stripe buy links;
-  ideas use WhatsApp interest links. `ventures/index.html` = Yusof Business Partnership.
+| Service | Where | Notes |
+| --- | --- | --- |
+| GitHub | Windows Credential Manager `git:https://github.com` | used automatically by git |
+| Cloudflare | Windows Credential Manager `git:https://api.cloudflare.com` | username = Cloudflare account email, password = Global API Key |
+| Stripe | `C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` | LIVE secret key (`sk_live_...`) – handle with care |
 
-## Common operations
+Safe retrieval pattern (capture into a variable, never echo):
 
-- Deploy the site: `git add -A; git commit -m "..."; git push` (Pages rebuilds in ~1 min)
-- Local preview: `python -m http.server 8765` → http://localhost:8765
-- Check live: `Invoke-WebRequest https://northstars.my/ -UseBasicParsing`
-- Check API: `Invoke-RestMethod https://northstars.my/api/order/NS-XXXXXX-XXX` → 404 = unknown order
-- Redeploy the Worker: see README "Order API" section (Cloudflare Workers API with
-  multipart upload via curl)
+```powershell
+$lines = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$email = ($lines | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$key   = ($lines | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+# use "$email" / "$key" in API headers; do NOT print them
+```
 
-## Gotchas learned the hard way
+Rules:
+- Never commit or print API keys, webhook secrets or tokens.
+- Never put secrets in the website files (they are public).
+- Stripe webhook signing secret lives only in the Worker secret `STRIPE_WEBHOOK_SECRET`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
 
-- PowerShell 5.1 reads `.ps1` files without a BOM as ANSI → Arabic literals get
-  mangled. Keep scripts pure ASCII and read Arabic from UTF-8 JSON files instead.
-- `Invoke-WebRequest` in PS 5.1 needs `-UseBasicParsing`.
-- `Invoke-RestMethod` in PS 5.1 mis-decodes UTF-8 JSON responses (Arabic looks like
-  mojibake) – verify Arabic in the real browser, not in the console.
-- After editing CSS/JS, reload the preview with cache bypass before judging.
-- JS/CSS files are cached by Cloudflare for ~10 minutes, so after a deploy the
-  browser can run OLD JS against NEW HTML (the booking wizard appeared empty
-  this way). The script tags carry a version query (`?v=20261220a`) – **bump the
-  version in every HTML file whenever JS changes**, then commit.
-- Tailwind is precompiled: after adding/removing classes in HTML or JS, rebuild
-  with the standalone CLI (see README) or the new classes will not exist.
-- Stripe shows FPX only to customers in Malaysia paying in MYR; cards have a
-  minimum amount (RM 1 was GrabPay-only, RM 10 works).
+## Stripe – you HAVE API access in this project
+
+A live Stripe secret key is available at
+`C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` (see the table above).
+Use it to read/create Stripe objects via `https://api.stripe.com/v1/...`
+(`Authorization: Bearer <key>`). Read it into a variable and never print it:
+
+```powershell
+$key = (Get-Content -LiteralPath 'C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key' -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+```
+
+Payment architecture in the site:
+- `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
+  (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
+- Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-6` = the RM 10 trial product).
+- Current package index map (order = card order in `index.html`):
+
+| Country | Index | Package | Price | Stripe link |
+|---------|-------|---------|-------|-------------|
+| malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
+| malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
+| malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
+| malaysia | 3 | KL City Day Tour | RM 180 | live |
+| malaysia | 4 | Airport Transfer | RM 150 | live |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | live (+ deposit) |
+| malaysia | 6 | RM 10 trial product | RM 10 | live |
+| thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
+| thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
+| thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | live (+ deposit) |
+| indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
+| indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
+| indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | live (+ deposit) |
+| singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | live (+ deposit) |
+| turkey | 0 | Istanbul | RM 4,799 | live |
+| turkey | 1 | Trabzon | RM 4,799 | live |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | live (+ deposit) |
+
+**Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
+Link for each listed package via the Stripe API (key from the temp path, never printed).
+Deposits (20%) are created for packages of RM 1,000 or more.
+
+Sandbox testing (test mode, no real money):
+- Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
+  ("Tour Package" RM 4,500 in the Stripe sandbox account).
+- Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
+- No Stripe **test API key** is stored on this machine. For sandbox API calls,
+  create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
+
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+  amount (RM 1 was GrabPay-only, RM 10 shows cards).
+- Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
+  to WhatsApp during peak seasons.
+- Test links (`buy.stripe.com/test_...`) and live links are different objects –
+  keep live ones only.
+- The Stripe webhook endpoint is configured in the Stripe dashboard/API for
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+## New Revenue Features (added 2026-12-20)
+
+### Quote lead form (`#quote` section in `index.html`)
+- Free quote request form captures: name, phone, email, destination, notes,
+  marketing opt-in.
+- Submits POST to `https://northstars.my/api/lead` (Worker endpoint).
+- On success: opens WhatsApp with lead details, shows confirmation toast.
+- Worker stores lead in KV as `lead:<timestamp>-<random>` and increments
+  `stat:quote_request` counter.
+- Frontend handler in `booking.js` (`QUOTE_ENDPOINT = '/api/lead'`).
+
+### Add-ons in booking wizard (step 4)
+- Configured in `booking.js` as `ADDONS` array: insurance (RM 120), room
+  upgrade (RM 200/night), airport Fast Track (RM 80/direction), photographer
+  (RM 350), extra eSIM (RM 50).
+- Stored in `state.addons` (object keyed by addon ID), shown as checkboxes in
+  `paymentOptionsHtml()`, added to order total and WhatsApp message.
+
+### Marketing opt-in
+- Checkbox in wizard step 4 (`wizMarketing`) and quote form (`qMarketing`).
+- Stored in `state.marketingOptIn`, appended to WhatsApp order message.
+
+### Analytics pixels (placeholders in `index.html`)
+- `window.NorthstarAnalytics.metaPixelId` and `.googleTagId` — fill in your IDs.
+- `nsTrackEvent('page_view')` fires on load via `/api/event/page_view`.
+- Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
+  `quote_request` (new), viewable at `GET /api/stats`.
+
+### Visitor counter by country (footer)
+- Footer widget `#visitorCounter` (logic in `site.js`).
+- `POST /api/visit` – increments `visit:<country>` and `visit:total` in KV.
+  Country comes from Cloudflare's `request.cf.country`; **no IP is stored**.
+- `GET /api/visitors` – returns `{ total, countryCount, countries: [{code, count}] }`
+  sorted by count. Shown as flag chips + total visits.
+- Counted once per browser session (`sessionStorage['ns-visit-counted']`).
+- Country names localized via `Intl.DisplayNames`; labels come from the i18n
+  dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
+
+### Funnel tracking & daily reports
+- `POST /api/track` with `{event}` records daily aggregates `d:<YYYY-MM-DD>:e:<event>`
+  (Malaysia date, UTC+8). Events sent by the site: `visit`, `package_click`,
+  `wizard_start`, `wizard_step_2/3/4`, `pay_click`, `order_whatsapp`, `lang_*`.
+- `GET /api/reports?token=` (admin) – stored reports from KV `report:<date>`, plus a
+  live view of today until the scheduled report is stored.
+- `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
+  the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** configured via the API –
+  cron trigger `0 13 * * *` on `northstar-api`. To change it:
+  `PUT /accounts/<account>/workers/scripts/northstar-api/schedules` with body
+  `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
+  The account also needed a workers.dev subdomain (`northstars-my`), created via
+  `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
+- **WhatsApp sending** (optional until configured): the Worker sends on EVERY
+  configured channel at once and records each result in the report (`channels`):
+  - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
+    Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` /
+    `config:whatsapp_template`).
+  - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
+    or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
+    the CallMeBot number from your own WhatsApp to receive an API key.
+  Set the KV config values via the Cloudflare API to activate without a redeploy.
+
+### PENDING owner actions
+
+Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
+WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
+Business Profile, real photos/reviews, cron verification, more SEO pages.
+
+## Admin panel
+
+The admin panel is a Next.js application at `apps/web/src/app/admin/` with
+OTP email login and RBAC (super_admin / admin / staff). Live at
+`https://northstars.my/admin/`.
+
+### Pages
+| Page | Path | Description |
+|------|------|-------------|
+| Dashboard | `/admin/dashboard/` | KPI stats (orders, leads, revenue, low stock), recent orders, API health indicator |
+| Login | `/admin/login/` | OTP email login with rate limiting and lockout |
+| Orders | `/admin/orders/` | View all orders + leads, detail drill-down, status lifecycle (paid→fulfilled/cancelled/refunded), internal notes, search, date filter, pagination, CSV export, bulk status updates |
+| Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print view, delete (super_admin), date range, CSV export |
+| Stock | `/admin/stock/` | Add/edit/delete stock items, adjustment history, CSV export, low-stock alerts toggle |
+| Users | `/admin/users/` | List users, create/delete, activate/deactivate, change role (super_admin), edit name/alias |
+| Audit Log | `/admin/audit/` | All admin actions with filters (user, action, date range, resource type), pagination, CSV export |
+| Sessions | `/admin/sessions/` | View active sessions, revoke sessions (except current) |
+| Profile | `/admin/profile/` | View and edit own name and profile photo URL |
+| Customers | `/admin/customers/` | Aggregate orders + leads by customer (email/phone matching), WhatsApp contact links, export |
+| Chat | `/admin/chat/` | 1:1 real-time chat between admin users via WebRTC signaling through the Worker |
+| Inquiries | `/admin/inquiries/` | View quote leads, reply by email, WhatsApp links |
+
+### Auth
+- **OTP email login**: email → OTP (Resend) → verify → session token (24h TTL)
+- **Rate limiting**: 5 wrong OTP codes → 15-minute lockout
+- **Session refresh**: sliding 24-hour TTL with 15-minute warning before expiry
+- **RBAC**: super_admin / admin / staff role hierarchy enforced in the Worker
+
+## Cloudflare Workers API (`workers/api/`)
+
+The Worker runs at `https://northstars.my/api/*` and handles:
+
+### Orders & Leads
+- `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference
+- `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status
+
+### Funnel & Stats
+- `POST /api/event/:name` – anonymous funnel counter
+- `GET /api/stats` – funnel counters
+
+### Admin (RBAC)
+- `GET /api/admin/orders` – list orders + leads
+- `GET /api/admin/orders/:ref` – order detail
+- `PUT /api/admin/orders/:ref/status` – status lifecycle + notes
+- `GET /api/admin/reports` – daily funnel reports
+- `POST /api/admin/reports/run` – on-demand report generation
+- `DELETE /api/admin/reports/:date` – delete daily report (super_admin)
+- `GET /api/admin/reports/settings` / `PUT` – automatic report toggle
+- `GET /api/admin/stats` – dashboard statistics
+- `GET /api/admin/stats/revenue` – 30-day revenue series
+- `GET /api/admin/alerts/low-stock` / `PUT` – low-stock alerts toggle
+- `GET /api/admin/stock` – list stock items (admin+)
+- `POST /api/admin/stock` – create stock item (admin+)
+- `PUT /api/admin/stock/:id` – edit stock item (admin+)
+- `DELETE /api/admin/stock/:id` – delete stock item (super_admin)
+- `GET /api/admin/stock/history` – adjustment history
+- `POST /api/admin/stock/adjust` – adjust stock quantity (RBAC: admin+)
+- `GET /api/admin/users` – list admin users (super_admin only)
+- `POST /api/admin/users` – create admin user (super_admin only)
+- `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
+- `DELETE /api/admin/users/:id` – delete admin user (super_admin)
+- `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
+- `GET /api/admin/auth/me` / `PUT` – current session user + profile update
+- `POST /api/admin/auth/refresh` – sliding session refresh
+- `GET /api/admin/health` – DB/KV/integrations health check
+
+### Staff calls (WebRTC)
+- `POST /api/admin/staff/calls` – start a call (validates session membership + callee)
+- `GET /api/admin/staff/calls/incoming` – ringing calls for callee (2-min window)
+- `GET /api/admin/staff/calls/:id` – call state
+- `PUT/POST /api/admin/staff/calls/:id/offer` – set Stripe offer (caller only)
+- `PUT/POST /api/admin/staff/calls/:id/answer` – set Stripe answer (callee only)
+- `PUT/POST /api/admin/staff/calls/:id/status` – accepted/declined/ended
+- `PUT/POST /api/admin/staff/calls/:id/ice` – exchange ICE candidates
+- `POST /api/admin/staff/call-rooms` – create stock room
+- `GET /api/admin/staff/call-rooms/:id` – room details
+- `PUT /api/admin/staff/call-rooms/:id/status` – activate/deactivate (super_admin)
+- `PUT /api/admin/staff/call-rooms/:id/delete` – delete room (super_admin)
+- `POST /api/admin/staff/call-rooms/:id/peers` – create peer offer
+- `PUT/POST /api/admin/staff/call-rooms/:id/peers/:peerId/answer` – set peer answer
+- `POST/GET /api/admin/staff/call-rooms/:id/peers/:peerId/ice` – exchange ICE candidates
+
+### Routes & Deployment
+- `northstars.my/api/*` → Cloudflare Worker (`northstar-api`)
+- `northstars.my/admin/*` → Next.js admin app (Cloudflare Pages)
+- `northstars.my/*` → Static site (GitHub Pages via Cloudflare Pages)
+
+Deploying a Worker change requires the Cloudflare account (wrangler or the Workers API); everything else on the site deploys with git push.
+
+---
+
+## Credentials – LOCATIONS ONLY (never copy values into files or chat)
+
+| Service | Where | Notes |
+| --- | --- | --- |
+| GitHub | Windows Credential Manager `git:https://github.com` | used automatically by git |
+| Cloudflare | Windows Credential Manager `git:https://api.cloudflare.com` | username = Cloudflare account email, password = Global API Key |
+| Stripe | `C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` | LIVE secret key (`sk_live_...`) – handle with care |
+
+Safe retrieval pattern (capture into a variable, never echo):
+
+```powershell
+$lines = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$email = ($lines | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$key   = ($lines | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+# use "$email" / "$key" in API headers; do NOT print them
+```
+
+Rules:
+- Never commit or print API keys, webhook secrets or tokens.
+- Never put secrets in the website files (they are public).
+- Stripe webhook signing secret lives only in the Worker secret `STRIPE_WEBHOOK_SECRET`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
+
+## Stripe – you HAVE API access in this project
+
+A live Stripe secret key is available at
+`C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` (see the table above).
+Use it to read/create Stripe objects via `https://api.stripe.com/v1/...`
+(`Authorization: Bearer <key>`). Read it into a variable and never print it:
+
+```powershell
+$key = (Get-Content -LiteralPath 'C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key' -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+```
+
+Payment architecture in the site:
+- `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
+  (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
+- Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-6` = the RM 10 trial product).
+- Current package index map (order = card order in `index.html`):
+
+| Country | Index | Package | Price | Stripe link |
+|---------|-------|---------|-------|-------------|
+| malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
+| malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
+| malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
+| malaysia | 3 | KL City Day Tour | RM 180 | live |
+| malaysia | 4 | Airport Transfer | RM 150 | live |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | live (+ deposit) |
+| malaysia | 6 | RM 10 trial product | RM 10 | live |
+| thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
+| thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
+| thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | live (+ deposit) |
+| indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
+| indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
+| indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | live (+ deposit) |
+| singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | live (+ deposit) |
+| turkey | 0 | Istanbul | RM 4,799 | live |
+| turkey | 1 | Trabzon | RM 4,799 | live |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | live (+ deposit) |
+
+**Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
+Link for each listed package via the Stripe API (key from the temp path, never printed).
+Deposits (20%) are created for packages of RM 1,000 or more.
+
+Sandbox testing (test mode, no real money):
+- Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
+  ("Tour Package" RM 4,500 in the Stripe sandbox account).
+- Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
+- No Stripe **test API key** is stored on this machine. For sandbox API calls,
+  create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
+
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+  amount (RM 1 was GrabPay-only, RM 10 shows cards).
+- Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
+  to WhatsApp during peak seasons.
+- Test links (`buy.stripe.com/test_...`) and live links are different objects –
+  keep live ones only.
+- The Stripe webhook endpoint is configured in the Stripe dashboard/API for
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+## New Revenue Features (added 2026-12-20)
+
+### Quote lead form (`#quote` section in `index.html`)
+- Free quote request form captures: name, phone, email, destination, notes,
+  marketing opt-in.
+- Submits POST to `https://northstars.my/api/lead` (Worker endpoint).
+- On success: opens WhatsApp with lead details, shows confirmation toast.
+- Worker stores lead in KV as `lead:<timestamp>-<random>` and increments
+  `stat:quote_request` counter.
+- Frontend handler in `booking.js` (`QUOTE_ENDPOINT = '/api/lead'`).
+
+### Add-ons in booking wizard (step 4)
+- Configured in `booking.js` as `ADDONS` array: insurance (RM 120), room
+  upgrade (RM 200/night), airport Fast Track (RM 80/direction), photographer
+  (RM 350), extra eSIM (RM 50).
+- Stored in `state.addons` (object keyed by addon ID), shown as checkboxes in
+  `paymentOptionsHtml()`, added to order total and WhatsApp message.
+
+### Marketing opt-in
+- Checkbox in wizard step 4 (`wizMarketing`) and quote form (`qMarketing`).
+- Stored in `state.marketingOptIn`, appended to WhatsApp order message.
+
+### Analytics pixels (placeholders in `index.html`)
+- `window.NorthstarAnalytics.metaPixelId` and `.googleTagId` — fill in your IDs.
+- `nsTrackEvent('page_view')` fires on load via `/api/event/page_view`.
+- Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
+  `quote_request` (new), viewable at `GET /api/stats`.
+
+### Visitor counter by country (footer)
+- Footer widget `#visitorCounter` (logic in `site.js`).
+- `POST /api/visit` – increments `visit:<country>` and `visit:total` in KV.
+  Country comes from Cloudflare's `request.cf.country`; **no IP is stored**.
+- `GET /api/visitors` – returns `{ total, countryCount, countries: [{code, count}] }`
+  sorted by count. Shown as flag chips + total visits.
+- Counted once per browser session (`sessionStorage['ns-visit-counted']`).
+- Country names localized via `Intl.DisplayNames`; labels come from the i18n
+  dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
+
+### Funnel tracking & daily reports
+- `POST /api/track` with `{event}` records daily aggregates `d:<YYYY-MM-DD>:e:<event>`
+  (Malaysia date, UTC+8). Events sent by the site: `visit`, `package_click`,
+  `wizard_start`, `wizard_step_2/3/4`, `pay_click`, `order_whatsapp`, `lang_*`.
+- `GET /api/reports?token=` (admin) – stored reports from KV `report:<date>`, plus a
+  live view of today until the scheduled report is stored.
+- `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
+  the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** configured via the API –
+  cron trigger `0 13 * * *` on `northstar-api`. To change it:
+  `PUT /accounts/<account>/workers/scripts/northstar-api/schedules` with body
+  `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
+  The account also needed a workers.dev subdomain (`northstars-my`), created via
+  `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
+- **WhatsApp sending** (optional until configured): the Worker sends on EVERY
+  configured channel at once and records each result in the report (`channels`):
+  - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
+    Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` /
+    `config:whatsapp_template`).
+  - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
+    or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
+    the CallMeBot number from your own WhatsApp to receive an API key.
+  Set the KV config values via the Cloudflare API to activate without a redeploy.
+
+### PENDING owner actions
+
+Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
+WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
+Business Profile, real photos/reviews, cron verification, more SEO pages.
+
+## Admin panel
+
+The admin panel is a Next.js application at `apps/web/src/app/admin/` with
+OTP email login and RBAC (super_admin / admin / staff). Live at
+`https://northstars.my/admin/`.
+
+### Pages
+| Page | Path | Description |
+|------|------|-------------|
+| Dashboard | `/admin/dashboard/` | KPI stats (orders, leads, revenue, low stock), recent orders, API health indicator |
+| Login | `/admin/login/` | OTP email login with rate limiting and lockout |
+| Orders | `/admin/orders/` | View all orders + leads, detail drill-down, status lifecycle (paid→fulfilled/cancelled/refunded), internal notes, search, date filter, pagination, CSV export, bulk status updates |
+| Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print view, delete (super_admin), date range, CSV export |
+| Stock | `/admin/stock/` | Add/edit/delete stock items, adjustment history, CSV export, low-stock alerts toggle |
+| Users | `/admin/users/` | List users, create/delete, activate/deactivate, change role (super_admin), edit name/alias |
+| Audit Log | `/admin/audit/` | All admin actions with filters (user, action, date range, resource type), pagination, CSV export |
+| Sessions | `/admin/sessions/` | View active sessions, revoke sessions (except current) |
+| Profile | `/admin/profile/` | View and edit own name and profile photo URL |
+| Customers | `/admin/customers/` | Aggregate orders + leads by customer (email/phone matching), WhatsApp contact links, export |
+| Chat | `/admin/chat/` | 1:1 real-time chat between admin users via WebRTC signaling through the Worker |
+| Inquiries | `/admin/inquiries/` | View quote leads, reply by email, WhatsApp links |
+
+### Auth
+- **OTP email login**: email → OTP (Resend) → verify → session token (24h TTL)
+- **Rate limiting**: 5 wrong OTP codes → 15-minute lockout
+- **Session refresh**: sliding 24-hour TTL with 15-minute warning before expiry
+- **RBAC**: super_admin / admin / staff role hierarchy enforced in the Worker
+
+## Cloudflare Workers API (`workers/api/`)
+
+The Worker runs at `https://northstars.my/api/*` and handles:
+
+### Orders & Leads
+- `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference
+- `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status
+
+### Funnel & Stats
+- `POST /api/event/:name` – anonymous funnel counter
+- `GET /api/stats` – funnel counters
+
+### Admin (RBAC)
+- `GET /api/admin/orders` – list orders + leads
+- `GET /api/admin/orders/:ref` – order detail
+- `PUT /api/admin/orders/:ref/status` – status lifecycle + notes
+- `GET /api/admin/reports` – daily funnel reports
+- `POST /api/admin/reports/run` – on-demand report generation
+- `DELETE /api/admin/reports/:date` – delete daily report (super_admin)
+- `GET /api/admin/reports/settings` / `PUT` – automatic report toggle
+- `GET /api/admin/stats` – dashboard statistics
+- `GET /api/admin/stats/revenue` – 30-day revenue series
+- `GET /api/admin/alerts/low-stock` / `PUT` – low-stock alerts toggle
+- `GET /api/admin/stock` – list stock items (admin+)
+- `POST /api/admin/stock` – create stock item (admin+)
+- `PUT /api/admin/stock/:id` – edit stock item (admin+)
+- `DELETE /api/admin/stock/:id` – delete stock item (super_admin)
+- `GET /api/admin/stock/history` – adjustment history
+- `POST /api/admin/stock/adjust` – adjust stock quantity (RBAC: admin+)
+- `GET /api/admin/users` – list admin users (super_admin only)
+- `POST /api/admin/users` – create admin user (super_admin only)
+- `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
+- `DELETE /api/admin/users/:id` – delete admin user (super_admin)
+- `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
+- `GET /api/admin/auth/me` / `PUT` – current session user + profile update
+- `POST /api/admin/auth/refresh` – sliding session refresh
+- `GET /api/admin/health` – DB/KV/integrations health check
+
+### Staff calls (WebRTC)
+- `POST /api/admin/staff/calls` – start a call (validates session membership + callee)
+- `GET /api/admin/staff/calls/incoming` – ringing calls for callee (2-min window)
+- `GET /api/admin/staff/calls/:id` – call state
+- `PUT/POST /api/admin/staff/calls/:id/offer` – set Stripe offer (caller only)
+- `PUT/POST /api/admin/staff/calls/:id/answer` – set Stripe answer (callee only)
+- `PUT/POST /api/admin/staff/calls/:id/status` – accepted/declined/ended
+- `PUT/POST /api/admin/staff/calls/:id/ice` – exchange ICE candidates
+- `POST /api/admin/staff/call-rooms` – create stock room
+- `GET /api/admin/staff/call-rooms/:id` – room details
+- `PUT /api/admin/staff/call-rooms/:id/status` – activate/deactivate (super_admin)
+- `PUT /api/admin/staff/call-rooms/:id/delete` – delete room (super_admin)
+- `POST /api/admin/staff/call-rooms/:id/peers` – create peer offer
+- `PUT/POST /api/admin/staff/call-rooms/:id/peers/:peerId/answer` – set peer answer
+- `POST/GET /api/admin/staff/call-rooms/:id/peers/:peerId/ice` – exchange ICE candidates
+
+### Routes & Deployment
+- `northstars.my/api/*` → Cloudflare Worker (`northstar-api`)
+- `northstars.my/admin/*` → Next.js admin app (Cloudflare Pages)
+- `northstars.my/*` → Static site (GitHub Pages via Cloudflare Pages)
+
+Deploying a Worker change requires the Cloudflare account (wrangler or the Workers API); everything else on the site deploys with git push.
+
+---
+
+## Credentials – LOCATIONS ONLY (never copy values into files or chat)
+
+| Service | Where | Notes |
+| --- | --- | --- |
+| GitHub | Windows Credential Manager `git:https://github.com` | used automatically by git |
+| Cloudflare | Windows Credential Manager `git:https://api.cloudflare.com` | username = Cloudflare account email, password = Global API Key |
+| Stripe | `C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` | LIVE secret key (`sk_live_...`) – handle with care |
+
+Safe retrieval pattern (capture into a variable, never echo):
+
+```powershell
+$lines = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$email = ($lines | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$key   = ($lines | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+# use "$email" / "$key" in API headers; do NOT print them
+```
+
+Rules:
+- Never commit or print API keys, webhook secrets or tokens.
+- Never put secrets in the website files (they are public).
+- Stripe webhook signing secret lives only in the Worker secret `STRIPE_WEBHOOK_SECRET`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
+
+## Stripe – you HAVE API access in this project
+
+A live Stripe secret key is available at
+`C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` (see the table above).
+Use it to read/create Stripe objects via `https://api.stripe.com/v1/...`
+(`Authorization: Bearer <key>`). Read it into a variable and never print it:
+
+```powershell
+$key = (Get-Content -LiteralPath 'C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key' -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+```
+
+Payment architecture in the site:
+- `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
+  (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
+- Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-6` = the RM 10 trial product).
+- Current package index map (order = card order in `index.html`):
+
+| Country | Index | Package | Price | Stripe link |
+|---------|-------|---------|-------|-------------|
+| malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
+| malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
+| malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
+| malaysia | 3 | KL City Day Tour | RM 180 | live |
+| malaysia | 4 | Airport Transfer | RM 150 | live |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | live (+ deposit) |
+| malaysia | 6 | RM 10 trial product | RM 10 | live |
+| thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
+| thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
+| thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | live (+ deposit) |
+| indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
+| indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
+| indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | live (+ deposit) |
+| singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | live (+ deposit) |
+| turkey | 0 | Istanbul | RM 4,799 | live |
+| turkey | 1 | Trabzon | RM 4,799 | live |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | live (+ deposit) |
+
+**Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
+Link for each listed package via the Stripe API (key from the temp path, never printed).
+Deposits (20%) are created for packages of RM 1,000 or more.
+
+Sandbox testing (test mode, no real money):
+- Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
+  ("Tour Package" RM 4,500 in the Stripe sandbox account).
+- Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
+- No Stripe **test API key** is stored on this machine. For sandbox API calls,
+  create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
+
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+  amount (RM 1 was GrabPay-only, RM 10 shows cards).
+- Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
+  to WhatsApp during peak seasons.
+- Test links (`buy.stripe.com/test_...`) and live links are different objects –
+  keep live ones only.
+- The Stripe webhook endpoint is configured in the Stripe dashboard/API for
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+## New Revenue Features (added 2026-12-20)
+
+### Quote lead form (`#quote` section in `index.html`)
+- Free quote request form captures: name, phone, email, destination, notes,
+  marketing opt-in.
+- Submits POST to `https://northstars.my/api/lead` (Worker endpoint).
+- On success: opens WhatsApp with lead details, shows confirmation toast.
+- Worker stores lead in KV as `lead:<timestamp>-<random>` and increments
+  `stat:quote_request` counter.
+- Frontend handler in `booking.js` (`QUOTE_ENDPOINT = '/api/lead'`).
+
+### Add-ons in booking wizard (step 4)
+- Configured in `booking.js` as `ADDONS` array: insurance (RM 120), room
+  upgrade (RM 200/night), airport Fast Track (RM 80/direction), photographer
+  (RM 350), extra eSIM (RM 50).
+- Stored in `state.addons` (object keyed by addon ID), shown as checkboxes in
+  `paymentOptionsHtml()`, added to order total and WhatsApp message.
+
+### Marketing opt-in
+- Checkbox in wizard step 4 (`wizMarketing`) and quote form (`qMarketing`).
+- Stored in `state.marketingOptIn`, appended to WhatsApp order message.
+
+### Analytics pixels (placeholders in `index.html`)
+- `window.NorthstarAnalytics.metaPixelId` and `.googleTagId` — fill in your IDs.
+- `nsTrackEvent('page_view')` fires on load via `/api/event/page_view`.
+- Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
+  `quote_request` (new), viewable at `GET /api/stats`.
+
+### Visitor counter by country (footer)
+- Footer widget `#visitorCounter` (logic in `site.js`).
+- `POST /api/visit` – increments `visit:<country>` and `visit:total` in KV.
+  Country comes from Cloudflare's `request.cf.country`; **no IP is stored**.
+- `GET /api/visitors` – returns `{ total, countryCount, countries: [{code, count}] }`
+  sorted by count. Shown as flag chips + total visits.
+- Counted once per browser session (`sessionStorage['ns-visit-counted']`).
+- Country names localized via `Intl.DisplayNames`; labels come from the i18n
+  dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
+
+### Funnel tracking & daily reports
+- `POST /api/track` with `{event}` records daily aggregates `d:<YYYY-MM-DD>:e:<event>`
+  (Malaysia date, UTC+8). Events sent by the site: `visit`, `package_click`,
+  `wizard_start`, `wizard_step_2/3/4`, `pay_click`, `order_whatsapp`, `lang_*`.
+- `GET /api/reports?token=` (admin) – stored reports from KV `report:<date>`, plus a
+  live view of today until the scheduled report is stored.
+- `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
+  the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** configured via the API –
+  cron trigger `0 13 * * *` on `northstar-api`. To change it:
+  `PUT /accounts/<account>/workers/scripts/northstar-api/schedules` with body
+  `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
+  The account also needed a workers.dev subdomain (`northstars-my`), created via
+  `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
+- **WhatsApp sending** (optional until configured): the Worker sends on EVERY
+  configured channel at once and records each result in the report (`channels`):
+  - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
+    Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` /
+    `config:whatsapp_template`).
+  - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
+    or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
+    the CallMeBot number from your own WhatsApp to receive an API key.
+  Set the KV config values via the Cloudflare API to activate without a redeploy.
+
+### PENDING owner actions
+
+Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
+WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
+Business Profile, real photos/reviews, cron verification, more SEO pages.
+
+## Admin panel
+
+The admin panel is a Next.js application at `apps/web/src/app/admin/` with
+OTP email login and RBAC (super_admin / admin / staff). Live at
+`https://northstars.my/admin/`.
+
+### Pages
+| Page | Path | Description |
+|------|------|-------------|
+| Dashboard | `/admin/dashboard/` | KPI stats (orders, leads, revenue, low stock), recent orders, API health indicator |
+| Login | `/admin/login/` | OTP email login with rate limiting and lockout |
+| Orders | `/admin/orders/` | View all orders + leads, detail drill-down, status lifecycle (paid→fulfilled/cancelled/refunded), internal notes, search, date filter, pagination, CSV export, bulk status updates |
+| Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print view, delete (super_admin), date range, CSV export |
+| Stock | `/admin/stock/` | Add/edit/delete stock items, adjustment history, CSV export, low-stock alerts toggle |
+| Users | `/admin/users/` | List users, create/delete, activate/deactivate, change role (super_admin), edit name/alias |
+| Audit Log | `/admin/audit/` | All admin actions with filters (user, action, date range, resource type), pagination, CSV export |
+| Sessions | `/admin/sessions/` | View active sessions, revoke sessions (except current) |
+| Profile | `/admin/profile/` | View and edit own name and profile photo URL |
+| Customers | `/admin/customers/` | Aggregate orders + leads by customer (email/phone matching), WhatsApp contact links, export |
+| Chat | `/admin/chat/` | 1:1 real-time chat between admin users via WebRTC signaling through the Worker |
+| Inquiries | `/admin/inquiries/` | View quote leads, reply by email, WhatsApp links |
+
+### Auth
+- **OTP email login**: email → OTP (Resend) → verify → session token (24h TTL)
+- **Rate limiting**: 5 wrong OTP codes → 15-minute lockout
+- **Session refresh**: sliding 24-hour TTL with 15-minute warning before expiry
+- **RBAC**: super_admin / admin / staff role hierarchy enforced in the Worker
+
+## Cloudflare Workers API (`workers/api/`)
+
+The Worker runs at `https://northstars.my/api/*` and handles:
+
+### Orders & Leads
+- `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference
+- `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status
+
+### Funnel & Stats
+- `POST /api/event/:name` – anonymous funnel counter
+- `GET /api/stats` – funnel counters
+
+### Admin (RBAC)
+- `GET /api/admin/orders` – list orders + leads
+- `GET /api/admin/orders/:ref` – order detail
+- `PUT /api/admin/orders/:ref/status` – status lifecycle + notes
+- `GET /api/admin/reports` – daily funnel reports
+- `POST /api/admin/reports/run` – on-demand report generation
+- `DELETE /api/admin/reports/:date` – delete daily report (super_admin)
+- `GET /api/admin/reports/settings` / `PUT` – automatic report toggle
+- `GET /api/admin/stats` – dashboard statistics
+- `GET /api/admin/stats/revenue` – 30-day revenue series
+- `GET /api/admin/alerts/low-stock` / `PUT` – low-stock alerts toggle
+- `GET /api/admin/stock` – list stock items (admin+)
+- `POST /api/admin/stock` – create stock item (admin+)
+- `PUT /api/admin/stock/:id` – edit stock item (admin+)
+- `DELETE /api/admin/stock/:id` – delete stock item (super_admin)
+- `GET /api/admin/stock/history` – adjustment history
+- `POST /api/admin/stock/adjust` – adjust stock quantity (RBAC: admin+)
+- `GET /api/admin/users` – list admin users (super_admin only)
+- `POST /api/admin/users` – create admin user (super_admin only)
+- `PUT /api/admin/users/:id` – update user (activate/deactivate, name, alias, role) (super_admin)
+- `DELETE /api/admin/users/:id` – delete admin user (super_admin)
+- `GET /api/admin/sessions` / `DELETE /api/admin/sessions/:id` – session management
+- `GET /api/admin/audit` – audit logs (super_admin/admin) with date filters + pagination
+- `GET /api/admin/auth/me` / `PUT` – current session user + profile update
+- `POST /api/admin/auth/refresh` – sliding session refresh
+- `GET /api/admin/health` – DB/KV/integrations health check
+
+### Staff calls (WebRTC)
+- `POST /api/admin/staff/calls` – start a call (validates session membership + callee)
+- `GET /api/admin/staff/calls/incoming` – ringing calls for callee (2-min window)
+- `GET /api/admin/staff/calls/:id` – call state
+- `PUT/POST /api/admin/staff/calls/:id/offer` – set Stripe offer (caller only)
+- `PUT/POST /api/admin/staff/calls/:id/answer` – set Stripe answer (callee only)
+- `PUT/POST /api/admin/staff/calls/:id/status` – accepted/declined/ended
+- `PUT/POST /api/admin/staff/calls/:id/ice` – exchange ICE candidates
+- `POST /api/admin/staff/call-rooms` – create stock room
+- `GET /api/admin/staff/call-rooms/:id` – room details
+- `PUT /api/admin/staff/call-rooms/:id/status` – activate/deactivate (super_admin)
+- `PUT /api/admin/staff/call-rooms/:id/delete` – delete room (super_admin)
+- `POST /api/admin/staff/call-rooms/:id/peers` – create peer offer
+- `PUT/POST /api/admin/staff/call-rooms/:id/peers/:peerId/answer` – set peer answer
+- `POST/GET /api/admin/staff/call-rooms/:id/peers/:peerId/ice` – exchange ICE candidates
+
+### Routes & Deployment
+- `northstars.my/api/*` → Cloudflare Worker (`northstar-api`)
+- `northstars.my/admin/*` → Next.js admin app (Cloudflare Pages)
+- `northstars.my/*` → Static site (GitHub Pages via Cloudflare Pages)
+
+Deploying a Worker change requires the Cloudflare account (wrangler or the Workers API); everything else on the site deploys with git push.
+
+---
+
+## Credentials – LOCATIONS ONLY (never copy values into files or chat)
+
+| Service | Where | Notes |
+| --- | --- | --- |
+| GitHub | Windows Credential Manager `git:https://github.com` | used automatically by git |
+| Cloudflare | Windows Credential Manager `git:https://api.cloudflare.com` | username = Cloudflare account email, password = Global API Key |
+| Stripe | `C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` | LIVE secret key (`sk_live_...`) – handle with care |
+
+Safe retrieval pattern (capture into a variable, never echo):
+
+```powershell
+$lines = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$email = ($lines | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$key   = ($lines | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+# use "$email" / "$key" in API headers; do NOT print them
+```
+
+Rules:
+- Never commit or print API keys, webhook secrets or tokens.
+- Never put secrets in the website files (they are public).
+- Stripe webhook signing secret lives only in the Worker secret `STRIPE_WEBHOOK_SECRET`.
+- `ADMIN_TOKEN` (admin panel password) lives only in Cloudflare KV `config:admin_token`.
+
+## Stripe – you HAVE API access in this project
+
+A live Stripe secret key is available at
+`C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key` (see the table above).
+Use it to read/create Stripe objects via `https://api.stripe.com/v1/...`
+(`Authorization: Bearer <key>`). Read it into a variable and never print it:
+
+```powershell
+$key = (Get-Content -LiteralPath 'C:\Users\fucha\AppData\Local\Temp\opencode\stripe.key' -Raw).Trim()
+$headers = @{ Authorization = "Bearer $key" }
+```
+
+Payment architecture in the site:
+- `assets/js/booking.js` → `PAYMENT.links.byPackage` maps `"<package-id>:<mode>"`
+  (mode = `full` | `deposit`) to Stripe Payment Links. Missing entry = WhatsApp fallback.
+- Package IDs come from the cards: `<country>-<index>` (e.g. `malaysia-0`,
+  `thailand-2`, `singapore-0`, `turkey-1`, `malaysia-6` = the RM 10 trial product).
+- Current package index map (order = card order in `index.html`):
+
+| Country | Index | Package | Price | Stripe link |
+|---------|-------|---------|-------|-------------|
+| malaysia | 0 | 7 days / 6 nights | RM 4,900 | live |
+| malaysia | 1 | 8 days / 7 nights | RM 5,900 | live |
+| malaysia | 2 | 10 days / 9 nights | RM 7,900 | live |
+| malaysia | 3 | KL City Day Tour | RM 180 | live |
+| malaysia | 4 | Airport Transfer | RM 150 | live |
+| malaysia | 5 | Langkawi 3-Day Escape | RM 1,200 | live (+ deposit) |
+| malaysia | 6 | RM 10 trial product | RM 10 | live |
+| thailand | 0 | 7 days / 6 nights | RM 5,199 | live |
+| thailand | 1 | 8 days / 7 nights | RM 5,999 | live |
+| thailand | 2 | 10 days / 9 nights | RM 9,599 | live |
+| thailand | 3 | Bangkok 4-Day Quick Escape | RM 2,200 | live (+ deposit) |
+| indonesia | 0 | 7 days / 6 nights | RM 5,299 | live |
+| indonesia | 1 | 8 days / 7 nights | RM 6,199 | live |
+| indonesia | 2 | 10 days / 9 nights | RM 8,599 | live |
+| indonesia | 3 | Bali 4-Day Quick Escape | RM 2,400 | live (+ deposit) |
+| singapore | 0 | 5 days / 4 nights | RM 5,699 | live |
+| singapore | 1 | Singapore 3-Day City Break | RM 1,800 | live (+ deposit) |
+| turkey | 0 | Istanbul | RM 4,799 | live |
+| turkey | 1 | Trabzon | RM 4,799 | live |
+| turkey | 2 | Cappadocia 4-Day Tour | RM 3,200 | live (+ deposit) |
+
+**Tooling:** `stripe-packages.json` + `create-stripe-links.ps1` create Product/Price/Payment
+Link for each listed package via the Stripe API (key from the temp path, never printed).
+Deposits (20%) are created for packages of RM 1,000 or more.
+
+Sandbox testing (test mode, no real money):
+- Existing sandbox Payment Link: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200`
+  ("Tour Package" RM 4,500 in the Stripe sandbox account).
+- Test card: `4242 4242 4242 4242`, any future expiry date, any CVC; FPX banks are simulated.
+- No Stripe **test API key** is stored on this machine. For sandbox API calls,
+  create one in test mode and save it as `stripe-test.key` (not `stripe.key`).
+
+Caveats:
+- FPX is only shown to customers in Malaysia paying in MYR; cards have a minimum
+  amount (RM 1 was GrabPay-only, RM 10 shows cards).
+- Fixed-amount links cannot reflect seasonal surcharges → the wizard falls back
+  to WhatsApp during peak seasons.
+- Test links (`buy.stripe.com/test_...`) and live links are different objects –
+  keep live ones only.
+- The Stripe webhook endpoint is configured in the Stripe dashboard/API for
+  `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+
+## New Revenue Features (added 2026-12-20)
+
+### Quote lead form (`#quote` section in `index.html`)
+- Free quote request form captures: name, phone, email, destination, notes,
+  marketing opt-in.
+- Submits POST to `https://northstars.my/api/lead` (Worker endpoint).
+- On success: opens WhatsApp with lead details, shows confirmation toast.
+- Worker stores lead in KV as `lead:<timestamp>-<random>` and increments
+  `stat:quote_request` counter.
+- Frontend handler in `booking.js` (`QUOTE_ENDPOINT = '/api/lead'`).
+
+### Add-ons in booking wizard (step 4)
+- Configured in `booking.js` as `ADDONS` array: insurance (RM 120), room
+  upgrade (RM 200/night), airport Fast Track (RM 80/direction), photographer
+  (RM 350), extra eSIM (RM 50).
+- Stored in `state.addons` (object keyed by addon ID), shown as checkboxes in
+  `paymentOptionsHtml()`, added to order total and WhatsApp message.
+
+### Marketing opt-in
+- Checkbox in wizard step 4 (`wizMarketing`) and quote form (`qMarketing`).
+- Stored in `state.marketingOptIn`, appended to WhatsApp order message.
+
+### Analytics pixels (placeholders in `index.html`)
+- `window.NorthstarAnalytics.metaPixelId` and `.googleTagId` — fill in your IDs.
+- `nsTrackEvent('page_view')` fires on load via `/api/event/page_view`.
+- Existing funnel counters: `wizard_start`, `pay_online`, `order_whatsapp`,
+  `quote_request` (new), viewable at `GET /api/stats`.
+
+### Visitor counter by country (footer)
+- Footer widget `#visitorCounter` (logic in `site.js`).
+- `POST /api/visit` – increments `visit:<country>` and `visit:total` in KV.
+  Country comes from Cloudflare's `request.cf.country`; **no IP is stored**.
+- `GET /api/visitors` – returns `{ total, countryCount, countries: [{code, count}] }`
+  sorted by count. Shown as flag chips + total visits.
+- Counted once per browser session (`sessionStorage['ns-visit-counted']`).
+- Country names localized via `Intl.DisplayNames`; labels come from the i18n
+  dictionaries (`زوّار موقعنا:`, `زيارة من`, `دولة`).
+
+### Funnel tracking & daily reports
+- `POST /api/track` with `{event}` records daily aggregates `d:<YYYY-MM-DD>:e:<event>`
+  (Malaysia date, UTC+8). Events sent by the site: `visit`, `package_click`,
+  `wizard_start`, `wizard_step_2/3/4`, `pay_click`, `order_whatsapp`, `lang_*`.
+- `GET /api/reports?token=` (admin) – stored reports from KV `report:<date>`, plus a
+  live view of today until the scheduled report is stored.
+- `POST /api/reports/run?token=` (admin) – generate today's report now and attempt
+  the WhatsApp send. Also the "إنشاء تقرير الآن" button in `admin.html`.
+- **Scheduled report (21:00 Malaysia = 13:00 UTC):** configured via the API –
+  cron trigger `0 13 * * *` on `northstar-api`. To change it:
+  `PUT /accounts/<account>/workers/scripts/northstar-api/schedules` with body
+  `[{"cron":"0 13 * * *"}]` (a JSON **array of objects**, not `{"crons":...}`).
+  The account also needed a workers.dev subdomain (`northstars-my`), created via
+  `PUT /accounts/<account>/workers/subdomain` with `{"subdomain":"..."}`.
+- **WhatsApp sending** (optional until configured): the Worker sends on EVERY
+  configured channel at once and records each result in the report (`channels`):
+  - **Meta Cloud API**: `WHATSAPP_TOKEN`, `PHONE_NUMBER_ID`, `ADMIN_PHONE` from
+    Worker secrets/vars or KV `config:whatsapp_token`, `config:phone_number_id`,
+    `config:admin_phone` (plus optional `WHATSAPP_TEMPLATE` /
+    `config:whatsapp_template`).
+  - **CallMeBot** (personal WhatsApp gateway, no Meta approval): `CALLMEBOT_KEY`
+    or KV `config:callmebot_key` (+ the same `ADMIN_PHONE`). Activate by messaging
+    the CallMeBot number from your own WhatsApp to receive an API key.
+  Set the KV config values via the Cloudflare API to activate without a redeploy.
+
+### PENDING owner actions
+
+Tracked in **`PENDING.md`** (read it first). It currently covers: CallMeBot key,
+WhatsApp Cloud API credentials, MOTAC licence, affiliate IDs, pixel IDs, Google
+Business Profile, real photos/reviews, cron verification, more SEO pages.

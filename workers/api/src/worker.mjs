@@ -1016,7 +1016,7 @@ async function buildAnalyticsReport(env) {
         viewer { zones(filter: { zoneTag: $zone }) {
           topPages: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientRequestPath } }
           prevPages: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $prevFrom, datetime_lt: $prevTo }, orderBy: [count_DESC]) { count dimensions { clientRequestPath } }
-          topCountries: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientCountryName } }
+      topCountries: httpRequestsAdaptiveGroups(limit: 1000, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientCountryName } }
         } }
       }`,
       { zone, from: lastFrom, to: lastTo, prevFrom, prevTo }
@@ -1258,7 +1258,7 @@ async function buildAnalyticsReport(env) {
   const vitalsLabel = vitalsBits.length ? vitalsBits.join(' · ') : 'not available';
   const countryList = rum.countries.length
     ? { label: 'Top countries (RUM visitors)', items: rum.countries }
-    : { label: 'Top countries (requests)', items: topCountries };
+    : { label: 'Top countries (Edge requests)', items: topCountries };
 
   const subject = 'NorthStars analytics report – ' + new Date(now).toISOString().slice(0, 10);
   const NL = String.fromCharCode(10);
@@ -1293,7 +1293,7 @@ async function buildAnalyticsReport(env) {
       : ['- not available']),
     countryList.label + ':',
     ...(countryList.items.length
-      ? countryList.items.slice(0, 5).map((c) => '- ' + c.label + ': ' + fmt(c.count))
+      ? countryList.items.map((c) => '- ' + c.label + ': ' + fmt(c.count))
       : ['- not available']),
     'Top referrers:',
     ...(topReferrers.length

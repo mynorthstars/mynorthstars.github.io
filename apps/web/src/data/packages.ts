@@ -1,5 +1,5 @@
 // =========================================================
-// Chin-Chao package catalogue – the ONLY source of truth the
+// «خادم زربيان» (Khadem Zurbian) package catalogue – the ONLY source of truth the
 // assistant is allowed to recommend from.
 // =========================================================
 // Edit this file to add/remove packages, change prices or
@@ -313,6 +313,63 @@ export function packageById(id: string): PackageInfo | undefined {
   return PACKAGES.find((p) => p.id === id);
 }
 
+/** Stripe payment links (full price) keyed by package id, mirrored from the booking catalogue. */
+const PAYMENT_LINKS_BY_PKG: Record<string, string> = {
+  'malaysia-0': 'https://buy.stripe.com/00wdRb2UxfMpdgs0rScjS00',
+  'malaysia-1': 'https://buy.stripe.com/4gM4gB2UxdEh3FS7UkcjS02',
+  'malaysia-2': 'https://buy.stripe.com/dRm8wRfHj57Lcco0rScjS04',
+  'malaysia-3': 'https://buy.stripe.com/14AbJ352F57Lekw3E4cjS0q',
+  'malaysia-4': 'https://buy.stripe.com/dRm3cxeDf1Vz1xK8YocjS0r',
+  'malaysia-5': 'https://buy.stripe.com/eVqfZj8eR0Rv6S46QgcjS0s',
+  'malaysia-6': 'https://buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p',
+  'thailand-0': 'https://buy.stripe.com/4gM4gBamZ1Vz6S4a2scjS06',
+  'thailand-1': 'https://buy.stripe.com/28E00l9iV57L90c6QgcjS08',
+  'thailand-2': 'https://buy.stripe.com/cNi3cx66JdEh4JW8YocjS0a',
+  'thailand-3': 'https://buy.stripe.com/eVq6oJ66J7fTdgsfmMcjS0u',
+  'indonesia-2': 'https://buy.stripe.com/3cI14pfHjgQtdgs0rScjS0g',
+  'indonesia-3': 'https://buy.stripe.com/4gM9AVgLn1Vz6S45MccjS0w',
+  'singapore-0': 'https://buy.stripe.com/00weVfgLn1Vz7W82A0cjS0i',
+  'singapore-1': 'https://buy.stripe.com/8x214p1QtgQtb8k7UkcjS0y',
+  'turkey-0': 'https://buy.stripe.com/5kQ5kF0MpdEh6S42A0cjS0k',
+  'turkey-1': 'https://buy.stripe.com/eVq5kF2Ux6bP6S4a2scjS0m',
+  'turkey-2': 'https://buy.stripe.com/7sY6oJeDf1Vz7W87UkcjS0A',
+  'services-0': 'https://buy.stripe.com/dRm3cx66JdEhb8kfmMcjS0C',
+  'services-1': 'https://buy.stripe.com/5kQ6oJ52FeIl90c2A0cjS0D',
+  'services-2': 'https://buy.stripe.com/7sYfZjfHjbw92BO3E4cjS0E',
+  'services-3': 'https://buy.stripe.com/9B65kFdzb9o12BO3E4cjS0F',
+  'services-4': 'https://buy.stripe.com/14AfZj1Qt2ZDccob6wcjS0G',
+  'services-5': 'https://buy.stripe.com/fZu6oJamZdEhb8k3E4cjS0I'
+};
+
+/** 20% deposit Stripe links keyed by package id. */
+const DEPOSIT_LINKS_BY_PKG: Record<string, string> = {
+  'malaysia-0': 'https://buy.stripe.com/28E00l3YB1Vz7W8b6wcjS01',
+  'malaysia-1': 'https://buy.stripe.com/4gM3cx3YB1Vz7W80rScjS03',
+  'malaysia-2': 'https://buy.stripe.com/3cI5kF3YB57Lekw0rScjS05',
+  'malaysia-5': 'https://buy.stripe.com/3cI9AV0Mp2ZD90c7UkcjS0t',
+  'thailand-0': 'https://buy.stripe.com/14A6oJ66Jas53FS6QgcjS07',
+  'thailand-1': 'https://buy.stripe.com/bJe6oJ9iVdEhfoA5MccjS09',
+  'thailand-2': 'https://buy.stripe.com/eVqfZjbr3gQtgsE7UkcjS0b',
+  'thailand-3': 'https://buy.stripe.com/6oUcN70MpeIla4g0rScjS0v',
+  'indonesia-2': 'https://buy.stripe.com/eVq5kFcv7gQt4JWb6wcjS0h',
+  'indonesia-3': 'https://buy.stripe.com/28EaEZ1Qt1Vzb8ka2scjS0x',
+  'singapore-0': 'https://buy.stripe.com/7sY14pdzbdEh90c6QgcjS0j',
+  'singapore-1': 'https://buy.stripe.com/28EbJ3amZ8jX6S41vWcjS0z',
+  'turkey-0': 'https://buy.stripe.com/9B63cx2Ux7fT90cgqQcjS0l',
+  'turkey-1': 'https://buy.stripe.com/cNi6oJ66J2ZDekweiIcjS0n',
+  'turkey-2': 'https://buy.stripe.com/fZu9AV2Ux0Rv0tGgqQcjS0B'
+};
+
+/** Direct payment (checkout) URL for a package, or undefined if none exists. */
+export function paymentUrlFor(pkgId: string): string | undefined {
+  return PAYMENT_LINKS_BY_PKG[pkgId];
+}
+
+/** 20% deposit payment URL for a package, or undefined if none exists. */
+export function depositUrlFor(pkgId: string): string | undefined {
+  return DEPOSIT_LINKS_BY_PKG[pkgId];
+}
+
 /**
  * Package names mentioned in a text – used to render recommendation chips.
  * Matches the Arabic name, the English name, or a distinctive part of them.
@@ -337,7 +394,7 @@ export function priceLabel(pkg: PackageInfo): string {
 }
 
 /**
- * The catalogue block injected into Chin-Chao's system prompt.
+ * The catalogue block injected into «خادم زربيان»'s system prompt.
  * Keep the format one line per package so the model can copy names exactly.
  */
 export function packagesPrompt(): string {

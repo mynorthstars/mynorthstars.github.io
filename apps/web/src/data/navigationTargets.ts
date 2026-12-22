@@ -1,7 +1,7 @@
 // =========================================================
-// Chin-Chao navigation whitelist
+// «خادم زربيان» (Khadem Zurbian) navigation whitelist
 // =========================================================
-// The 0.8B model is never trusted with raw CSS selectors or URLs.
+// The model is never trusted with raw CSS selectors or URLs.
 // It may only emit `[GO:<id>]` tags with ids from this map, which the UI
 // validates before scrolling/routing. Add new targets here when you add
 // sections, tabs or packages to the site.
@@ -54,7 +54,7 @@ for (const [key, label] of Object.entries(COUNTRY_LABELS)) {
   };
 }
 
-// One target per package/service in the Chin-Chao catalogue.
+// One target per package/service in the «خادم زربيان» catalogue.
 for (const pkg of PACKAGES) {
   const countryKey = pkg.id.split('-')[0];
   const isService = countryKey === 'services';
@@ -102,7 +102,7 @@ export function isExplicitNavigationRequest(text: string): boolean {
   );
 }
 
-/** Compact list of allowed ids for Chin-Chao's system prompt. */
+/** Compact list of allowed ids for «خادم زربيان»'s system prompt. */
 export function navigationPrompt(): string {
   return Object.entries(NAVIGATION_TARGETS)
     .map(([id, target]) => `- ${id}: ${target.label}`)

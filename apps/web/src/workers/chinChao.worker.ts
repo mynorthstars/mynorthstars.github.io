@@ -1,4 +1,4 @@
-// Chin-Chao package-selector assistant – dedicated Web Worker.
+// «خادم زربيان» (Khadem Zurbian) package assistant – dedicated Web Worker.
 //
 // The model is loaded lazily (only when the UI asks) from the Hugging Face Hub
 // and cached by Transformers.js in the browser Cache API on HTTPS. Weights are
@@ -177,7 +177,7 @@ ctx.onmessage = async (event: MessageEvent<ChinChaoInbound>) => {
     }
   } catch (err) {
     // Keep the full error in the browser console for debugging.
-    console.error('[Chin-Chao worker]', err);
+    console.error('[Khadem Zurbian worker]', err);
     const explicit = (err as { code?: 'no_webgpu' | 'quota' }).code;
     const loaded = Boolean(model && processor);
     // Only classify the error when the model never loaded – a runtime failure

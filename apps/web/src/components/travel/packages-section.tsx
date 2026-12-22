@@ -95,7 +95,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
     if (mapped && mapped !== 'all') setCountry(mapped);
   }, [query]);
 
-  // External tab control + deep links (e.g. from Chin-Chao):
+  // External tab control + deep links (e.g. from «خادم زربيان»):
   // `?tab=<country>` or a `northstar:tab` window event switches the country
   // tab, then the #hash target is scrolled into view and briefly highlighted.
   useEffect(() => {
