@@ -1,19 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, Clock, Download } from 'lucide-react';
+import { FileText, Clock, Download, MessageCircle, Trash2, RefreshCw, Printer } from 'lucide-react';
 
-const API_BASE = 'https://northstars.my/api/admin';
+import {
+  AdminBadge,
+  AdminShell,
+  adminFetch,
+  adminLogout,
+  useAdminLang,
+  useRequireAdmin
+} from '@/components/admin/admin-shell';
+
+// Same number the public site uses for WhatsApp.
+const WHATSAPP_NUMBER = '601157829925';
 
 const TR = {
   ar: {
     title: 'التقارير اليومية',
-    subtitle: 'عروض الأداء اليومية ونماذج direct من التتبع',
+    subtitle: 'قمع التحويل اليومي: الزيارات، نقرات الباقات، بدء الحجز، الدفع، وطلبات واتساب',
     generateReport: 'إنشاء تقرير الآن',
     shareReport: 'مشاركة عبر واتساب',
     export: 'تصدير CSV',
     refresh: 'تحديث',
+    print: 'طباعة',
+    autoReport: 'التقرير اليومي التلقائي',
+    from: 'من',
+    to: 'إلى',
     date: 'التاريخ',
     visits: 'الزيارات',
     countries: 'الدول',
@@ -29,17 +43,23 @@ const TR = {
     live: 'مباشر (اليوم)',
     noReports: 'لا توجد تقارير بعد',
     loading: 'جاري التحميل...',
-    backToDashboard: 'العودة إلى لوحة التحكم',
-    logout: 'تسجيل الخروج',
-    error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.'
+    error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
+    delete: 'حذف',
+    deleteConfirm: 'هل تريد حذف تقرير هذا اليوم؟',
+    deleted: 'تم الحذف',
+    latest: 'أحدث تقرير'
   },
   en: {
     title: 'Daily Reports',
-    subtitle: 'Daily performance views and funnel data',
+    subtitle: 'Daily funnel: visits, package clicks, booking started, payment and WhatsApp orders',
     generateReport: 'Generate Report Now',
     shareReport: 'Share via WhatsApp',
     export: 'Export CSV',
     refresh: 'Refresh',
+    print: 'Print',
+    autoReport: 'Automatic daily report',
+    from: 'From',
+    to: 'To',
     date: 'Date',
     visits: 'Visits',
     countries: 'Countries',
@@ -55,9 +75,11 @@ const TR = {
     live: 'Live (today)',
     noReports: 'No reports yet',
     loading: 'Loading...',
-    backToDashboard: 'Back to dashboard',
-    logout: 'Logout',
-    error: 'An error occurred. Please try again.'
+    error: 'An error occurred. Please try again.',
+    delete: 'Delete',
+    deleteConfirm: 'Delete this day\u2019s report?',
+    deleted: 'Deleted',
+    latest: 'Latest report'
   }
 };
 
@@ -65,7 +87,6 @@ interface Report {
   date: string;
   visits: number;
   countries: Record<string, number>;
-  events: Record<string, number>;
   funnel: {
     visits: number;
     packageClicks: number;
@@ -76,59 +97,76 @@ interface Report {
     dropAfterStart: number;
     dropAtPayment: number;
   };
-  channels?: Array<{ channel: string; sent: boolean; reason?: string }>;
   sent?: boolean;
-  sendNote?: string;
   live?: boolean;
-  generatedAt?: string;
+}
+
+function flagEmoji(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) return '🌍';
+  return String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
 }
 
 export default function AdminReports() {
   const router = useRouter();
-  const [lang, setLang] = useState<'ar' | 'en'>('ar');
+  const [lang, setLang] = useAdminLang();
+  const user = useRequireAdmin();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [scheduleEnabled, setScheduleEnabled] = useState<boolean | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-
-  useEffect(() => {
-    const token = localStorage.getItem('ns_admin_token');
-    if (!token) {
-      router.replace('/admin/login/');
-      return;
-    }
-    fetchReports();
-  }, []);
+  const canDelete = user?.role === 'super_admin';
 
   const fetchReports = () => {
-    const token = localStorage.getItem('ns_admin_token');
-    fetch(`${API_BASE}/reports`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    setLoading(true);
+    adminFetch('/reports')
       .then((res) => {
-        if (res.status === 401 || res.status === 403) {
-          localStorage.removeItem('ns_admin_token');
-          localStorage.removeItem('ns_admin_user');
+        if (res.status === 401) {
           router.replace('/admin/login/');
-          return;
+          return null;
         }
         return res.json();
       })
-      .then((data) => setReports(data.reports || []))
-      .catch((err) => setError(err instanceof Error ? err.message : t('error')))
+      .then((data) => {
+        if (data) setReports(data.reports || []);
+      })
+      .catch(() => setError(t('error')))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    fetchReports();
+    adminFetch('/reports/settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setScheduleEnabled(Boolean(data.enabled));
+      })
+      .catch(() => {
+        /* settings optional */
+      });
+  }, [user]);
+
+  const toggleSchedule = async () => {
+    if (scheduleEnabled === null) return;
+    const next = !scheduleEnabled;
+    setScheduleEnabled(next);
+    const res = await adminFetch('/reports/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: next })
+    });
+    if (!res.ok) setScheduleEnabled(!next);
   };
 
   const generateReport = async () => {
     setGenerating(true);
-    const token = localStorage.getItem('ns_admin_token');
+    setError('');
     try {
-      const res = await fetch(`${API_BASE}/reports/run`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await adminFetch('/reports/run', { method: 'POST' });
       if (!res.ok) throw new Error(t('error'));
       fetchReports();
     } catch {
@@ -137,6 +175,53 @@ export default function AdminReports() {
       setGenerating(false);
     }
   };
+
+  const deleteReport = async (date: string) => {
+    if (!confirm(t('deleteConfirm'))) return;
+    const res = await adminFetch('/reports/' + date, { method: 'DELETE' });
+    if (!res.ok) {
+      setError(t('error'));
+      return;
+    }
+    setReports(reports.filter((r) => r.date !== date));
+  };
+
+  const shareLatest = () => {
+    const latest = reports[0];
+    if (!latest) return;
+    const f = latest.funnel || {};
+    const top = Object.entries(latest.countries || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([c, n]) => flagEmoji(c) + ' ' + c + ': ' + n)
+      .join(' · ');
+    const text = [
+      '🌙 تقرير نورث ستار اليومي – ' + latest.date,
+      '👣 الزيارات: ' + (latest.visits || 0) + (top ? ' (' + top + ')' : ''),
+      '📦 نقرات الباقات: ' + (f.packageClicks || 0),
+      '🧭 بدأوا الحجز: ' + (f.started || 0) + ' · وصلوا للمراجعة: ' + (f.reachedReview || 0),
+      '💳 نقرات الدفع: ' + (f.payClicks || 0) + ' · طلبات واتساب: ' + (f.whatsappOrders || 0),
+      '📉 توقفوا بعد البدء: ' +
+        (f.dropAfterStart || 0) +
+        ' · توقفوا عند الدفع: ' +
+        (f.dropAtPayment || 0)
+    ].join(String.fromCharCode(10));
+    window.open(
+      'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text),
+      '_blank',
+      'noopener'
+    );
+  };
+
+  const filtered = useMemo(
+    () =>
+      reports.filter((r) => {
+        if (fromDate && r.date < fromDate) return false;
+        if (toDate && r.date > toDate) return false;
+        return true;
+      }),
+    [reports, fromDate, toDate]
+  );
 
   const handleExport = () => {
     const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
@@ -155,7 +240,7 @@ export default function AdminReports() {
         'sent'
       ]
     ];
-    reports.forEach((r) => {
+    filtered.forEach((r) => {
       rows.push([
         r.date,
         String(r.visits),
@@ -182,68 +267,26 @@ export default function AdminReports() {
     URL.revokeObjectURL(a.href);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('ns_admin_token');
-    localStorage.removeItem('ns_admin_user');
+  const handleLogout = async () => {
+    await adminLogout();
     router.replace('/admin/login/');
   };
 
-  if (loading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-sand-100">
-        <span className="text-ocean-600 font-bold text-sm">{t('loading')}</span>
-      </main>
-    );
-  }
-
   return (
-    <main className="min-h-screen bg-sand-100 pb-12">
-      <header className="bg-ocean-900 text-sand-100 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <FileText className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h1 className="font-display font-bold text-lg text-sand-100">{t('title')}</h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setLang('ar')}
-              className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar'
-                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-ocean-600 border-emerald-200'
-              }`}
-            >
-              AR
-            </button>
-            <button
-              onClick={() => setLang('en')}
-              className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en'
-                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-ocean-600 border-emerald-200'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition-colors"
-            >
-              {t('logout')}
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <AdminShell
+      title={t('title')}
+      icon={FileText}
+      lang={lang}
+      onLangChange={setLang}
+      onLogout={handleLogout}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">{t('title')}</h2>
             <p className="text-sm text-ocean-500">{t('subtitle')}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 print:hidden">
             <button
               onClick={generateReport}
               disabled={generating}
@@ -252,12 +295,28 @@ export default function AdminReports() {
               <Clock className="h-4 w-4" aria-hidden="true" />
               {generating ? t('loading') : t('generateReport')}
             </button>
-            <a
-              href="/admin/dashboard/"
-              className="inline-flex items-center gap-2 rounded-full bg-white border border-emerald-200 text-emerald-600 font-display font-bold text-sm px-5 py-2.5 transition-colors"
+            <button
+              onClick={shareLatest}
+              disabled={!reports.length}
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors disabled:opacity-50"
             >
-              {t('backToDashboard')}
-            </a>
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              {t('shareReport')}
+            </button>
+            <button
+              onClick={fetchReports}
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {t('refresh')}
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {t('print')}
+            </button>
           </div>
         </div>
 
@@ -267,94 +326,150 @@ export default function AdminReports() {
           </div>
         )}
 
-        {/* Reports table */}
+        <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
+          <label className="text-sm font-bold text-ocean-600">
+            {t('from')}
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="ms-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-sm font-bold text-ocean-600">
+            {t('to')}
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="ms-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm"
+            />
+          </label>
+          <button
+            onClick={handleExport}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
+          </button>
+          <label className="inline-flex items-center gap-2 text-sm font-bold text-ocean-600">
+            <input
+              type="checkbox"
+              checked={scheduleEnabled === true}
+              onChange={toggleSchedule}
+              disabled={scheduleEnabled === null}
+              className="h-4 w-4 accent-emerald-600"
+            />
+            {t('autoReport')}
+          </label>
+        </div>
+
         <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
                 <tr>
-                  <th className="px-4 py-3 font-bold">{t('date')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('visits')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('countries')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('pkgClicks')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('started')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('reachedReview')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('payClicks')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('waOrders')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('dropAfterStart')}</th>
-                  <th className="px-4 py-3 font-bold dir-ltr">{t('dropAtPayment')}</th>
+                  <th className="px-4 py-3 font-bold text-start">{t('date')}</th>
+                  <th className="px-4 py-3 font-bold">{t('visits')}</th>
+                  <th className="px-4 py-3 font-bold">{t('countries')}</th>
+                  <th className="px-4 py-3 font-bold">{t('pkgClicks')}</th>
+                  <th className="px-4 py-3 font-bold">{t('started')}</th>
+                  <th className="px-4 py-3 font-bold">{t('reachedReview')}</th>
+                  <th className="px-4 py-3 font-bold">{t('payClicks')}</th>
+                  <th className="px-4 py-3 font-bold">{t('waOrders')}</th>
+                  <th className="px-4 py-3 font-bold">{t('dropAfterStart')}</th>
+                  <th className="px-4 py-3 font-bold">{t('dropAtPayment')}</th>
                   <th className="px-4 py-3 font-bold">{t('sent')}</th>
+                  {canDelete && <th className="px-4 py-3 font-bold">{t('delete')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-50">
-                {reports.length === 0 ? (
+                {loading ? (
                   <tr>
-                    <td colSpan={11} className="px-4 py-8 text-center text-ocean-400">
+                    <td
+                      colSpan={canDelete ? 12 : 11}
+                      className="px-4 py-8 text-center text-ocean-400"
+                    >
+                      {t('loading')}
+                    </td>
+                  </tr>
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={canDelete ? 12 : 11}
+                      className="px-4 py-8 text-center text-ocean-400"
+                    >
                       {t('noReports')}
                     </td>
                   </tr>
                 ) : (
-                  reports.map((r) => {
-                    const countriesCount = Object.keys(r.countries || {}).length;
-                    const isLive = r.live;
-                    return (
-                      <tr
-                        key={r.date}
-                        className={`hover:bg-emerald-50 ${isLive ? 'bg-gold-50' : ''}`}
-                      >
-                        <td className="px-4 py-3 font-bold text-ocean-800 dir-ltr">
-                          {r.date}
-                          {isLive ? (
-                            <span className="ml-2 text-xs bg-gold-100 text-gold-700 rounded-full px-2 py-0.5">
-                              {t('live')}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3 dir-ltr">{r.visits}</td>
-                        <td className="px-4 py-3 dir-ltr">{countriesCount}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.packageClicks}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.started}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.reachedReview}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.payClicks}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.whatsappOrders}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.dropAfterStart}</td>
-                        <td className="px-4 py-3 dir-ltr">{r.funnel.dropAtPayment}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
-                              r.sent ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
-                            }`}
-                          >
-                            {r.sent ? t('sent') : t('notSent')}
+                  filtered.map((r, index) => (
+                    <tr
+                      key={r.date}
+                      className={`hover:bg-emerald-50 ${r.live ? 'bg-gold-50' : ''}`}
+                    >
+                      <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
+                        {r.date}
+                        {r.live ? (
+                          <span className="ms-2">
+                            <AdminBadge tone="gold">{t('live')}</AdminBadge>
                           </span>
+                        ) : null}
+                        {index === 0 && !r.live ? (
+                          <span className="ms-2">
+                            <AdminBadge tone="ocean">{t('latest')}</AdminBadge>
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.visits}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {Object.keys(r.countries || {}).length}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.packageClicks}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.started}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.reachedReview}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.payClicks}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.whatsappOrders}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.dropAfterStart}
+                      </td>
+                      <td className="px-4 py-3" dir="ltr">
+                        {r.funnel.dropAtPayment}
+                      </td>
+                      <td className="px-4 py-3">
+                        <AdminBadge tone={r.sent ? 'emerald' : 'red'}>
+                          {r.sent ? t('sent') : t('notSent')}
+                        </AdminBadge>
+                      </td>
+                      {canDelete && (
+                        <td className="px-4 py-3">
+                          <button
+                            onClick={() => deleteReport(r.date)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> {t('delete')}
+                          </button>
                         </td>
-                      </tr>
-                    );
-                  })
+                      )}
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
           </div>
         </div>
-
-        {/* Actions */}
-        <div className="mt-8 flex flex-col sm:flex-row gap-4">
-          <button
-            onClick={handleExport}
-            className="flex-1 sm:flex-auto items-center gap-2 rounded-xl border border-emerald-100 bg-white px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
-          </button>
-          <button
-            onClick={generateReport}
-            disabled={generating}
-            className="flex-1 sm:flex-auto items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold py-3 transition-colors disabled:opacity-60"
-          >
-            <Clock className="h-4 w-4" aria-hidden="true" />
-            {generating ? t('loading') : t('generateReport')}
-          </button>
-        </div>
       </div>
-    </main>
+    </AdminShell>
   );
 }

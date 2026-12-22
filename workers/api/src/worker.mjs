@@ -12,17 +12,41 @@
 //     GET  /api/visitors               visitor totals by country
 //     POST /api/track                   funnel event (daily aggregate, country-aware)
 //     POST /api/checkout                dynamic Stripe Checkout Session
+//     POST /api/chin-chao              server AI fallback for Chin-Chao (Workers AI)
 //   ADMIN (D1 + RBAC + OTP):
 //     POST /api/admin/auth/request-otp  send OTP to email
 //     POST /api/admin/auth/verify-otp   verify OTP, create session
 //     POST /api/admin/auth/logout       invalidate session
+//     POST /api/admin/auth/refresh      extend the current session (sliding TTL)
 //     GET  /api/admin/auth/me           get current session user
+//     PUT  /api/admin/auth/me           update own name / photo
 //     GET  /api/admin/orders            list paid orders + leads (RBAC)
+//     GET  /api/admin/orders/:ref       order detail
+//     PUT  /api/admin/orders/:ref/status  set paid/fulfilled/cancelled/refunded (+ notes)
+//     GET  /api/admin/reports           list stored daily reports
+//     POST /api/admin/reports/run       generate today's report
+//     DELETE /api/admin/reports/:date   delete a stored report (super_admin)
+//     GET  /api/admin/reports/settings  automatic report on/off
+//     PUT  /api/admin/reports/settings  toggle automatic report (admin+)
+//     GET  /api/admin/stats             dashboard totals (orders, leads, revenue, stock)
+//     GET  /api/admin/stats/revenue     30-day revenue series
 //     GET  /api/admin/stock             list stock items (RBAC)
+//     POST /api/admin/stock             create stock item (admin+)
+//     PUT  /api/admin/stock/:id         edit stock item (admin+)
+//     DELETE /api/admin/stock/:id       delete stock item (super_admin)
 //     POST /api/admin/stock/adjust      adjust stock quantity (RBAC: admin+)
+//     GET  /api/admin/stock/history     adjustment trail (admin+)
+//     GET  /api/admin/alerts/low-stock  low-stock list + alert setting
+//     PUT  /api/admin/alerts/low-stock  enable/disable the nightly digest (admin+)
 //     GET  /api/admin/users             list admin users (super_admin only)
 //     POST /api/admin/users             create admin user (super_admin only)
-//     GET  /api/admin/audit             audit logs (super_admin/admin)
+//     PUT  /api/admin/users/:id         update role/active/name/alias/unlock (super_admin)
+//     DELETE /api/admin/users/:id       delete admin user (super_admin)
+//     GET  /api/admin/sessions          list own sessions
+//     DELETE /api/admin/sessions/:id    revoke a session
+//     GET  /api/admin/audit             audit logs (super_admin/admin, limit/offset/from/to)
+//     GET  /api/admin/health            DB/KV/Integration status
+//     GET  /api/admin/rtc/ice           WebRTC ICE servers (STUN + short-lived TURN)
 //   ADMIN LEGACY (token-based, kept for backwards compat):
 //     GET  /api/admin/orders?token=xxx
 //     GET  /api/reports?token=xxx
@@ -46,6 +70,9 @@
 
 const OTP_TTL_MINUTES = 10;
 const SESSION_TTL_HOURS = 24;
+// After this many wrong OTP codes the account is locked for a while.
+const MAX_OTP_FAILURES = 5;
+const LOCKOUT_MINUTES = 15;
 
 const ROLE_HIERARCHY = {
   super_admin: 3,
@@ -100,7 +127,13 @@ const RATE_LIMITS = {
   '/api/admin/auth/request-otp': { max: 5, window: 300 },
   '/api/admin/auth/verify-otp': { max: 10, window: 300 },
   '/api/admin/stock/adjust': { max: 20, window: 60 },
-  '/api/admin/users': { max: 10, window: 60 }
+  '/api/admin/users': { max: 10, window: 60 },
+  // Staff messaging / calls / customer email replies.
+  '/api/admin/staff/threads': { max: 30, window: 60 },
+  '/api/admin/staff/calls': { max: 60, window: 60 },
+  '/api/admin/staff/inquiries/reply': { max: 10, window: 60 },
+  // Public Chin-Chao server fallback – protects the free Workers AI allowance.
+  '/api/chin-chao': { max: 20, window: 60 }
 };
 
 async function checkRateLimit(DB, request) {
@@ -136,6 +169,12 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   id TEXT PRIMARY KEY,
   quantity INTEGER NOT NULL DEFAULT 0,
   expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  user_id TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY,
@@ -188,6 +227,83 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   ip TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS staff_threads (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('direct', 'department', 'ceo_guidance', 'customer_inquiry')),
+  department TEXT,
+  created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  is_archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS staff_thread_members (
+  thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  last_read_at TEXT,
+  joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (thread_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS staff_messages (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
+  sender_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  body TEXT NOT NULL,
+  message_type TEXT NOT NULL DEFAULT 'text' CHECK (message_type IN ('text', 'system')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS staff_calls (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
+  caller_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  callee_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('audio', 'video')),
+  status TEXT NOT NULL DEFAULT 'ringing' CHECK (status IN ('ringing', 'accepted', 'declined', 'ended')),
+  offer TEXT,
+  answer TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS staff_call_ice (
+  id TEXT PRIMARY KEY,
+  call_id TEXT NOT NULL REFERENCES staff_calls(id) ON DELETE CASCADE,
+  side TEXT NOT NULL CHECK (side IN ('caller', 'callee')),
+  candidate TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS staff_call_rooms (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('audio', 'video')),
+  started_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'ended')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS staff_call_participants (
+  room_id TEXT NOT NULL REFERENCES staff_call_rooms(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'joined' CHECK (status IN ('joined', 'left')),
+  joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (room_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS staff_call_peers (
+  id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL REFERENCES staff_call_rooms(id) ON DELETE CASCADE,
+  from_user TEXT NOT NULL,
+  to_user TEXT NOT NULL,
+  offer TEXT,
+  answer TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (room_id, from_user, to_user)
+);
+CREATE TABLE IF NOT EXISTS staff_call_peer_ice (
+  id TEXT PRIMARY KEY,
+  peer_id TEXT NOT NULL REFERENCES staff_call_peers(id) ON DELETE CASCADE,
+  from_user TEXT NOT NULL,
+  candidate TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_admin_users_email ON admin_users(email);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_user ON admin_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token ON admin_sessions(token_hash);
@@ -198,6 +314,13 @@ CREATE INDEX IF NOT EXISTS idx_stock_adjustments_created ON stock_adjustments(cr
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_messages_thread ON staff_messages(thread_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_members_user ON staff_thread_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_staff_calls_thread ON staff_calls(thread_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_call_ice_call ON staff_call_ice(call_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_rooms_thread ON staff_call_rooms(thread_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_peers_room ON staff_call_peers(room_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_id, created_at);
 `;
   // Run each statement individually – D1's exec() is unreliable with
   // multi-statement scripts in some environments.
@@ -289,17 +412,126 @@ async function getSessionUser(DB, token) {
   };
 }
 
+// ---------- Login lockout ----------
+
+async function checkLockout(DB, userId) {
+  const row = await DB.prepare('SELECT locked_until FROM login_attempts WHERE user_id = ?')
+    .bind(userId)
+    .first();
+  if (row && row.locked_until && new Date(row.locked_until) > new Date()) return row.locked_until;
+  return null;
+}
+
+async function recordOtpFailure(DB, userId) {
+  const row = await DB.prepare(
+    'SELECT failures, locked_until FROM login_attempts WHERE user_id = ?'
+  )
+    .bind(userId)
+    .first();
+  // A previous lockout that has expired resets the counter.
+  const previous =
+    row && row.locked_until && new Date(row.locked_until) <= new Date()
+      ? 0
+      : row
+        ? row.failures
+        : 0;
+  const failures = previous + 1;
+  const lockedUntil =
+    failures >= MAX_OTP_FAILURES
+      ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString()
+      : null;
+  await DB.prepare(
+    `INSERT INTO login_attempts (user_id, failures, locked_until, updated_at)
+     VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id) DO UPDATE SET
+       failures = excluded.failures,
+       locked_until = excluded.locked_until,
+       updated_at = datetime('now')`
+  )
+    .bind(userId, failures, lockedUntil)
+    .run();
+}
+
+async function clearOtpFailures(DB, userId) {
+  await DB.prepare('DELETE FROM login_attempts WHERE user_id = ?').bind(userId).run();
+}
+
 // ---------- Cloudflare Zero Trust Access ----------
 
 // Cloudflare Access injects these headers on authenticated requests:
 //   Cf-Access-Authenticated-User-Email
 //   Cf-Access-Authenticated-User-Groups   (comma-separated)
 //   Cf-Access-Authenticated-User-Organization
-function getAccessUser(request) {
+//   Cf-Access-Jwt-Assertion              (signed proof the request went through Access)
+//
+// SECURITY: headers alone are spoofable by anyone who reaches the Worker
+// directly, so they are ONLY trusted when the signed JWT validates against
+// the team's public keys. Without CF_ACCESS_TEAM_DOMAIN configured we ignore
+// them entirely (fail closed) – OTP login still works.
+const accessJwksCache = { keys: null, fetchedAt: 0 };
+
+async function getAccessKeys(teamDomain) {
+  if (accessJwksCache.keys && Date.now() - accessJwksCache.fetchedAt < 3600_000) {
+    return accessJwksCache.keys;
+  }
+  const res = await fetch('https://' + teamDomain + '/cdn-cgi/access/certs');
+  if (!res.ok) throw new Error('access_jwks_unavailable');
+  const data = await res.json();
+  accessJwksCache.keys = data.keys || [];
+  accessJwksCache.fetchedAt = Date.now();
+  return accessJwksCache.keys;
+}
+
+function base64UrlToBytes(input) {
+  const padded = input + '='.repeat((4 - (input.length % 4)) % 4);
+  const base64 = padded.replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** Verify a Cf-Access-Jwt-Assertion (RS256) and return its payload, or null. */
+async function verifyAccessJwt(jwt, teamDomain, aud) {
+  const parts = String(jwt || '').split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, payloadB64, signatureB64] = parts;
+  try {
+    const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(headerB64)));
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payloadB64)));
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null;
+    const tokenAud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (aud && !tokenAud.includes(aud)) return null;
+    const keys = await getAccessKeys(teamDomain);
+    const jwk = keys.find((k) => k.kid === header.kid) || keys[0];
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const valid = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      key,
+      base64UrlToBytes(signatureB64),
+      new TextEncoder().encode(headerB64 + '.' + payloadB64)
+    );
+    return valid ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getAccessUser(request, env) {
   const email = request.headers.get('cf-access-authenticated-user-email') || '';
+  if (!email) return null;
+  const teamDomain = env.CF_ACCESS_TEAM_DOMAIN || '';
+  if (!teamDomain) return null;
+  const jwt = request.headers.get('cf-access-jwt-assertion') || '';
+  const payload = await verifyAccessJwt(jwt, teamDomain, env.CF_ACCESS_AUD || '');
+  if (!payload) return null;
   const groups = request.headers.get('cf-access-authenticated-user-groups') || '';
   const org = request.headers.get('cf-access-authenticated-user-organization') || '';
-  if (!email) return null;
   const role = accessGroupsToRole(groups);
   return {
     id: 'access_' + email.toLowerCase(),
@@ -475,18 +707,33 @@ async function stripeKeyFor(env, ORDERS, pkgId) {
   return await configValue(env, ORDERS, 'STRIPE_KEY', 'config:stripe_key');
 }
 
-async function sendEmail(env, ORDERS, subject, text) {
-  const apiKey = env.RESEND_KEY || '';
+async function sendEmail(env, ORDERS, subject, text, recipients) {
   const toRaw =
-    env.REPORT_EMAIL || (await ORDERS.get('config:report_email')) || 'sales@northstars.my';
-  const to = toRaw
-    .split(',')
+    recipients ||
+    env.REPORT_EMAIL ||
+    (await ORDERS.get('config:report_email')) ||
+    'sales@northstars.my';
+  const to = (Array.isArray(toRaw) ? toRaw : [toRaw])
+    .flatMap((s) => String(s).split(','))
     .map((s) => s.trim())
     .filter(Boolean);
   const from =
     env.EMAIL_FROM ||
     (await ORDERS.get('config:email_from')) ||
     'Northstar Travel <onboarding@resend.dev>';
+
+  // Preferred: Cloudflare Email Service binding – no API key. On the Workers
+  // free plan it only delivers to verified destination addresses.
+  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
+    try {
+      await env.EMAIL.send({ to, from, subject, text });
+      return { channel: 'email', sent: true, reason: '' };
+    } catch {
+      /* fall through to Resend when configured */
+    }
+  }
+
+  const apiKey = env.RESEND_KEY || '';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -633,7 +880,31 @@ async function sendCallMeBot(env, ORDERS, text) {
 async function runDailyReport(env, ORDERS) {
   const day = malaysiaDate();
   const report = await buildReport(ORDERS, day);
-  const text = buildReportText(report);
+  let text = buildReportText(report);
+
+  // Attach a low-stock section when D1 inventory is configured.
+  if (env.ADMIN_DB) {
+    try {
+      const low = await env.ADMIN_DB.prepare(
+        `SELECT name, (quantity - reserved) AS available
+         FROM stock_items WHERE (quantity - reserved) <= low_stock_threshold
+         ORDER BY available ASC LIMIT 10`
+      ).all();
+      const items = low.results || [];
+      if (items.length) {
+        report.lowStock = items;
+        const NL = String.fromCharCode(10);
+        text +=
+          NL +
+          '⚠️ مخزون منخفض:' +
+          NL +
+          items.map((i) => '• ' + i.name + ': ' + i.available).join(NL);
+      }
+    } catch {
+      /* D1 optional */
+    }
+  }
+
   const results = [];
   results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(env, ORDERS, text)));
   results.push(await sendCallMeBot(env, ORDERS, text));
@@ -648,7 +919,672 @@ async function runDailyReport(env, ORDERS) {
   return report;
 }
 
+/* ---------- Daily analytics email report ---------- */
+
+// Zone id is public (not a secret); it can be overridden with CF_ZONE_ID.
+const ANALYTICS_DEFAULT_ZONE = 'c590dec8a10975f4d9741dcd6fdedeb5';
+const ANALYTICS_DEFAULT_ACCOUNT = '8b68b0bca686504f41c713b6a7f5fed0';
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+}
+
+function pctChange(current, previous) {
+  if (!previous) return current ? 100 : 0;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('en-US');
+}
+
+async function analyticsGraphql(env, query, variables) {
+  const token = env.CF_ANALYTICS_TOKEN;
+  if (!token) throw new Error('analytics_not_configured');
+  const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || (data.errors && data.errors.length)) {
+    throw new Error('graphql_error: ' + JSON.stringify(data.errors || []).slice(0, 200));
+  }
+  return data.data;
+}
+
+function sumHttpGroups(groups) {
+  let requests = 0;
+  let pageViews = 0;
+  for (const group of groups || []) {
+    requests += (group.sum && group.sum.requests) || 0;
+    pageViews += (group.sum && group.sum.pageViews) || 0;
+  }
+  return { requests, pageViews };
+}
+
+/**
+ * Collect the raw numbers from the GraphQL Analytics API (3 small queries),
+ * compute the insights, and render the email. Never sends by itself.
+ */
+async function buildAnalyticsReport(env) {
+  const zone = env.CF_ZONE_ID || ANALYTICS_DEFAULT_ZONE;
+  const account = env.CF_ACCOUNT_ID || ANALYTICS_DEFAULT_ACCOUNT;
+  const now = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  const lastFrom = iso(now - 24 * 3600e3);
+  const lastTo = iso(now);
+  const prevFrom = iso(now - 48 * 3600e3);
+  const prevTo = iso(now - 24 * 3600e3);
+  const weekFromDate = new Date(now - 7 * 86400e3).toISOString().slice(0, 10);
+  const todayDate = new Date(now).toISOString().slice(0, 10);
+
+  // 1) Traffic totals for last 24h, prior 24h and the 7-day baseline.
+  //    The free plan caps 1hGroups at a 3-day range, so the baseline uses
+  //    daily groups with date filters.
+  const traffic = await analyticsGraphql(
+    env,
+    `query Traffic($zone: String!, $lastFrom: Time!, $lastTo: Time!, $prevFrom: Time!, $prevTo: Time!, $weekFromDate: Date!, $todayDate: Date!) {
+      viewer { zones(filter: { zoneTag: $zone }) {
+        last: httpRequests1hGroups(limit: 200, filter: { datetime_geq: $lastFrom, datetime_lt: $lastTo }) { sum { requests pageViews } }
+        prev: httpRequests1hGroups(limit: 200, filter: { datetime_geq: $prevFrom, datetime_lt: $prevTo }) { sum { requests pageViews } }
+        week: httpRequests1dGroups(limit: 10, filter: { date_geq: $weekFromDate, date_lt: $todayDate }) { sum { requests pageViews } }
+      } }
+    }`,
+    { zone, lastFrom, lastTo, prevFrom, prevTo, weekFromDate, todayDate }
+  );
+  const zoneData = traffic.viewer.zones[0] || {};
+  const last = sumHttpGroups(zoneData.last);
+  const prev = sumHttpGroups(zoneData.prev);
+  const week = sumHttpGroups(zoneData.week);
+  const weekDailyAvg = Math.round(week.pageViews / 7);
+
+  // 2) Breakdowns for the last 24h (top pages / countries). Referrers are
+  //    plan-locked on the free plan, so they are queried separately and
+  //    simply start working if the plan ever allows them.
+  let topPages = [];
+  let prevPages = [];
+  let topReferrers = [];
+  let topCountries = [];
+  try {
+    const breakdowns = await analyticsGraphql(
+      env,
+      `query Breakdowns($zone: String!, $from: Time!, $to: Time!, $prevFrom: Time!, $prevTo: Time!) {
+        viewer { zones(filter: { zoneTag: $zone }) {
+          topPages: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientRequestPath } }
+          prevPages: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $prevFrom, datetime_lt: $prevTo }, orderBy: [count_DESC]) { count dimensions { clientRequestPath } }
+          topCountries: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientCountryName } }
+        } }
+      }`,
+      { zone, from: lastFrom, to: lastTo, prevFrom, prevTo }
+    );
+    const z = breakdowns.viewer.zones[0] || {};
+    topPages = (z.topPages || [])
+      .map((g) => ({
+        label: g.dimensions.clientRequestPath || '/',
+        count: g.count
+      }))
+      // Only customer-facing pages: hide RSC prefetch files, the rum beacon,
+      // admin/api routes, static assets and crawler files.
+      .filter((p) => {
+        const label = p.label;
+        if (
+          label.startsWith('/__next') ||
+          label.startsWith('/_next/') ||
+          label.startsWith('/cdn-cgi/')
+        ) {
+          return false;
+        }
+        if (label.startsWith('/admin/') || label.startsWith('/api/')) return false;
+        if (['/robots.txt', '/sitemap.xml', '/favicon.ico'].includes(label)) return false;
+        return !/\.(js|css|png|jpe?g|gif|svg|ico|woff2?|ttf|map|txt|xml|json)$/i.test(label);
+      });
+    prevPages = (z.prevPages || []).map((g) => ({
+      label: g.dimensions.clientRequestPath || '/',
+      count: g.count
+    }));
+    topCountries = (z.topCountries || []).map((g) => ({
+      label: g.dimensions.clientCountryName || '??',
+      count: g.count
+    }));
+  } catch {
+    /* breakdowns are optional – the email still goes out */
+  }
+
+  try {
+    const referrers = await analyticsGraphql(
+      env,
+      `query Referrers($zone: String!, $from: Time!, $to: Time!) {
+        viewer { zones(filter: { zoneTag: $zone }) {
+          topReferrers: httpRequestsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { clientRefererHost } }
+        } }
+      }`,
+      { zone, from: lastFrom, to: lastTo }
+    );
+    topReferrers = ((referrers.viewer.zones[0] || {}).topReferrers || [])
+      .map((g) => ({ label: g.dimensions.clientRefererHost || '(direct)', count: g.count }))
+      .filter((r) => r.label !== '(direct)' || r.count > 0);
+  } catch {
+    /* referrer data is not available on every plan */
+  }
+
+  // Business activity in the last 24h (D1 + KV) – ties traffic to outcomes.
+  const activity = { messages: 0, calls: 0, leads: 0, orders: 0 };
+  try {
+    const row = await env.ADMIN_DB.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM staff_messages WHERE created_at >= datetime('now', '-1 day')) AS messages,
+         (SELECT COUNT(*) FROM staff_calls WHERE created_at >= datetime('now', '-1 day')) AS calls`
+    ).first();
+    if (row) {
+      activity.messages = row.messages || 0;
+      activity.calls = row.calls || 0;
+    }
+  } catch {
+    /* D1 optional */
+  }
+  try {
+    const cutoff = now - 24 * 3600e3;
+    for (const [prefix, field] of [
+      ['lead:', 'leads'],
+      ['order:', 'orders']
+    ]) {
+      const entries = await env.ORDERS.list({ prefix });
+      for (const key of entries.keys) {
+        const raw = await env.ORDERS.get(key.name);
+        if (!raw) continue;
+        try {
+          const record = JSON.parse(raw);
+          if (new Date(record.at || 0).getTime() >= cutoff) activity[field] += 1;
+        } catch {
+          /* skip malformed record */
+        }
+      }
+    }
+  } catch {
+    /* KV optional */
+  }
+
+  // 3) Web Analytics RUM (account-scoped) – real browser sessions, not bots.
+  const rum = {
+    loads: 0,
+    visits: 0,
+    prevLoads: 0,
+    countries: [],
+    lcp: null,
+    fcp: null,
+    cls: null,
+    ttfb: null,
+    inp: null
+  };
+  try {
+    const rumData = await analyticsGraphql(
+      env,
+      `query Rum($account: String!, $from: Time!, $to: Time!, $prevFrom: Time!, $prevTo: Time!) {
+        viewer { accounts(filter: { accountTag: $account }) {
+          last: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { datetime_geq: $from, datetime_lt: $to }) { count sum { visits } }
+          prev: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { datetime_geq: $prevFrom, datetime_lt: $prevTo }) { count }
+          byCountry: rumPageloadEventsAdaptiveGroups(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }, orderBy: [count_DESC]) { count dimensions { countryName } }
+        } }
+      }`,
+      { account, from: lastFrom, to: lastTo, prevFrom, prevTo }
+    );
+    const rumAccount = rumData.viewer.accounts[0] || {};
+    rum.loads = (rumAccount.last && rumAccount.last[0] && rumAccount.last[0].count) || 0;
+    rum.visits =
+      (rumAccount.last &&
+        rumAccount.last[0] &&
+        rumAccount.last[0].sum &&
+        rumAccount.last[0].sum.visits) ||
+      0;
+    rum.prevLoads = (rumAccount.prev && rumAccount.prev[0] && rumAccount.prev[0].count) || 0;
+    rum.countries = (rumAccount.byCountry || []).map((g) => ({
+      label: g.dimensions.countryName || '??',
+      count: g.count
+    }));
+
+    // Best-effort Core Web Vitals – field names vary by API version.
+    const cwv = await analyticsGraphql(
+      env,
+      `query Vitals($account: String!, $from: Time!, $to: Time!) {
+        viewer { accounts(filter: { accountTag: $account }) {
+          rumWebVitalsEventsAdaptiveGroups(limit: 1, filter: { datetime_geq: $from, datetime_lt: $to }) {
+            count
+            quantiles { lcpP50 fcpP50 clsP50 ttfbP50 inpP50 }
+          }
+        } }
+      }`,
+      { account, from: lastFrom, to: lastTo }
+    ).catch(() => null);
+    const vitalsRows = cwv
+      ? (cwv.viewer.accounts[0] || {}).rumWebVitalsEventsAdaptiveGroups || []
+      : [];
+    const q = vitalsRows[0] && vitalsRows[0].quantiles;
+    if (q) {
+      rum.lcp = q.lcpP50;
+      rum.fcp = q.fcpP50;
+      rum.cls = q.clsP50;
+      rum.ttfb = q.ttfbP50;
+      rum.inp = q.inpP50;
+    }
+  } catch {
+    /* RUM dataset unavailable – skip */
+  }
+
+  // ---- Insights ----
+  const viewChange = pctChange(last.pageViews, prev.pageViews);
+  const reqChange = pctChange(last.requests, prev.requests);
+  const vsWeek = pctChange(last.pageViews, weekDailyAvg);
+  const rumChange = pctChange(rum.loads, rum.prevLoads);
+  const prevPageCounts = new Map(prevPages.map((p) => [p.label, p.count]));
+  const topGrowing = topPages
+    .map((p) => ({
+      label: p.label,
+      growth: p.count - (prevPageCounts.get(p.label) || 0),
+      count: p.count
+    }))
+    .sort((a, b) => b.growth - a.growth)[0];
+  const businessPages = topPages.filter((p) => /^\/(ecommerce|ventures|group)\//.test(p.label));
+  const topPageTotal = topPages.reduce((sum, p) => sum + p.count, 0) || 1;
+  const businessShare = businessPages.reduce((sum, p) => sum + p.count, 0) / topPageTotal;
+
+  const callouts = [];
+  if (rum.prevLoads) {
+    if (rumChange <= -20) {
+      callouts.push(
+        '📉 Real browser loads down ' +
+          Math.abs(rumChange) +
+          '% (' +
+          fmt(rum.loads) +
+          ' vs ' +
+          fmt(rum.prevLoads) +
+          ').'
+      );
+    } else if (rumChange >= 20) {
+      callouts.push(
+        '📈 Real browser loads up ' +
+          rumChange +
+          '% (' +
+          fmt(rum.loads) +
+          ' vs ' +
+          fmt(rum.prevLoads) +
+          ').'
+      );
+    }
+  }
+  if (topGrowing && topGrowing.growth > 0) {
+    callouts.push(
+      '⭐ Fastest-growing page: ' +
+        topGrowing.label +
+        ' (+' +
+        fmt(topGrowing.growth) +
+        ' requests).'
+    );
+  }
+  if (businessPages.length && businessShare >= 0.25) {
+    const topBusiness = [...businessPages].sort((a, b) => b.count - a.count)[0];
+    callouts.push(
+      '🎯 Suggested focus: ' +
+        topBusiness.label +
+        ' drives ' +
+        Math.round(businessShare * 100) +
+        '% of top-page traffic – review its content and offers.'
+    );
+  }
+  if (Math.abs(viewChange) >= 20) {
+    callouts.push(
+      (viewChange > 0 ? '📈 Edge traffic up ' : '📉 Edge traffic down ') +
+        Math.abs(viewChange) +
+        '% vs the previous 24h (bots/scanners included).'
+    );
+  }
+  if (rum.lcp && rum.lcp > 2500) {
+    callouts.push('🐢 Slow LCP: median ' + Math.round(rum.lcp) + 'ms (target < 2500ms).');
+  }
+  if (rum.ttfb && rum.ttfb > 800) {
+    callouts.push('🐢 Slow TTFB: median ' + Math.round(rum.ttfb) + 'ms (target < 800ms).');
+  }
+  if (!callouts.length) {
+    callouts.push('✅ No major changes – performance is in the normal range.');
+  }
+
+  const vitalsBits = [];
+  if (rum.lcp) vitalsBits.push('LCP ' + Math.round(rum.lcp) + 'ms');
+  if (rum.ttfb) vitalsBits.push('TTFB ' + Math.round(rum.ttfb) + 'ms');
+  if (rum.cls != null) vitalsBits.push('CLS ' + rum.cls);
+  const vitalsLabel = vitalsBits.length ? vitalsBits.join(' · ') : 'not available';
+  const countryList = rum.countries.length
+    ? { label: 'Top countries (RUM visitors)', items: rum.countries }
+    : { label: 'Top countries (requests)', items: topCountries };
+
+  const subject = 'NorthStars analytics report – ' + new Date(now).toISOString().slice(0, 10);
+  const NL = String.fromCharCode(10);
+  const text = [
+    subject,
+    'REAL VISITORS (RUM) – last 24h',
+    'Page loads: ' +
+      fmt(rum.loads) +
+      (rum.prevLoads ? ' (' + (rumChange > 0 ? '+' : '') + rumChange + '% vs previous 24h)' : ''),
+    'Visits: ' + fmt(rum.visits),
+    '',
+    'EDGE / BOT TRAFFIC (secondary)',
+    'Page views: ' +
+      fmt(last.pageViews) +
+      ' (' +
+      (viewChange > 0 ? '+' : '') +
+      viewChange +
+      '%) · 7-day daily avg: ' +
+      fmt(weekDailyAvg) +
+      ' (' +
+      (vsWeek > 0 ? '+' : '') +
+      vsWeek +
+      '%)',
+    'Requests: ' + fmt(last.requests) + ' (' + (reqChange > 0 ? '+' : '') + reqChange + '%)',
+    '',
+    'Callouts:',
+    ...callouts.map((c) => '- ' + c),
+    '',
+    'Top pages (customer-facing):',
+    ...(topPages.length
+      ? topPages.map((p) => '- ' + p.label + ': ' + fmt(p.count))
+      : ['- not available']),
+    countryList.label + ':',
+    ...(countryList.items.length
+      ? countryList.items.slice(0, 5).map((c) => '- ' + c.label + ': ' + fmt(c.count))
+      : ['- not available']),
+    'Top referrers:',
+    ...(topReferrers.length
+      ? topReferrers.slice(0, 5).map((r) => '- ' + r.label + ': ' + fmt(r.count))
+      : ['- not available']),
+    'Web vitals: ' + vitalsLabel,
+    '',
+    'Business activity (24h): ' +
+      activity.messages +
+      ' staff messages · ' +
+      activity.calls +
+      ' calls · ' +
+      activity.leads +
+      ' new inquiries · ' +
+      activity.orders +
+      ' paid orders',
+    '',
+    'Admin panel: https://northstars.my/admin/'
+  ].join(NL);
+
+  // ---- Email building blocks (tables + inline styles for email clients) ----
+  const sectionTitle = (titleText) =>
+    '<h3 style="margin:24px 0 10px;font-size:14px;font-weight:800;color:#232f78;border-bottom:2px solid #f3ecd9;padding-bottom:5px;">' +
+    escapeHtml(titleText) +
+    '</h3>';
+
+  const deltaBadge = (value) => {
+    const up = value > 0;
+    const flat = !value;
+    const bg = flat ? '#eef1f3' : up ? '#e6f7ef' : '#fdecea';
+    const color = flat ? '#54646e' : up ? '#12805c' : '#c0392b';
+    const arrow = flat ? '' : up ? '▲ +' : '▼ ';
+    return (
+      '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:' +
+      bg +
+      ';color:' +
+      color +
+      ';font-size:12px;font-weight:700;">' +
+      arrow +
+      value +
+      '%</span>'
+    );
+  };
+
+  const kpiCard = (label, value, delta) => {
+    const d = delta ? (delta > 0 ? '+' : '') + delta + '%' : '';
+    const dColor = delta > 0 ? '#12805c' : delta < 0 ? '#c0392b' : '#54646e';
+    const arrow = delta > 0 ? '▲' : delta < 0 ? '▼' : '–';
+    return (
+      '<td style="padding:0 6px;vertical-align:top;" width="25%">' +
+      '<div style="background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:14px 16px;">' +
+      '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#64748b;">' +
+      escapeHtml(label) +
+      '</div>' +
+      '<div style="margin-top:8px;font-size:22px;font-weight:800;color:#132420;line-height:1;" dir="ltr">' +
+      escapeHtml(value) +
+      '</div>' +
+      '<div style="margin-top:7px;font-size:10.5px;font-weight:700;color:' +
+      dColor +
+      ';">' +
+      arrow +
+      ' ' +
+      Math.abs(delta) +
+      '%</div>' +
+      '</div></td>'
+    );
+
+  const calloutBox = (calloutText) => {
+    return (
+      '<div style="margin:10px 0;padding:10px 16px;border-left:4px solid #2b3990;background:#eef6ff;border-radius:8px;color:#1b2560;font-size:13px;line-height:1.7;">' +
+      escapeHtml(calloutText) +
+      '</div>'
+    );
+  };
+
+  const flagEmoji = (code) =>
+    /^[A-Z]{2}$/.test(code)
+      ? String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)))
+      : '🌍';
+
+  const maxPage = Math.max(...topPages.map((p) => p.count), 1);
+  const pageRows = topPages.length
+    ? topPages
+        .map(
+          (p) =>
+            '<tr style="height:16px;">' +
+            '<td style="padding:3px 0;font-size:12px;color:#334155;" dir="ltr" width="55%">' +
+            escapeHtml(p.label) +
+            '</td>' +
+            '<td style="padding:3px 0;font-size:12px;font-weight:700;color:#132420;" dir="ltr">' +
+            fmt(p.count) +
+            '</td>' +
+            '<td style="padding:3px 0;">' +
+            '<div style="height:7px;border-radius:4px;background:#e2e8f0;">' +
+            '<div style="height:7px;border-radius:4px;background:#2b3990;width:' +
+            Math.max(4, Math.round((p.count / maxPage) * 100)) +
+            '%;"></div></div></td>' +
+            '</tr>'
+        )
+        .join('')
+    : '<tr><td style="font-size:13px;color:#54646e;">not available</td></tr>';
+
+  // Countries: flag emoji (where supported) + code chip + bar, so the ranking
+  // is readable even on clients that don't render flag emoji (e.g. Windows).
+  const maxCountry = Math.max(...countryList.items.map((c) => c.count), 1);
+  const countryRows = countryList.items.length
+    ? countryList.items
+        .slice(0, 5)
+        .map(
+          (c) =>
+            '<tr style="height:15px;">' +
+            '<td style="padding:3px 0;font-size:12px;color:#232f78;" dir="ltr" width="55%">' +
+            flagEmoji(c.label) +
+            ' <strong style="margin-right:4px;">' +
+            escapeHtml(c.label) +
+            '</strong></td>' +
+            '<td style="width:100%;padding:3px 8px;">' +
+            '<div style="height:10px;border-radius:999px;background:#e2e8f0;">' +
+            '<div style="height:10px;border-radius:999px;background:#2b3990;width:' +
+            Math.max(4, Math.round((c.count / maxCountry) * 100)) +
+            '%;"></div></div></td>' +
+            '<td style="padding:3px 0;font-size:12px;font-weight:700;color:#132420;" dir="ltr">' +
+            fmt(c.count) +
+            '</td></tr>'
+        )
+        .join('')
+    : '<tr><td style="font-size:13px;color:#54646e;">not available</td></tr>';
+
+  const referrerLine = topReferrers.length
+    ? '<p style="margin:8px 0 0;font-size:12px;color:#8a9aa3;">Referrers: ' +
+      topReferrers
+        .slice(0, 5)
+        .map((r) => escapeHtml(r.label) + ' (' + fmt(r.count) + ')')
+        .join(' · ') +
+      '</p>'
+    : '';
+
+  const activityCard = (label, value, accent) =>
+    '<td style="padding:0 6px;vertical-align:top;" width="25%">' +
+    '<div style="background:' +
+    accent.bg +
+    ';border:1px solid ' +
+    accent.border +
+    ';border-radius:12px;padding:12px 16px;text-align:center;">' +
+    '<div style="font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:' +
+    accent.text +
+    ';">' +
+    escapeHtml(label) +
+    '</div>' +
+    '<div style="margin-top:8px;font-size:22px;font-weight:800;color:#132420;line-height:1;" dir="ltr">' +
+    escapeHtml(value) +
+    '</div>' +
+    '</div></td>';
+
+  const emeraldAccent = { bg: '#eaf7fd', border: '#99dff5', text: '#105a78' };
+  const goldAccent = { bg: '#fff7ea', border: '#ffbf66', text: '#a85a07' };
+  const oceanAccent = { bg: '#eceefa', border: '#ccd0f0', text: '#232f78' };
+  const greenAccent = { bg: '#e9f9f1', border: '#9fe0c6', text: '#0c4d38' };
+
+  const html =
+    '<div dir="ltr" style="font-family:Segoe UI,Tahoma,Arial,sans-serif;max-width:640px;margin:0 auto;background:#f3f4f8;">' +
+    '<div style="max-width:640px;margin:0 auto;border-radius:16px;border:1px solid #e2e8f2;overflow:hidden;background:#ffffff;">' +
+    // Header
+    '<div style="background:#0f172a;padding:24px 28px;color:#ffffff;">' +
+    '<div style="font-size:20px;font-weight:800;letter-spacing:.3px;color:#ffffff;">NorthStars Group</div>' +
+    '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#f2c14e;">' +
+    escapeHtml(subject) +
+    '</div>' +
+    '<div style="margin-top:6px;font-size:11px;color:#94a3b8;">' +
+    new Date(now).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) +
+    '</div></div>' +
+    // Content
+    '<div style="padding:24px 28px;">' +
+    // KPI cards
+    '<table role="presentation" width="100%" style="border-collapse:collapse;"><tr>' +
+    kpiCard('Real visitors', fmt(rum.loads), rum.prevLoads ? (rumChange > 0 ? '+' : '') + rumChange + '% vs prior 24h' : 'last 24h', oceanAccent) +
+    kpiCard('Real visits', fmt(rum.visits), '') +
+    kpiCard('Edge requests (24h)', fmt(last.requests), (reqChange > 0 ? '+' : '') + reqChange + '%') +
+    kpiCard('Edge page views (24h)', fmt(last.pageViews), (viewChange > 0 ? '+' : '') + viewChange + '%') +
+    '</tr></table>' +
+    // Callouts
+    sectionTitle('Highlights') +
+    callouts.map(calloutBox).join('') +
+    // Top pages
+    sectionTitle('Top pages (customer-facing)') +
+    '<table role="presentation" width="100%" style="border-collapse:collapse;">' +
+    pageRows +
+    '</table>' +
+    // Countries + referrers
+    '<table role="presentation" width="100%" style="border-collapse:collapse;"><tr>' +
+    '<td style="padding-right:12px;width:50%;vertical-align:top;">' +
+    sectionTitle(countryList.label) +
+    countryRows +
+    '</td>' +
+    '<td style="padding-left:12px;width:50%;vertical-align:top;">' +
+    sectionTitle('Top referrers') +
+    '<table role="presentation" width="100%" style="border-collapse:collapse;">' +
+    topReferrers
+      .slice(0, 5)
+      .map((r) => '<tr><td style="padding:3px 0;font-size:12px;color:#475569;" dir="ltr">' + escapeHtml(r.label) + '</td><td style="padding:3px 0;font-size:12px;font-weight:700;color:#132420;" dir="ltr">' + fmt(r.count) + '</td></tr>')
+      .join('') +
+    '</table>' +
+    '</td>' +
+    '</tr></table>' +
+    // Business activity strip
+    '<div style="margin-top:24px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;">' +
+    '<table role="presentation" width="100%" style="border-collapse:collapse;"><tr>' +
+    activityCard('Staff messages', activity.messages, oceanAccent) +
+    activityCard('Calls', activity.calls, goldAccent) +
+    activityCard('New inquiries', activity.leads, emeraldAccent) +
+    activityCard('Paid orders', activity.orders, greenAccent) +
+    '</tr></table>' +
+    '</div>' +
+    '<p style="margin-top:20px;font-size:12px;color:#64748b;text-align:center;">' +
+    '<a href="https://northstars.my/admin/" style="color:#146a8e;font-weight:700;">Admin panel</a>' +
+    '</p>' +
+    '</div></div>';
+
+  return {
+    subject,
+    text,
+    html,
+    insights: {
+      rum,
+      rumChange,
+      viewChange,
+      reqChange,
+      vsWeek,
+      callouts,
+      topPages,
+      topReferrers,
+      topCountries,
+      activity
+    }
+  };
+}
+
+/** Send the analytics report (used by the cron and the manual endpoint). */
+async function sendAnalyticsReportEmail(env) {
+  if (!env.CF_ANALYTICS_TOKEN) return { sent: false, reason: 'analytics_not_configured' };
+  const report = await buildAnalyticsReport(env);
+  const toRaw = env.ANALYTICS_REPORT_EMAIL || 'group@northstars.my';
+  const to = toRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const from =
+    env.EMAIL_FROM ||
+    (await env.ORDERS.get('config:email_from')) ||
+    'NorthStar Travel <onboarding@resend.dev>';
+  let result = { sent: false, reason: 'email_not_configured' };
+  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
+    try {
+      await env.EMAIL.send({
+        to,
+        from,
+        subject: report.subject,
+        text: report.text,
+        html: report.html
+      });
+      result = { sent: true, reason: '' };
+    } catch {
+      /* fall back to Resend below */
+    }
+  }
+  if (!result.sent && env.RESEND_KEY) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + env.RESEND_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from,
+          to,
+          subject: report.subject,
+          text: report.text,
+          html: report.html
+        })
+      });
+      result = { sent: res.ok, reason: res.ok ? '' : 'resend_failed' };
+    } catch (err) {
+      result = { sent: false, reason: String(err).slice(0, 200) };
+    }
+  }
+  return { sent: result.sent, reason: result.reason, subject: report.subject };
+}
+
 // ---------- Main request handler ----------
+}
 
 export default {
   async fetch(request, env, _ctx) {
@@ -675,15 +1611,13 @@ export default {
       }
     }
 
-    // Rate limiting for write-heavy admin endpoints.
-    if (
-      path.startsWith(ADMIN_PATH_PREFIX) &&
-      (method === 'POST' || method === 'PUT' || method === 'DELETE')
-    ) {
-      if (DB) {
-        if (!(await checkRateLimit(DB, request))) {
-          return json({ error: 'rate_limited' }, 429, corsHeaders);
-        }
+    // Rate limiting for write-heavy admin endpoints + the AI fallback.
+    const rateLimited = path.startsWith(ADMIN_PATH_PREFIX)
+      ? method === 'POST' || method === 'PUT' || method === 'DELETE'
+      : path === '/api/chin-chao' && method === 'POST';
+    if (rateLimited && DB) {
+      if (!(await checkRateLimit(DB, request))) {
+        return json({ error: 'rate_limited' }, 429, corsHeaders);
       }
     }
 
@@ -722,6 +1656,8 @@ export default {
           event.type === 'checkout.session.async_payment_succeeded' ||
           (event.type === 'checkout.session.completed' && session.payment_status === 'paid');
         if (paid) {
+          const meta = session.metadata || {};
+          const packageId = meta.package_id || '';
           const record = {
             ref: session.client_reference_id || '',
             sessionId: session.id,
@@ -731,6 +1667,11 @@ export default {
               (session.customer_details && session.customer_details.email) ||
               session.customer_email ||
               '',
+            customerName: (session.customer_details && session.customer_details.name) || '',
+            phone: (session.customer_details && session.customer_details.phone) || meta.phone || '',
+            packageId,
+            mode: packageId.endsWith(':deposit') ? 'deposit' : 'full',
+            travelDate: meta.travel_date || '',
             at: new Date().toISOString()
           };
           await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
@@ -957,6 +1898,10 @@ export default {
       );
       form.set('client_reference_id', ref);
       if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
+      // Collect the customer's phone at checkout so orders can be matched
+      // to customers by phone number as well as email.
+      form.set('phone_number_collection[enabled]', 'true');
+      if (body.phone) form.set('metadata[phone]', String(body.phone).slice(0, 40));
       form.set('line_items[0][quantity]', '1');
       form.set('line_items[0][price_data][currency]', 'myr');
       form.set('line_items[0][price_data][unit_amount]', String(Math.round(amount * 100)));
@@ -1020,7 +1965,11 @@ export default {
           max_tokens: 1500
         });
 
-        await bump(env.ORDERS, 'stat:ai_itinerary_request');
+        try {
+          await bump(env.ORDERS, 'stat:ai_itinerary_request');
+        } catch {
+          /* counter optional */
+        }
 
         return json(
           {
@@ -1034,6 +1983,38 @@ export default {
           200,
           corsHeaders
         );
+      } catch (err) {
+        return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
+      }
+    }
+
+    // ---------- Chin-Chao server fallback (Workers AI) ----------
+    // Used only when the in-browser WebGPU model is unavailable or stalls.
+    // No external API key: the Workers AI binding is used directly.
+    if (path === '/api/chin-chao' && method === 'POST') {
+      if (!env.AI) return json({ error: 'ai_not_configured' }, 503, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const raw = Array.isArray(body.messages) ? body.messages : [];
+        const messages = raw
+          .filter((m) => m && typeof m.content === 'string')
+          .slice(-12)
+          .map((m) => ({
+            role: ['system', 'assistant', 'user'].includes(m.role) ? m.role : 'user',
+            content: String(m.content).slice(0, 4000)
+          }));
+        if (!messages.length) return json({ error: 'missing_messages' }, 400, corsHeaders);
+        const response = await env.AI.run('@cf/meta/llama-3.2-3b-instruct', {
+          messages,
+          max_tokens: 300
+        });
+        // Counting is best-effort: never fail a valid reply because KV is down.
+        try {
+          await bump(env.ORDERS, 'stat:ai_chin_chao');
+        } catch {
+          /* counter optional */
+        }
+        return json({ ok: true, reply: (response && response.response) || '' }, 200, corsHeaders);
       } catch (err) {
         return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
       }
@@ -1098,6 +2079,10 @@ export default {
         if (!user) {
           return json({ ok: true, message: 'If the email exists, an OTP has been sent.' });
         }
+        const lockedUntil = await checkLockout(env.ADMIN_DB, user.id);
+        if (lockedUntil) {
+          return json({ error: 'account_locked', locked_until: lockedUntil }, 429, corsHeaders);
+        }
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const otpHash = await sha256Hex(otp);
         const expires = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
@@ -1150,22 +2135,32 @@ export default {
           .bind(email)
           .first();
         if (!user) return json({ error: 'invalid_otp' }, 401, corsHeaders);
+        const lockedUntil = await checkLockout(env.ADMIN_DB, user.id);
+        if (lockedUntil) {
+          return json({ error: 'account_locked', locked_until: lockedUntil }, 429, corsHeaders);
+        }
         const session = await env.ADMIN_DB.prepare(
           'SELECT token_hash, expires_at FROM admin_sessions WHERE id = ? AND user_id = ?'
         )
           .bind('otp_' + user.id, user.id)
           .first();
-        if (!session) return json({ error: 'invalid_otp' }, 401, corsHeaders);
+        if (!session) {
+          await recordOtpFailure(env.ADMIN_DB, user.id);
+          return json({ error: 'invalid_otp' }, 401, corsHeaders);
+        }
         if (new Date(session.expires_at) <= new Date()) {
           await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
             .bind('otp_' + user.id)
             .run();
+          await recordOtpFailure(env.ADMIN_DB, user.id);
           return json({ error: 'otp_expired' }, 401, corsHeaders);
         }
         const otpHash = await sha256Hex(otp);
         if (session.token_hash !== otpHash) {
+          await recordOtpFailure(env.ADMIN_DB, user.id);
           return json({ error: 'invalid_otp' }, 401, corsHeaders);
         }
+        await clearOtpFailures(env.ADMIN_DB, user.id);
         await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?')
           .bind('otp_' + user.id)
           .run();
@@ -1238,7 +2233,7 @@ export default {
       }
 
       if (path === '/api/admin/auth/me' && method === 'GET') {
-        const accessUser = getAccessUser(request);
+        const accessUser = await getAccessUser(request, env);
         if (accessUser) {
           return json(
             {
@@ -1256,10 +2251,80 @@ export default {
         return json({ ok: true, user }, 200, corsHeaders);
       }
 
+      if (path === '/api/admin/auth/me' && method === 'PUT') {
+        const auth = request.headers.get('authorization') || '';
+        const token = auth.replace(/^Bearer\s/i, '').trim();
+        const user = await getSessionUser(env.ADMIN_DB, token);
+        if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        if (body.name !== undefined) {
+          fields.push('name = ?');
+          values.push(String(body.name).trim().slice(0, 120));
+        }
+        if (body.profile_photo_url !== undefined) {
+          const photoUrl = String(body.profile_photo_url || '').trim();
+          if (photoUrl) {
+            try {
+              new URL(photoUrl);
+            } catch {
+              return json({ error: 'invalid_photo_url' }, 400, corsHeaders);
+            }
+          }
+          fields.push('profile_photo_url = ?');
+          values.push(photoUrl || null);
+        }
+        if (!fields.length) return json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        values.push(user.id);
+        await env.ADMIN_DB.prepare(
+          `UPDATE admin_users SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+        )
+          .bind(...values)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          user,
+          'update_own_profile',
+          'admin_user',
+          user.id,
+          'Updated own profile',
+          clientIP(request)
+        );
+        const updated = await env.ADMIN_DB.prepare(
+          'SELECT id, email, name, role, profile_photo_url FROM admin_users WHERE id = ?'
+        )
+          .bind(user.id)
+          .first();
+        return json({ ok: true, user: updated }, 200, corsHeaders);
+      }
+
+      // Sliding session: extend the current session by another full TTL.
+      if (path === '/api/admin/auth/refresh' && method === 'POST') {
+        const auth = request.headers.get('authorization') || '';
+        const token = auth.replace(/^Bearer\s/i, '').trim();
+        const user = await getSessionUser(env.ADMIN_DB, token);
+        if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
+        const newExpiry = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000).toISOString();
+        await env.ADMIN_DB.prepare('UPDATE admin_sessions SET expires_at = ? WHERE id = ?')
+          .bind(newExpiry, user.sessionId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          user,
+          'refresh_session',
+          'admin_session',
+          user.sessionId,
+          'Extended session',
+          clientIP(request)
+        );
+        return json({ ok: true, expires_at: newExpiry }, 200, corsHeaders);
+      }
+
       // ----- RBAC middleware -----
       // Priority: Cloudflare Zero Trust Access headers > Bearer token > legacy URL token
       let sessionUser;
-      const accessUser = getAccessUser(request);
+      const accessUser = await getAccessUser(request, env);
       if (accessUser) {
         sessionUser = {
           id: accessUser.id,
@@ -1281,8 +2346,6 @@ export default {
         }
       }
 
-      if (!sessionUser.is_active) return json({ error: 'account_inactive' }, 403, corsHeaders);
-
       // ----- Orders endpoint -----
       if (path === '/api/admin/orders' && method === 'GET') {
         const orderList = await env.ORDERS.list({ prefix: 'order:' });
@@ -1295,9 +2358,13 @@ export default {
               ref: r.ref,
               sessionId: r.sessionId,
               amount: r.amount,
+              total: r.total,
               currency: r.currency,
               email: r.email,
               at: r.at,
+              status: r.status || 'paid',
+              notes: r.notes || '',
+              updated_at: r.updated_at || '',
               type: 'order'
             });
           }
@@ -1365,6 +2432,8 @@ export default {
         if (
           !stockItemId ||
           !changeType ||
+          !Number.isInteger(quantityChange) ||
+          quantityChange === 0 ||
           !['sale', 'restock', 'adjustment', 'refund'].includes(changeType)
         ) {
           return json({ error: 'invalid_stock_adjustment' }, 400, corsHeaders);
@@ -1402,7 +2471,11 @@ export default {
       if (path === '/api/admin/users' && method === 'GET') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const users = await env.ADMIN_DB.prepare(
-          'SELECT id, email, alias_email, name, role, is_active, profile_photo_url, created_at FROM admin_users ORDER BY created_at DESC'
+          `SELECT u.id, u.email, u.alias_email, u.name, u.role, u.is_active,
+                  u.profile_photo_url, u.created_at, la.failures, la.locked_until
+           FROM admin_users u
+           LEFT JOIN login_attempts la ON la.user_id = u.id
+           ORDER BY u.created_at DESC`
         ).all();
         await audit(
           env.ADMIN_DB,
@@ -1522,6 +2595,9 @@ export default {
       if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'GET') {
         if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
+        if (userId !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
         const user = await env.ADMIN_DB.prepare(
           'SELECT id, email, profile_photo_url FROM admin_users WHERE id = ?'
         )
@@ -1543,6 +2619,10 @@ export default {
       if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'POST') {
         if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
+        // Users may only change their own photo; super_admin may change anyone's.
+        if (userId !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
         const target = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE id = ?')
           .bind(userId)
           .first();
@@ -1576,14 +2656,34 @@ export default {
       // ----- Audit logs (super_admin + admin) -----
       if (path === '/api/admin/audit' && method === 'GET') {
         if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const limit = parseInt(url.searchParams.get('limit') || '50', 10);
+        const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10) || 50, 500);
+        const offset = Math.max(parseInt(url.searchParams.get('offset') || '0', 10) || 0, 0);
+        const from = (url.searchParams.get('from') || '').trim();
+        const to = (url.searchParams.get('to') || '').trim();
+        const conditions = [];
+        const filterParams = [];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+          conditions.push('al.created_at >= ?');
+          filterParams.push(from + ' 00:00:00');
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+          conditions.push('al.created_at <= ?');
+          filterParams.push(to + ' 23:59:59');
+        }
+        const whereSql = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
         const logs = await env.ADMIN_DB.prepare(
           `SELECT al.*, u.email AS actor_email FROM audit_logs al
            LEFT JOIN admin_users u ON u.id = al.user_id
-           ORDER BY al.created_at DESC LIMIT ?`
+           ${whereSql}
+           ORDER BY al.created_at DESC LIMIT ? OFFSET ?`
         )
-          .bind(limit)
+          .bind(...filterParams, limit, offset)
           .all();
+        const totalRow = await env.ADMIN_DB.prepare(
+          `SELECT COUNT(*) AS c FROM audit_logs al ${whereSql}`
+        )
+          .bind(...filterParams)
+          .first();
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -1593,7 +2693,1182 @@ export default {
           'Viewed audit logs',
           clientIP(request)
         );
-        return json({ logs: logs.results }, 200, corsHeaders);
+        return json(
+          { logs: logs.results, total: totalRow ? totalRow.c : 0, limit, offset },
+          200,
+          corsHeaders
+        );
+      }
+
+      // ----- Daily reports (session-authenticated) -----
+      if (path === '/api/admin/reports' && method === 'GET') {
+        const list = await env.ORDERS.list({ prefix: 'report:' });
+        const dates = list.keys
+          .map((k) => k.name.replace('report:', ''))
+          .sort()
+          .reverse()
+          .slice(0, 90);
+        const reports = [];
+        for (const d of dates) {
+          const raw = await env.ORDERS.get('report:' + d);
+          if (raw) reports.push(JSON.parse(raw));
+        }
+        return json({ reports }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/reports/run' && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const report = await runDailyReport(env, env.ORDERS);
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'run_report',
+          'daily_report',
+          report.date,
+          'Generated daily report',
+          clientIP(request)
+        );
+        return json(report, 200, corsHeaders);
+      }
+
+      // Automatic daily report on/off (the cron itself stays configured).
+      if (path === '/api/admin/reports/settings' && method === 'GET') {
+        const raw = await env.ORDERS.get('config:report_enabled');
+        return json({ enabled: raw !== '0' }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/reports/settings' && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const enabled = body.enabled !== false;
+        await env.ORDERS.put('config:report_enabled', enabled ? '1' : '0');
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_report_settings',
+          'daily_report',
+          'settings',
+          'Automatic reports ' + (enabled ? 'enabled' : 'disabled'),
+          clientIP(request)
+        );
+        return json({ ok: true, enabled }, 200, corsHeaders);
+      }
+
+      // ----- Analytics email report: dry run / manual send -----
+      // POST /api/admin/analytics/report  { "send": false }  -> rendered report only
+      // POST /api/admin/analytics/report  { "send": true }   -> also emails it
+      if (path === '/api/admin/analytics/report' && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!env.CF_ANALYTICS_TOKEN) {
+          return json({ error: 'analytics_not_configured' }, 503, corsHeaders);
+        }
+        const body = await readBody(request).catch(() => ({}));
+        try {
+          const report = await buildAnalyticsReport(env);
+          let send = null;
+          if (body && body.send === true) {
+            send = await sendAnalyticsReportEmail(env);
+          }
+          await audit(
+            env.ADMIN_DB,
+            sessionUser,
+            body && body.send === true ? 'send_analytics_report' : 'preview_analytics_report',
+            'analytics_report',
+            report.subject,
+            body && body.send === true ? 'Sent analytics email' : 'Previewed analytics email',
+            clientIP(request)
+          );
+          return json(
+            {
+              ok: true,
+              subject: report.subject,
+              insights: report.insights,
+              text: report.text,
+              html: report.html,
+              send
+            },
+            200,
+            corsHeaders
+          );
+        } catch (err) {
+          return json(
+            { error: 'analytics_failed', detail: String(err).slice(0, 200) },
+            502,
+            corsHeaders
+          );
+        }
+      }
+
+      const reportDateMatch = path.match(/^\/api\/admin\/reports\/(\d{4}-\d{2}-\d{2})$/);
+      if (reportDateMatch && method === 'DELETE') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const day = reportDateMatch[1];
+        await env.ORDERS.delete('report:' + day);
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'delete_report',
+          'daily_report',
+          day,
+          'Deleted daily report',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Dashboard stats -----
+      if (path === '/api/admin/stats' && method === 'GET') {
+        const orderList = await env.ORDERS.list({ prefix: 'order:' });
+        let revenue = 0;
+        let ordersCount = 0;
+        for (const key of orderList.keys) {
+          const raw = await env.ORDERS.get(key.name);
+          if (!raw) continue;
+          try {
+            const r = JSON.parse(raw);
+            ordersCount += 1;
+            revenue += Number(r.amount) || 0;
+          } catch {
+            /* skip malformed record */
+          }
+        }
+        const leadList = await env.ORDERS.list({ prefix: 'lead:' });
+        let stockItems = 0;
+        let lowStock = 0;
+        try {
+          const all = await env.ADMIN_DB.prepare('SELECT COUNT(*) AS c FROM stock_items').first();
+          stockItems = all ? all.c : 0;
+          const low = await env.ADMIN_DB.prepare(
+            'SELECT COUNT(*) AS c FROM stock_items WHERE (quantity - reserved) <= low_stock_threshold'
+          ).first();
+          lowStock = low ? low.c : 0;
+        } catch {
+          /* D1 not ready */
+        }
+        return json(
+          {
+            orders: ordersCount,
+            leads: leadList.keys.length,
+            revenue,
+            stockItems,
+            lowStock
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      // ----- 30-day revenue series (dashboard chart) -----
+      if (path === '/api/admin/stats/revenue' && method === 'GET') {
+        const days = Math.min(
+          Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1),
+          90
+        );
+        const series = new Map();
+        const today = Date.now();
+        for (let i = days - 1; i >= 0; i--) {
+          const date = new Date(today - i * 86400000).toISOString().slice(0, 10);
+          series.set(date, { date, amount: 0, orders: 0 });
+        }
+        const orderList = await env.ORDERS.list({ prefix: 'order:' });
+        for (const key of orderList.keys) {
+          const raw = await env.ORDERS.get(key.name);
+          if (!raw) continue;
+          try {
+            const record = JSON.parse(raw);
+            const entry = series.get(String(record.at || '').slice(0, 10));
+            if (!entry) continue;
+            entry.amount += Number(record.amount) || 0;
+            entry.orders += 1;
+          } catch {
+            /* skip malformed record */
+          }
+        }
+        return json({ days, series: [...series.values()] }, 200, corsHeaders);
+      }
+
+      // ----- Low-stock alerts -----
+      if (path === '/api/admin/alerts/low-stock' && method === 'GET') {
+        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const items = await env.ADMIN_DB.prepare(
+          `SELECT id, name, type, quantity, reserved, (quantity - reserved) AS available,
+                  low_stock_threshold
+           FROM stock_items WHERE (quantity - reserved) <= low_stock_threshold
+           ORDER BY available ASC LIMIT 100`
+        ).all();
+        const enabled = (await env.ORDERS.get('config:low_stock_alerts')) === '1';
+        return json({ items: items.results, enabled }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/alerts/low-stock' && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const enabled = body.enabled !== false;
+        await env.ORDERS.put('config:low_stock_alerts', enabled ? '1' : '0');
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_low_stock_alerts',
+          'stock_items',
+          'settings',
+          'Low-stock alerts ' + (enabled ? 'enabled' : 'disabled'),
+          clientIP(request)
+        );
+        return json({ ok: true, enabled }, 200, corsHeaders);
+      }
+
+      // ----- Order detail & lifecycle -----
+      const orderStatusMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/status$/);
+      if (orderStatusMatch && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderStatusMatch[1]);
+        const raw = await env.ORDERS.get('order:' + ref);
+        if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const status = String(body.status || '').trim();
+        if (!['paid', 'fulfilled', 'cancelled', 'refunded'].includes(status)) {
+          return json({ error: 'invalid_status' }, 400, corsHeaders);
+        }
+        const record = JSON.parse(raw);
+        record.status = status;
+        if (body.notes !== undefined) record.notes = String(body.notes).slice(0, 1000);
+        record.updated_at = new Date().toISOString();
+        record.updated_by = sessionUser.email;
+        await env.ORDERS.put('order:' + ref, JSON.stringify(record));
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_order_status',
+          'order',
+          ref,
+          'Status set to ' + status,
+          clientIP(request)
+        );
+        return json({ ok: true, order: record }, 200, corsHeaders);
+      }
+
+      const orderDetailMatch = path.match(/^\/api\/admin\/orders\/([^/]+)$/);
+      if (orderDetailMatch && method === 'GET') {
+        const ref = decodeURIComponent(orderDetailMatch[1]);
+        const raw = await env.ORDERS.get('order:' + ref);
+        if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        return json({ order: JSON.parse(raw) }, 200, corsHeaders);
+      }
+
+      // ----- Stock: create / update / delete / history -----
+      if (path === '/api/admin/stock' && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const id = String(body.id || '')
+          .trim()
+          .slice(0, 80);
+        const name = String(body.name || '')
+          .trim()
+          .slice(0, 200);
+        const type = String(body.type || '').trim();
+        if (!id || !name || !['package', 'service', 'product'].includes(type)) {
+          return json({ error: 'invalid_stock_item' }, 400, corsHeaders);
+        }
+        const existing = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+          .bind(id)
+          .first();
+        if (existing) return json({ error: 'stock_item_exists' }, 409, corsHeaders);
+        const quantity = parseInt(body.quantity || '0', 10) || 0;
+        const threshold = parseInt(body.low_stock_threshold || '5', 10) || 5;
+        const unitCost = body.unit_cost == null ? null : Number(body.unit_cost);
+        const supplier = String(body.supplier || '').trim() || null;
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO stock_items (id, name, type, quantity, low_stock_threshold, unit_cost, supplier)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(id, name, type, quantity, threshold, unitCost, supplier)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_stock_item',
+          'stock_item',
+          id,
+          `Created ${type}: ${name}`,
+          clientIP(request)
+        );
+        return json({ ok: true, id }, 200, corsHeaders);
+      }
+
+      const stockHistoryMatch = path === '/api/admin/stock/history' && method === 'GET';
+      if (stockHistoryMatch) {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const limit = Math.min(parseInt(url.searchParams.get('limit') || '100', 10) || 100, 500);
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT sa.*, si.name AS item_name, u.email AS performed_by_email
+           FROM stock_adjustments sa
+           LEFT JOIN stock_items si ON si.id = sa.stock_item_id
+           LEFT JOIN admin_users u ON u.id = sa.performed_by
+           ORDER BY sa.created_at DESC LIMIT ?`
+        )
+          .bind(limit)
+          .all();
+        return json({ adjustments: rows.results }, 200, corsHeaders);
+      }
+
+      const stockItemMatch = path.match(/^\/api\/admin\/stock\/([^/]+)$/);
+      if (stockItemMatch && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const stockId = decodeURIComponent(stockItemMatch[1]);
+        const item = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+          .bind(stockId)
+          .first();
+        if (!item) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        if (body.name !== undefined) {
+          fields.push('name = ?');
+          values.push(String(body.name).trim().slice(0, 200));
+        }
+        if (body.low_stock_threshold !== undefined) {
+          fields.push('low_stock_threshold = ?');
+          values.push(parseInt(body.low_stock_threshold, 10) || 0);
+        }
+        if (body.unit_cost !== undefined) {
+          fields.push('unit_cost = ?');
+          values.push(body.unit_cost == null ? null : Number(body.unit_cost));
+        }
+        if (body.supplier !== undefined) {
+          fields.push('supplier = ?');
+          values.push(String(body.supplier).trim() || null);
+        }
+        if (!fields.length) return json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        values.push(stockId);
+        await env.ADMIN_DB.prepare(
+          `UPDATE stock_items SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+        )
+          .bind(...values)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_stock_item',
+          'stock_item',
+          stockId,
+          'Updated stock item',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (stockItemMatch && method === 'DELETE') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const stockId = decodeURIComponent(stockItemMatch[1]);
+        const item = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+          .bind(stockId)
+          .first();
+        if (!item) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
+        await env.ADMIN_DB.prepare('DELETE FROM stock_adjustments WHERE stock_item_id = ?')
+          .bind(stockId)
+          .run();
+        await env.ADMIN_DB.prepare('DELETE FROM stock_items WHERE id = ?').bind(stockId).run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'delete_stock_item',
+          'stock_item',
+          stockId,
+          'Deleted stock item',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Sessions -----
+      if (path === '/api/admin/sessions' && method === 'GET') {
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT id, created_at, expires_at, ip, user_agent FROM admin_sessions
+           WHERE user_id = ? ORDER BY created_at DESC`
+        )
+          .bind(sessionUser.id)
+          .all();
+        return json({ sessions: rows.results, current: sessionUser.sessionId }, 200, corsHeaders);
+      }
+
+      const sessionMatch = path.match(/^\/api\/admin\/sessions\/([^/]+)$/);
+      if (sessionMatch && method === 'DELETE') {
+        const sessionId = decodeURIComponent(sessionMatch[1]);
+        if (sessionId === sessionUser.sessionId) {
+          return json({ error: 'cannot_revoke_current_session' }, 400, corsHeaders);
+        }
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, user_id FROM admin_sessions WHERE id = ?'
+        )
+          .bind(sessionId)
+          .first();
+        if (!target) return json({ error: 'session_not_found' }, 404, corsHeaders);
+        if (target.user_id !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?').bind(sessionId).run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'revoke_session',
+          'admin_session',
+          sessionId,
+          'Revoked session',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Update admin user (active flag, name, alias) -----
+      const userUpdateMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
+      if (userUpdateMatch && method === 'PUT') {
+        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = decodeURIComponent(userUpdateMatch[1]);
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, email, role, is_active FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        if (body.is_active !== undefined) {
+          const active = body.is_active ? 1 : 0;
+          if (!active && userId === sessionUser.id) {
+            return json({ error: 'cannot_deactivate_self' }, 400, corsHeaders);
+          }
+          if (!active && target.role === 'super_admin') {
+            return json({ error: 'cannot_deactivate_supreme_leader' }, 403, corsHeaders);
+          }
+          fields.push('is_active = ?');
+          values.push(active);
+        }
+        if (body.name !== undefined) {
+          fields.push('name = ?');
+          values.push(String(body.name).trim().slice(0, 120));
+        }
+        if (body.alias_email !== undefined) {
+          fields.push('alias_email = ?');
+          values.push(String(body.alias_email).toLowerCase().trim() || null);
+        }
+        if (body.role !== undefined) {
+          const newRole = String(body.role).trim();
+          if (!['super_admin', 'admin', 'staff'].includes(newRole)) {
+            return json({ error: 'invalid_role' }, 400, corsHeaders);
+          }
+          if (target.role === 'super_admin') {
+            return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
+          }
+          fields.push('role = ?');
+          values.push(newRole);
+        }
+        if (body.unlock) {
+          await clearOtpFailures(env.ADMIN_DB, userId);
+          await audit(
+            env.ADMIN_DB,
+            sessionUser,
+            'unlock_user',
+            'admin_user',
+            userId,
+            'Cleared login lockout',
+            clientIP(request)
+          );
+        }
+        if (!fields.length) {
+          return body.unlock
+            ? json({ ok: true }, 200, corsHeaders)
+            : json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        }
+        values.push(userId);
+        await env.ADMIN_DB.prepare(
+          `UPDATE admin_users SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+        )
+          .bind(...values)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_user',
+          'admin_user',
+          userId,
+          'Updated admin user',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Health check -----
+      if (path === '/api/admin/health' && method === 'GET') {
+        let dbOk = false;
+        let kvOk = false;
+        try {
+          await env.ADMIN_DB.prepare('SELECT 1 AS ok').first();
+          dbOk = true;
+        } catch {
+          /* db unavailable */
+        }
+        try {
+          await env.ORDERS.get('health:check');
+          kvOk = true;
+        } catch {
+          /* kv unavailable */
+        }
+        let integrations = {};
+        try {
+          integrations = {
+            stripe: Boolean(await configValue(env, env.ORDERS, 'STRIPE_KEY', 'config:stripe_key')),
+            stripeWebhook: Boolean(env.STRIPE_WEBHOOK_SECRET),
+            email: Boolean(env.RESEND_KEY),
+            whatsapp: Boolean(
+              await configValue(env, env.ORDERS, 'WHATSAPP_TOKEN', 'config:whatsapp_token')
+            ),
+            callmebot: Boolean(
+              await configValue(env, env.ORDERS, 'CALLMEBOT_KEY', 'config:callmebot_key')
+            ),
+            turnstile: Boolean(env.TURNSTILE_SECRET_KEY)
+          };
+        } catch {
+          /* KV unavailable */
+        }
+        return json(
+          { ok: dbOk && kvOk, db: dbOk, kv: kvOk, integrations, time: new Date().toISOString() },
+          200,
+          corsHeaders
+        );
+      }
+
+      // ----- WebRTC ICE servers for staff calls -----
+      // Cloudflare STUN is free and needs no key. When a Cloudflare Realtime
+      // TURN key is configured, short-lived TURN credentials are minted here
+      // (never exposed to unauthenticated visitors).
+      if (path === '/api/admin/rtc/ice' && method === 'GET') {
+        const iceServers = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+        try {
+          const turnKeyId = env.TURN_KEY_ID || (await env.ORDERS.get('config:turn_key_id'));
+          const turnKeyToken =
+            env.TURN_KEY_API_TOKEN || (await env.ORDERS.get('config:turn_key_api_token'));
+          if (turnKeyId && turnKeyToken) {
+            const res = await fetch(
+              'https://rtc.live.cloudflare.com/v1/turn/keys/' +
+                encodeURIComponent(turnKeyId) +
+                '/credentials/generate',
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: 'Bearer ' + turnKeyToken,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ ttl: 86400 })
+              }
+            );
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.iceServers) {
+              const servers = Array.isArray(data.iceServers) ? data.iceServers : [data.iceServers];
+              iceServers.push(...servers);
+            }
+          }
+        } catch {
+          /* STUN-only fallback */
+        }
+        return json({ iceServers }, 200, corsHeaders);
+      }
+
+      // ----- Staff messaging (NorthStarsApp Stage 1) -----
+
+      async function staffIsMember(threadId) {
+        return await env.ADMIN_DB.prepare(
+          'SELECT thread_id FROM staff_thread_members WHERE thread_id = ? AND user_id = ?'
+        )
+          .bind(threadId, sessionUser.id)
+          .first();
+      }
+
+      if (path === '/api/admin/staff/colleagues' && method === 'GET') {
+        const colleagues = await env.ADMIN_DB.prepare(
+          'SELECT id, email, name, role FROM admin_users WHERE is_active = 1 ORDER BY email'
+        ).all();
+        return json({ colleagues: colleagues.results }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/staff/threads' && method === 'GET') {
+        const threads = await env.ADMIN_DB.prepare(
+          `SELECT th.*, mbr.last_read_at,
+             (SELECT group_concat(u2.id) FROM staff_thread_members mm2
+              JOIN admin_users u2 ON u2.id = mm2.user_id
+              WHERE mm2.thread_id = th.id AND mm2.user_id != ?) AS other_member_ids,
+             (SELECT group_concat(u2.email) FROM staff_thread_members mm2
+              JOIN admin_users u2 ON u2.id = mm2.user_id
+              WHERE mm2.thread_id = th.id AND mm2.user_id != ?) AS other_member_emails,
+             (SELECT body FROM staff_messages m WHERE m.thread_id = th.id
+              ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+             (SELECT created_at FROM staff_messages m WHERE m.thread_id = th.id
+              ORDER BY m.created_at DESC LIMIT 1) AS last_message_at,
+             (SELECT COUNT(*) FROM staff_messages m
+              WHERE m.thread_id = th.id
+                AND (mbr.last_read_at IS NULL OR m.created_at > mbr.last_read_at)) AS unread
+           FROM staff_threads th
+           JOIN staff_thread_members mbr ON mbr.thread_id = th.id AND mbr.user_id = ?
+           WHERE th.is_archived = 0
+           ORDER BY COALESCE(last_message_at, th.updated_at) DESC`
+        )
+          .bind(sessionUser.id, sessionUser.id, sessionUser.id)
+          .all();
+        return json({ threads: threads.results }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/staff/threads' && method === 'POST') {
+        const body = await readBody(request);
+        const title = String(body.title || '')
+          .trim()
+          .slice(0, 120);
+        const type = String(body.type || 'direct').trim();
+        if (
+          !title ||
+          !['direct', 'department', 'ceo_guidance', 'customer_inquiry'].includes(type)
+        ) {
+          return json({ error: 'invalid_thread' }, 400, corsHeaders);
+        }
+        if (type === 'ceo_guidance' && roleLevel(sessionUser.role) < 3) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        if (type === 'department' && roleLevel(sessionUser.role) < 2) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const threadId = makeId();
+        await env.ADMIN_DB.prepare(
+          'INSERT INTO staff_threads (id, title, type, department, created_by) VALUES (?, ?, ?, ?, ?)'
+        )
+          .bind(threadId, title, type, String(body.department || '').trim() || null, sessionUser.id)
+          .run();
+
+        const memberIds = new Set([sessionUser.id]);
+        if (type === 'department' || type === 'ceo_guidance') {
+          // Company-wide channels include every active admin user.
+          const all = await env.ADMIN_DB.prepare(
+            'SELECT id FROM admin_users WHERE is_active = 1'
+          ).all();
+          for (const u of all.results) memberIds.add(u.id);
+        } else if (Array.isArray(body.member_ids)) {
+          for (const id of body.member_ids.slice(0, 50)) {
+            const exists = await env.ADMIN_DB.prepare(
+              'SELECT id FROM admin_users WHERE id = ? AND is_active = 1'
+            )
+              .bind(String(id))
+              .first();
+            if (exists) memberIds.add(exists.id);
+          }
+        }
+        for (const memberId of memberIds) {
+          await env.ADMIN_DB.prepare(
+            'INSERT OR IGNORE INTO staff_thread_members (thread_id, user_id) VALUES (?, ?)'
+          )
+            .bind(threadId, memberId)
+            .run();
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_staff_thread',
+          'staff_thread',
+          threadId,
+          `Created ${type}: ${title}`,
+          clientIP(request)
+        );
+        return json({ ok: true, thread: { id: threadId, title, type } }, 200, corsHeaders);
+      }
+
+      const staffMessagesMatch = path.match(/^\/api\/admin\/staff\/threads\/([^/]+)\/messages$/);
+      if (staffMessagesMatch && method === 'GET') {
+        const threadId = decodeURIComponent(staffMessagesMatch[1]);
+        if (!(await staffIsMember(threadId))) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const messages = await env.ADMIN_DB.prepare(
+          `SELECT m.id, m.thread_id, m.sender_id, m.body, m.message_type, m.created_at,
+                  u.email AS sender_email, u.name AS sender_name
+           FROM staff_messages m LEFT JOIN admin_users u ON u.id = m.sender_id
+           WHERE m.thread_id = ? ORDER BY m.created_at ASC LIMIT 300`
+        )
+          .bind(threadId)
+          .all();
+        await env.ADMIN_DB.prepare(
+          "UPDATE staff_thread_members SET last_read_at = datetime('now') WHERE thread_id = ? AND user_id = ?"
+        )
+          .bind(threadId, sessionUser.id)
+          .run();
+        return json({ messages: messages.results }, 200, corsHeaders);
+      }
+
+      if (staffMessagesMatch && method === 'POST') {
+        const threadId = decodeURIComponent(staffMessagesMatch[1]);
+        if (!(await staffIsMember(threadId))) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const body = await readBody(request);
+        const text = String(body.body || '')
+          .trim()
+          .slice(0, 4000);
+        if (!text) return json({ error: 'empty_message' }, 400, corsHeaders);
+        const messageId = makeId();
+        await env.ADMIN_DB.prepare(
+          'INSERT INTO staff_messages (id, thread_id, sender_id, body) VALUES (?, ?, ?, ?)'
+        )
+          .bind(messageId, threadId, sessionUser.id, text)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "UPDATE staff_threads SET updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(threadId)
+          .run();
+        return json({ ok: true, id: messageId }, 200, corsHeaders);
+      }
+
+      // Reply to a customer inquiry by email (Cloudflare Email binding or Resend).
+      // Sending mail as the company is an admin-level action.
+      if (path === '/api/admin/staff/inquiries/reply' && method === 'POST') {
+        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const to = String(body.to || '')
+          .trim()
+          .toLowerCase();
+        const subject = String(body.subject || '')
+          .trim()
+          .slice(0, 150);
+        const text = String(body.text || '')
+          .trim()
+          .slice(0, 5000);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject || !text) {
+          return json({ error: 'invalid_reply' }, 400, corsHeaders);
+        }
+        const mail = await sendEmail(env, env.ORDERS, subject, text, to);
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'reply_inquiry',
+          'customer_inquiry',
+          to,
+          'Replied by email: ' + subject,
+          clientIP(request)
+        );
+        return json(
+          { ok: mail.sent, sent: mail.sent, reason: mail.reason || '' },
+          200,
+          corsHeaders
+        );
+      }
+
+      // ----- Staff calls (1:1 audio/video signaling via polling) -----
+      if (path === '/api/admin/staff/calls' && method === 'POST') {
+        const body = await readBody(request);
+        const threadId = String(body.thread_id || '').trim();
+        const calleeId = String(body.callee_id || '').trim();
+        const kind = body.kind === 'video' ? 'video' : 'audio';
+        if (!threadId || !calleeId) return json({ error: 'invalid_call' }, 400, corsHeaders);
+        if (!(await staffIsMember(threadId))) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        if (calleeId === sessionUser.id) {
+          return json({ error: 'cannot_call_self' }, 400, corsHeaders);
+        }
+        const callee = await env.ADMIN_DB.prepare(
+          'SELECT id FROM admin_users WHERE id = ? AND is_active = 1'
+        )
+          .bind(calleeId)
+          .first();
+        const calleeMember = await env.ADMIN_DB.prepare(
+          'SELECT user_id FROM staff_thread_members WHERE thread_id = ? AND user_id = ?'
+        )
+          .bind(threadId, calleeId)
+          .first();
+        if (!callee || !calleeMember) {
+          return json({ error: 'callee_not_found' }, 404, corsHeaders);
+        }
+        // A new call ends any stale ringing/accepted call in this thread.
+        await env.ADMIN_DB.prepare(
+          "UPDATE staff_calls SET status = 'ended', updated_at = datetime('now') WHERE thread_id = ? AND status IN ('ringing', 'accepted')"
+        )
+          .bind(threadId)
+          .run();
+        const callId = makeId();
+        await env.ADMIN_DB.prepare(
+          'INSERT INTO staff_calls (id, thread_id, caller_id, callee_id, kind) VALUES (?, ?, ?, ?, ?)'
+        )
+          .bind(callId, threadId, sessionUser.id, calleeId, kind)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'start_call',
+          'staff_call',
+          callId,
+          kind + ' call',
+          clientIP(request)
+        );
+        return json({ ok: true, call: { id: callId, kind, status: 'ringing' } }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/staff/calls/incoming' && method === 'GET') {
+        const incoming = await env.ADMIN_DB.prepare(
+          `SELECT c.id, c.thread_id, c.kind, c.created_at, th.title AS thread_title,
+                  u.email AS caller_email
+           FROM staff_calls c
+           JOIN staff_threads th ON th.id = c.thread_id
+           LEFT JOIN admin_users u ON u.id = c.caller_id
+           WHERE c.callee_id = ? AND c.status = 'ringing'
+             AND c.created_at > datetime('now', '-2 minutes')
+           ORDER BY c.created_at DESC LIMIT 1`
+        )
+          .bind(sessionUser.id)
+          .first();
+        return json({ call: incoming || null }, 200, corsHeaders);
+      }
+
+      const callMatch = path.match(/^\/api\/admin\/staff\/calls\/([^/]+)$/);
+      if (callMatch && method === 'GET') {
+        const call = await env.ADMIN_DB.prepare('SELECT * FROM staff_calls WHERE id = ?')
+          .bind(callMatch[1])
+          .first();
+        if (!call || (call.caller_id !== sessionUser.id && call.callee_id !== sessionUser.id)) {
+          return json({ error: 'not_found' }, 404, corsHeaders);
+        }
+        return json({ call }, 200, corsHeaders);
+      }
+
+      const callActionMatch = path.match(
+        /^\/api\/admin\/staff\/calls\/([^/]+)\/(offer|answer|status|ice)$/
+      );
+      if (callActionMatch && (method === 'PUT' || method === 'POST')) {
+        const callId = callActionMatch[1];
+        const action = callActionMatch[2];
+        const call = await env.ADMIN_DB.prepare('SELECT * FROM staff_calls WHERE id = ?')
+          .bind(callId)
+          .first();
+        if (!call || (call.caller_id !== sessionUser.id && call.callee_id !== sessionUser.id)) {
+          return json({ error: 'not_found' }, 404, corsHeaders);
+        }
+        const body = await readBody(request);
+        if (action === 'offer') {
+          if (call.caller_id !== sessionUser.id) {
+            return json({ error: 'forbidden' }, 403, corsHeaders);
+          }
+          const offer = String(body.offer || '').slice(0, 200000);
+          if (!offer) return json({ error: 'empty_offer' }, 400, corsHeaders);
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_calls SET offer = ?, updated_at = datetime('now') WHERE id = ?"
+          )
+            .bind(offer, callId)
+            .run();
+          return json({ ok: true }, 200, corsHeaders);
+        }
+        if (action === 'answer') {
+          if (call.callee_id !== sessionUser.id) {
+            return json({ error: 'forbidden' }, 403, corsHeaders);
+          }
+          const answer = String(body.answer || '').slice(0, 200000);
+          if (!answer) return json({ error: 'empty_answer' }, 400, corsHeaders);
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_calls SET answer = ?, status = 'accepted', updated_at = datetime('now') WHERE id = ?"
+          )
+            .bind(answer, callId)
+            .run();
+          return json({ ok: true }, 200, corsHeaders);
+        }
+        if (action === 'status') {
+          const status = String(body.status || '');
+          if (!['accepted', 'declined', 'ended'].includes(status)) {
+            return json({ error: 'invalid_status' }, 400, corsHeaders);
+          }
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_calls SET status = ?, updated_at = datetime('now') WHERE id = ?"
+          )
+            .bind(status, callId)
+            .run();
+          return json({ ok: true }, 200, corsHeaders);
+        }
+        if (action === 'ice') {
+          const candidate = String(body.candidate || '').slice(0, 4000);
+          if (!candidate) return json({ error: 'empty_candidate' }, 400, corsHeaders);
+          const side = call.caller_id === sessionUser.id ? 'caller' : 'callee';
+          await env.ADMIN_DB.prepare(
+            'INSERT INTO staff_call_ice (id, call_id, side, candidate) VALUES (?, ?, ?, ?)'
+          )
+            .bind(makeId(), callId, side, candidate)
+            .run();
+          return json({ ok: true }, 200, corsHeaders);
+        }
+      }
+
+      const callIceMatch = path.match(/^\/api\/admin\/staff\/calls\/([^/]+)\/ice$/);
+      if (callIceMatch && method === 'GET') {
+        const call = await env.ADMIN_DB.prepare('SELECT * FROM staff_calls WHERE id = ?')
+          .bind(callIceMatch[1])
+          .first();
+        if (!call || (call.caller_id !== sessionUser.id && call.callee_id !== sessionUser.id)) {
+          return json({ error: 'not_found' }, 404, corsHeaders);
+        }
+        const mySide = call.caller_id === sessionUser.id ? 'caller' : 'callee';
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT id, side, candidate, created_at FROM staff_call_ice
+           WHERE call_id = ? AND side != ? ORDER BY created_at ASC LIMIT 200`
+        )
+          .bind(callIceMatch[1], mySide)
+          .all();
+        return json({ candidates: rows.results }, 200, corsHeaders);
+      }
+
+      // ----- Staff group calls (mesh rooms, capped at 6 participants) -----
+      const GROUP_CALL_CAP = 6;
+
+      async function roomFor(roomId) {
+        const room = await env.ADMIN_DB.prepare('SELECT * FROM staff_call_rooms WHERE id = ?')
+          .bind(roomId)
+          .first();
+        if (!room) return { error: 'not_found' };
+        if (!(await staffIsMember(room.thread_id))) return { error: 'forbidden' };
+        return { room };
+      }
+
+      async function roomParticipants(roomId) {
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT p.user_id AS id, u.email, u.name FROM staff_call_participants p
+           JOIN admin_users u ON u.id = p.user_id
+           WHERE p.room_id = ? AND p.status = 'joined'`
+        )
+          .bind(roomId)
+          .all();
+        return rows.results;
+      }
+
+      if (path === '/api/admin/staff/call-rooms' && method === 'POST') {
+        const body = await readBody(request);
+        const threadId = String(body.thread_id || '').trim();
+        const kind = body.kind === 'audio' ? 'audio' : 'video';
+        if (!threadId) return json({ error: 'invalid_call' }, 400, corsHeaders);
+        if (!(await staffIsMember(threadId))) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        let room = await env.ADMIN_DB.prepare(
+          "SELECT * FROM staff_call_rooms WHERE thread_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1"
+        )
+          .bind(threadId)
+          .first();
+        if (room) {
+          // A room with nobody active for 10+ minutes is stale – start fresh,
+          // otherwise old offers/answers poison the new sessions.
+          const lastJoin = await env.ADMIN_DB.prepare(
+            'SELECT MAX(joined_at) AS m FROM staff_call_participants WHERE room_id = ?'
+          )
+            .bind(room.id)
+            .first();
+          const lastMs =
+            lastJoin && lastJoin.m
+              ? new Date(String(lastJoin.m).replace(' ', 'T') + 'Z').getTime()
+              : 0;
+          if (Date.now() - lastMs > 10 * 60 * 1000) {
+            await env.ADMIN_DB.prepare("UPDATE staff_call_rooms SET status = 'ended' WHERE id = ?")
+              .bind(room.id)
+              .run();
+            await env.ADMIN_DB.prepare(
+              "UPDATE staff_call_participants SET status = 'left' WHERE room_id = ?"
+            )
+              .bind(room.id)
+              .run();
+            room = null;
+          }
+        }
+        if (!room) {
+          const roomId = makeId();
+          await env.ADMIN_DB.prepare(
+            'INSERT INTO staff_call_rooms (id, thread_id, kind, started_by) VALUES (?, ?, ?, ?)'
+          )
+            .bind(roomId, threadId, kind, sessionUser.id)
+            .run();
+          room = { id: roomId, thread_id: threadId, kind, status: 'open' };
+        }
+        const joined = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM staff_call_participants WHERE room_id = ? AND status = 'joined'"
+        )
+          .bind(room.id)
+          .first();
+        const already = await env.ADMIN_DB.prepare(
+          'SELECT status FROM staff_call_participants WHERE room_id = ? AND user_id = ?'
+        )
+          .bind(room.id, sessionUser.id)
+          .first();
+        if ((!already || already.status !== 'joined') && joined.c >= GROUP_CALL_CAP) {
+          return json({ error: 'room_full', cap: GROUP_CALL_CAP }, 409, corsHeaders);
+        }
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO staff_call_participants (room_id, user_id, status, joined_at)
+           VALUES (?, ?, 'joined', datetime('now'))
+           ON CONFLICT(room_id, user_id) DO UPDATE SET status = 'joined', joined_at = datetime('now')`
+        )
+          .bind(room.id, sessionUser.id)
+          .run();
+        return json(
+          { ok: true, room, participants: await roomParticipants(room.id) },
+          200,
+          corsHeaders
+        );
+      }
+
+      const roomMatch = path.match(/^\/api\/admin\/staff\/call-rooms\/([^/]+)$/);
+      if (roomMatch && method === 'GET') {
+        const found = await roomFor(roomMatch[1]);
+        if (found.error) {
+          return json({ error: found.error }, found.error === 'forbidden' ? 403 : 404, corsHeaders);
+        }
+        const peers = await env.ADMIN_DB.prepare(
+          'SELECT * FROM staff_call_peers WHERE room_id = ? AND (from_user = ? OR to_user = ?)'
+        )
+          .bind(found.room.id, sessionUser.id, sessionUser.id)
+          .all();
+        return json(
+          {
+            room: found.room,
+            participants: await roomParticipants(found.room.id),
+            peers: peers.results
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      const roomActionMatch = path.match(/^\/api\/admin\/staff\/call-rooms\/([^/]+)\/(leave|end)$/);
+      if (roomActionMatch && method === 'PUT') {
+        const found = await roomFor(roomActionMatch[1]);
+        if (found.error) {
+          return json({ error: found.error }, found.error === 'forbidden' ? 403 : 404, corsHeaders);
+        }
+        if (roomActionMatch[2] === 'leave') {
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_call_participants SET status = 'left' WHERE room_id = ? AND user_id = ?"
+          )
+            .bind(found.room.id, sessionUser.id)
+            .run();
+          const remaining = await env.ADMIN_DB.prepare(
+            "SELECT COUNT(*) AS c FROM staff_call_participants WHERE room_id = ? AND status = 'joined'"
+          )
+            .bind(found.room.id)
+            .first();
+          if (!remaining || !remaining.c) {
+            await env.ADMIN_DB.prepare(
+              "UPDATE staff_call_rooms SET status = 'ended', updated_at = datetime('now') WHERE id = ?"
+            )
+              .bind(found.room.id)
+              .run();
+          }
+        } else {
+          if (roleLevel(sessionUser.role) < 2 && found.room.started_by !== sessionUser.id) {
+            return json({ error: 'forbidden' }, 403, corsHeaders);
+          }
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_call_rooms SET status = 'ended', updated_at = datetime('now') WHERE id = ?"
+          )
+            .bind(found.room.id)
+            .run();
+          await env.ADMIN_DB.prepare(
+            "UPDATE staff_call_participants SET status = 'left' WHERE room_id = ?"
+          )
+            .bind(found.room.id)
+            .run();
+        }
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      const roomPeersMatch = path.match(/^\/api\/admin\/staff\/call-rooms\/([^/]+)\/peers$/);
+      if (roomPeersMatch && method === 'POST') {
+        const found = await roomFor(roomPeersMatch[1]);
+        if (found.error) {
+          return json({ error: found.error }, found.error === 'forbidden' ? 403 : 404, corsHeaders);
+        }
+        const body = await readBody(request);
+        const toUser = String(body.to_user || '').trim();
+        const offer = String(body.offer || '').slice(0, 200000);
+        if (!toUser || !offer || toUser === sessionUser.id) {
+          return json({ error: 'invalid_peer' }, 400, corsHeaders);
+        }
+        const target = await env.ADMIN_DB.prepare(
+          "SELECT user_id FROM staff_call_participants WHERE room_id = ? AND user_id = ? AND status = 'joined'"
+        )
+          .bind(found.room.id, toUser)
+          .first();
+        if (!target) return json({ error: 'participant_not_found' }, 404, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO staff_call_peers (id, room_id, from_user, to_user, offer)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(room_id, from_user, to_user)
+           DO UPDATE SET offer = excluded.offer, answer = NULL, created_at = datetime('now')`
+        )
+          .bind(makeId(), found.room.id, sessionUser.id, toUser, offer)
+          .run();
+        const row = await env.ADMIN_DB.prepare(
+          'SELECT id FROM staff_call_peers WHERE room_id = ? AND from_user = ? AND to_user = ?'
+        )
+          .bind(found.room.id, sessionUser.id, toUser)
+          .first();
+        return json({ ok: true, peer_id: row.id }, 200, corsHeaders);
+      }
+
+      const roomPeerMatch = path.match(
+        /^\/api\/admin\/staff\/call-rooms\/([^/]+)\/peers\/([^/]+)$/
+      );
+      if (roomPeerMatch && method === 'PUT') {
+        const found = await roomFor(roomPeerMatch[1]);
+        if (found.error) {
+          return json({ error: found.error }, found.error === 'forbidden' ? 403 : 404, corsHeaders);
+        }
+        const peer = await env.ADMIN_DB.prepare(
+          'SELECT * FROM staff_call_peers WHERE id = ? AND room_id = ?'
+        )
+          .bind(roomPeerMatch[2], found.room.id)
+          .first();
+        if (!peer) return json({ error: 'not_found' }, 404, corsHeaders);
+        if (peer.to_user !== sessionUser.id) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const answer = String(body.answer || '').slice(0, 200000);
+        if (!answer) return json({ error: 'empty_answer' }, 400, corsHeaders);
+        await env.ADMIN_DB.prepare('UPDATE staff_call_peers SET answer = ? WHERE id = ?')
+          .bind(answer, peer.id)
+          .run();
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      const roomPeerIceMatch = path.match(
+        /^\/api\/admin\/staff\/call-rooms\/([^/]+)\/peers\/([^/]+)\/ice$/
+      );
+      if (roomPeerIceMatch && (method === 'GET' || method === 'POST')) {
+        const found = await roomFor(roomPeerIceMatch[1]);
+        if (found.error) {
+          return json({ error: found.error }, found.error === 'forbidden' ? 403 : 404, corsHeaders);
+        }
+        const peer = await env.ADMIN_DB.prepare(
+          'SELECT * FROM staff_call_peers WHERE id = ? AND room_id = ?'
+        )
+          .bind(roomPeerIceMatch[2], found.room.id)
+          .first();
+        if (!peer) return json({ error: 'not_found' }, 404, corsHeaders);
+        if (peer.from_user !== sessionUser.id && peer.to_user !== sessionUser.id) {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        if (method === 'POST') {
+          const body = await readBody(request);
+          const candidate = String(body.candidate || '').slice(0, 4000);
+          if (!candidate) return json({ error: 'empty_candidate' }, 400, corsHeaders);
+          await env.ADMIN_DB.prepare(
+            'INSERT INTO staff_call_peer_ice (id, peer_id, from_user, candidate) VALUES (?, ?, ?, ?)'
+          )
+            .bind(makeId(), peer.id, sessionUser.id, candidate)
+            .run();
+          return json({ ok: true }, 200, corsHeaders);
+        }
+        const rows = await env.ADMIN_DB.prepare(
+          'SELECT id, from_user, candidate FROM staff_call_peer_ice WHERE peer_id = ? AND from_user != ? ORDER BY created_at ASC LIMIT 200'
+        )
+          .bind(peer.id, sessionUser.id)
+          .all();
+        return json({ candidates: rows.results }, 200, corsHeaders);
       }
 
       return json({ error: 'not found' }, 404, corsHeaders);
@@ -1724,6 +3999,63 @@ export default {
   },
 
   async scheduled(controller, env, _ctx) {
-    await runDailyReport(env, env.ORDERS);
+    // The owner can pause automatic reports from the admin panel.
+    const reportEnabled = (await env.ORDERS.get('config:report_enabled')) !== '0';
+    if (reportEnabled) await runDailyReport(env, env.ORDERS);
+
+    // Daily analytics email (GraphQL Analytics → insights → HTML email).
+    try {
+      await sendAnalyticsReportEmail(env);
+    } catch {
+      /* analytics must never break the scheduled job */
+    }
+
+    // Housekeeping: purge expired sessions, OTP rows and rate-limit buckets.
+    if (env.ADMIN_DB) {
+      const now = new Date().toISOString();
+      try {
+        await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?')
+          .bind(now)
+          .run();
+        await env.ADMIN_DB.prepare('DELETE FROM rate_limits WHERE expires_at <= ?').bind(now).run();
+        // Lockouts whose lock has expired (counter reset happens on next failure).
+        await env.ADMIN_DB.prepare(
+          'DELETE FROM login_attempts WHERE locked_until IS NOT NULL AND locked_until <= ?'
+        )
+          .bind(now)
+          .run();
+        // Data retention: prune audit logs older than the configured window.
+        const retentionRaw = await env.ORDERS.get('config:audit_retention_days');
+        const retentionDays = Math.max(parseInt(retentionRaw || '90', 10) || 90, 7);
+        await env.ADMIN_DB.prepare("DELETE FROM audit_logs WHERE created_at <= datetime('now', ?)")
+          .bind('-' + retentionDays + ' days')
+          .run();
+      } catch {
+        /* D1 optional */
+      }
+
+      // Optional nightly low-stock digest (email + WhatsApp when configured).
+      try {
+        if ((await env.ORDERS.get('config:low_stock_alerts')) === '1') {
+          const low = await env.ADMIN_DB.prepare(
+            `SELECT name, (quantity - reserved) AS available FROM stock_items
+             WHERE (quantity - reserved) <= low_stock_threshold
+             ORDER BY available ASC LIMIT 20`
+          ).all();
+          const items = low.results || [];
+          if (items.length) {
+            const NL = String.fromCharCode(10);
+            const text =
+              '⚠️ تنبيه نورث ستار: مخزون منخفض' +
+              NL +
+              items.map((i) => '• ' + i.name + ': ' + i.available).join(NL);
+            await sendWhatsApp(env, env.ORDERS, text);
+            await sendEmail(env, env.ORDERS, 'تنبيه المخزون المنخفض – نورث ستار', text);
+          }
+        }
+      } catch {
+        /* alerts optional */
+      }
+    }
   }
 };

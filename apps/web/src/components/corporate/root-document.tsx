@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 import '@/app/globals.css';
 
+import { ChinChaoChat } from '@/components/chin-chao/chin-chao-chat';
+
 import { ErrorBeacon } from './error-beacon';
 
 const cairo = Cairo({
@@ -30,11 +32,10 @@ export const rootMetadata: Metadata = {
 };
 
 /**
- * Cloudflare Web Analytics beacon. Token must be set via
- * NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN or configured in Cloudflare dashboard.
- * Cookie-free, privacy-friendly analytics at zero cost.
+ * Web Analytics is injected automatically by Cloudflare (auto-install is on
+ * for the northstars.my zone), so no manual beacon or token is added here –
+ * pasting a second snippet would double-count page views.
  */
-const WEB_ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN || '';
 
 /**
  * The document element for one root layout. Every locale group has its own
@@ -54,13 +55,7 @@ export function RootDocument({
       <body className="bg-sand-50 font-body text-ink antialiased">
         <ErrorBeacon />
         {children}
-        {WEB_ANALYTICS_TOKEN && (
-          <script
-            defer
-            src="https://static.cloudflareinsights.com/beacon.min.js"
-            data-cf-beacon={`{"token": "${WEB_ANALYTICS_TOKEN}"}`}
-          />
-        )}
+        <ChinChaoChat />
       </body>
     </html>
   );

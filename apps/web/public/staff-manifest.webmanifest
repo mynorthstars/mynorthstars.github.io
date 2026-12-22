@@ -1,0 +1,17 @@
+{
+  "name": "NorthStars Staff – فريق نورث ستار",
+  "short_name": "NorthStars",
+  "description": "NorthStars staff portal: team chat, inquiries, orders and reports.",
+  "start_url": "/admin/dashboard/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0d1230",
+  "theme_color": "#0d1230",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    { "src": "/brand/logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
+  ]
+}

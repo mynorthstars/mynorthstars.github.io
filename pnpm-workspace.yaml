@@ -9,3 +9,6 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  # Transformers.js is browser-only here – its server-side native binaries are not needed.
+  onnxruntime-node: false
+  protobufjs: false

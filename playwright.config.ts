@@ -31,15 +31,47 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: 'legacy/**',
+      testIgnore: ['legacy/**', 'chin-chao.spec.ts', 'staff-call.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } }
     },
     {
       name: 'tablet',
-      testIgnore: 'legacy/**',
+      testIgnore: ['legacy/**', 'chin-chao.spec.ts', 'staff-call.spec.ts'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } }
     },
-    { name: 'mobile', testIgnore: 'legacy/**', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile',
+      testIgnore: ['legacy/**', 'chin-chao.spec.ts', 'staff-call.spec.ts'],
+      use: { ...devices['Pixel 7'] }
+    },
+    {
+      // Staff call media test – system Chrome with synthetic camera/mic.
+      // Needs the local Worker (wrangler.e2e.toml) and a build with
+      // NEXT_PUBLIC_ADMIN_API pointing at it. See e2e/staff-call.spec.ts.
+      name: 'calls',
+      testMatch: 'staff-call.spec.ts',
+      timeout: 4 * 60 * 1000,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        permissions: ['camera', 'microphone'],
+        launchOptions: {
+          args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
+        }
+      }
+    },
+    {
+      // Live WebGPU inference test – needs the system Chrome (WebGPU is not
+      // exposed by Playwright's bundled Chromium). Slow: loads a real model.
+      name: 'chin-chao',
+      testMatch: 'chin-chao.spec.ts',
+      timeout: 25 * 60 * 1000,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 1280, height: 720 }
+      }
+    },
     {
       // Baseline regression against the production Travel site (local copy)
       name: 'legacy',

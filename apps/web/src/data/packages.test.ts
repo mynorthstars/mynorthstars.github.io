@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  PACKAGES,
+  depositFor,
+  findPackagesInText,
+  packageById,
+  packagesPrompt,
+  priceLabel
+} from './packages';
+
+describe('Chin-Chao package catalogue', () => {
+  it('has unique ids and positive prices', () => {
+    const ids = new Set(PACKAGES.map((p) => p.id));
+    expect(ids.size).toBe(PACKAGES.length);
+    PACKAGES.forEach((p) => expect(p.priceMyr).toBeGreaterThan(0));
+  });
+
+  it('matches packages mentioned by their Arabic or English name', () => {
+    const byArabic = findPackagesInText('أنصحك بماليزيا · 7 أيام / 6 ليالٍ لأنها مناسبة');
+    expect(byArabic.map((p) => p.id)).toContain('malaysia-0');
+
+    const byEnglish = findPackagesInText('Try the Cappadocia 4 days / 3 nights option.');
+    expect(byEnglish.map((p) => p.id)).toContain('turkey-2');
+
+    expect(findPackagesInText('مرحبا كيف حالك')).toEqual([]);
+  });
+
+  it('computes the 20% deposit rounded to the nearest RM 10', () => {
+    expect(depositFor(4900)).toBe(980);
+    expect(depositFor(180)).toBe(40); // 36 → 40
+    expect(depositFor(10)).toBe(0); // 2 → 0
+  });
+
+  it('includes every package in the prompt block', () => {
+    const prompt = packagesPrompt();
+    PACKAGES.forEach((p) => expect(prompt).toContain(p.name));
+  });
+
+  it('resolves packages by id and formats a price label', () => {
+    const pkg = packageById('thailand-2');
+    expect(pkg?.name).toContain('تايلاند');
+    expect(priceLabel(pkg!)).toContain('9,599 RM');
+  });
+});

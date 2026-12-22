@@ -1,0 +1,15 @@
+# Local-only config for the Playwright call tests.
+# Same D1/KV bindings as production, but no remote AI binding – everything
+# runs on Miniflare, so `wrangler dev -c wrangler.e2e.toml` needs no credentials.
+name = "northstar-api-e2e"
+main = "src/worker.mjs"
+compatibility_date = "2024-09-23"
+
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "99b19ad8234842c2a142a0f3a4e07624"
+
+[[d1_databases]]
+binding = "ADMIN_DB"
+database_name = "northstar-admin"
+database_id = "84cba5ae-b107-43fa-96fb-13e6416e86d6"

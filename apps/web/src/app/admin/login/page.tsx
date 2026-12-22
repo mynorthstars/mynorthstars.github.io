@@ -17,8 +17,14 @@ import {
 
 const API_BASE = 'https://northstars.my/api/admin/auth';
 
-// Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY (empty = widget disabled)
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+// Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY.
+// Turnstile keys are strings starting with "0x"; anything else disables the
+// widget instead of crashing it with an invalid "sitekey" parameter.
+const RAW_TURNSTILE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
+const TURNSTILE_SITE_KEY =
+  typeof RAW_TURNSTILE_KEY === 'string' && /^0x[0-9A-Za-z_-]+$/.test(RAW_TURNSTILE_KEY)
+    ? RAW_TURNSTILE_KEY
+    : '';
 const LOGO_URL = '/brand/logo.png';
 
 declare global {
@@ -55,6 +61,9 @@ const TR = {
     sending: 'جاري الإرسال...',
     error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
     invalidOtp: 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
+    otpExpired: 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
+    locked:
+      'تم قفل الحساب مؤقتًا بعد محاولات خاطئة متكررة. حاول بعد ١٥ دقيقة أو اطلب من المدير العام فتح القفل.',
     backToSite: 'العودة للموقع',
     adminOnly: 'مخصص لموظفي الإدارة فقط',
     sentTo: 'تم إرسال رمز التحقق إلى',
@@ -82,6 +91,9 @@ const TR = {
     sending: 'Sending...',
     error: 'An error occurred. Please try again.',
     invalidOtp: 'Invalid or expired verification code.',
+    otpExpired: 'The code expired. Request a new one.',
+    locked:
+      'Account temporarily locked after repeated wrong codes. Try again in 15 minutes or ask a super admin to unlock it.',
     backToSite: 'Back to website',
     adminOnly: 'Admin staff only',
     sentTo: 'Verification code sent to',
@@ -110,11 +122,20 @@ export default function AdminLogin() {
   const [resendDisabled, setResendDisabled] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [lockedUntil, setLockedUntil] = useState<string | null>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+  /** Map API error codes to localized messages. */
+  const errorMessage = (code: string) => {
+    if (code === 'account_locked') return t('locked');
+    if (code === 'otp_expired') return t('otpExpired');
+    if (code === 'invalid_otp') return t('invalidOtp');
+    return code || t('error');
+  };
 
   /** "maryam" → maryam@northstars.my; "x@gmail.com" stays unchanged. */
   const resolveEmail = (input: string) => {
@@ -152,7 +173,6 @@ export default function AdminLogin() {
       script.onload = () => renderTurnstile();
       document.head.appendChild(script);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const renderTurnstile = () => {
@@ -202,7 +222,8 @@ export default function AdminLogin() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setError(data.error || t('error'));
+        setError(errorMessage(data.error));
+        setLockedUntil(data.error === 'account_locked' ? data.locked_until || '' : null);
         resetTurnstile();
         return;
       }
@@ -231,7 +252,8 @@ export default function AdminLogin() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setError(data.error || t('invalidOtp'));
+        setError(errorMessage(data.error));
+        setLockedUntil(data.error === 'account_locked' ? data.locked_until || '' : null);
         resetTurnstile();
         return;
       }
@@ -239,6 +261,7 @@ export default function AdminLogin() {
         try {
           localStorage.setItem('ns_admin_token', data.token);
           localStorage.setItem('ns_admin_user', JSON.stringify(data.user));
+          localStorage.setItem('ns_admin_expires', data.expires_at || '');
         } catch {
           /* storage unavailable */
         }
@@ -269,7 +292,8 @@ export default function AdminLogin() {
         setResendCountdown(60);
         setResendDisabled(true);
       } else {
-        setError(data.error || t('error'));
+        setError(errorMessage(data.error));
+        setLockedUntil(data.error === 'account_locked' ? data.locked_until || '' : null);
       }
     } catch {
       setError(t('error'));
@@ -335,7 +359,10 @@ export default function AdminLogin() {
                 </div>
                 <form onSubmit={requestOtp} className="space-y-4">
                   <div>
-                    <label htmlFor="adminEmail" className="mb-2 block text-sm font-bold text-ocean-700">
+                    <label
+                      htmlFor="adminEmail"
+                      className="mb-2 block text-sm font-bold text-ocean-700"
+                    >
                       {t('emailLabel')}
                     </label>
                     <div className="relative">
@@ -357,7 +384,9 @@ export default function AdminLogin() {
                         className="w-full rounded-xl border-2 border-red-400 bg-red-50/40 px-4 py-3 ps-10 text-sm font-semibold text-ocean-900 placeholder:font-normal placeholder:text-ocean-400 focus:border-red-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-100"
                       />
                     </div>
-                    <p className="mt-2 text-[11px] leading-relaxed text-ocean-500">{t('emailHint')}</p>
+                    <p className="mt-2 text-[11px] leading-relaxed text-ocean-500">
+                      {t('emailHint')}
+                    </p>
                   </div>
                   <div ref={turnstileRef} className="my-2" />
                   {error && (
@@ -366,6 +395,7 @@ export default function AdminLogin() {
                       {error}
                     </p>
                   )}
+                  {lockedUntil ? <LockCountdown until={lockedUntil} lang={lang} /> : null}
                   <button
                     type="submit"
                     disabled={loading}
@@ -383,9 +413,14 @@ export default function AdminLogin() {
                     <KeyRound className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 className="font-display text-lg font-bold text-ocean-900">{t('otpLabel')}</h2>
+                    <h2 className="font-display text-lg font-bold text-ocean-900">
+                      {t('otpLabel')}
+                    </h2>
                     <p className="text-xs text-ocean-500">
-                      {t('sentTo')} <span dir="ltr" className="font-bold text-ocean-700">{email}</span>
+                      {t('sentTo')}{' '}
+                      <span dir="ltr" className="font-bold text-ocean-700">
+                        {email}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -397,13 +432,17 @@ export default function AdminLogin() {
                       {error}
                     </p>
                   )}
+                  {lockedUntil ? <LockCountdown until={lockedUntil} lang={lang} /> : null}
                   <button
                     type="submit"
                     disabled={loading || otp.length !== 6}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {loading ? t('loggingIn') : t('verifyOtp')}
-                    <ArrowRight className={`h-4 w-4 ${dir === 'rtl' ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    <ArrowRight
+                      className={`h-4 w-4 ${dir === 'rtl' ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
                   </button>
                   <div className="flex items-center justify-between text-sm">
                     <button
@@ -419,9 +458,7 @@ export default function AdminLogin() {
                       onClick={resendOtp}
                       className="font-bold text-emerald-600 hover:text-emerald-700 disabled:text-ocean-300"
                     >
-                      {resendDisabled
-                        ? `${t('resendOtp')} (${resendCountdown}s)`
-                        : t('resendOtp')}
+                      {resendDisabled ? `${t('resendOtp')} (${resendCountdown}s)` : t('resendOtp')}
                     </button>
                   </div>
                 </form>
@@ -431,7 +468,9 @@ export default function AdminLogin() {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                   <Check className="h-7 w-7" aria-hidden="true" />
                 </div>
-                <h2 className="mb-2 font-display text-xl font-bold text-ocean-900">{t('successTitle')}</h2>
+                <h2 className="mb-2 font-display text-xl font-bold text-ocean-900">
+                  {t('successTitle')}
+                </h2>
                 <p className="mb-6 text-sm text-ocean-500">{t('successNote')}</p>
                 <a
                   href="/admin/dashboard/"
@@ -451,7 +490,9 @@ export default function AdminLogin() {
             <button
               onClick={() => setLang('ar')}
               className={`px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                lang === 'ar' ? 'bg-gold-400 text-ocean-900' : 'bg-ocean-900 text-white hover:bg-ocean-800'
+                lang === 'ar'
+                  ? 'bg-gold-400 text-ocean-900'
+                  : 'bg-ocean-900 text-white hover:bg-ocean-800'
               }`}
             >
               AR
@@ -459,7 +500,9 @@ export default function AdminLogin() {
             <button
               onClick={() => setLang('en')}
               className={`px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                lang === 'en' ? 'bg-gold-400 text-ocean-900' : 'bg-ocean-900 text-white hover:bg-ocean-800'
+                lang === 'en'
+                  ? 'bg-gold-400 text-ocean-900'
+                  : 'bg-ocean-900 text-white hover:bg-ocean-800'
               }`}
             >
               EN
@@ -474,6 +517,26 @@ export default function AdminLogin() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Minutes remaining until a locked account unlocks (updates every 30s). */
+function LockCountdown({ until, lang }: { until: string; lang: 'ar' | 'en' }) {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const ms = now && until ? new Date(until).getTime() - now : 0;
+  if (!until || ms <= 0) return null;
+  const minutes = Math.ceil(ms / 60000);
+  return (
+    <p className="text-xs font-bold text-red-500" role="status">
+      {lang === 'ar'
+        ? `متبقٍ ${minutes} دقيقة على فتح القفل`
+        : `${minutes} min until the account unlocks`}
+    </p>
   );
 }
 

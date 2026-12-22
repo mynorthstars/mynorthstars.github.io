@@ -6,3 +6,6 @@ STRIPE_WEBHOOK_SECRET="whsec_test_placeholder"
 ADMIN_TOKEN="local-admin-token"
 STRIPE_KEY="sk_test_placeholder"
 TURNSTILE_SECRET_KEY="0x0000000000000000000000000000000000000000"
+# Cloudflare Realtime TURN (optional – /api/admin/rtc/ice falls back to STUN only)
+TURN_KEY_ID=""
+TURN_KEY_API_TOKEN=""

@@ -3,10 +3,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node ../../scripts/fix-rsc-segments.mjs out",
+    "build": "next build && node ../../scripts/fix-rsc-segments.mjs out && node ../../scripts/prune-ort-wasm.mjs out",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@northstars/branding": "workspace:*",
     "@northstars/i18n": "workspace:*",
     "@northstars/travel-core": "workspace:*",

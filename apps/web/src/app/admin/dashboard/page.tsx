@@ -2,18 +2,26 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
-  Mail,
-  Users,
-  ShoppingCart,
-  CreditCard,
+  ArrowRight,
+  Box,
   FileText,
-  Clock,
-  ShieldCheck,
-  ArrowRight
+  LayoutDashboard,
+  Mail,
+  ScrollText,
+  ShoppingCart,
+  Users,
+  Wallet
 } from 'lucide-react';
 
-const API_BASE = 'https://northstars.my/api/admin';
+import {
+  AdminShell,
+  adminFetch,
+  adminLogout,
+  useAdminLang,
+  useRequireAdmin
+} from '@/components/admin/admin-shell';
 
 const TR = {
   ar: {
@@ -22,29 +30,23 @@ const TR = {
     quickStats: 'إحصائيات سريعة',
     paidOrders: 'الطلبات المدفوعة',
     quoteRequests: 'طلبات العروض',
-    totalRecords: 'إجمالي السجلات',
+    revenue: 'إجمالي الإيرادات',
     lowStock: 'منتجات مخزون منخفض',
     ordersTitle: 'آخر الطلبات',
     viewAllOrders: 'عرض جميع الطلبات',
-    stockTitle: 'إدارة المخزون',
-    viewAllStock: 'عرض كل المخزون',
-    usersTitle: 'إدارة المستخدمين',
-    viewAllUsers: 'عرض كل المستخدمين',
+    quickActions: 'الإجراءات السريعة',
     reportsTitle: 'التقارير اليومية',
-    generateReport: 'إنشاء تقرير',
-    shareReport: 'مشاركة عبر واتساب',
+    stockTitle: 'إدارة المخزون',
+    usersTitle: 'إدارة المستخدمين',
+    auditTitle: 'سجل التدقيق',
     noOrders: 'لا توجد طلبات',
-    noLeads: 'لا توجد طلبات عروض',
-    amount: 'المبلغ',
-    ref: 'رقم المرجع',
-    email: 'البريد',
-    date: 'التاريخ',
-    status: 'الحالة',
     paid: 'مدفوع',
     loading: 'جاري التحميل...',
-    logout: 'تسجيل الخروج',
-    backToSite: 'العودة للموقع',
-    error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.'
+    error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
+    currency: 'ر.م',
+    revenue30: 'الإيرادات – آخر ٣٠ يومًا',
+    apiOnline: 'الخدمة متصلة',
+    apiOffline: 'الخدمة غير متصلة'
   },
   en: {
     title: 'Admin Dashboard',
@@ -52,37 +54,25 @@ const TR = {
     quickStats: 'Quick Stats',
     paidOrders: 'Paid Orders',
     quoteRequests: 'Quote Requests',
-    totalRecords: 'Total Records',
+    revenue: 'Total Revenue',
     lowStock: 'Low Stock Items',
     ordersTitle: 'Recent Orders',
     viewAllOrders: 'View All Orders',
-    stockTitle: 'Stock Management',
-    viewAllStock: 'View All Stock',
-    usersTitle: 'User Management',
-    viewAllUsers: 'View All Users',
+    quickActions: 'Quick Actions',
     reportsTitle: 'Daily Reports',
-    generateReport: 'Generate Report',
-    shareReport: 'Share via WhatsApp',
+    stockTitle: 'Stock Management',
+    usersTitle: 'User Management',
+    auditTitle: 'Audit Log',
     noOrders: 'No orders',
-    noLeads: 'No quote requests',
-    amount: 'Amount',
-    ref: 'Reference',
-    email: 'Email',
-    date: 'Date',
-    status: 'Status',
     paid: 'Paid',
     loading: 'Loading...',
-    logout: 'Logout',
-    backToSite: 'Back to website',
-    error: 'An error occurred. Please try again.'
+    error: 'An error occurred. Please try again.',
+    currency: 'MYR',
+    revenue30: 'Revenue – last 30 days',
+    apiOnline: 'API online',
+    apiOffline: 'API offline'
   }
 };
-
-interface AdminUser {
-  id: string;
-  email: string;
-  role: string;
-}
 
 interface Order {
   ref: string;
@@ -90,236 +80,217 @@ interface Order {
   currency: string;
   email: string;
   at: string;
-  type: string;
+  status?: string;
 }
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [lang, setLang] = useState<'ar' | 'en'>('ar');
-  const [user, setUser] = useState<AdminUser | null>(null);
-  const [stats, setStats] = useState({ orders: 0, leads: 0, total: 0 });
+  const [lang, setLang] = useAdminLang();
+  const user = useRequireAdmin();
+  const [stats, setStats] = useState({ orders: 0, leads: 0, revenue: 0, lowStock: 0 });
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
+  const [revenueSeries, setRevenueSeries] = useState<
+    Array<{ date: string; amount: number; orders: number }>
+  >([]);
+  const [health, setHealth] = useState<boolean | null>(null);
+  const [integrations, setIntegrations] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
+  const maxRevenue = Math.max(...revenueSeries.map((d) => d.amount), 1);
 
   useEffect(() => {
-    const token = localStorage.getItem('ns_admin_token');
-    if (!token) {
-      router.replace('/admin/login/');
-      return;
-    }
-    const stored = localStorage.getItem('ns_admin_user');
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch {
-        /* ignore */
-      }
-    }
-    fetchAdminData();
-  }, []);
+    if (!user) return;
+    Promise.all([
+      adminFetch('/orders'),
+      adminFetch('/stats'),
+      adminFetch('/health'),
+      adminFetch('/stats/revenue')
+    ])
+      .then(async ([ordersRes, statsRes, healthRes, revenueRes]) => {
+        if (ordersRes.status === 401) {
+          router.replace('/admin/login/');
+          return;
+        }
+        const ordersData = await ordersRes.json();
+        const statsData = statsRes.ok ? await statsRes.json() : {};
+        const healthData = healthRes.ok ? await healthRes.json() : null;
+        setHealth(Boolean(healthData && healthData.ok));
+        setIntegrations((healthData && healthData.integrations) || {});
+        if (revenueRes.ok) {
+          const revenueData = await revenueRes.json();
+          setRevenueSeries(revenueData.series || []);
+        }
+        setRecentOrders((ordersData.orders || []).slice(0, 5));
+        setStats({
+          orders: statsData.orders ?? ordersData.counts?.orders ?? 0,
+          leads: statsData.leads ?? ordersData.counts?.leads ?? 0,
+          revenue: statsData.revenue ?? 0,
+          lowStock: statsData.lowStock ?? 0
+        });
+      })
+      .catch(() => setError(t('error')))
+      .finally(() => setLoading(false));
+  }, [user]);
 
-  const fetchAdminData = async () => {
-    try {
-      const token = localStorage.getItem('ns_admin_token');
-      const res = await fetch(`${API_BASE}/orders`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.status === 401) {
-        localStorage.removeItem('ns_admin_token');
-        localStorage.removeItem('ns_admin_user');
-        router.replace('/admin/login/');
-        return;
-      }
-      if (!res.ok) throw new Error(t('error'));
-      const data = await res.json();
-      setStats({
-        orders: data.counts?.orders ?? 0,
-        leads: data.counts?.leads ?? 0,
-        total: (data.counts?.orders ?? 0) + (data.counts?.leads ?? 0)
-      });
-      setRecentOrders((data.orders || []).slice(0, 5));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('error'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('ns_admin_token');
-    localStorage.removeItem('ns_admin_user');
+  const handleLogout = async () => {
+    await adminLogout();
     router.replace('/admin/login/');
   };
 
-  if (loading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-sand-100">
-        <div className="flex items-center gap-2">
-          <div className="h-5 w-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-ocean-600 font-bold text-sm">{t('loading')}</span>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main className="min-h-screen bg-sand-100 pb-12">
-      {/* Header */}
-      <header className="bg-ocean-900 text-sand-100 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h1 className="font-display font-bold text-lg text-sand-100">{t('title')}</h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setLang('ar')}
-              className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'ar'
-                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-ocean-600 border-emerald-200'
-              }`}
-            >
-              AR
-            </button>
-            <button
-              onClick={() => setLang('en')}
-              className={`px-3 py-1.5 rounded font-bold text-sm border transition-colors ${
-                lang === 'en'
-                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-ocean-600 border-emerald-200'
-              }`}
-            >
-              EN
-            </button>
-            <span className="text-sm text-sand-300 dir-ltr">
-              {user?.email || ''} ({user?.role || ''})
-            </span>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition-colors"
-            >
-              {t('logout')}
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <AdminShell
+      title={t('title')}
+      icon={LayoutDashboard}
+      lang={lang}
+      onLangChange={setLang}
+      onLogout={handleLogout}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">
-              {t('welcome')} {user?.email || ''}
-            </h2>
-            <p className="text-sm text-ocean-500">لوحة الإدارة – NorthStar Travel</p>
-          </div>
-          <a
-            href="/"
-            className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 transition-colors"
-          >
-            {t('backToSite')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+        <div className="mb-8">
+          <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">
+            {t('welcome')} <span dir="ltr">{user?.email || ''}</span>
+          </h2>
+          <p className="text-sm text-ocean-500 flex items-center gap-2">
+            {t('quickStats')}
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-bold ${
+                health ? 'text-emerald-600' : health === false ? 'text-red-600' : 'text-ocean-400'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  health ? 'bg-emerald-500' : health === false ? 'bg-red-500' : 'bg-ocean-300'
+                }`}
+              />
+              {health === null ? '…' : health ? t('apiOnline') : t('apiOffline')}
+            </span>
+          </p>
+          {Object.keys(integrations).length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {Object.entries(integrations).map(([name, on]) => (
+                <span
+                  key={name}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                    on ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${on ? 'bg-emerald-500' : 'bg-red-500'}`}
+                  />
+                  {name}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Error */}
         {error && (
           <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-bold">
             {error}
           </div>
         )}
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <StatCard
-            icon={ShoppingCart}
-            label={t('paidOrders')}
-            value={stats.orders}
-            color="emerald"
-          />
-          <StatCard icon={Mail} label={t('quoteRequests')} value={stats.leads} color="gold" />
-          <StatCard icon={Users} label={t('totalRecords')} value={stats.total} color="ocean" />
-          <StatCard icon={Clock} label={t('lowStock')} value="–" color="red" />
-        </div>
+        {loading ? (
+          <div className="text-center text-ocean-400 py-12">{t('loading')}</div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <StatCard
+                icon={ShoppingCart}
+                label={t('paidOrders')}
+                value={stats.orders}
+                color="emerald"
+              />
+              <StatCard icon={Mail} label={t('quoteRequests')} value={stats.leads} color="gold" />
+              <StatCard
+                icon={Wallet}
+                label={t('revenue')}
+                value={`${(stats.revenue / 100).toLocaleString()} ${t('currency')}`}
+                color="ocean"
+              />
+              <StatCard icon={Box} label={t('lowStock')} value={stats.lowStock} color="red" />
+            </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Recent Orders */}
-          <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-            <div className="p-6 border-b border-emerald-50 flex items-center justify-between">
-              <h3 className="font-display font-bold text-lg text-ocean-700">{t('ordersTitle')}</h3>
-              <a
-                href="/admin/orders/"
-                className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-              >
-                {t('viewAllOrders')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </a>
-            </div>
-            <div className="divide-y divide-emerald-50">
-              {recentOrders.length === 0 ? (
-                <div className="p-6 text-center text-ocean-400 text-sm">{t('noOrders')}</div>
-              ) : (
-                recentOrders.map((o) => (
-                  <div key={o.ref} className="p-4 flex items-center justify-between">
-                    <div className="flex-1">
-                      <p className="font-bold text-ocean-800 dir-ltr">{o.ref}</p>
-                      <p className="text-xs text-ocean-400 dir-ltr">{o.email || '-'}</p>
-                    </div>
-                    <div className="text-right dir-ltr">
-                      <p className="font-bold text-ocean-800">
-                        {o.amount / 100} {o.currency.toUpperCase()}
-                      </p>
-                      <p className="text-xs text-emerald-600 font-bold">{t('paid')}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+            {revenueSeries.length > 0 && (
+              <div className="mb-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+                <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
+                  {t('revenue30')}
+                </h3>
+                <div className="flex h-28 items-end gap-0.5" role="img" aria-label={t('revenue30')}>
+                  {revenueSeries.map((day) => (
+                    <div
+                      key={day.date}
+                      title={`${day.date} · ${(day.amount / 100).toLocaleString()} ${t('currency')} · ${day.orders}`}
+                      className="flex-1 rounded-t bg-emerald-500/80 transition-colors hover:bg-emerald-600"
+                      style={{
+                        height: `${Math.max(2, Math.round((day.amount / maxRevenue) * 100))}%`
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
 
-          {/* Quick Actions */}
-          <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
-            <h3 className="font-display font-bold text-lg text-ocean-700 mb-6">
-              الإجراءات السريعة
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <QuickAction
-                icon={FileText}
-                label={t('reportsTitle')}
-                onClick={() => router.push('/admin/reports/')}
-              />
-              <QuickAction
-                icon={CreditCard}
-                label={t('stockTitle')}
-                onClick={() => router.push('/admin/stock/')}
-              />
-              <QuickAction
-                icon={Users}
-                label={t('usersTitle')}
-                onClick={() => router.push('/admin/users/')}
-              />
-              <QuickAction
-                icon={Clock}
-                label={t('generateReport')}
-                onClick={() => {
-                  const token = localStorage.getItem('ns_admin_token');
-                  fetch(`${API_BASE}/reports/run`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${token}` }
-                  }).then(() => {
-                    router.push('/admin/reports/');
-                  });
-                }}
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+                <div className="p-6 border-b border-emerald-50 flex items-center justify-between">
+                  <h3 className="font-display font-bold text-lg text-ocean-700">
+                    {t('ordersTitle')}
+                  </h3>
+                  <Link
+                    href="/admin/orders/"
+                    className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                  >
+                    {t('viewAllOrders')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="divide-y divide-emerald-50">
+                  {recentOrders.length === 0 ? (
+                    <div className="p-6 text-center text-ocean-400 text-sm">{t('noOrders')}</div>
+                  ) : (
+                    recentOrders.map((o) => (
+                      <div key={o.ref} className="p-4 flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="font-bold text-ocean-800" dir="ltr">
+                            {o.ref}
+                          </p>
+                          <p className="text-xs text-ocean-400" dir="ltr">
+                            {o.email || '-'}
+                          </p>
+                        </div>
+                        <div className="text-end" dir="ltr">
+                          <p className="font-bold text-ocean-800">
+                            {(o.amount / 100).toLocaleString()}{' '}
+                            {(o.currency || 'myr').toUpperCase()}
+                          </p>
+                          <p className="text-xs text-emerald-600 font-bold">
+                            {o.status || t('paid')}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+                <h3 className="font-display font-bold text-lg text-ocean-700 mb-6">
+                  {t('quickActions')}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <QuickAction icon={FileText} label={t('reportsTitle')} href="/admin/reports/" />
+                  <QuickAction icon={Box} label={t('stockTitle')} href="/admin/stock/" />
+                  <QuickAction icon={Users} label={t('usersTitle')} href="/admin/users/" />
+                  <QuickAction icon={ScrollText} label={t('auditTitle')} href="/admin/audit/" />
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
-    </main>
+    </AdminShell>
   );
 }
 
@@ -346,7 +317,9 @@ function StatCard({
         <Icon className="h-6 w-6" aria-hidden="true" />
       </div>
       <p className="text-xs font-bold text-ocean-400 mb-1">{label}</p>
-      <p className="font-display font-black text-2xl">{value}</p>
+      <p className="font-display font-black text-2xl" dir="ltr">
+        {value}
+      </p>
     </div>
   );
 }
@@ -354,21 +327,21 @@ function StatCard({
 function QuickAction({
   icon: Icon,
   label,
-  onClick
+  href
 }: {
   icon: React.ElementType;
   label: string;
-  onClick: () => void;
+  href: string;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center gap-3 rounded-xl border border-emerald-100 bg-white p-4 text-left hover:bg-emerald-50 transition-colors"
+    <Link
+      href={href}
+      className="w-full flex items-center gap-3 rounded-xl border border-emerald-100 bg-white p-4 text-start hover:bg-emerald-50 transition-colors"
     >
       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <span className="font-bold text-ocean-700">{label}</span>
-    </button>
+    </Link>
   );
 }

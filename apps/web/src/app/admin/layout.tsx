@@ -5,10 +5,14 @@ import '@/app/globals.css';
 
 import { fontClassName } from '@/components/corporate/root-document';
 
+import { StaffPwa } from '@/components/admin/staff-pwa';
+
 export const metadata: Metadata = {
   title: 'Northstar Admin',
   description: 'NorthStar Travel administration panel',
-  robots: { index: false, follow: false }
+  robots: { index: false, follow: false },
+  // Staff app PWA – scoped to /admin/ only, never the public website.
+  manifest: '/staff-manifest.webmanifest'
 };
 
 /**
@@ -19,7 +23,10 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={fontClassName}>
-      <body className="bg-sand-50 text-ink font-body antialiased min-h-screen">{children}</body>
+      <body className="bg-sand-50 text-ink font-body antialiased min-h-screen">
+        <StaffPwa />
+        {children}
+      </body>
     </html>
   );
 }

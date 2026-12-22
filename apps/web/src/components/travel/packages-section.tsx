@@ -95,6 +95,30 @@ export function PackagesSection({ locale }: { locale: Locale }) {
     if (mapped && mapped !== 'all') setCountry(mapped);
   }, [query]);
 
+  // External tab control + deep links (e.g. from Chin-Chao):
+  // `?tab=<country>` or a `northstar:tab` window event switches the country
+  // tab, then the #hash target is scrolled into view and briefly highlighted.
+  useEffect(() => {
+    const applyTab = (tab: string | null | undefined) => {
+      if (tab && COUNTRIES.some((c) => c.key === tab)) setCountry(tab as CountryKey);
+    };
+    applyTab(new URLSearchParams(window.location.search).get('tab'));
+    const onTab = (event: Event) => applyTab((event as CustomEvent<{ tab?: string }>).detail?.tab);
+    window.addEventListener('northstar:tab', onTab);
+
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      window.setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('chin-chao-highlight');
+        window.setTimeout(() => el.classList.remove('chin-chao-highlight'), 2100);
+      }, 350);
+    }
+    return () => window.removeEventListener('northstar:tab', onTab);
+  }, []);
+
   const products = packagesByCountry(country);
 
   const matchedIds = useMemo(() => {
@@ -137,10 +161,11 @@ export function PackagesSection({ locale }: { locale: Locale }) {
     return (
       <article
         key={service.id}
+        id={'svc-' + service.id}
         data-testid="service-card"
         data-product-id={service.id}
         data-price-myr={service.myr ?? ''}
-        className="flex flex-col rounded-2xl border-2 border-emerald-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
+        className="flex scroll-mt-28 flex-col rounded-2xl border-2 border-emerald-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
       >
         <div className="mb-3 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
@@ -268,13 +293,14 @@ export function PackagesSection({ locale }: { locale: Locale }) {
             return (
               <article
                 key={product.id}
+                id={'pkg-' + product.id}
                 data-testid="package-card"
                 data-product-id={product.id}
                 data-price-myr={product.myr ?? ''}
                 data-match={isMatch ? 'true' : undefined}
                 data-selected={selected ? 'true' : undefined}
                 className={[
-                  'relative flex flex-col rounded-2xl border-2 p-8 transition-all duration-200',
+                  'relative flex scroll-mt-28 flex-col rounded-2xl border-2 p-8 transition-all duration-200',
                   featured
                     ? 'border-ocean-700 bg-ocean-600 text-white shadow-soft hover:-translate-y-1 hover:shadow-2xl'
                     : 'border-emerald-200 bg-white shadow-sm hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl',
