@@ -31,9 +31,19 @@ The catalogue ships with **12 demo items** (6 grocery, 3 restaurant dishes,
 
 ## 3. Product photos
 
+**Storage: the R2 bucket, not GitHub.** Photos are binary media – a git repo
+keeps every version forever and GitHub is for code, while R2 is cheap, served
+through the Worker and already wired up. (Model weights for the assistant
+belong in a separate repo/release or a mirror host, never in this repo.)
+
+**Every upload is compressed in the browser before it is sent** – the raw
+camera file never leaves the device: longest side ≤ 1600 px, WebP (JPEG when
+the browser cannot encode WebP), quality 0.82, and the Worker rejects anything
+that is not a real JPEG/PNG/WebP or is over 2 MB. No extra package is needed.
+
 1. Create the media bucket once: `wrangler r2 bucket create northstar-media`,
    then uncomment the `STORE_MEDIA` binding in `workers/api/wrangler.toml`.
-2. **Admin → Products → Upload photos** (JPEG/PNG/WebP, max 2 MB).
+2. **Admin → Products → Upload photos** (multiple files per product).
 3. The storefront, share sheet and QR use the first photo.
 
 ## 4. Pricing, stock and availability

@@ -219,6 +219,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
                     key={image}
                     src={image}
                     alt={text.name}
+                    loading="lazy"
                     className="w-full rounded-2xl border border-emerald-100 object-cover"
                   />
                 ))}

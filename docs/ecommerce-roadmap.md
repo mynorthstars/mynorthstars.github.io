@@ -627,7 +627,7 @@ Nothing below is required for the store to run – each activates when the owner
 | Meta pixel | same (accepts the snippet or the numeric id) | the pixel + PageView is injected the same way |
 | Store deploy hook | same (Cloudflare Pages → Settings → Builds & deployments → Deploy hook) | product / variant / image edits trigger a rebuild (max once per minute) so new detail pages appear |
 | Media base URL | same | public base of uploaded photo URLs (default `https://northstars.my/api/media`) |
-| R2 bucket | `wrangler r2 bucket create northstar-media`, uncomment the binding in `workers/api/wrangler.toml` | enables photo upload in the Products page (JPEG/PNG/WebP, ≤ 2 MB) |
+| R2 bucket | `wrangler r2 bucket create northstar-media`, uncomment the binding in `workers/api/wrangler.toml` | enables photo upload in the Products page (browser-compressed to ≤ 1600 px WebP/JPEG, ≤ 2 MB; the Worker validates the real image bytes) |
 
 Notes:
 

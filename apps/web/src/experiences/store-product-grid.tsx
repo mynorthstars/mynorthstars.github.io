@@ -301,6 +301,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                     <img
                       src={card.image}
                       alt=""
+                      loading="lazy"
                       className="h-11 w-11 shrink-0 rounded-xl object-cover"
                     />
                   ) : (

@@ -5569,6 +5569,22 @@ export default {
         if (!buffer || buffer.byteLength === 0 || buffer.byteLength > 2 * 1024 * 1024) {
           return json({ error: 'invalid_image_size' }, 400, corsHeaders);
         }
+        // The bytes must really be the claimed format – raw junk is never stored.
+        const head = new Uint8Array(buffer.slice(0, 12));
+        const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+        const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+        const isWebp =
+          head[0] === 0x52 &&
+          head[1] === 0x49 &&
+          head[2] === 0x46 &&
+          head[3] === 0x46 &&
+          head[8] === 0x57 &&
+          head[9] === 0x45 &&
+          head[10] === 0x42 &&
+          head[11] === 0x50;
+        const magicOk =
+          (ext === 'jpg' && isJpeg) || (ext === 'png' && isPng) || (ext === 'webp' && isWebp);
+        if (!magicOk) return json({ error: 'invalid_image_content' }, 400, corsHeaders);
         const key = 'products/' + productId + '-' + crypto.randomUUID().slice(0, 8) + '.' + ext;
         await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
         const mediaBase = (

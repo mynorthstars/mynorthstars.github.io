@@ -32,6 +32,7 @@ import {
   useRequireAdmin
 } from '@/components/admin/admin-shell';
 import { SharePanel } from '@/components/admin/share-panel';
+import { compressImage, compressedName, MAX_UPLOAD_BYTES } from '@/lib/compress-image';
 import { getProductHref } from '@/lib/store-display';
 
 const TR = {
@@ -88,6 +89,8 @@ const TR = {
     noImages: 'لا توجد صور',
     mediaNotConfigured: 'تخزين الصور غير مهيأ (R2)',
     deleteImageConfirm: 'حذف هذه الصورة؟',
+    imageCompressFailed: 'تعذّر ضغط الصورة – جرّبوا صورة أخرى.',
+    imageTooLarge: 'الصورة كبيرة جدًا حتى بعد الضغط.',
     exportCsv: 'تصدير CSV',
     importCsv: 'استيراد CSV',
     importHint:
@@ -178,6 +181,8 @@ const TR = {
     noImages: 'No images',
     mediaNotConfigured: 'Image storage is not configured (R2)',
     deleteImageConfirm: 'Delete this image?',
+    imageCompressFailed: 'The image could not be compressed – try another one.',
+    imageTooLarge: 'The image is too large even after compression.',
     exportCsv: 'Export CSV',
     importCsv: 'Import CSV',
     importHint:
@@ -672,8 +677,20 @@ export default function AdminProducts() {
     setError('');
     try {
       for (const file of Array.from(files).slice(0, 5)) {
+        // Compress in the browser: only the resized WebP/JPEG is uploaded.
+        let compressed: Blob;
+        try {
+          compressed = await compressImage(file);
+        } catch {
+          setError(t('imageCompressFailed'));
+          break;
+        }
+        if (compressed.size > MAX_UPLOAD_BYTES) {
+          setError(t('imageTooLarge'));
+          break;
+        }
         const form = new FormData();
-        form.append('file', file);
+        form.append('file', compressed, compressedName(file.name, compressed));
         const token = getAdminToken();
         const res = await fetch(
           ADMIN_API + '/products/' + encodeURIComponent(productId) + '/images',

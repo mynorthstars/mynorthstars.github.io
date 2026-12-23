@@ -2091,7 +2091,9 @@ test('a product photo is uploaded to R2 and served from /api/media', async () =>
   const formData = new FormData();
   formData.append(
     'file',
-    new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+    new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {
+      type: 'image/png'
+    }),
     'photo.png'
   );
   const { dispatch } = await setup({
@@ -2111,6 +2113,33 @@ test('a product photo is uploaded to R2 and served from /api/media', async () =>
   const served = await dispatch(makeRequest('/api/media/' + key));
   assert.equal(served.status, 200);
   assert.equal(served.headers.get('content-type'), 'image/png');
+});
+
+test('an upload with fake image bytes is rejected', async () => {
+  const r2 = {
+    async put() {
+      throw new Error('must not store');
+    }
+  };
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    return undefined;
+  });
+  const formData = new FormData();
+  formData.append('file', new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }), 'fake.png');
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, STORE_MEDIA: r2 }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products/soya/images', {
+      method: 'POST',
+      headers: AUTH_HEADER,
+      formData
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'invalid_image_content');
 });
 
 test('analytics ids are extracted from pasted snippets and published', async () => {
