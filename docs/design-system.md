@@ -81,10 +81,12 @@ The eCommerce shop (`/ecommerce/#products`) uses a modern storefront shell:
 
 - `StoreShopBar` – a navy-to-teal gradient search band holds the white search field,
   saved-items toggle and sort control. Below it, categories sit in a horizontally
-  scrollable sand tab rail, filters are labelled sand chips with emerald checked states,
-  and tags read as lightweight hashtag links. A compact result counter and reset action
-  close the bar. Checkbox inputs use invisible overlays on the full chip so both
-  keyboard and pointer clicks work while preserving real checkbox semantics.
+  scrollable sand tab rail with numeric count badges. A separate row pairs icon-led
+  filter chips (Package, Truck, Star) with an aligned tag strip marked by a Tag icon;
+  selected filters turn emerald with white icons and selected tags turn gold. A compact
+  result counter and reset action close the bar. Checkbox inputs use invisible overlays
+  on the full chip so both keyboard and pointer clicks work while preserving real
+  checkbox semantics.
 - `StoreProductGrid` – 4:3 image cards with overlay badges and heart buttons,
   line-clamped copy, labelled add-to-cart buttons, gradient placeholders when a
   product has no image, inline restock notification for sold-out items, an illustrated

@@ -1,6 +1,16 @@
 'use client';
 
-import { Check, ChevronDown, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Heart,
+  Package,
+  Search,
+  SlidersHorizontal,
+  Star,
+  Tag,
+  Truck,
+  X
+} from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
@@ -39,7 +49,7 @@ const TAB_ACTIVE = 'bg-ocean-900 text-white shadow-[0_10px_20px_-12px_rgba(13,18
 const TAB_IDLE = 'text-ocean-600 hover:bg-white hover:text-ocean-900';
 
 const TOGGLE_CLASS =
-  'inline-flex cursor-pointer select-none items-center gap-2 rounded-xl border border-transparent bg-sand-50 px-3 py-2 text-[13px] font-bold text-ocean-600 transition-all hover:border-sand-200 hover:bg-white peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-900 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-checked:[&_.chip-tick]:border-emerald-600 peer-checked:[&_.chip-tick]:bg-emerald-600 peer-checked:[&_.chip-tick]:text-white';
+  'inline-flex h-10 cursor-pointer select-none items-center gap-2 rounded-xl border border-sand-200 bg-white px-3.5 text-[13px] font-bold text-ocean-700 shadow-[0_1px_2px_rgba(13,18,48,0.04)] transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_10px_20px_-12px_rgba(20,106,142,0.9)] peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-checked:[&_.chip-icon]:text-white';
 
 /**
  * Search, category, sort and availability controls above the store grid.
@@ -165,46 +175,50 @@ export function StoreShopBar({
 
       {/* Browse and filter area */}
       <div className="px-5 pb-5 pt-5 sm:px-7 sm:pb-6">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0 xl:flex-1">
-            <div className="rounded-2xl bg-sand-50 p-1.5">
-              <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Category rail */}
+        <div className="rounded-2xl bg-sand-100/80 p-1.5 ring-1 ring-sand-200/70">
+          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={() => onChange({ category: '' })}
+              aria-pressed={!filters.category}
+              className={`${TAB_BASE} ${!filters.category ? TAB_ACTIVE : TAB_IDLE}`}
+            >
+              {t('الكل')}
+            </button>
+            {facets.map((facet) => {
+              const active = filters.category === facet.key;
+              return (
                 <button
+                  key={facet.key}
                   type="button"
-                  onClick={() => onChange({ category: '' })}
-                  aria-pressed={!filters.category}
-                  className={`${TAB_BASE} ${!filters.category ? TAB_ACTIVE : TAB_IDLE}`}
+                  onClick={() => onChange({ category: facet.key })}
+                  aria-pressed={active}
+                  aria-label={`${facet.key} (${facet.count})`}
+                  className={`${TAB_BASE} ${active ? TAB_ACTIVE : TAB_IDLE}`}
                 >
-                  {t('الكل')}
+                  {facet.key}{' '}
+                  <span
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-[11px] font-black leading-none ${
+                      active
+                        ? 'bg-gold-400 text-ocean-900'
+                        : 'bg-white text-ocean-500 ring-1 ring-sand-200/80'
+                    }`}
+                  >
+                    {facet.count}
+                  </span>
                 </button>
-                {facets.map((facet) => {
-                  const active = filters.category === facet.key;
-                  return (
-                    <button
-                      key={facet.key}
-                      type="button"
-                      onClick={() => onChange({ category: facet.key })}
-                      aria-pressed={active}
-                      className={`${TAB_BASE} ${active ? TAB_ACTIVE : TAB_IDLE}`}
-                    >
-                      {facet.key}{' '}
-                      <span
-                        className={
-                          active ? 'font-semibold text-white/65' : 'font-semibold text-ocean-400'
-                        }
-                      >
-                        ({facet.count})
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              );
+            })}
           </div>
+        </div>
 
+        <div className="mt-4 flex flex-col gap-3 border-t border-sand-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 pe-1 text-xs font-bold text-ocean-400">
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="me-1 inline-flex items-center gap-1.5 text-xs font-black text-ocean-700">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               {t('الفلاتر')}
             </span>
             <label className="group relative inline-flex">
@@ -215,9 +229,10 @@ export function StoreShopBar({
                 className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
               />
               <span className={TOGGLE_CLASS}>
-                <span className="chip-tick flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-ocean-200 bg-white text-transparent transition-colors">
-                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                </span>
+                <Package
+                  className="chip-icon h-4 w-4 shrink-0 text-emerald-600 transition-colors"
+                  aria-hidden="true"
+                />
                 {t('المتوفر فقط')}
               </span>
             </label>
@@ -229,9 +244,10 @@ export function StoreShopBar({
                 className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
               />
               <span className={TOGGLE_CLASS}>
-                <span className="chip-tick flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-ocean-200 bg-white text-transparent transition-colors">
-                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                </span>
+                <Truck
+                  className="chip-icon h-4 w-4 shrink-0 text-emerald-600 transition-colors"
+                  aria-hidden="true"
+                />
                 {t('شحن مجاني')}
               </span>
             </label>
@@ -243,40 +259,44 @@ export function StoreShopBar({
                 className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
               />
               <span className={TOGGLE_CLASS}>
-                <span className="chip-tick flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-ocean-200 bg-white text-transparent transition-colors">
-                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                </span>
+                <Star
+                  className="chip-icon h-4 w-4 shrink-0 fill-current text-emerald-600 transition-colors"
+                  aria-hidden="true"
+                />
                 {t('٤ نجوم وأكثر')}
               </span>
             </label>
           </div>
-        </div>
 
-        {tagFacets.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1">
-            {tagFacets.map((facet) => {
-              const active = filters.tag === facet.key;
-              return (
-                <button
-                  key={facet.key}
-                  type="button"
-                  onClick={() => onChange({ tag: active ? '' : facet.key })}
-                  aria-pressed={active}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${
-                    active
-                      ? 'bg-gold-400 text-ocean-900 shadow-sm'
-                      : 'text-ocean-500 hover:bg-sand-50 hover:text-emerald-700'
-                  }`}
-                >
-                  #{facet.key}
-                  <span className={active ? 'text-ocean-900/60' : 'text-ocean-400'}>
-                    ({facet.count})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+          {tagFacets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
+              <span className="me-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-sand-100 text-ocean-500">
+                <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              {tagFacets.map((facet) => {
+                const active = filters.tag === facet.key;
+                return (
+                  <button
+                    key={facet.key}
+                    type="button"
+                    onClick={() => onChange({ tag: active ? '' : facet.key })}
+                    aria-pressed={active}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${
+                      active
+                        ? 'border-gold-400 bg-gold-400 text-ocean-900 shadow-sm'
+                        : 'border-sand-200 bg-white text-ocean-600 hover:border-gold-300 hover:bg-gold-50 hover:text-ocean-800'
+                    }`}
+                  >
+                    #{facet.key}
+                    <span className={active ? 'text-ocean-900/60' : 'text-ocean-400'}>
+                      ({facet.count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <div className="mt-4 flex min-h-8 flex-wrap items-center justify-between gap-3 border-t border-sand-100 pt-4">
           {total !== null ? (
