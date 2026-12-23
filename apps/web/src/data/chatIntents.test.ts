@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isGreeting, splitEmails, stripArabic } from './chatIntents';
+import { dropOffTopicLead, isGreeting, splitEmails, stripArabic } from './chatIntents';
 
 describe('isGreeting', () => {
   it('matches bare greetings in Arabic and English', () => {
@@ -26,6 +26,28 @@ describe('splitEmails', () => {
     expect(splitEmails('no address here')).toEqual([
       { kind: 'text', value: 'no address here' }
     ]);
+  });
+});
+
+describe('dropOffTopicLead', () => {
+  it('removes the generic boundary line when the reply handles the store', () => {
+    expect(
+      dropOffTopicLead(
+        'I can only help with travel, packages, bookings and our store. Soy milk – 250 ml (3 RM).',
+        true
+      )
+    ).toBe('Soy milk – 250 ml (3 RM).');
+    expect(
+      dropOffTopicLead(
+        'أساعدك فقط في الباقات والسفر والحجوزات والمتجر الإلكتروني. حليب الصويا متوفر.',
+        true
+      )
+    ).toBe('حليب الصويا متوفر.');
+  });
+
+  it('keeps the boundary line for genuinely off-topic replies', () => {
+    const text = 'I can only help with travel, packages, bookings and our store.';
+    expect(dropOffTopicLead(text, false)).toBe(text);
   });
 });
 

@@ -4,6 +4,7 @@ import {
   STORE_PRODUCTS,
   findStoreProductsInText,
   storePitch,
+  storeProductsLines,
   storeProductsPrompt,
   storeProductsShort
 } from './storeProducts';
@@ -34,6 +35,7 @@ describe('store products', () => {
     expect(storeProductsPrompt('en')).toContain('Soy milk – 250 ml');
     expect(storeProductsPrompt('en')).not.toContain('حليب');
     expect(storeProductsShort('en')).toContain('Soy milk – 250 ml (3 RM)');
+    expect(storeProductsLines('en')[0]).toBe('• Soy milk – 250 ml: 3 RM');
     expect(storePitch('en')).toContain('plant-based');
     expect(storePitch('ar')).toContain('حليب صويا');
   });

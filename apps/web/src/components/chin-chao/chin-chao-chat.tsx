@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-react';
 
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
-import { isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
+import { dropOffTopicLead, isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
 import { findStoreProductsInText } from '@/data/storeProducts';
 import {
   isExplicitNavigationRequest,
@@ -243,7 +243,11 @@ export function ChinChaoChat() {
         routeLocale === 'ar'
           ? cleanText
           : stripArabic(localizePackageNames(cleanText, routeLocale));
-      if (!replyText && !target) {
+      const finalText = dropOffTopicLead(
+        replyText,
+        findStoreProductsInText(replyText).length > 0
+      );
+      if (!finalText && !target) {
         setError(t.replyFailed);
         return;
       }
@@ -251,7 +255,7 @@ export function ChinChaoChat() {
         ...prev,
         {
           role: 'assistant',
-          content: replyText || (target ? targetLabel(target, routeLocale) : ''),
+          content: finalText || (target ? targetLabel(target, routeLocale) : ''),
           target
         }
       ]);
@@ -331,22 +335,56 @@ export function ChinChaoChat() {
     void requestServerReply(content, turns);
   };
 
-  /** Assistant text with email addresses turned into mailto links. */
-  const renderText = (text: string) =>
-    splitEmails(text).map((segment, index) =>
-      segment.kind === 'email' ? (
-        <a
-          key={index}
-          href={'mailto:' + segment.value}
-          dir="ltr"
-          className="font-bold text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800"
-        >
-          {segment.value}
-        </a>
-      ) : (
-        <span key={index}>{segment.value}</span>
-      )
-    );
+  /** Text as paragraphs and bullet lists, with email addresses linked. */
+  const renderText = (text: string) => {
+    const nodes: ReactNode[] = [];
+    let bullets: string[] = [];
+    let bulletStart = 0;
+    const inline = (line: string) =>
+      splitEmails(line).map((segment, index) =>
+        segment.kind === 'email' ? (
+          <a
+            key={index}
+            href={'mailto:' + segment.value}
+            dir="ltr"
+            className="font-bold text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800"
+          >
+            {segment.value}
+          </a>
+        ) : (
+          <span key={index}>{segment.value}</span>
+        )
+      );
+    const flush = () => {
+      if (!bullets.length) return;
+      nodes.push(
+        <ul key={'ul-' + bulletStart} className="list-disc space-y-1 ps-5 marker:text-emerald-500">
+          {bullets.map((item, index) => (
+            <li key={index}>{inline(item)}</li>
+          ))}
+        </ul>
+      );
+      bullets = [];
+    };
+    text.split('\n').forEach((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flush();
+        nodes.push(<div key={'gap-' + index} className="h-1" aria-hidden="true" />);
+        return;
+      }
+      const bullet = /^[-•*]\s+(.*)$/.exec(trimmed);
+      if (bullet) {
+        if (!bullets.length) bulletStart = index;
+        bullets.push(bullet[1] || '');
+        return;
+      }
+      flush();
+      nodes.push(<p key={'p-' + index}>{inline(line)}</p>);
+    });
+    flush();
+    return nodes;
+  };
 
   const renderChips = (text: string, key: string) => {
     const matches = findPackagesInText(text);
@@ -554,7 +592,7 @@ export function ChinChaoChat() {
                             : 'border border-emerald-100 bg-white text-ocean-800'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap">{renderText(m.content)}</p>
+                        <div className="space-y-2 leading-relaxed">{renderText(m.content)}</div>
                         {m.role === 'assistant' && renderStoreChips(m.content, 'store-' + i)}
                         {m.role === 'assistant' && renderChips(m.content, 'chips-' + i)}
                         {m.role === 'assistant' && target && (

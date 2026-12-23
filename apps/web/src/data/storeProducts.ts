@@ -61,6 +61,13 @@ export function storeProductsShort(locale: 'ar' | 'en' = 'ar'): string {
   ).join(separator);
 }
 
+/** One bullet line per product, e.g. "• Soy milk – 250 ml: 3 RM". */
+export function storeProductsLines(locale: 'ar' | 'en' = 'ar'): string[] {
+  return STORE_PRODUCTS.map((p) =>
+    locale === 'ar' ? `• ${p.name}: ${p.priceMyr} RM` : `• ${p.nameEn}: ${p.priceMyr} RM`
+  );
+}
+
 /** One-line pitch for the store range (from the first product's summary). */
 export function storePitch(locale: 'ar' | 'en' = 'ar'): string {
   const first = STORE_PRODUCTS[0];

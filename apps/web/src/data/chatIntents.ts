@@ -8,6 +8,27 @@ export function isGreeting(text: string): boolean {
   return GREETING.test(text.trim());
 }
 
+const OFF_TOPIC_LEADS = [
+  'I can only help with travel, packages, bookings and our store.',
+  'أساعدك فقط في الباقات والسفر والحجوزات والمتجر الإلكتروني.'
+];
+
+/**
+ * Drop the generic "off-topic" lead when the reply already handles the store –
+ * the model sometimes prepends it to a perfectly valid product answer.
+ */
+export function dropOffTopicLead(reply: string, storeRelated: boolean): string {
+  if (!storeRelated) return reply;
+  let out = reply.trimStart();
+  for (const lead of OFF_TOPIC_LEADS) {
+    if (out.startsWith(lead)) {
+      out = out.slice(lead.length).trimStart();
+      break;
+    }
+  }
+  return out;
+}
+
 export interface TextSegment {
   kind: 'text' | 'email';
   value: string;
