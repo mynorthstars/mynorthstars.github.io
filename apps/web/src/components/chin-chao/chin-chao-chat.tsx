@@ -160,6 +160,7 @@ export function ChinChaoChat() {
   const router = useRouter();
   const listRef = useRef<HTMLDivElement | null>(null);
   const chatPanelRef = useRef<HTMLElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const t = TR[uiLang];
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
@@ -190,6 +191,12 @@ export function ChinChaoChat() {
   useEffect(() => {
     if (open) chatPanelRef.current?.focus();
   }, [open]);
+
+  // Put the caret in the typing box as soon as the chat is ready (after
+  // "Start chat" or when reopening a conversation), and after each reply.
+  useEffect(() => {
+    if (open && status === 'ready' && !generating) inputRef.current?.focus();
+  }, [open, status, generating]);
 
   /** Workers AI server fallback – same prompt and [GO:] parsing as the local model. */
   const requestServerReply = async (content: string, turns: ChatTurn[]) => {
@@ -596,6 +603,7 @@ export function ChinChaoChat() {
                 className="flex items-center gap-2 border-t border-emerald-100 bg-white p-3"
               >
                 <input
+                  ref={inputRef}
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -603,7 +611,7 @@ export function ChinChaoChat() {
                   disabled={generating}
                   aria-label={t.placeholder}
                   data-testid="chin-chao-input"
-                  className="flex-1 rounded-full border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-60"
+                  className="flex-1 rounded-full border-2 border-emerald-300 bg-emerald-50/60 px-4 py-2.5 text-sm text-ocean-800 placeholder:text-ocean-400 transition-colors focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
                 />
                 <button
                   type="submit"
