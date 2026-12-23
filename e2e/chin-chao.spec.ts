@@ -14,7 +14,9 @@ import type { BrowserContext, Page } from '@playwright/test';
 const PROFILE_DIR = path.join(os.tmpdir(), 'chin-chao-chrome-profile');
 
 const test = base.extend<{ page: Page }>({
-  context: async (_fixtures, use, testInfo) => {
+  // Playwright requires the fixtures argument to be destructured (even unused).
+  // eslint-disable-next-line no-empty-pattern
+  context: async ({}, use, testInfo) => {
     const context: BrowserContext = await chromium.launchPersistentContext(PROFILE_DIR, {
       channel: 'chrome',
       headless: false,

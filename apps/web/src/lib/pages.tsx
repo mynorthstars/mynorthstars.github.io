@@ -23,8 +23,9 @@ export const PAGES = {
     description: 'السياحة والسفر: باقات، مرشدون ناطقون بالعربية، وحجز مباشر.'
   },
   ecommerce: {
-    title: 'NorthStar eCommerce',
-    description: 'المتجر الإلكتروني: حليب الصويا والمنتجات الحلال مع التوصيل والدفع الآمن.'
+    title: 'متجر اليافعي الإلكتروني',
+    description:
+      'متجر اليافعي الإلكتروني للمنتجات الحلال، مطعم البنجرامة العربي، وبقالة البنجرامة العربية — تحت مظلة NorthStar eCommerce في كوالالمبور.'
   },
   ventures: {
     title: 'NorthStar Ventures',
@@ -168,7 +169,9 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   } else if (key === 'ecommerce') {
     Object.assign(node, {
       '@type': ['WebPage', 'Store'],
-      name: 'NorthStar eCommerce',
+      // The storefront brand is Alyafie; NorthStar eCommerce is the umbrella.
+      name: 'Alyafie Online Store',
+      alternateName: 'متجر اليافعي الإلكتروني',
       email: EMAILS.ecommerce.contact,
       telephone: '+601157829925'
     });

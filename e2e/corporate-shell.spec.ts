@@ -49,7 +49,7 @@ test.describe('business tabs', () => {
       'aria-current',
       'page'
     );
-    await expect(page.locator('main h1')).toContainText('متجر نورث ستار');
+    await expect(page.locator('main h1')).toContainText('متجر اليافعي');
     await expect(page.locator('header').first().getByText('NorthStars Group')).toBeVisible();
   });
 

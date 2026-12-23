@@ -21,7 +21,7 @@ Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
 independent revenue:
 
 - **NorthStar Travel** – `/` (travel agency: packages, guide, booking)
-- **NorthStar eCommerce** – `/ecommerce/` (online store + physical storeroom: Arab grocery, the Al-Bangurama restaurant at `/restaurant/`, dropshipping) – see `docs/business-guidelines.md`
+- **NorthStar eCommerce** – `/ecommerce/` (umbrella: **Alyafie Online Store** plus the Al-Bangurama grocery with its physical storeroom and dropshipping; the Al-Bangurama restaurant is at `/restaurant/`) – see `docs/business-guidelines.md`
 - **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting)
 
 The group overview is `/group/`. Staff of one company do not expect revenue from the others.

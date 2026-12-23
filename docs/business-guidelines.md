@@ -8,10 +8,14 @@
 
 | Sub-brand | Where | How it sells |
 |---|---|---|
-| NorthStar store | `/ecommerce/` | Online cart + checkout (Stripe), shipped |
-| **Al-Bangurama Arab Food & Grocery** | `/ecommerce/` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
+| **Alyafie Online Store** | `/ecommerce/` | Online cart + checkout (Stripe), shipped |
+| **Al-Bangurama Arab Food & Grocery** | `/ecommerce/#grocery` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
 | **Al-Bangurama Arab Restaurant** | `/restaurant/` | Dine-in, WhatsApp/phone orders, delivery in selected areas |
 | **Dropshipping** | `/ecommerce/` (category `dropship`) | We order from Arab suppliers and deliver in Malaysia |
+
+The three main businesses are presented side by side at the top of
+`/ecommerce/` (Alyafie Online Store, Al-Bangurama Arab Restaurant,
+Al-Bangurama Arab Food & Grocery), each with its own image and heading.
 
 All three eCommerce activities share one system: products, stock, orders,
 fulfilment, returns, refunds, reviews and reporting.

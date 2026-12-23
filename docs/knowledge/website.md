@@ -65,15 +65,15 @@ NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookin
 ## NorthStar eCommerce
 
 - id: `business-ecommerce`
-- tags: ecommerce, store, product, shipping, متجر, منتجات, شراء, توصيل
+- tags: ecommerce, store, product, shipping, متجر, منتجات, شراء, توصيل, اليافعي, البنجرامة, مطعم, بقالة
 
 **AR**
 
-NorthStar eCommerce (Yusof Product) – متجر إلكتروني للمنتجات الحلال وحليب الصويا مع التوصيل داخل ماليزيا والدفع عبر Stripe. البريد: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my. الصفحة: /ecommerce/
+NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم البنجرامة العربي (/restaurant/)، وبقالة البنجرامة العربية (Al-Bangurama Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
 
 **EN**
 
-NorthStar eCommerce (Yusof Product) – online store for halal products and soy milk, shipping across Malaysia, Stripe payments. Email: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my. Page: /ecommerce/
+NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Bangurama Arab Restaurant (/restaurant/) and Al-Bangurama Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
 
 ## NorthStar Ventures
 

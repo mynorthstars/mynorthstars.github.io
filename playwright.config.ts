@@ -34,33 +34,41 @@ export default defineConfig({
       testIgnore: ['chin-chao.spec.ts', 'staff-call.spec.ts'],
       use: { ...devices['Pixel 7'] }
     },
-    {
-      // Staff call media test – system Chrome with synthetic camera/mic.
-      // Needs the local Worker (wrangler.e2e.toml) and a build with
-      // NEXT_PUBLIC_ADMIN_API pointing at it. See e2e/staff-call.spec.ts.
-      name: 'calls',
-      testMatch: 'staff-call.spec.ts',
-      timeout: 4 * 60 * 1000,
-      use: {
-        ...devices['Desktop Chrome'],
-        channel: 'chrome',
-        permissions: ['camera', 'microphone'],
-        launchOptions: {
-          args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
-        }
-      }
-    },
-    {
-      // Live WebGPU inference test – needs the system Chrome (WebGPU is not
-      // exposed by Playwright's bundled Chromium). Slow: loads a real model.
-      name: 'chin-chao',
-      testMatch: 'chin-chao.spec.ts',
-      timeout: 25 * 60 * 1000,
-      use: {
-        ...devices['Desktop Chrome'],
-        channel: 'chrome',
-        viewport: { width: 1280, height: 720 }
-      }
-    }
+    // The two projects below need extra resources (a local Worker + a 500 MB
+    // model download), so they only run when E2E_HEAVY=1:
+    //   E2E_HEAVY=1 pnpm test:e2e --project=chin-chao
+    ...(process.env.E2E_HEAVY === '1'
+      ? [
+          {
+            // Staff call media test – system Chrome with synthetic camera/mic.
+            // Needs the local Worker (wrangler.e2e.toml) and a build with
+            // NEXT_PUBLIC_ADMIN_API pointing at it. See e2e/staff-call.spec.ts.
+            name: 'calls',
+            testMatch: 'staff-call.spec.ts',
+            timeout: 4 * 60 * 1000,
+            use: {
+              ...devices['Desktop Chrome'],
+              channel: 'chrome',
+              permissions: ['camera', 'microphone'],
+              launchOptions: {
+                args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']
+              }
+            }
+          },
+          {
+            // Live WebGPU inference test – needs the system Chrome (WebGPU is
+            // not exposed by Playwright's bundled Chromium). Slow: loads a real
+            // model.
+            name: 'chin-chao',
+            testMatch: 'chin-chao.spec.ts',
+            timeout: 25 * 60 * 1000,
+            use: {
+              ...devices['Desktop Chrome'],
+              channel: 'chrome',
+              viewport: { width: 1280, height: 720 }
+            }
+          }
+        ]
+      : [])
   ]
 });

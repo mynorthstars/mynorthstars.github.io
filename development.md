@@ -239,6 +239,16 @@ pnpm test:e2e
 E2E tests live in `e2e/` and run against the built static export
 (`apps/web/out`) served by `scripts/serve-out.mjs`.
 
+The default run covers the desktop, tablet and mobile projects. Two heavy
+projects are opt-in because they need extra resources (the system Chrome, a
+local Worker or a ~500 MB model download):
+
+```powershell
+$env:E2E_HEAVY = '1'
+pnpm test:e2e --project=chin-chao     # on-device assistant (downloads a model)
+pnpm test:e2e --project=calls         # staff calls (needs the local Worker)
+```
+
 ---
 
 ## Linting & Formatting
