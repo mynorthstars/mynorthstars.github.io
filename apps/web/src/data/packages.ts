@@ -415,6 +415,6 @@ export function packagesPrompt(): string {
   // prompt small, which matters on browser GPUs.
   return PACKAGES.map(
     (p) =>
-      `- ${p.name} | ${p.country} | ${p.priceMyr} RM ${p.unit.replace(/\s*\(.*\)/, '')} | ${p.summary}`
+      `- ${p.name} (${p.nameEn}) | ${p.country} | ${p.priceMyr} RM ${p.unit.replace(/\s*\(.*\)/, '')} | ${p.summary}`
   ).join('\n');
 }

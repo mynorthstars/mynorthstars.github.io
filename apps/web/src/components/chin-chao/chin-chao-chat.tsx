@@ -7,6 +7,7 @@ import { Loader2, MapPin, MessageCircle, Send, X } from 'lucide-react';
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
+import { isGreeting } from '@/data/chatIntents';
 import {
   isExplicitNavigationRequest,
   splitGoTag,
@@ -145,6 +146,11 @@ const TR = {
   }
 };
 
+const GREETING_REPLY = {
+  ar: 'أهلاً بك! كيف أساعدك في رحلتك؟ أخبرني بالوجهة أو الباقة التي تبحث عنها.',
+  en: 'Welcome! How can I help with your trip? Tell me the destination or package you are looking for.'
+};
+
 export function ChinChaoChat() {
   const [open, setOpen] = useState(false);
   const [uiLang, setUiLang] = useState<'ar' | 'en'>('ar');
@@ -206,7 +212,15 @@ export function ChinChaoChat() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: [
-            { role: 'system', content: buildSystemPrompt() },
+            {
+              role: 'system',
+              content:
+                buildSystemPrompt() +
+                '\n\n' +
+                (uiLang === 'ar'
+                  ? 'لغة الواجهة الحالية: العربية.'
+                  : 'Current interface language: English.')
+            },
             ...turns.slice(-10)
           ]
         })
@@ -285,9 +299,15 @@ export function ChinChaoChat() {
 
     setMessages(next);
     setInput('');
-    setGenerating(true);
     setError('');
     setStreamText('');
+    // Greetings are answered locally: instant, no model call, no navigation.
+    if (isGreeting(content)) {
+      setSuggestedPackages([]);
+      setMessages([...next, { role: 'assistant', content: GREETING_REPLY[uiLang] }]);
+      return;
+    }
+    setGenerating(true);
     // Build turns for the Workers AI API. The first message is the assistant
     // greeting, which must be skipped because Workers AI requires roles to
     // alternate system → user → assistant → user → ... (the greeting breaks

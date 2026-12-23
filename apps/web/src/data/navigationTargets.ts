@@ -156,6 +156,6 @@ export function isExplicitNavigationRequest(text: string): boolean {
 /** Compact list of allowed ids for «خادم زربيان»'s system prompt. */
 export function navigationPrompt(): string {
   return Object.entries(NAVIGATION_TARGETS)
-    .map(([id, target]) => `- ${id}: ${target.label}`)
+    .map(([id, target]) => `- ${id}: ${target.label}${target.labelEn ? ' / ' + target.labelEn : ''}`)
     .join('\n');
 }
