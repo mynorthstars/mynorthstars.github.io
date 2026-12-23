@@ -2,28 +2,52 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { Bot, Send, Sparkles } from 'lucide-react';
+import { Bot, Mic, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 import type { ChinChaoInbound, ChinChaoOutbound } from '@/workers/chinChao.protocol';
 
 // Default ONNX build of the local model; the admin can paste another id
-// (Store → Site settings → Local AI model).
+// (Store → Site settings → Local assistant model id).
 const DEFAULT_MODEL = 'onnx-community/Qwen3.5-4B-ONNX';
 
 // Managerial framing for the local assistant.
 const SYSTEM_PROMPT = [
   'You are the NorthStar management assistant for Maryam and Yusof, the leaders of a Malaysian company with travel, e-commerce and ventures businesses.',
-  'Answer briefly and practically, in the language of the question (Arabic or English).',
-  'You help with: drafting customer replies, pricing decisions, marketing plans, staff instructions, summaries and translations.'
+  'You can communicate in Arabic, English and Malay – always answer in the requested language, briefly and practically.',
+  'You help with: drafting customer replies, pricing decisions, marketing plans, social-media captions, staff instructions, summaries and translations.'
 ].join('\n');
 
-const QUICK_PROMPTS: Record<'ar' | 'en', string[]> = {
-  ar: ['صياغة رد على عميل', 'خطة تسويق سريعة لمنتج', 'تلخيص أولويات اليوم', 'ترجمة عربية/إنجليزية'],
+const LANGUAGE_NAMES = { ar: 'Arabic', en: 'English', ms: 'Malay' } as const;
+
+export const SPEECH_LANGS: Record<'ar' | 'en' | 'ms', string> = {
+  ar: 'ar-SA',
+  en: 'en-US',
+  ms: 'ms-MY'
+};
+
+/** BCP-47 language for speech recognition / synthesis. */
+export function speechLangFor(locale: 'ar' | 'en' | 'ms'): string {
+  return SPEECH_LANGS[locale];
+}
+
+const QUICK_PROMPTS: Record<'ar' | 'en' | 'ms', string[]> = {
+  ar: [
+    'صياغة رد على عميل',
+    'خطة تسويق سريعة لمنتج',
+    'نص منشور لوسائل التواصل',
+    'ترجمة عربية/إنجليزية/ماليزية'
+  ],
   en: [
     'Draft a customer reply',
     'Quick marketing plan',
-    'Summarise today priorities',
-    'Arabic/English translation'
+    'Social media caption',
+    'Arabic/English/Malay translation'
+  ],
+  ms: [
+    'Draf balasan pelanggan',
+    'Pelan pemasaran pantas',
+    'Kapsyen media sosial',
+    'Terjemahan Arab/Inggeris/Melayu'
   ]
 };
 
@@ -32,10 +56,39 @@ interface Turn {
   content: string;
 }
 
+// The Web Speech API is not in the DOM typings – this is the part we use.
+interface SpeechResultLike {
+  0?: { transcript: string };
+  length: number;
+}
+interface SpeechEventLike {
+  results: { length: number; [index: number]: SpeechResultLike };
+}
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const scope = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return scope.SpeechRecognition || scope.webkitSpeechRecognition || null;
+}
+
 /**
  * WebGPU local assistant for management tasks. The model runs in the browser
- * (transformers.js in the existing worker) – nothing is sent anywhere. The
- * model id comes from the site settings, so the 4B build can be swapped.
+ * (transformers.js in the existing worker) – nothing is sent anywhere. Voice
+ * input/output uses the browser's Web Speech API when available.
  */
 export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
   const t = (ar: string, en: string) => (lang === 'ar' ? ar : en);
@@ -47,21 +100,33 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
   const [ready, setReady] = useState(false);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [modelId, setModelId] = useState(DEFAULT_MODEL);
+  const [fallbackHost, setFallbackHost] = useState('');
+  const [responseLang, setResponseLang] = useState<'ar' | 'en' | 'ms'>('ar');
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [autoSend, setAutoSend] = useState(true);
+  const [speakReplies, setSpeakReplies] = useState(false);
   const workerRef = useRef<Worker | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const transcriptRef = useRef('');
+  const sendRef = useRef<((text?: string) => void) | null>(null);
   const streamingRef = useRef('');
 
   useEffect(() => {
     setSupported(typeof navigator !== 'undefined' && 'gpu' in navigator);
+    setSpeechSupported(Boolean(getRecognitionCtor()));
   }, []);
 
-  // The model id is an admin setting (read with the session).
+  // Model id + fallback mirror are admin settings (read with the session).
   useEffect(() => {
     const token = window.localStorage.getItem('ns_admin_token');
     const api = process.env.NEXT_PUBLIC_ADMIN_API || 'https://northstars.my/api/admin';
     fetch(api + '/settings', { headers: token ? { Authorization: 'Bearer ' + token } : {} })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { localLlmModel?: string } | null) => {
-        if (data && data.localLlmModel) setModelId(data.localLlmModel);
+      .then((data: { localLlmModel?: string; localLlmFallbackHost?: string } | null) => {
+        if (!data) return;
+        if (data.localLlmModel) setModelId(data.localLlmModel);
+        if (data.localLlmFallbackHost) setFallbackHost(data.localLlmFallbackHost);
       })
       .catch(() => {});
   }, []);
@@ -70,8 +135,18 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
     return () => {
       workerRef.current?.terminate();
       workerRef.current = null;
+      recognitionRef.current?.stop();
     };
   }, []);
+
+  const speak = (text: string) => {
+    if (!speakReplies || !text || typeof window === 'undefined') return;
+    if (!('speechSynthesis' in window)) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = speechLangFor(responseLang);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
 
   const ensureWorker = (): Worker => {
     if (workerRef.current) return workerRef.current;
@@ -91,8 +166,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
         setReady(true);
         setProgress('');
       } else if (message.type === 'token') {
-        streamingRef.current += message.text;
-        const text = streamingRef.current;
+        const text = (streamingRef.current += message.text);
         setTurns((prev) => {
           const next = [...prev];
           const last = next[next.length - 1];
@@ -103,6 +177,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
       } else if (message.type === 'done') {
         setBusy(false);
         streamingRef.current = '';
+        speak(message.text);
       } else if (message.type === 'error') {
         setBusy(false);
         setProgress('');
@@ -130,13 +205,53 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
     const history = [...turns, { role: 'user' as const, content }].slice(-8);
     setTurns((prev) => [...prev, { role: 'user', content }, { role: 'assistant', content: '' }]);
     const worker = ensureWorker();
-    const message: ChinChaoInbound = {
+    // The load carries the model id and the optional mirror, so a first
+    // generate can rely on it (loadModel dedupes concurrent calls).
+    if (!ready) {
+      worker.postMessage({
+        type: 'load',
+        modelId,
+        fallbackHost: fallbackHost || undefined
+      } satisfies ChinChaoInbound);
+    }
+    worker.postMessage({
       type: 'generate',
       messages: history,
-      systemPrompt: SYSTEM_PROMPT
+      systemPrompt: SYSTEM_PROMPT + '\nAlways answer in ' + LANGUAGE_NAMES[responseLang] + '.'
+    } satisfies ChinChaoInbound);
+  };
+  sendRef.current = send;
+
+  const toggleMic = () => {
+    const Ctor = getRecognitionCtor();
+    if (!Ctor) return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const recognition = new Ctor();
+    recognition.lang = speechLangFor(responseLang);
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    transcriptRef.current = '';
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result && result[0]) transcript += result[0].transcript;
+      }
+      transcriptRef.current = transcript;
+      setInput(transcript);
     };
-    worker.postMessage(message);
-    if (!ready) worker.postMessage({ type: 'load', modelId } satisfies ChinChaoInbound);
+    recognition.onend = () => {
+      setListening(false);
+      if (autoSend && transcriptRef.current.trim()) sendRef.current?.(transcriptRef.current);
+    };
+    recognition.onerror = () => setListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListening(true);
   };
 
   if (supported === null) return null;
@@ -164,16 +279,69 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
           </p>
           <p className="text-xs text-ocean-400" dir="ltr">
             {modelId} {ready ? '· ready' : ''}
+            {fallbackHost ? ' · mirror: ' + fallbackHost : ''}
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-emerald-50 px-4 py-2">
+        <select
+          value={responseLang}
+          onChange={(e) => setResponseLang(e.target.value as 'ar' | 'en' | 'ms')}
+          aria-label={t('لغة الرد', 'Reply language')}
+          className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-bold text-ocean-700"
+        >
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+          <option value="ms">Bahasa Melayu</option>
+        </select>
+        {speechSupported && (
+          <>
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-pressed={listening}
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${
+                listening
+                  ? 'border-red-300 bg-red-50 text-red-600'
+                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+              }`}
+            >
+              <Mic className="h-3 w-3" aria-hidden="true" />
+              {listening ? t('جارٍ الاستماع…', 'Listening…') : t('تحدّثوا', 'Speak')}
+            </button>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-ocean-500">
+              <input
+                type="checkbox"
+                checked={autoSend}
+                onChange={(e) => setAutoSend(e.target.checked)}
+                className="h-3.5 w-3.5 accent-emerald-600"
+              />
+              {t('إرسال تلقائي', 'Auto-send')}
+            </label>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => setSpeakReplies((value) => !value)}
+          aria-pressed={speakReplies}
+          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
+        >
+          {speakReplies ? (
+            <Volume2 className="h-3 w-3" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-3 w-3" aria-hidden="true" />
+          )}
+          {t('نطق الردود', 'Speak replies')}
+        </button>
       </div>
 
       <div className="h-80 space-y-3 overflow-y-auto p-4">
         {turns.length === 0 ? (
           <p className="text-sm text-ocean-400">
             {t(
-              'اسألوا عن أي مهمة إدارية: رد على عميل، خطة تسويق، تلخيص، ترجمة…',
-              'Ask about any management task: customer reply, marketing plan, summary, translation…'
+              'اسألوا عن أي مهمة إدارية: رد على عميل، خطة تسويق، منشور لوسائل التواصل، تلخيص، ترجمة…',
+              'Ask about any management task: customer reply, marketing plan, social post, summary, translation…'
             )}
           </p>
         ) : (
@@ -200,7 +368,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
 
       <div className="border-t border-emerald-50 p-4">
         <div className="mb-2 flex flex-wrap gap-1.5">
-          {QUICK_PROMPTS[lang].map((prompt) => (
+          {QUICK_PROMPTS[responseLang].map((prompt) => (
             <button
               key={prompt}
               type="button"
@@ -226,6 +394,21 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
             aria-label={t('اكتبوا مهمتكم…', 'Type your task…')}
             className="flex-1 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
           />
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-label={t('تحدّثوا', 'Speak')}
+              aria-pressed={listening}
+              className={`rounded-full border p-2.5 transition-colors ${
+                listening
+                  ? 'border-red-300 bg-red-50 text-red-600'
+                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+              }`}
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || !input.trim()}

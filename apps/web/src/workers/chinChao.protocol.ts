@@ -16,7 +16,7 @@ export interface ProgressEvent {
 }
 
 export type ChinChaoInbound =
-  | { type: 'load'; modelId?: string }
+  | { type: 'load'; modelId?: string; fallbackHost?: string }
   | { type: 'generate'; messages: ChatTurn[]; systemPrompt?: string };
 
 export type ChinChaoErrorCode = 'no_webgpu' | 'quota' | 'load_failed' | 'unknown';

@@ -24,6 +24,7 @@ import {
   useRequireAdmin
 } from '@/components/admin/admin-shell';
 import { QrCodeView } from '@/components/corporate/qr-code';
+import { SocialQueue } from '@/components/admin/social-queue';
 import { qrSvg } from '@/lib/qr';
 
 const TR = {
@@ -82,6 +83,11 @@ const TR = {
     taxRateLabel: 'نسبة الضريبة SST % (٠ = بدون ضريبة)',
     venturesVideosLabel: 'فيديوهات صفحة الاستثمار (رابط في كل سطر)',
     localModelLabel: 'معرّف نموذج المساعد المحلي (Hugging Face)',
+    fallbackHostLabel: 'مرآة النموذج عند تعذر Hugging Face',
+    socialEndpointLabel: 'رابط خدمة النشر الموحدة',
+    socialKeyLabel: 'مفتاح خدمة النشر (سرّي)',
+    socialPlatformsLabel: 'المنصات المسموحة (مفصولة بفاصلة)',
+    socialConfigured: 'مهيأة',
     saveSettings: 'حفظ',
     settingsSaved: 'تم حفظ الإعدادات',
     testHook: 'اختبار الرابط',
@@ -154,6 +160,11 @@ const TR = {
     taxRateLabel: 'SST rate % (0 = no tax)',
     venturesVideosLabel: 'Ventures page videos (one URL per line)',
     localModelLabel: 'Local assistant model id (Hugging Face)',
+    fallbackHostLabel: 'Model mirror when Hugging Face is unreachable',
+    socialEndpointLabel: 'Unified publishing endpoint',
+    socialKeyLabel: 'Publishing API key (secret)',
+    socialPlatformsLabel: 'Allowed platforms (comma separated)',
+    socialConfigured: 'Configured',
     saveSettings: 'Save',
     settingsSaved: 'Settings saved',
     testHook: 'Test hook',
@@ -245,6 +256,11 @@ export default function AdminEcommerce() {
   const [taxInput, setTaxInput] = useState('');
   const [videosInput, setVideosInput] = useState('');
   const [modelInput, setModelInput] = useState('');
+  const [fallbackHostInput, setFallbackHostInput] = useState('');
+  const [socialEndpointInput, setSocialEndpointInput] = useState('');
+  const [socialKeyInput, setSocialKeyInput] = useState('');
+  const [socialPlatformsInput, setSocialPlatformsInput] = useState('');
+  const [socialApiConfigured, setSocialApiConfigured] = useState(false);
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsFlash, setSettingsFlash] = useState('');
 
@@ -288,6 +304,10 @@ export default function AdminEcommerce() {
         setTaxInput(data.taxRate || '');
         setVideosInput(data.venturesVideos || '');
         setModelInput(data.localLlmModel || '');
+        setFallbackHostInput(data.localLlmFallbackHost || '');
+        setSocialEndpointInput(data.socialApiEndpoint || '');
+        setSocialPlatformsInput(data.socialPlatforms || '');
+        setSocialApiConfigured(Boolean(data.socialApiConfigured));
       })
       .catch(() => {});
   }, [user]);
@@ -306,7 +326,11 @@ export default function AdminEcommerce() {
           mediaBase: mediaInput,
           taxRate: taxInput,
           venturesVideos: videosInput,
-          localLlmModel: modelInput
+          localLlmModel: modelInput,
+          localLlmFallbackHost: fallbackHostInput,
+          socialApiEndpoint: socialEndpointInput,
+          socialPlatforms: socialPlatformsInput,
+          ...(socialKeyInput.trim() ? { socialApiKey: socialKeyInput } : {})
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -845,6 +869,43 @@ export default function AdminEcommerce() {
                     dir="ltr"
                     className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
                   />
+                  <input
+                    value={fallbackHostInput}
+                    onChange={(e) => setFallbackHostInput(e.target.value)}
+                    placeholder={t('fallbackHostLabel')}
+                    aria-label={t('fallbackHostLabel')}
+                    dir="ltr"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                  />
+                  <input
+                    value={socialEndpointInput}
+                    onChange={(e) => setSocialEndpointInput(e.target.value)}
+                    placeholder={t('socialEndpointLabel')}
+                    aria-label={t('socialEndpointLabel')}
+                    dir="ltr"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                  <input
+                    type="password"
+                    value={socialKeyInput}
+                    onChange={(e) => setSocialKeyInput(e.target.value)}
+                    placeholder={
+                      t('socialKeyLabel') +
+                      (socialApiConfigured ? ' · ' + t('socialConfigured') : '')
+                    }
+                    aria-label={t('socialKeyLabel')}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                  <input
+                    value={socialPlatformsInput}
+                    onChange={(e) => setSocialPlatformsInput(e.target.value)}
+                    placeholder={t('socialPlatformsLabel')}
+                    aria-label={t('socialPlatformsLabel')}
+                    dir="ltr"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                  />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
@@ -867,6 +928,8 @@ export default function AdminEcommerce() {
                 </div>
               </div>
             )}
+
+            <SocialQueue lang={lang} />
           </>
         )}
       </div>

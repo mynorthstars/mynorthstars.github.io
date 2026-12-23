@@ -86,7 +86,7 @@ function progressCallback(payload: ProgressEvent) {
   post({ type: 'progress', payload });
 }
 
-async function loadModel(modelId?: string): Promise<void> {
+async function loadModel(modelId?: string, fallbackHost?: string): Promise<void> {
   if (model && processor) return;
   if (loading) return loading;
   if (modelId) MODEL_ID = modelId;
@@ -114,7 +114,18 @@ async function loadModel(modelId?: string): Promise<void> {
     } catch (err) {
       processor = null;
       model = null;
-      throw err;
+      // huggingface.co can be unreachable (blocked network, outage). Retry
+      // once on a configured mirror that serves the same repo layout.
+      if (!fallbackHost) throw err;
+      env.remoteHost = fallbackHost;
+      processor = await AutoProcessor.from_pretrained(MODEL_ID, {
+        progress_callback: progressCallback
+      });
+      model = await Qwen3_5ForConditionalGeneration.from_pretrained(MODEL_ID, {
+        device: 'webgpu',
+        dtype: DTYPE,
+        progress_callback: progressCallback
+      });
     }
 
     post({ type: 'ready' });
@@ -173,7 +184,7 @@ ctx.onmessage = async (event: MessageEvent<ChinChaoInbound>) => {
   const data = event.data;
   try {
     if (data.type === 'load') {
-      await loadModel(data.modelId);
+      await loadModel(data.modelId, data.fallbackHost);
     } else if (data.type === 'generate') {
       await generate(data.messages, data.systemPrompt);
     }

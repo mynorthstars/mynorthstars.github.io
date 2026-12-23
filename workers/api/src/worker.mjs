@@ -745,6 +745,19 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   unsubscribed_at TEXT
 );
+CREATE TABLE IF NOT EXISTS social_posts (
+  id TEXT PRIMARY KEY,
+  caption TEXT NOT NULL,
+  url TEXT,
+  media_url TEXT,
+  platforms TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed', 'cancelled')),
+  scheduled_at TEXT NOT NULL,
+  published_at TEXT,
+  result TEXT,
+  created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
@@ -861,6 +874,7 @@ CREATE INDEX IF NOT EXISTS idx_returns_order ON returns(order_id, status);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id, status);
 CREATE INDEX IF NOT EXISTS idx_account_tokens_hash ON account_tokens(token_hash);
 CREATE INDEX IF NOT EXISTS idx_stock_notifications_variant ON stock_notifications(variant_id, notified_at);
+CREATE INDEX IF NOT EXISTS idx_social_posts_due ON social_posts(status, scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
@@ -1855,6 +1869,32 @@ async function notifyCatalogueChanged(env, ctx) {
     else await run;
   } catch {
     /* a deploy hook must never break an admin action */
+  }
+}
+
+/** Posts one queued item through the unified social publisher. */
+async function publishSocialPost(env, post) {
+  const endpoint = await env.ORDERS.get('config:social_api_endpoint');
+  const apiKey = await env.ORDERS.get('config:social_api_key');
+  if (!endpoint || !apiKey) return { ok: false, reason: 'social_not_configured' };
+  const platforms = String(post.platforms || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (!platforms.length) return { ok: false, reason: 'no_platforms' };
+  const text = post.url ? (post.caption ? post.caption + ' ' + post.url : post.url) : post.caption;
+  const payload = { post: text, platforms };
+  if (post.media_url && /^https:\/\//.test(post.media_url)) payload.mediaUrls = [post.media_url];
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const detail = await res.json().catch(() => ({}));
+    return { ok: res.ok, reason: res.ok ? '' : JSON.stringify(detail).slice(0, 300) };
+  } catch {
+    return { ok: false, reason: 'network' };
   }
 }
 
@@ -5669,6 +5709,7 @@ export default {
             taxRate: (await env.ORDERS.get('config:store_tax_rate')) || '',
             venturesVideos: videosText,
             localLlmModel: (await env.ORDERS.get('config:local_llm_model')) || '',
+            localLlmFallbackHost: (await env.ORDERS.get('config:local_llm_fallback_host')) || '',
             socialApiEndpoint: (await env.ORDERS.get('config:social_api_endpoint')) || '',
             socialPlatforms: (await env.ORDERS.get('config:social_platforms')) || '',
             socialApiConfigured: Boolean(await env.ORDERS.get('config:social_api_key'))
@@ -5738,6 +5779,17 @@ export default {
             return json({ error: 'invalid_model_id' }, 400, corsHeaders);
           }
           await save('config:local_llm_model', model);
+        }
+        // Mirror host used when huggingface.co is unreachable (same layout).
+        if (body.localLlmFallbackHost !== undefined) {
+          const host = String(body.localLlmFallbackHost || '')
+            .trim()
+            .replace(/\/+$/, '')
+            .slice(0, 300);
+          if (host && !/^https:\/\//.test(host)) {
+            return json({ error: 'invalid_fallback_host' }, 400, corsHeaders);
+          }
+          await save('config:local_llm_fallback_host', host);
         }
         // Unified social publisher (e.g. Ayrshare) – the key is write-only.
         if (body.socialApiEndpoint !== undefined) {
@@ -6560,6 +6612,131 @@ export default {
           clientIP(request)
         );
         return json({ ok: true, blocked: Boolean(blocked) }, 200, corsHeaders);
+      }
+
+      // ----- Social media queue (compose → schedule → publish) -----
+      if (path === '/api/admin/social/posts' && method === 'GET') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const rows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM social_posts ORDER BY scheduled_at DESC LIMIT 100'
+        ).all();
+        return json({ posts: rows.results }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/social/posts' && method === 'POST') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const caption = String(body.caption || '')
+          .trim()
+          .slice(0, 500);
+        const shareUrl = String(body.url || '')
+          .trim()
+          .slice(0, 500);
+        if (shareUrl && !/^https:\/\//.test(shareUrl)) {
+          return json({ error: 'invalid_url' }, 400, corsHeaders);
+        }
+        if (!caption && !shareUrl) return json({ error: 'empty_post' }, 400, corsHeaders);
+        const allowedPlatforms = [
+          'whatsapp',
+          'facebook',
+          'instagram',
+          'tiktok',
+          'youtube',
+          'x',
+          'linkedin',
+          'telegram',
+          'snapchat',
+          'pinterest'
+        ];
+        const platforms = Array.isArray(body.platforms)
+          ? [
+              ...new Set(
+                body.platforms
+                  .map((item) => String(item || '').toLowerCase())
+                  .filter((item) => allowedPlatforms.includes(item))
+              )
+            ]
+          : [];
+        if (!platforms.length) return json({ error: 'no_platforms' }, 400, corsHeaders);
+        const scheduledAt = /^\d{4}-\d{2}-\d{2}/.test(String(body.scheduledAt || ''))
+          ? String(body.scheduledAt).slice(0, 30)
+          : new Date().toISOString();
+        const id = makeId();
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO social_posts (id, caption, url, media_url, platforms, scheduled_at, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            caption,
+            shareUrl || null,
+            String(body.mediaUrl || '').slice(0, 500) || null,
+            platforms.join(','),
+            scheduledAt,
+            sessionUser.id
+          )
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_social_post',
+          'social_post',
+          id,
+          platforms.join(',') + ' @ ' + scheduledAt,
+          clientIP(request)
+        );
+        return json({ ok: true, id }, 200, corsHeaders);
+      }
+
+      const socialPostMatch = path.match(/^\/api\/admin\/social\/posts\/([^/]+)(\/publish)?$/);
+      if (socialPostMatch && socialPostMatch[2] && method === 'POST') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const postId = decodeURIComponent(socialPostMatch[1]);
+        const post = await env.ADMIN_DB.prepare(
+          "SELECT * FROM social_posts WHERE id = ? AND status = 'pending'"
+        )
+          .bind(postId)
+          .first();
+        if (!post) return json({ error: 'post_not_found' }, 404, corsHeaders);
+        const result = await publishSocialPost(env, post);
+        await env.ADMIN_DB.prepare(
+          "UPDATE social_posts SET status = ?, published_at = datetime('now'), result = ? WHERE id = ? AND status = 'pending'"
+        )
+          .bind(result.ok ? 'sent' : 'failed', String(result.reason || '').slice(0, 300), postId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'publish_social_post',
+          'social_post',
+          postId,
+          result.ok ? 'Published' : 'Failed: ' + result.reason,
+          clientIP(request)
+        );
+        return json({ ok: result.ok, reason: result.reason }, result.ok ? 200 : 502, corsHeaders);
+      }
+
+      if (socialPostMatch && method === 'DELETE') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const postId = decodeURIComponent(socialPostMatch[1]);
+        const upd = await env.ADMIN_DB.prepare(
+          "UPDATE social_posts SET status = 'cancelled' WHERE id = ? AND status = 'pending'"
+        )
+          .bind(postId)
+          .run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          return json({ error: 'post_not_found' }, 404, corsHeaders);
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'cancel_social_post',
+          'social_post',
+          postId,
+          'Cancelled',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
       }
 
       // ----- Orders endpoint -----
@@ -9396,6 +9573,24 @@ export default {
         }
       } catch {
         /* notifications optional */
+      }
+
+      // Scheduled social posts (published through the unified API when set).
+      try {
+        const due = await env.ADMIN_DB.prepare(
+          "SELECT * FROM social_posts WHERE status = 'pending' AND datetime(scheduled_at) <= datetime('now') ORDER BY scheduled_at LIMIT 10"
+        ).all();
+        for (const post of due.results || []) {
+          const result = await publishSocialPost(env, post);
+          if (result.reason === 'social_not_configured') break; // retry after setup
+          await env.ADMIN_DB.prepare(
+            "UPDATE social_posts SET status = ?, published_at = datetime('now'), result = ? WHERE id = ? AND status = 'pending'"
+          )
+            .bind(result.ok ? 'sent' : 'failed', String(result.reason || '').slice(0, 300), post.id)
+            .run();
+        }
+      } catch {
+        /* social queue optional */
       }
     }
   }
