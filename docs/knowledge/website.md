@@ -6,7 +6,7 @@
 ## NorthStars Group
 
 - id: `company`
-- tags: company, about, yusof, maryam, ceo, leader, شركة, مجموعة, يوسف, مريم, الرئيس التنفيذي, المدير
+- tags: company, about, yusof, yusuf, maryam, ceo, leader, شركة, مجموعة, يوسف, مريم, الرئيس التنفيذي, المدير
 
 **AR**
 

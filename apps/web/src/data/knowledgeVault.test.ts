@@ -28,6 +28,7 @@ describe('knowledge vault', () => {
       'contact'
     );
     expect(retrieveKnowledge('who is the ceo').map((section) => section.id)).toContain('company');
+    expect(retrieveKnowledge('whi is yusuf').map((section) => section.id)).toContain('company');
     expect(
       retrieveKnowledge('soya milk price').some((section) => section.id.startsWith('store-'))
     ).toBe(true);

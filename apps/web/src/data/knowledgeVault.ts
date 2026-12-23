@@ -45,6 +45,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'company',
         'about',
         'yusof',
+        'yusuf',
         'maryam',
         'ceo',
         'leader',
@@ -286,6 +287,36 @@ function tokens(text: string): string[] {
     .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
 }
 
+/** Classic edit distance, used only for short tag/title words. */
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  let previous = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const current = [i];
+    for (let j = 1; j <= n; j++) {
+      current[j] = Math.min(
+        previous[j]! + 1,
+        current[j - 1]! + 1,
+        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+  return previous[n]!;
+}
+
+/** Exact or one-typo match against a small word set (names like yusof/yusuf). */
+function fuzzyHas(words: Set<string>, token: string): boolean {
+  if (words.has(token)) return true;
+  if (token.length < 4) return false;
+  for (const word of words) {
+    if (Math.abs(word.length - token.length) > 1) continue;
+    if (editDistance(word, token) <= 1) return true;
+  }
+  return false;
+}
+
 /**
  * Lexical retrieval over the vault: tag hits weigh most, then title, then
  * content. Returns the best sections (or none when nothing matches).
@@ -299,12 +330,16 @@ export function retrieveKnowledge(
   if (!words.length) return [];
   const scored = sections.map((section) => {
     const tags = normalizeKnowledgeText(section.tags.join(' '));
+    const tagWords = new Set(tags.split(/\s+/));
     const title = normalizeKnowledgeText(section.title);
+    const titleWords = new Set(title.split(/\s+/));
     const content = normalizeKnowledgeText(section.ar + ' ' + section.en);
     let score = 0;
     for (const word of words) {
       if (tags.includes(word)) score += 4;
+      else if (fuzzyHas(tagWords, word)) score += 3;
       if (title.includes(word)) score += 3;
+      else if (fuzzyHas(titleWords, word)) score += 2;
       if (content.includes(word)) score += 1;
     }
     return { section, score };
