@@ -9,6 +9,7 @@
 import { EMAILS } from '@northstars/branding';
 
 import { COMPANY } from './company';
+import { HERITAGE_PRODUCTS } from './heritageCatalogue';
 import { NAVIGATION_TARGETS } from './navigationTargets';
 import { PACKAGES } from './packages';
 import { STORE_PRODUCTS } from './storeProducts';
@@ -218,9 +219,41 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
     {
       id: 'store',
       title: 'Online store',
-      tags: ['store', 'shop', 'buy', 'soy', 'soya', 'milk', 'متجر', 'شراء', 'صويا', 'حليب'],
-      ar: `المتجر الإلكتروني: /ecommerce/. نبيع حاليًا حليب الصويا بثلاثة أحجام (${STORE_PRODUCTS.map((p) => `${p.name}: ${p.priceMyr} RM`).join('، ')}). التوصيل عبر PosLaju وDHL وFedEx وUPS وEMS. الدفع عبر Stripe.`,
-      en: `Online store: /ecommerce/. We currently sell soy milk in three sizes (${STORE_PRODUCTS.map((p) => `${p.nameEn}: ${p.priceMyr} RM`).join(', ')}). Shipping with PosLaju, DHL, FedEx, UPS and EMS. Stripe payments.`
+      tags: [
+        'store',
+        'shop',
+        'buy',
+        'soy',
+        'soya',
+        'milk',
+        'heritage',
+        'abaya',
+        'thobe',
+        'oud',
+        'gift',
+        'متجر',
+        'شراء',
+        'صويا',
+        'حليب',
+        'تراث',
+        'عباية',
+        'عود',
+        'هدية'
+      ],
+      ar: `المتجر الإلكتروني: /ecommerce/ (متجر اليافعي الإلكتروني) — نبيع حليب الصويا بثلاثة أحجام (${STORE_PRODUCTS.filter(
+        (p) => p.category !== 'heritage'
+      )
+        .map((p) => `${p.name}: ${p.priceMyr} RM`)
+        .join(
+          '، '
+        )}). وأيضًا متجر التراث والحياة العربية /ecommerce/heritage/: ${HERITAGE_PRODUCTS.length} قطعة في خمسة أقسام (أزياء نسائية محتشمة، أزياء رجالية تقليدية، مستلزمات الصلاة والقرآن، العطور والاعتناء بالذات، الأطفال وهدايا المناسبات) — تُجهَّز عند الطلب من موردينا في الدول العربية وتُشحن داخل ماليزيا. التوصيل عبر PosLaju وDHL وFedEx وUPS وEMS. الدفع عبر Stripe.`,
+      en: `Online store: /ecommerce/ (Alyafie Online Store) — soy milk in three sizes (${STORE_PRODUCTS.filter(
+        (p) => p.category !== 'heritage'
+      )
+        .map((p) => `${p.nameEn}: ${p.priceMyr} RM`)
+        .join(
+          ', '
+        )}). Also the Arabian Heritage & Lifestyle Store /ecommerce/heritage/: ${HERITAGE_PRODUCTS.length} items in five departments (women's modest wear, men's traditional wear, prayer essentials, Arabian fragrances & personal care, kids & gifts) — made to order from our partners in Arab countries and shipped within Malaysia. Shipping with PosLaju, DHL, FedEx, UPS and EMS. Stripe payments.`
     },
     {
       id: 'payments',
