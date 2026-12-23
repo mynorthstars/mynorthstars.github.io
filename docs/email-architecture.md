@@ -63,6 +63,18 @@ The repo config is ready, but Cloudflare cannot be changed from the codebase:
 caps what the Worker may send to. Actual delivery and staff visibility are
 controlled by Zoho group membership.
 
+## Authentication (Cloudflare DNS)
+
+- **SPF:** `v=spf1 include:zohomail.com include:_spf.mx.cloudflare.net ~all`
+  (Zoho for mailbox mail, Cloudflare for Email Sending).
+- **DKIM:** Zoho (`northstars._domainkey`), Resend (`resend._domainkey`) and
+  Cloudflare Email Sending (`cf-bounce._domainkey`).
+- **DMARC:** `v=DMARC1; p=reject; sp=reject; rua=mailto:group@northstars.my; adkim=r; aspf=r; pct=100`.
+  Aggregate reports land in `group@`. If a legitimate sender is ever rejected,
+  relax the policy temporarily and check the reports first.
+- **Bounce return path:** `cf-bounce.northstars.my` (MX/SPF/DKIM managed by
+  Cloudflare Email Service).
+
 ## Zoho setup (per business)
 
 - Create/keep a group for each business and add only that business's admins and
