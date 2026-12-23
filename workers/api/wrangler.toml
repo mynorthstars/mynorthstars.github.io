@@ -30,6 +30,7 @@ name = "EMAIL"
 allowed_destination_addresses = [
   # Group / automated reports
   "group@northstars.my",
+  "contact@northstars.my",
   # Travel
   "t.info@northstars.my",
   "t.sales@northstars.my",

@@ -9,14 +9,14 @@ parent inbox for shared/company mail and automated reports.
 
 | Business            | info                   | sales                  | contact                  |
 | ------------------- | ---------------------- | ---------------------- | ------------------------ |
-| NorthStars Group    | `group@northstars.my`  | `group@northstars.my`  | `group@northstars.my`    |
+| NorthStars Group    | `group@northstars.my`  | `group@northstars.my`  | `contact@northstars.my`  |
 | NorthStar Travel    | `t.info@northstars.my` | `t.sales@northstars.my` | `t.contact@northstars.my` |
 | NorthStar eCommerce | `e.info@northstars.my` | `e.sales@northstars.my` | `e.contact@northstars.my` |
 | NorthStar Ventures  | `v.info@northstars.my` | `v.sales@northstars.my` | `v.contact@northstars.my` |
 
-The old generic groups (`info@`, `sales@`, `contact@`, `travel@`, `ecommerce@`,
-`venture@`) are retired: the Group uses `group@` for everything, and each
-business uses its prefixed addresses.
+The old generic groups (`info@`, `sales@`, `travel@`, `ecommerce@`, `venture@`)
+are retired. `group@` is the parent inbox and `contact@` is the Group contact
+alias; each business uses its prefixed addresses.
 
 ## Where it lives in the repo
 
@@ -110,8 +110,10 @@ Two different flows:
   each business stays isolated.
 - Never host `t.`/`e.`/`v.` addresses as aliases on one shared mailbox: that
   would merge the three businesses' mail.
-- `contact@northstars.my` is currently an inbound Zoho alias only; it is not in
-  the Cloudflare send allowlist.
+- `contact@northstars.my` is the Group contact alias (NorthStar Contact). It
+  receives mail through Zoho and is registered as a Cloudflare destination
+  address; the owner must click its verification email before automated
+  Cloudflare sending can reach it. It is in the send allowlist.
 
 ## Rollout checklist
 

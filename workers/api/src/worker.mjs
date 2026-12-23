@@ -94,7 +94,7 @@ const ROLE_HIERARCHY = {
 // and automated reports. Mirrors @northstars/branding on the website side.
 const EMAIL_DOMAIN = 'northstars.my';
 const BUSINESS_EMAILS = {
-  group: { info: 'group', sales: 'group', contact: 'group' },
+  group: { info: 'group', sales: 'group', contact: 'contact' },
   travel: { info: 't.info', sales: 't.sales', contact: 't.contact' },
   ecommerce: { info: 'e.info', sales: 'e.sales', contact: 'e.contact' },
   ventures: { info: 'v.info', sales: 'v.sales', contact: 'v.contact' }

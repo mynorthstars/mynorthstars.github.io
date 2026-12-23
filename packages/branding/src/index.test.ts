@@ -80,6 +80,8 @@ describe('email architecture', () => {
   it('keeps group@ as the parent inbox', () => {
     expect(GROUP_EMAIL).toBe('group@northstars.my');
     expect(EMAILS.group.info).toBe(GROUP_EMAIL);
+    expect(EMAILS.group.sales).toBe(GROUP_EMAIL);
+    expect(EMAILS.group.contact).toBe('contact@northstars.my');
     expect(emailFor('group', 'info')).toBe(GROUP_EMAIL);
   });
 

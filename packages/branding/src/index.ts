@@ -67,7 +67,7 @@ export const EMAILS: Record<BrandKey, BrandEmails> = {
   group: {
     info: GROUP_EMAIL,
     sales: GROUP_EMAIL,
-    contact: GROUP_EMAIL
+    contact: 'contact@northstars.my'
   },
   travel: {
     info: 't.info@northstars.my',
