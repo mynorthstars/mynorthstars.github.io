@@ -92,6 +92,17 @@ Supreme Leader, no deleting or editing a Supreme Leader). The catalogue is
 `PERMISSION_KEYS` in `worker.mjs`, mirrored in
 `apps/web/src/lib/permissions.ts`. Full record: `docs/access-control.md`.
 
+## In-house assistant (Khadem Zurbian)
+
+- UI: `apps/web/src/components/chin-chao/chin-chao-chat.tsx`
+- Server: `POST /api/chin-chao` in `workers/api/src/worker.mjs` using Workers AI
+  `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+- Prompt and data: `apps/web/src/data/chinChaoPrompt.ts`, `packages.ts`,
+  `navigationTargets.ts`, `chatIntents.ts`.
+- Language-specific prompts (Arabic-only for `/`, English-only for `/en/` and `/ms/`),
+  local greeting fast-path, and Arabic stripping on non-Arabic pages.
+- Full record: `KHADEM_ZURBIAN_CHATBOT.md`.
+
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
 | Service | Where | Notes |

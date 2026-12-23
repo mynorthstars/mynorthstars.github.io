@@ -131,12 +131,17 @@ pnpm --filter @northstars/web typecheck
 
 The web app consumes the shared workspace packages (`@northstars/ui`, `@northstars/branding`, `@northstars/i18n`, `@northstars/travel-core`). Changes to a package are picked up automatically via pnpm workspace symlinks.
 
+The in-house assistant («خادم زربيان») is documented in
+[`KHADEM_ZURBIAN_CHATBOT.md`](./KHADEM_ZURBIAN_CHATBOT.md) – architecture, model,
+language handling, API contract and limits.
+
 ---
 
 ## Developing the Cloudflare Workers API
 
 The API worker lives in `workers/api/` and handles:
 
+- `POST /api/chin-chao` – Khadem Zurbian assistant (Workers AI)
 - `POST /api/stripe-webhook` – Stripe webhook ingestion (order fulfillment)
 - `GET /api/order/:ref` and `GET /api/order/session/:id` – public payment status
 - `POST /api/event/:name` – anonymous funnel counter

@@ -208,24 +208,33 @@ export function ChinChaoChat() {
   /** Workers AI server fallback – same prompt and [GO:] parsing as the local model. */
   const requestServerReply = async (content: string, turns: ChatTurn[]) => {
     try {
-      const res = await fetch(SERVER_CHAT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [
-            {
-              role: 'system',
-              content:
-                buildSystemPrompt(uiLang === 'ar' ? 'ar' : 'en') +
-                '\n\n' +
-                (uiLang === 'ar'
-                  ? 'لغة الواجهة الحالية: العربية.'
-                  : 'Current interface language: English.')
-            },
-            ...turns.slice(-10)
-          ]
-        })
-      });
+      // A stalled Worker must never leave the composer disabled forever.
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 60000);
+      let res: Response;
+      try {
+        res = await fetch(SERVER_CHAT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            messages: [
+              {
+                role: 'system',
+                content:
+                  buildSystemPrompt(uiLang === 'ar' ? 'ar' : 'en') +
+                  '\n\n' +
+                  (uiLang === 'ar'
+                    ? 'لغة الواجهة الحالية: العربية.'
+                    : 'Current interface language: English.')
+              },
+              ...turns.slice(-10)
+            ]
+          })
+        });
+      } finally {
+        window.clearTimeout(timeout);
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'server_error');
       const { text: cleanText, target } = splitGoTag(data.reply || '');
@@ -233,18 +242,18 @@ export function ChinChaoChat() {
         routeLocale === 'ar'
           ? cleanText
           : stripArabic(localizePackageNames(cleanText, routeLocale));
-      // No blocking — basic conversation always works; system prompt constrains
-      // the model to catalog-only packages.
-      if (replyText || target) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: replyText || (target ? targetLabel(target, routeLocale) : ''),
-            target
-          }
-        ]);
+      if (!replyText && !target) {
+        setError(t.replyFailed);
+        return;
       }
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: replyText || (target ? targetLabel(target, routeLocale) : ''),
+          target
+        }
+      ]);
       if (target && isExplicitNavigationRequest(content)) {
         executeTarget(target);
       }
@@ -632,6 +641,7 @@ export function ChinChaoChat() {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  maxLength={1000}
                   placeholder={t.placeholder}
                   disabled={generating}
                   aria-label={t.placeholder}

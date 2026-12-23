@@ -1,141 +1,176 @@
-# «خادم زربيان» (Khadem Zurbian) Chatbot — Behavior Specification
+# «خادم زربيان» (Khadem Zurbian) – behaviour and architecture
 
-This document describes the intended behavior of the Khadem Zurbian chatbot so that future AI tools, developers, and maintainers understand how it should work.
+Last updated: 2026-12-23. This is the authoritative record for the in-house
+assistant: what it does, which model it uses, how the pieces fit together and
+how to maintain it.
 
-## Overview
+## 1. What it is
 
-**Name:** خادم زربيان (Khadem Zurbian)
-**Role:** Travel package assistant & direct payment facilitator for NorthStar Travel (نورث ستار للسياحة والسفر), Kuala Lumpur, Malaysia.
-**Location:** `apps/web/src/components/chin-chao/chin-chao-chat.tsx` (React component)
-**System prompt:** `apps/web/src/data/chinChaoPrompt.ts` (shared) + `apps/web/src/data/chinChaoFallbackConfig.ts` (GitHub-stored backup)
-**API endpoint:** `https://northstars.my/api/chin-chao` (Cloudflare Worker + Workers AI)
+- **Name:** خادم زربيان (Khadem Zurbian)
+- **Role:** travel package assistant and direct-payment facilitator for
+  NorthStar Travel, Kuala Lumpur, Malaysia.
+- **Where:** floating chat panel on the public website
+  (`apps/web/src/components/chin-chao/chin-chao-chat.tsx`).
+- **Server:** `POST /api/chin-chao` on the Cloudflare Worker
+  (`workers/api/src/worker.mjs`), using the Workers AI binding.
 
-## Core Principles
+It is a package assistant, not a general chatbot: it may only recommend
+packages and services from the catalogue in `apps/web/src/data/packages.ts`.
 
-1. **Never disclose AI identity.** Never mention being an AI, language model, Qwen, mistral, or any model name. Never reveal technical details about the model, server, or infrastructure.
-2. **Always answer as «خادم زربيان» (Khadem Zurbian),** the NorthStar travel assistant.
-3. **Basic conversation always works.** Greetings, name questions, and general chat are answered naturally without involving package logic.
-4. **No blocking.** User input is never rejected or blocked before reaching the AI. Every message gets a response.
-5. **Direct package-to-payment flow.** When a package is identified, show Stripe "Pay now" and "Pay deposit (20%)" buttons so users can pay immediately.
-6. **No hallucinated packages.** Only recommend packages from the catalog in `apps/web/src/data/packages.ts`. Never invent packages, prices, or destinations.
+## 2. Architecture
 
-## Conversation Behavior
+```
+Browser (Next.js static site)
+  chin-chao-chat.tsx
+    ├─ builds the system prompt        data/chinChaoPrompt.ts
+    │    ├─ catalogue                  data/packages.ts
+    │    └─ navigation whitelist       data/navigationTargets.ts
+    ├─ local greeting fast-path        data/chatIntents.ts
+    ├─ fuzzy package matching          data/packages.ts
+    ├─ renders chips / payment links    data/packages.ts
+    └─ post-processes the reply        data/chatIntents.ts (+ packages.ts)
+              │
+              ▼  POST /api/chin-chao  { messages: [{role, content}] }
+Cloudflare Worker (workers/api/src/worker.mjs)
+    ├─ keeps the system message, trims turns to the last 10
+    ├─ Workers AI  @cf/meta/llama-3.3-70b-instruct-fp8-fast
+    └─ returns { ok: true, reply }
+```
 
-### Greetings & Name Questions
+Nothing is stored: the Worker counts one `stat:ai_chin_chao` counter (best
+effort) and returns the reply. There is no message history on the server and no
+cookie or tracking in the widget.
+
+## 3. Model
+
+| Setting | Value |
+| --- | --- |
+| Active model | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` |
+| Max output tokens | 300 |
+| Temperature | 0.2 |
+| System prompt | always kept; only conversation turns are trimmed (last 10) |
+| Input cap | 4000 characters per message (Worker) |
+| Rate limit | 20 requests / 60 s per IP |
+
+### Models evaluated (2026-12-23)
+
+| Model | Speed | Verdict |
+| --- | --- | --- |
+| `llama-3.3-70b-instruct-fp8-fast` | 3–6 s | ✅ Chosen – accurate package/price answers with the catalogue cross-check rule |
+| `llama-4-scout-17b-16e-instruct` | ~60 s | Accurate but far too slow for chat |
+| `mistral-small-3.1-24b-instruct` | 5.8 s | ❌ Mixed countries and invented package details |
+| `qwen2.5-coder-32b-instruct` | 7 s | ❌ Invented packages and USD prices |
+| `qwen3.8-27b` | 7.6 s+ | ⚠️ Exists, but reasoning is on by default (xhigh) and returns an OpenAI-style response the Worker cannot parse |
+| `qwen3.5` | – | Not available on Workers AI (it is only the browser ONNX model in the unused local worker) |
+| `llama-3.2-11b-vision-instruct` | – | Not available on this account (403) |
+
+## 4. Language behaviour
+
+The prompt is built for one language at a time:
+
+- **Arabic UI (`/`):** Arabic-only prompt, Arabic catalogue, Arabic navigation
+  labels. The bot replies in Arabic.
+- **English UI (`/en/`):** English-only prompt with English package names and
+  English navigation labels. The bot replies in English.
+- **Malay UI (`/ms/`):** uses the English prompt (no Malay model support yet).
+
+Short or ambiguous messages (a greeting, a single word) use the interface
+language. On non-Arabic pages the reply is post-processed: Arabic package names
+are rewritten to English (quoted bilingual pairs collapse to one English name)
+and any remaining Arabic-script run is removed, so the English UI never shows
+Arabic text. Package chips and matching capsules are localized too.
+
+## 5. Conversation behaviour
+
+### Greetings and name questions
 
 | User says | Bot responds |
-|-----------|--------------|
-| "Hi", "hello", "مرحبا" | Friendly greeting in the user's language |
-| "What is your name?", "اسمك ما هو" | "أنا خادم زربيان، مساعدك في NorthStar." / "I am Khadem Zurbian, your assistant at NorthStar." |
-| "Who are you?" | Same as above |
+| --- | --- |
+| "Hi", "hello", "مرحبا", "السلام عليكم" | Instant local reply (no model call, no navigation tag) |
+| "What is your name?" / "اسمك؟" | "أنا خادم زربيان، مساعدك في NorthStar." / "I am Khadem Zurbian, your assistant at NorthStar." |
 
-### Package Requests
+### Package requests
 
-When a user asks for a travel package:
+1. Ask one short clarifying question if destination, days, travellers or
+   budget are unclear.
+2. Recommend **one** package from the catalogue with its MYR price and a short
+   reason.
+3. Quote prices only from the matching country + days row.
+4. Offer "Pay now" (full price) and "Pay deposit (20%)" when a Stripe link
+   exists.
+5. Keep it to 2–4 lines / at most 60 words.
 
-1. **Ask clarifying questions** if destination, days, travelers, or budget are unclear — one short question only.
-2. **Recommend ONE suitable package** from the catalog with price in MYR and a short reason.
-3. **Show clickable capsules** for catalog packages matching the user's text (including fuzzy typo matches).
-4. **Provide direct payment links** — "Pay now" (full price) and "Pay deposit (20%)" Stripe buttons.
-5. **Response length:** 2–4 lines, short and direct.
-6. **Language:** Arabic by default, English if user writes in English or Malay.
+### Fuzzy matching (client-side)
 
-### Typo Tolerance (Fuzzy Matching)
+Package mentions are matched by:
+- exact substring of the full Arabic or English package name, or
+- Levenshtein distance for a single significant word, with threshold
+  `max(1, floor(wordLength / 4))`.
 
-Users often misspell destination names. The chatbot uses Levenshtein distance (edit distance ≤ 3) to match user input against catalog keywords:
+The bare country word is excluded (it would match every package of that
+country). Up to 4 matches become clickable capsules; clicking one sends
+"I want: <package>" to the assistant.
 
-- Country names: Malaysia, Thailand, Indonesia, Singapore, Turkey
-- Arabic names: ماليزيا, تايلاند, إندونيسيا, سنغافورة, تركيا
-- Cities from summaries: لنكاوي (Langkawi), بينانج (Penang), كوالالمبور (Kuala Lumpur), etc.
-- Tags: عائلة, شهر عسل, شاطئ, etc.
+### Out-of-topic
 
-Examples:
-- "lnakawe" → matches "ل نكاوي" (Langkawi)
-- "lantkawe" → matches "ل نكاوي" (Langkawi)
-- "maly sia" → matches "ماليزيا" (Malaysia)
-- "bangok" → matches "بانكوك" (Bangkok)
+Unrelated questions get "علمي محدود في ذلك." (Arabic) or
+"My knowledge is limited on that." (English).
 
-When matches are found, clickable capsules appear below the user's message. Clicking a capsule selects that package and the AI recommends it with payment buttons.
+### Navigation tags
 
-### Out-of-Topic Queries
+The model may end a reply with exactly one `[GO:<id>]` tag. The UI only accepts
+ids from `navigationTargets.ts` (never raw URLs or selectors), strips every tag
+from the text and auto-jumps only when the user explicitly asked to go/open/show
+something. Greetings must never carry a tag.
 
-If a user asks about something unrelated to travel packages (e.g., politics, weather, recipes):
+## 6. API contract
 
-- Arabic: "علمي محدود في ذلك."
-- English: "My knowledge is limited on that."
+`POST /api/chin-chao`
 
-### No AI Identity
+```json
+{ "messages": [{ "role": "system", "content": "…" }, { "role": "user", "content": "hi" }] }
+```
 
-Never say:
-- "I am an AI"
-- "I am a language model"
-- "I am powered by Qwen/mistral/any model"
-- "I don't have a personal name"
-- "I exist solely as text"
+Success: `{ "ok": true, "reply": "…" }`
 
-Always say:
-- "أنا خادم زربيان، مساعدك في NorthStar."
-- "I am Khadem Zurbian, your assistant at NorthStar."
+Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
+`429` from the rate limiter.
 
-## Files
+## 7. Limits and known constraints
+
+- No streaming – the reply appears at once (typically 2–10 s).
+- No persistence – closing the page loses the conversation.
+- The local WebGPU worker (`apps/web/src/workers/chinChao.worker.ts`) exists but
+  is not used by the UI.
+- `chinChaoFallbackConfig.ts` is a static backup (prompt, model list, links); it
+  is not used at runtime.
+- Client guardrails: 60-second request timeout, 1000-character input,
+  `maxLength` on the field, error message on failure/empty reply.
+- Prompt-injection resistance is best effort: the prompt tells the model not to
+  repeat instructions, and the reply is rendered as text (never HTML).
+
+## 8. Files
 
 | File | Purpose |
-|------|---------|
-| `apps/web/src/components/chin-chao/chin-chao-chat.tsx` | React chat component — UI, API calls, fuzzy matching, capsules, payment buttons |
-| `apps/web/src/data/chinChaoPrompt.ts` | System prompt — instructions for the AI model |
-| `apps/web/src/data/chinChaoFallbackConfig.ts` | GitHub-stored backup — full system prompt, model list, payment URLs, navigation whitelist |
-| `apps/web/src/data/packages.ts` | Package catalog — 21 packages with names, prices, Stripe payment/deposit URLs |
-| `apps/web/src/data/navigationTargets.ts` | Navigation whitelist — `[GO:<id>]` targets for in-page links |
-| `apps/web/src/workers/chinChao.worker.ts` | Legacy local WebGPU worker (no longer used by UI) |
-| `workers/api/src/worker.mjs` | Server API — `/api/chin-chao` endpoint using Workers AI |
+| --- | --- |
+| `apps/web/src/components/chin-chao/chin-chao-chat.tsx` | Chat UI, API call, chips, capsules, payment buttons, post-processing |
+| `apps/web/src/data/chinChaoPrompt.ts` | Live system prompt, built per language |
+| `apps/web/src/data/packages.ts` | Catalogue (20 packages + 16 services), fuzzy matching, payment links, prompt lines |
+| `apps/web/src/data/navigationTargets.ts` | `[GO:<id>]` whitelist and localized labels |
+| `apps/web/src/data/chatIntents.ts` | Greeting detection, Arabic stripping |
+| `apps/web/src/data/chinChaoFallbackConfig.ts` | Static backup configuration (not used at runtime) |
+| `apps/web/src/workers/chinChao.worker.ts` | Unused local WebGPU worker |
+| `apps/web/src/workers/chinChao.protocol.ts` | Message types for the local worker |
+| `workers/api/src/worker.mjs` | `/api/chin-chao` server endpoint |
 
-## Implementation Details
+## 9. Maintenance
 
-### API Call Flow
-
-1. User sends message → `send()` function
-2. Message added to chat state
-3. `findPackagesFuzzy(content)` computes matching packages for capsules
-4. Message sent to `POST https://northstars.my/api/chin-chao`
-5. Server keeps the system prompt, trims the turns, calls Workers AI (`llama-3.3-70b-instruct-fp8-fast`)
-6. Response parsed via `splitGoTag()` — removes `[GO:<id>]` tags, extracts navigation target
-7. Assistant message displayed with:
-   - Package chips (from `findPackagesInText`)
-   - "Go to package" navigation link (if target)
-   - "Pay now" / "Pay deposit (20%)" Stripe buttons (if payment URL exists)
-8. Clicking a capsule sends "I want: [package name]" → AI recommends it
-
-### Workers AI Model
-
-- **Active:** `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
-- **Fallbacks (in `chinChaoFallbackConfig.ts`):** `@cf/mistralai/mistral-small-3.1-24b-instruct`, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
-- **Max tokens:** 400, temperature 0.2
-- **System prompt is always kept:** only the conversation turns are trimmed (last 10)
-- **Roles:** system → user → assistant → user → ... (the initial assistant greeting is skipped when building API turns)
-
-### Payment Buttons
-
-- **Pay now:** Full price Stripe link (`paymentUrlFor(pkg.id)`)
-- **Pay deposit (20%):** 20% deposit Stripe link (`depositUrlFor(pkg.id)`)
-- Buttons appear alongside package recommendations and capsules
-- Links open in `_blank` (new tab)
-
-### Capsule Click Behavior
-
-Clicking a capsule calls `send("I want: [package name]")` which:
-1. Adds the selection as a user message
-2. Sends to AI
-3. AI recommends that specific package with price and payment link
-4. Payment buttons appear below the recommendation
-
-## What Changed (History)
-
-- **Before:** Named "Chin-Chao", disclosed AI identity, gave generic travel advice, no payment links, 500MB local model download required
-- **After:** Named "Khadem زربيان", no AI identity disclosed, direct package-to-payment flow, fuzzy typo tolerance, clickable capsules, server-only (no download), no blocking
-
-## Maintenance Notes
-
-- To add a new package: edit `apps/web/src/data/packages.ts` (name, price, Stripe URLs)
-- To change system prompt: edit `apps/web/src/data/chinChaoPrompt.ts` (the live prompt). `chinChaoFallbackConfig.ts` is a static backup and is not used at runtime.
-- To change Workers AI model: update `workers/api/src/worker.mjs` and `chinChaoFallbackConfig.ts`
-- To deploy: push to `origin/main` (triggers Cloudflare Pages) + `wrangler deploy` in `workers/api/`
+- **Add/change a package:** edit `apps/web/src/data/packages.ts` (it also feeds
+  the booking catalogue via `apps/web/src/catalogue/index.ts`).
+- **Change behaviour:** edit `apps/web/src/data/chinChaoPrompt.ts` (live
+  prompt). Keep the Arabic and English variants aligned.
+- **Change the model:** edit the `env.AI.run(...)` call in
+  `workers/api/src/worker.mjs` and update `FALLBACK_MODELS` in
+  `chinChaoFallbackConfig.ts` + this document.
+- **Deploy:** `pnpm build` + Pages deploy for the UI, `wrangler deploy` in
+  `workers/api/` for the endpoint.
