@@ -31,7 +31,8 @@ if (ortWasm && ortWasmVersion) {
   ortWasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortWasmVersion}/dist/`;
 }
 
-const MODEL_ID = 'onnx-community/Qwen3.5-0.8B-ONNX';
+// Default model; a caller (e.g. the admin assistant) may pass another id.
+let MODEL_ID = 'onnx-community/Qwen3.5-0.8B-ONNX';
 
 // q4 for the heavy decoder/embeddings keeps the ~500MB one-time download small;
 // the vision encoder stays at fp16 (we never send images, but the config expects it).
@@ -85,9 +86,10 @@ function progressCallback(payload: ProgressEvent) {
   post({ type: 'progress', payload });
 }
 
-async function loadModel(): Promise<void> {
+async function loadModel(modelId?: string): Promise<void> {
   if (model && processor) return;
   if (loading) return loading;
+  if (modelId) MODEL_ID = modelId;
 
   loading = (async () => {
     if (!(await detectWebGpu())) {
@@ -125,14 +127,14 @@ async function loadModel(): Promise<void> {
   }
 }
 
-async function generate(messages: ChatTurn[]): Promise<void> {
+async function generate(messages: ChatTurn[], systemPrompt?: string): Promise<void> {
   if (!model || !processor) await loadModel();
   if (!model || !processor) return;
 
   const tokenizer = processor.tokenizer;
   if (!tokenizer) throw new Error('Tokenizer missing from the loaded processor.');
 
-  const chat = [{ role: 'system', content: buildSystemPrompt() }, ...messages];
+  const chat = [{ role: 'system', content: systemPrompt || buildSystemPrompt() }, ...messages];
   // enable_thinking: false keeps the 0.8B model fast and avoids long loops.
   // (Passed via a variable: the chat-template kwargs are forwarded to Jinja.)
   const chatOptions = {
@@ -171,9 +173,9 @@ ctx.onmessage = async (event: MessageEvent<ChinChaoInbound>) => {
   const data = event.data;
   try {
     if (data.type === 'load') {
-      await loadModel();
+      await loadModel(data.modelId);
     } else if (data.type === 'generate') {
-      await generate(data.messages);
+      await generate(data.messages, data.systemPrompt);
     }
   } catch (err) {
     // Keep the full error in the browser console for debugging.

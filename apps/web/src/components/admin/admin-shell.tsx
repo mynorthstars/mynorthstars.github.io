@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Box,
+  Bot,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -166,6 +167,7 @@ const NAV = [
     icon: LayoutDashboard
   },
   { href: '/admin/orders/', labelAr: 'الطلبات', labelEn: 'Orders', icon: ShoppingCart },
+  { href: '/admin/assistant/', labelAr: 'المساعد', labelEn: 'Assistant', icon: Bot },
   { href: '/admin/customers/', labelAr: 'العملاء', labelEn: 'Customers', icon: Users2 },
   { href: '/admin/chat/', labelAr: 'محادثات الفريق', labelEn: 'Team chat', icon: MessagesSquare },
   { href: '/admin/inquiries/', labelAr: 'الاستفسارات', labelEn: 'Inquiries', icon: Inbox },

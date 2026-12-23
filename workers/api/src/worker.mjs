@@ -5667,7 +5667,11 @@ export default {
             deployHook: (await env.ORDERS.get('config:pages_deploy_hook')) || '',
             mediaBase: (await env.ORDERS.get('config:media_base_url')) || '',
             taxRate: (await env.ORDERS.get('config:store_tax_rate')) || '',
-            venturesVideos: videosText
+            venturesVideos: videosText,
+            localLlmModel: (await env.ORDERS.get('config:local_llm_model')) || '',
+            socialApiEndpoint: (await env.ORDERS.get('config:social_api_endpoint')) || '',
+            socialPlatforms: (await env.ORDERS.get('config:social_platforms')) || '',
+            socialApiConfigured: Boolean(await env.ORDERS.get('config:social_api_key'))
           },
           200,
           corsHeaders
@@ -5728,6 +5732,35 @@ export default {
           }
           await save('config:ventures_videos', lines.length ? JSON.stringify(lines) : '');
         }
+        if (body.localLlmModel !== undefined) {
+          const model = String(body.localLlmModel || '').trim().slice(0, 200);
+          if (model && !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(model)) {
+            return json({ error: 'invalid_model_id' }, 400, corsHeaders);
+          }
+          await save('config:local_llm_model', model);
+        }
+        // Unified social publisher (e.g. Ayrshare) – the key is write-only.
+        if (body.socialApiEndpoint !== undefined) {
+          const endpoint = String(body.socialApiEndpoint || '').trim().slice(0, 300);
+          if (endpoint && !/^https:\/\//.test(endpoint)) {
+            return json({ error: 'invalid_social_endpoint' }, 400, corsHeaders);
+          }
+          await save('config:social_api_endpoint', endpoint);
+        }
+        if (body.socialApiKey !== undefined && String(body.socialApiKey || '').trim()) {
+          await save('config:social_api_key', String(body.socialApiKey).trim().slice(0, 300));
+        }
+        if (body.socialApiClear === true) {
+          await save('config:social_api_key', '');
+        }
+        if (body.socialPlatforms !== undefined) {
+          const allowed = ['whatsapp', 'facebook', 'instagram', 'tiktok', 'youtube', 'x', 'linkedin', 'telegram', 'snapchat', 'pinterest'];
+          const list = String(body.socialPlatforms || '')
+            .split(',')
+            .map((item) => item.trim().toLowerCase())
+            .filter((item) => allowed.includes(item));
+          await save('config:social_platforms', [...new Set(list)].join(','));
+        }
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -5751,6 +5784,90 @@ export default {
         } catch {
           return json({ ok: false, status: 0 }, 200, corsHeaders);
         }
+      }
+
+      // ----- Social sharing (links always; publishing when a unified API is set) -----
+      if (path === '/api/admin/share' && method === 'POST') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const shareUrl = String(body.url || '')
+          .trim()
+          .slice(0, 500);
+        if (!/^https:\/\//.test(shareUrl)) return json({ error: 'invalid_url' }, 400, corsHeaders);
+        const caption = String(body.caption || '')
+          .trim()
+          .slice(0, 500);
+        const text = caption ? caption + ' ' + shareUrl : shareUrl;
+        const enc = encodeURIComponent;
+        const links = {
+          whatsapp: 'https://wa.me/?text=' + enc(text),
+          facebook: 'https://www.facebook.com/sharer/sharer.php?u=' + enc(shareUrl),
+          telegram: 'https://t.me/share/url?url=' + enc(shareUrl) + '&text=' + enc(caption),
+          x: 'https://twitter.com/intent/tweet?text=' + enc(caption) + '&url=' + enc(shareUrl),
+          linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(shareUrl)
+        };
+        const allowedPlatforms = [
+          'whatsapp',
+          'facebook',
+          'instagram',
+          'tiktok',
+          'youtube',
+          'x',
+          'linkedin',
+          'telegram',
+          'snapchat',
+          'pinterest'
+        ];
+        const platforms = Array.isArray(body.platforms)
+          ? [
+              ...new Set(
+                body.platforms
+                  .map((item) => String(item || '').toLowerCase())
+                  .filter((item) => allowedPlatforms.includes(item))
+              )
+            ].slice(0, 10)
+          : [];
+        let published = null;
+        if (platforms.length) {
+          // One unified publisher (e.g. Ayrshare) instead of five OAuth apps.
+          const endpoint = await env.ORDERS.get('config:social_api_endpoint');
+          const apiKey = await env.ORDERS.get('config:social_api_key');
+          if (!endpoint || !apiKey) {
+            return json({ links, error: 'social_not_configured' }, 409, corsHeaders);
+          }
+          const mediaUrl = String(body.mediaUrl || '')
+            .trim()
+            .slice(0, 500);
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                post: text,
+                platforms,
+                ...(mediaUrl && /^https:\/\//.test(mediaUrl) ? { mediaUrls: [mediaUrl] } : {})
+              })
+            });
+            const detail = await res.json().catch(() => ({}));
+            published = {
+              ok: res.ok,
+              status: res.status,
+              detail: JSON.stringify(detail).slice(0, 300)
+            };
+          } catch {
+            published = { ok: false, status: 0, detail: 'network' };
+          }
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'share_product',
+          'marketing',
+          shareUrl.slice(0, 60),
+          platforms.length ? 'Published: ' + platforms.join(',') : 'Share links',
+          clientIP(request)
+        );
+        return json({ links, published }, 200, corsHeaders);
       }
 
       // ----- Store discounts (Phase 3) -----

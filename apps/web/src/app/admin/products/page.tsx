@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Share2,
   ShoppingBag,
   Star,
   Trash2,
@@ -30,6 +31,8 @@ import {
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
+import { SharePanel } from '@/components/admin/share-panel';
+import { getProductHref } from '@/lib/store-display';
 
 const TR = {
   ar: {
@@ -74,6 +77,7 @@ const TR = {
     creating: 'جاري الإنشاء...',
     edit: 'تعديل',
     archive: 'أرشفة',
+    share: 'مشاركة',
     delete: 'حذف',
     images: 'الصور',
     uploadImages: 'رفع صور',
@@ -160,6 +164,7 @@ const TR = {
     creating: 'Creating...',
     edit: 'Edit',
     archive: 'Archive',
+    share: 'Share',
     delete: 'Delete',
     images: 'Images',
     uploadImages: 'Upload photos',
@@ -334,6 +339,7 @@ export default function AdminProducts() {
   const [newMaxUses, setNewMaxUses] = useState('');
   const [discountBusy, setDiscountBusy] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [shareFor, setShareFor] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importCsv, setImportCsv] = useState('');
   const [importBusy, setImportBusy] = useState(false);
@@ -1014,8 +1020,26 @@ export default function AdminProducts() {
                         <Archive className="h-3.5 w-3.5" aria-hidden="true" /> {t('archive')}
                       </button>
                     )}
+                    <button
+                      onClick={() => setShareFor(shareFor === p.id ? null : p.id)}
+                      aria-pressed={shareFor === p.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gold-200 bg-white px-3 py-2 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
+                    >
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> {t('share')}
+                    </button>
                   </div>
                 </div>
+
+                {shareFor === p.id && (
+                  <div className="border-b border-emerald-50 p-6">
+                    <SharePanel
+                      url={'https://northstars.my' + getProductHref(p)}
+                      caption={(lang === 'ar' ? p.nameAr : p.nameEn) + ' – NorthStar eCommerce'}
+                      mediaUrl={p.images && p.images[0] ? p.images[0].url : undefined}
+                      lang={lang}
+                    />
+                  </div>
+                )}
 
                 {editing === p.id && (
                   <div className="border-b border-emerald-50 bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">

@@ -81,6 +81,7 @@ const TR = {
     mediaBaseLabel: 'رابط قاعدة صور المنتجات (R2)',
     taxRateLabel: 'نسبة الضريبة SST % (٠ = بدون ضريبة)',
     venturesVideosLabel: 'فيديوهات صفحة الاستثمار (رابط في كل سطر)',
+    localModelLabel: 'معرّف نموذج المساعد المحلي (Hugging Face)',
     saveSettings: 'حفظ',
     settingsSaved: 'تم حفظ الإعدادات',
     testHook: 'اختبار الرابط',
@@ -152,6 +153,7 @@ const TR = {
     mediaBaseLabel: 'Product image base URL (R2)',
     taxRateLabel: 'SST rate % (0 = no tax)',
     venturesVideosLabel: 'Ventures page videos (one URL per line)',
+    localModelLabel: 'Local assistant model id (Hugging Face)',
     saveSettings: 'Save',
     settingsSaved: 'Settings saved',
     testHook: 'Test hook',
@@ -242,6 +244,7 @@ export default function AdminEcommerce() {
   const [mediaInput, setMediaInput] = useState('');
   const [taxInput, setTaxInput] = useState('');
   const [videosInput, setVideosInput] = useState('');
+  const [modelInput, setModelInput] = useState('');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsFlash, setSettingsFlash] = useState('');
 
@@ -284,6 +287,7 @@ export default function AdminEcommerce() {
         setMediaInput(data.mediaBase || '');
         setTaxInput(data.taxRate || '');
         setVideosInput(data.venturesVideos || '');
+        setModelInput(data.localLlmModel || '');
       })
       .catch(() => {});
   }, [user]);
@@ -301,7 +305,8 @@ export default function AdminEcommerce() {
           deployHook: hookInput,
           mediaBase: mediaInput,
           taxRate: taxInput,
-          venturesVideos: videosInput
+          venturesVideos: videosInput,
+          localLlmModel: modelInput
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -829,6 +834,14 @@ export default function AdminEcommerce() {
                     placeholder={t('venturesVideosLabel')}
                     aria-label={t('venturesVideosLabel')}
                     rows={3}
+                    dir="ltr"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                  />
+                  <input
+                    value={modelInput}
+                    onChange={(e) => setModelInput(e.target.value)}
+                    placeholder={t('localModelLabel')}
+                    aria-label={t('localModelLabel')}
                     dir="ltr"
                     className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
                   />
