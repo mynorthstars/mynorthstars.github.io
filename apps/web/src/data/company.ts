@@ -5,7 +5,7 @@ export const COMPANY = {
   nameAr: 'نورث ستارز من مجموعة اليافعي',
   website: 'https://northstars.my',
   ceo: {
-    name: 'Yusof Nasir Al-Bangurama',
+    name: 'Yusof Nasir Al-Gharamah',
     title: 'Founder & CEO',
     titleAr: 'المؤسس والرئيس التنفيذي',
     email: 'yusof@northstars.my'

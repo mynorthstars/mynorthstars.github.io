@@ -194,7 +194,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   <UserRound className="h-10 w-10 text-gold-300" aria-hidden="true" />
                 </div>
                 <div className="text-center sm:text-start">
-                  <p className="font-display text-xl font-bold">Yusof Nasir Al-Bangurama, BBA</p>
+                  <p className="font-display text-xl font-bold">Yusof Nasir Al-Gharamah, BBA</p>
                   <p className="text-sm text-sand-100/70">Chief Executive Officer (CEO)</p>
                   <p className="mb-3 text-sm text-sand-100/70">North Star Services</p>
                   <div className="flex flex-col items-center gap-1.5 text-sm font-bold text-gold-300 sm:items-start">

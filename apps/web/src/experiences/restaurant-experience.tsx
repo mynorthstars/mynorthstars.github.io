@@ -12,7 +12,7 @@ import { fetchStoreProducts, type StoreApiProduct } from '@/lib/store-api';
 import { getLocalizedProductText } from '@/lib/store-display';
 
 /**
- * Al-Bangurama Arab Restaurant: physical shop, delivery in selected areas and
+ * Al-Gharamah Arab Restaurant: physical shop, delivery in selected areas and
  * a WhatsApp ordering path. The menu is the store catalogue filtered to the
  * 'restaurant' category, so dishes are managed like products in the admin.
  */
@@ -39,7 +39,7 @@ export function RestaurantExperience({ locale }: { locale: Locale }) {
         <div className="mx-auto mb-12 max-w-2xl text-center">
           <p className="mb-3 flex items-center justify-center gap-2 font-display text-sm font-bold text-gold-600">
             <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
-            Al-Bangurama Arab Restaurant
+            Al-Gharamah Arab Restaurant
           </p>
           <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
             {name}

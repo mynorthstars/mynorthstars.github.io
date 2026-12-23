@@ -48,7 +48,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           </p>
           <p className="leading-relaxed text-ocean-600">
             {t('نورث ستارز من مجموعة اليافعي — الشركة الأم المملوكة لـ')}{' '}
-            <strong className="text-ocean-700">Yusof Nasir Al-Bangurama</strong>
+            <strong className="text-ocean-700">Yusof Nasir Al-Gharamah</strong>
             {t(
               '، الرئيس التنفيذي (CEO) للمجموعة، وتضم تحتها ثلاث شركات لكل منها مجالها وإيراداتها المستقلة.'
             )}
@@ -65,7 +65,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           </span>
           <h2 className="mb-1 font-display text-2xl font-extrabold">NorthStars by Alyafie Group</h2>
           <p className="mb-2 text-sm text-sand-100/70">{t('المالكة لجميع الشركات التابعة')}</p>
-          <p className="font-display font-bold text-gold-300">Yusof Nasir Al-Bangurama</p>
+          <p className="font-display font-bold text-gold-300">Yusof Nasir Al-Gharamah</p>
           <p className="text-xs text-sand-100/70">{t('المؤسس والرئيس التنفيذي (CEO)')}</p>
           <a
             href={`mailto:${GROUP_EMAIL}`}
@@ -123,7 +123,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
             )}
           </p>
           <div className="mt-5">
-            <p className="font-display font-bold text-ocean-700">Yusof Nasir Al-Bangurama</p>
+            <p className="font-display font-bold text-ocean-700">Yusof Nasir Al-Gharamah</p>
             <p className="text-xs text-ocean-400">
               {t('المؤسس والرئيس التنفيذي (CEO) – NorthStars by Alyafie Group')}
             </p>

@@ -6,11 +6,7 @@ test('eCommerce sells through the cart and keeps WhatsApp interest links', async
 
   // The three eCommerce businesses are presented side by side, each with its
   // own heading.
-  for (const name of [
-    'متجر اليافعي الإلكتروني',
-    'مطعم البنجرامة العربي',
-    'بقالة البنجرامة العربية'
-  ]) {
+  for (const name of ['متجر اليافعي الإلكتروني', 'مطعم الغرامة العربي', 'بقالة الغرامة العربية']) {
     // The store name is both the page H1 and its pillar card heading.
     await expect(page.getByRole('heading', { name, exact: false }).first()).toBeVisible();
   }

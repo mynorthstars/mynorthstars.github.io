@@ -1,4 +1,4 @@
-# Business guidelines – Al-Bangurama grocery, restaurant & dropshipping
+# Business guidelines – Al-Gharamah grocery, restaurant & dropshipping
 
 > Practical launch guide for the eCommerce sub-brands. It describes what the
 > system already does and exactly what to replace so the business can start
@@ -10,13 +10,13 @@
 |---|---|---|
 | **Alyafie Online Store** | `/ecommerce/` | Online cart + checkout (Stripe), shipped |
 | **Arabian Heritage & Lifestyle Store** | `/ecommerce/heritage/` | Curated Arab-import range (5 departments, 70 SKUs), made to order through the importer and shipped |
-| **Al-Bangurama Arab Food & Grocery** | `/ecommerce/#grocery` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
-| **Al-Bangurama Arab Restaurant** | `/restaurant/` | Dine-in, WhatsApp/phone orders, delivery in selected areas |
+| **Al-Gharamah Arab Food & Grocery** | `/ecommerce/#grocery` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
+| **Al-Gharamah Arab Restaurant** | `/restaurant/` | Dine-in, WhatsApp/phone orders, delivery in selected areas |
 | **Dropshipping** | `/ecommerce/` (category `dropship`) | We order from Arab suppliers and deliver in Malaysia |
 
 The three main businesses are presented side by side at the top of
-`/ecommerce/` (Alyafie Online Store, Al-Bangurama Arab Restaurant,
-Al-Bangurama Arab Food & Grocery), each with its own image and heading.
+`/ecommerce/` (Alyafie Online Store, Al-Gharamah Arab Restaurant,
+Al-Gharamah Arab Food & Grocery), each with its own image and heading.
 
 ### Arabian Heritage & Lifestyle Store
 

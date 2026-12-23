@@ -11,14 +11,14 @@
 **AR**
 
 نورث ستارز من مجموعة اليافعي هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.
-المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Bangurama – البريد: yusof@northstars.my.
+المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Gharamah – البريد: yusof@northstars.my.
 القادة الأعلى (Super Admins): Maryam Nasir و Yusof Nasir.
 الموقع الرسمي: https://northstars.my
 
 **EN**
 
 NorthStars by Alyafie Group is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.
-Founder & CEO: Yusof Nasir Al-Bangurama – yusof@northstars.my.
+Founder & CEO: Yusof Nasir Al-Gharamah – yusof@northstars.my.
 Supreme Leaders (super admins): Maryam Nasir and Yusof Nasir.
 Official website: https://northstars.my
 
@@ -65,15 +65,15 @@ NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookin
 ## NorthStar eCommerce
 
 - id: `business-ecommerce`
-- tags: ecommerce, store, product, shipping, متجر, منتجات, شراء, توصيل, اليافعي, البنجرامة, مطعم, بقالة
+- tags: ecommerce, store, product, shipping, متجر, منتجات, شراء, توصيل, اليافعي, الغرامة, مطعم, بقالة
 
 **AR**
 
-NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم البنجرامة العربي (/restaurant/)، وبقالة البنجرامة العربية (Al-Bangurama Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
+NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم الغرامة العربي (/restaurant/)، وبقالة الغرامة العربية (Al-Gharamah Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
 
 **EN**
 
-NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Bangurama Arab Restaurant (/restaurant/) and Al-Bangurama Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
+NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Gharamah Arab Restaurant (/restaurant/) and Al-Gharamah Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
 
 ## NorthStar Ventures
 

@@ -67,8 +67,8 @@ const PILLARS = [
   },
   {
     key: 'restaurant',
-    title: 'مطعم البنجرامة العربي',
-    latin: 'Al-Bangurama Arab Restaurant',
+    title: 'مطعم الغرامة العربي',
+    latin: 'Al-Gharamah Arab Restaurant',
     body: 'مأكولات عربية طازجة: مندي وحمص ومشاوي وسلطات — أكل في المطعم أو توصيل ضمن مناطق محددة.',
     cta: 'صفحة المطعم',
     href: '/restaurant/',
@@ -79,8 +79,8 @@ const PILLARS = [
   },
   {
     key: 'grocery',
-    title: 'بقالة البنجرامة العربية',
-    latin: 'Al-Bangurama Arab Food & Grocery',
+    title: 'بقالة الغرامة العربية',
+    latin: 'Al-Gharamah Arab Food & Grocery',
     body: 'منتجات عربية مستوردة في مخزن فعلي بكوالالمبور: قهوة وتمر وبهارات وزيوت — شراء مباشر وتوصيل فوري.',
     cta: 'تفاصيل المخزن',
     href: '#grocery',
@@ -346,10 +346,10 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 className="font-display text-[11px] font-black uppercase tracking-widest text-gold-600"
                 dir="ltr"
               >
-                Al-Bangurama Arab Food &amp; Grocery
+                Al-Gharamah Arab Food &amp; Grocery
               </p>
               <h2 className="mt-1 font-display text-2xl font-black text-ocean-800 md:text-3xl">
-                {t('بقالة البنجرامة العربية')}
+                {t('بقالة الغرامة العربية')}
               </h2>
               <p className="mt-2 max-w-3xl text-base font-medium leading-relaxed text-ocean-600">
                 {t(
@@ -436,10 +436,10 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 className="font-display text-[11px] font-black uppercase tracking-widest text-gold-300"
                 dir="ltr"
               >
-                Al-Bangurama Arab Restaurant
+                Al-Gharamah Arab Restaurant
               </p>
               <h2 className="mt-1 font-display text-2xl font-black md:text-3xl">
-                {t('مطعم البنجرامة العربي')}
+                {t('مطعم الغرامة العربي')}
               </h2>
               <p className="mt-3 max-w-xl text-base font-medium leading-relaxed text-sand-100/85">
                 {t(

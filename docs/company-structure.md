@@ -6,7 +6,7 @@ This is the authoritative description of the group hierarchy.
 ## Apex
 
 **NorthStars by Alyafie Group** is the mother company and sits at the top (apex).
-- **Owner & CEO: Yusof Nasir Al-Bangurama, BBA** – Founder and Chief Executive Officer (CEO).
+- **Owner & CEO: Yusof Nasir Al-Gharamah, BBA** – Founder and Chief Executive Officer (CEO).
 - There is no ambiguity about who is in charge: Yusof is the boss of the group.
 - The group has no "Book now" button – that is a Travel property, not a group property.
 

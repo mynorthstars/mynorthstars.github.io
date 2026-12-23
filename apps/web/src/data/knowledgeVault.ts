@@ -132,13 +132,13 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'شراء',
         'توصيل',
         'اليافعي',
-        'البنجرامة',
+        'الغرامة',
         'مطعم',
         'بقالة'
       ],
-      ar: `NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم البنجرامة العربي (/restaurant/)، وبقالة البنجرامة العربية (Al-Bangurama Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: ${businessEmails('ecommerce')}.`,
+      ar: `NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم الغرامة العربي (/restaurant/)، وبقالة الغرامة العربية (Al-Gharamah Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: ${businessEmails('ecommerce')}.`,
       en:
-        'NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Bangurama Arab Restaurant (/restaurant/) and Al-Bangurama Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: ' +
+        'NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Gharamah Arab Restaurant (/restaurant/) and Al-Gharamah Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: ' +
         businessEmails('ecommerce') +
         '.'
     },

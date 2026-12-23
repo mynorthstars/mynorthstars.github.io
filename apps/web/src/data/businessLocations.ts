@@ -17,8 +17,8 @@ export interface BusinessLocation {
 }
 
 export const GROCERY_STORE: BusinessLocation = {
-  nameAr: 'مخزن وبقالة البنجرامة العربية',
-  nameEn: 'Al-Bangurama Arab Food & Grocery',
+  nameAr: 'مخزن وبقالة الغرامة العربية',
+  nameEn: 'Al-Gharamah Arab Food & Grocery',
   addressAr: 'كوالالمبور، ماليزيا',
   addressEn: 'Kuala Lumpur, Malaysia',
   latitude: 3.1578,
@@ -29,8 +29,8 @@ export const GROCERY_STORE: BusinessLocation = {
 };
 
 export const RESTAURANT: BusinessLocation = {
-  nameAr: 'مطعم البنجرامة العربي',
-  nameEn: 'Al-Bangurama Arab Restaurant',
+  nameAr: 'مطعم الغرامة العربي',
+  nameEn: 'Al-Gharamah Arab Restaurant',
   addressAr: 'كوالالمبور، ماليزيا',
   addressEn: 'Kuala Lumpur, Malaysia',
   latitude: 3.1578,
