@@ -72,6 +72,13 @@ Every business owns `info`, `sales` and `contact` mailboxes; the Group uses
 allowlist is in `workers/api/wrangler.toml`. Full details:
 `docs/email-architecture.md`.
 
+## Business units
+
+Staff belong to one business unit (`admin_users.business`: `group`, `travel`,
+`ecommerce`, `ventures`). Department chat channels, calls and mailboxes are
+scoped to it; the two Supreme Leaders (super admins) can reach every unit.
+Assign people on `/admin/users/`. The Group unit uses `group@northstars.my`.
+
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
 | Service | Where | Notes |

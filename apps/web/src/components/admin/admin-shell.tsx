@@ -30,6 +30,7 @@ export interface AdminUser {
   id: string;
   email: string;
   role: string;
+  business?: string;
 }
 
 export function getAdminToken(): string | null {

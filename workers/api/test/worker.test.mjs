@@ -46,6 +46,30 @@ function superAdminD1(extra = () => undefined) {
         u_id: 'admin_test',
         email: 'boss@northstars.my',
         role: 'super_admin',
+        business: 'group',
+        is_active: 1,
+        expires_at: '2099-01-01T00:00:00.000Z'
+      };
+    }
+    if (kind === 'run') return {};
+    if (kind === 'all') return { results: [] };
+    return null;
+  });
+}
+
+// D1 stub with a configurable session role/business (for chat scoping tests).
+function sessionD1({ role = 'super_admin', business = 'group' } = {}, extra = () => undefined) {
+  return createMockD1((sql, args, kind) => {
+    const mine = extra(sql, args, kind);
+    if (mine !== undefined) return mine;
+    if (sql.includes('FROM admin_sessions s')) {
+      return {
+        id: 'sess_test',
+        user_id: 'admin_test',
+        u_id: 'admin_test',
+        email: 'admin_test@northstars.my',
+        role,
+        business,
         is_active: 1,
         expires_at: '2099-01-01T00:00:00.000Z'
       };
@@ -442,4 +466,134 @@ test('backup codes are generated once and stored hashed', async () => {
   const remaining = await dispatch(makeRequest('/api/admin/auth/backup-codes', { headers }));
   assert.equal(remaining.status, 200);
   assert.equal((await remaining.json()).remaining, 10);
+});
+
+test('a department channel only includes its business unit and the leaders', async () => {
+  const header = { 'Content-Type': 'application/json', Authorization: 'Bearer test-session-token' };
+  let threadArgs = null;
+  const members = [];
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, args, kind) => {
+    if (
+      sql.includes(
+        "FROM admin_users WHERE is_active = 1 AND (business = ? OR role = 'super_admin')"
+      )
+    ) {
+      return { results: [{ id: 'admin_travel' }, { id: 'admin_leader' }] };
+    }
+    if (sql.includes('INSERT INTO staff_threads') && kind === 'run') {
+      threadArgs = args;
+      return {};
+    }
+    if (sql.includes('INSERT OR IGNORE INTO staff_thread_members') && kind === 'run') {
+      members.push(args[1]);
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/staff/threads', {
+      method: 'POST',
+      headers: header,
+      body: jsonBody({ title: 'Travel channel', type: 'department', business: 'travel' })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(threadArgs[4], 'travel');
+  assert.deepEqual(new Set(members), new Set(['admin_test', 'admin_travel', 'admin_leader']));
+});
+
+test('an admin cannot open a department channel for another business', async () => {
+  const header = { 'Content-Type': 'application/json', Authorization: 'Bearer test-session-token' };
+  const db = sessionD1({ role: 'admin', business: 'travel' });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/staff/threads', {
+      method: 'POST',
+      headers: header,
+      body: jsonBody({ title: 'Ventures channel', type: 'department', business: 'ventures' })
+    })
+  );
+  assert.equal(response.status, 403);
+});
+
+test('direct chats stay inside the business unit unless a leader starts them', async () => {
+  const header = { 'Content-Type': 'application/json', Authorization: 'Bearer test-session-token' };
+  const target = (sql) =>
+    sql.includes('SELECT id, business, role FROM admin_users WHERE id = ?')
+      ? { id: 'user_ventures', business: 'ventures', role: 'staff' }
+      : undefined;
+
+  const admin = sessionD1({ role: 'admin', business: 'travel' }, target);
+  const first = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: admin }
+  });
+  const forbidden = await first.dispatch(
+    makeRequest('/api/admin/staff/threads', {
+      method: 'POST',
+      headers: header,
+      body: jsonBody({ title: 'Cross unit', type: 'direct', member_ids: ['user_ventures'] })
+    })
+  );
+  assert.equal(forbidden.status, 403);
+  assert.equal((await forbidden.json()).error, 'member_outside_business');
+
+  const members = [];
+  const leader = sessionD1({ role: 'super_admin', business: 'group' }, (sql, args, kind) => {
+    const hit = target(sql);
+    if (hit !== undefined) return hit;
+    if (sql.includes('INSERT OR IGNORE INTO staff_thread_members') && kind === 'run') {
+      members.push(args[1]);
+      return {};
+    }
+    return undefined;
+  });
+  const second = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: leader }
+  });
+  const allowed = await second.dispatch(
+    makeRequest('/api/admin/staff/threads', {
+      method: 'POST',
+      headers: header,
+      body: jsonBody({ title: 'Cross unit', type: 'direct', member_ids: ['user_ventures'] })
+    })
+  );
+  assert.equal(allowed.status, 200);
+  assert.ok(members.includes('user_ventures'));
+});
+
+test('staff colleagues are limited to the business unit and the leaders', async () => {
+  const rows = [
+    { id: 'u_travel', email: 'a@northstars.my', name: 'A', role: 'staff', business: 'travel' },
+    {
+      id: 'u_leader',
+      email: 'leader@northstars.my',
+      name: 'Leader',
+      role: 'super_admin',
+      business: 'group'
+    }
+  ];
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql) =>
+    sql.includes("(business = ? OR role = 'super_admin')") ? { results: rows } : undefined
+  );
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/staff/colleagues', {
+      headers: { Authorization: 'Bearer test-session-token' }
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).colleagues.length, 2);
+  assert.ok(
+    db.calls.some(
+      (call) =>
+        call.sql.includes("(business = ? OR role = 'super_admin')") && call.args[0] === 'travel'
+    )
+  );
 });

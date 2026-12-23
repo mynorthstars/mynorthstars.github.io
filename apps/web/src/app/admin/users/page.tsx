@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Users, UserPlus, Trash2, Power, Unlock, Pencil, Send } from 'lucide-react';
 
+import { BUSINESSES } from '@northstars/branding';
+
 import {
   AdminBadge,
   AdminForbidden,
@@ -36,6 +38,8 @@ const TR = {
     newName: 'الاسم (اختياري)',
     newAlias: 'البريد البديل (اختياري)',
     newRole: 'الدور',
+    business: 'الشركة',
+    group: 'المجموعة',
     create: 'إنشاء',
     cancel: 'إلغاء',
     saving: 'جاري الحفظ...',
@@ -88,6 +92,8 @@ const TR = {
     newName: 'Name (optional)',
     newAlias: 'Alias email (optional)',
     newRole: 'Role',
+    business: 'Business',
+    group: 'Group',
     create: 'Create',
     cancel: 'Cancel',
     saving: 'Saving...',
@@ -127,12 +133,22 @@ interface AdminUser {
   alias_email?: string;
   name?: string;
   role: string;
+  business?: string;
   is_active: number;
   profile_photo_url?: string;
   created_at: string;
   failures?: number;
   locked_until?: string | null;
 }
+
+const UNIT_KEYS = ['group', 'travel', 'ecommerce', 'ventures'] as const;
+
+const UNIT_LABELS: Record<string, string> = {
+  group: 'NorthStars Group',
+  travel: BUSINESSES.travel.name,
+  ecommerce: BUSINESSES.ecommerce.name,
+  ventures: BUSINESSES.ventures.name
+};
 
 export default function AdminUsers() {
   const router = useRouter();
@@ -148,10 +164,12 @@ export default function AdminUsers() {
   const [newName, setNewName] = useState('');
   const [newAlias, setNewAlias] = useState('');
   const [newRole, setNewRole] = useState('staff');
+  const [newBusiness, setNewBusiness] = useState('group');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editAlias, setEditAlias] = useState('');
+  const [editBusiness, setEditBusiness] = useState('group');
   const [editPhoto, setEditPhoto] = useState('');
   const [allowlist, setAllowlist] = useState('');
   const [currentIp, setCurrentIp] = useState('');
@@ -239,7 +257,8 @@ export default function AdminUsers() {
           email: newEmail,
           name: newName,
           alias_email: newAlias,
-          role: newRole
+          role: newRole,
+          business: newBusiness
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -251,6 +270,7 @@ export default function AdminUsers() {
       setNewName('');
       setNewAlias('');
       setNewRole('staff');
+      setNewBusiness('group');
       setCreating(false);
       loadUsers();
     } catch {
@@ -288,6 +308,7 @@ export default function AdminUsers() {
     setEditingId(u.id);
     setEditName(u.name || '');
     setEditAlias(u.alias_email || '');
+    setEditBusiness(u.business || 'group');
     setEditPhoto(u.profile_photo_url || '');
   };
 
@@ -295,7 +316,11 @@ export default function AdminUsers() {
     const ok = await runAction(u.id, () =>
       adminFetch('/users/' + encodeURIComponent(u.id), {
         method: 'PUT',
-        body: JSON.stringify({ name: editName, alias_email: editAlias })
+        body: JSON.stringify({
+          name: editName,
+          alias_email: editAlias,
+          business: editBusiness
+        })
       })
     );
     if (!ok) return;
@@ -314,7 +339,13 @@ export default function AdminUsers() {
     setUsers(
       users.map((x) =>
         x.id === u.id
-          ? { ...x, name: editName, alias_email: editAlias, profile_photo_url: photoUrl }
+          ? {
+              ...x,
+              name: editName,
+              alias_email: editAlias,
+              business: editBusiness,
+              profile_photo_url: photoUrl
+            }
           : x
       )
     );
@@ -508,6 +539,22 @@ export default function AdminUsers() {
                     <option value="super_admin">{t('superAdmin')}</option>
                   </select>
                 </div>
+                <div>
+                  <label className="mb-2 block text-sm font-bold text-ocean-700">
+                    {t('business')}
+                  </label>
+                  <select
+                    value={newBusiness}
+                    onChange={(e) => setNewBusiness(e.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  >
+                    {UNIT_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {UNIT_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button
                   type="submit"
                   disabled={creatingBusy}
@@ -596,6 +643,9 @@ export default function AdminUsers() {
                                     <AdminBadge tone="gold">{t('you')}</AdminBadge>
                                   </span>
                                 ) : null}
+                                <span className="ms-2 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  {UNIT_LABELS[u.business || 'group']}
+                                </span>
                               </span>
                             </div>
                           </td>
@@ -643,6 +693,18 @@ export default function AdminUsers() {
                                   dir="ltr"
                                   className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
                                 />
+                                <select
+                                  value={editBusiness}
+                                  onChange={(e) => setEditBusiness(e.target.value)}
+                                  aria-label={t('business')}
+                                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                >
+                                  {UNIT_KEYS.map((key) => (
+                                    <option key={key} value={key}>
+                                      {UNIT_LABELS[key]}
+                                    </option>
+                                  ))}
+                                </select>
                                 <input
                                   value={editPhoto}
                                   onChange={(e) => setEditPhoto(e.target.value)}

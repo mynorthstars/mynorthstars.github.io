@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessagesSquare, Plus, Send, Users, Megaphone, Lock, Archive } from 'lucide-react';
 
+import { BUSINESSES } from '@northstars/branding';
+
 import {
   AdminBadge,
   AdminShell,
@@ -26,6 +28,9 @@ const TR = {
     direct: 'مباشرة',
     department: 'قسم',
     ceoGuidance: 'توجيه الإدارة',
+    business: 'الشركة',
+    group: 'المجموعة',
+    businessHint: 'قناة القسم تضم موظفي هذه الشركة فقط مع القادة الأعلى',
     members: 'الأعضاء',
     create: 'إنشاء',
     cancel: 'إلغاء',
@@ -51,6 +56,9 @@ const TR = {
     direct: 'Direct',
     department: 'Department',
     ceoGuidance: 'Management guidance',
+    business: 'Business',
+    group: 'Group',
+    businessHint: 'A department channel only includes this business unit plus the Supreme Leaders',
     members: 'Members',
     create: 'Create',
     cancel: 'Cancel',
@@ -72,6 +80,7 @@ interface Thread {
   id: string;
   title: string;
   type: string;
+  business?: string;
   last_message?: string;
   last_message_at?: string;
   unread?: number;
@@ -95,7 +104,19 @@ interface Colleague {
   email: string;
   name?: string;
   role: string;
+  business?: string;
 }
+
+const UNIT_KEYS = ['group', 'travel', 'ecommerce', 'ventures'] as const;
+
+const UNIT_LABELS: Record<string, string> = {
+  group: 'NorthStars Group',
+  travel: BUSINESSES.travel.name,
+  ecommerce: BUSINESSES.ecommerce.name,
+  ventures: BUSINESSES.ventures.name
+};
+
+const unitLabel = (key?: string) => UNIT_LABELS[key || 'group'] || UNIT_LABELS.group;
 
 export default function AdminChat() {
   const router = useRouter();
@@ -112,6 +133,7 @@ export default function AdminChat() {
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newType, setNewType] = useState('direct');
+  const [newBusiness, setNewBusiness] = useState('group');
   const [newMemberIds, setNewMemberIds] = useState<Set<string>>(new Set());
   const listRef = useRef<HTMLDivElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
@@ -119,6 +141,9 @@ export default function AdminChat() {
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
   const isSuper = user?.role === 'super_admin';
+  // The cached session may predate the business field – colleagues carry it.
+  const myBusiness =
+    user?.business || colleagues.find((c) => c.id === user?.id)?.business || 'group';
 
   const loadThreads = () => {
     setError('');
@@ -242,6 +267,7 @@ export default function AdminChat() {
         body: JSON.stringify({
           title: newTitle,
           type: newType,
+          business: newType === 'department' ? newBusiness : undefined,
           member_ids: Array.from(newMemberIds)
         })
       });
@@ -253,6 +279,7 @@ export default function AdminChat() {
       setCreating(false);
       setNewTitle('');
       setNewType('direct');
+      setNewBusiness('group');
       setNewMemberIds(new Set());
       setActiveId(data.thread.id);
       loadThreads();
@@ -301,7 +328,10 @@ export default function AdminChat() {
             <p className="text-sm text-ocean-500">{t('subtitle')}</p>
           </div>
           <button
-            onClick={() => setCreating(!creating)}
+            onClick={() => {
+              setCreating(!creating);
+              setNewBusiness(myBusiness);
+            }}
             className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 transition-colors"
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> {t('newThread')}
@@ -353,6 +383,29 @@ export default function AdminChat() {
                   {isSuper && <option value="ceo_guidance">{t('ceoGuidance')}</option>}
                 </select>
               </div>
+              {newType === 'department' && (
+                <div>
+                  <label
+                    className="mb-2 block text-sm font-bold text-ocean-700"
+                    htmlFor="threadBusiness"
+                  >
+                    {t('business')}
+                  </label>
+                  <select
+                    id="threadBusiness"
+                    value={newBusiness}
+                    onChange={(e) => setNewBusiness(e.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm"
+                  >
+                    {UNIT_KEYS.filter((k) => isSuper || k === myBusiness).map((k) => (
+                      <option key={k} value={k}>
+                        {unitLabel(k)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1.5 text-[11px] text-ocean-400">{t('businessHint')}</p>
+                </div>
+              )}
             </div>
             {newType === 'direct' && (
               <div>
@@ -376,6 +429,7 @@ export default function AdminChat() {
                           className="h-3.5 w-3.5 accent-emerald-600"
                         />
                         {c.name || c.email}
+                        <span className="font-normal opacity-70">· {unitLabel(c.business)}</span>
                       </label>
                     ))}
                 </div>
@@ -432,6 +486,7 @@ export default function AdminChat() {
                         <Lock className="h-3 w-3" aria-hidden="true" />
                       )}
                       {typeLabel(th.type)}
+                      {th.business ? <span>· {unitLabel(th.business)}</span> : null}
                       <span className="truncate">· {th.last_message || '…'}</span>
                     </div>
                   </button>
@@ -451,7 +506,10 @@ export default function AdminChat() {
                 <div className="flex items-center justify-between gap-3 border-b border-emerald-50 p-4">
                   <div>
                     <h3 className="font-display font-bold text-ocean-700">{activeThread.title}</h3>
-                    <p className="text-xs text-ocean-400">{typeLabel(activeThread.type)}</p>
+                    <p className="text-xs text-ocean-400">
+                      {typeLabel(activeThread.type)}
+                      {activeThread.business ? ' · ' + unitLabel(activeThread.business) : ''}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button

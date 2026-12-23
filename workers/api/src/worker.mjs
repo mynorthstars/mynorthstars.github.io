@@ -127,6 +127,19 @@ function roleLevel(role) {
   return ROLE_HIERARCHY[role] ?? 0;
 }
 
+// ---------- Business units ----------
+// Staff belong to one business unit. Chat threads, calls and mailboxes are
+// scoped to it; super admins (the two Supreme Leaders) can reach every unit.
+const BUSINESS_UNITS = ['group', 'travel', 'ecommerce', 'ventures'];
+
+function normalizeBusiness(value, fallback = 'group') {
+  const key = String(value || '')
+    .trim()
+    .toLowerCase();
+  if (key === 'venture') return 'ventures';
+  return BUSINESS_UNITS.includes(key) ? key : fallback;
+}
+
 const ADMIN_PATH_PREFIX = '/api/admin/';
 
 // ---------- Helpers ----------
@@ -288,6 +301,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
   alias_email TEXT,
   name TEXT,
   role TEXT NOT NULL CHECK (role IN ('super_admin', 'admin', 'staff')),
+  business TEXT NOT NULL DEFAULT 'group',
   is_active INTEGER NOT NULL DEFAULT 1,
   profile_photo_url TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -345,6 +359,7 @@ CREATE TABLE IF NOT EXISTS staff_threads (
   title TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('direct', 'department', 'ceo_guidance', 'customer_inquiry')),
   department TEXT,
+  business TEXT,
   created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
   is_archived INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -446,6 +461,19 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
     await DB.prepare(statement).run();
   }
 
+  // Additive migrations for databases created before these columns existed –
+  // CREATE TABLE IF NOT EXISTS does not alter an existing table.
+  for (const migration of [
+    "ALTER TABLE admin_users ADD COLUMN business TEXT NOT NULL DEFAULT 'group'",
+    'ALTER TABLE staff_threads ADD COLUMN business TEXT'
+  ]) {
+    try {
+      await DB.prepare(migration).run();
+    } catch {
+      /* column already exists */
+    }
+  }
+
   // Seed default super_admin from ADMIN_SEED_EMAIL secret if no users exist.
   const seedEmail = env.ADMIN_SEED_EMAIL || '';
   if (seedEmail) {
@@ -540,7 +568,7 @@ async function getSessionUser(DB, token) {
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
   const row = await DB.prepare(
-    `SELECT s.id, s.user_id, s.expires_at, u.id AS u_id, u.email, u.role, u.is_active
+    `SELECT s.id, s.user_id, s.expires_at, u.id AS u_id, u.email, u.role, u.business, u.is_active
      FROM admin_sessions s
      JOIN admin_users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND datetime(s.expires_at) > datetime('now')
@@ -553,6 +581,7 @@ async function getSessionUser(DB, token) {
     id: row.u_id,
     email: row.email,
     role: row.role,
+    business: row.business || 'group',
     sessionId: row.id
   };
 }
@@ -699,7 +728,7 @@ async function getAccessUser(request, env) {
   // Map the Access identity onto a real admin user so the role comes from
   // our own RBAC table (never from attacker-controllable request headers).
   const row = await env.ADMIN_DB.prepare(
-    'SELECT id, email, role FROM admin_users WHERE email = ? AND is_active = 1'
+    'SELECT id, email, role, business FROM admin_users WHERE email = ? AND is_active = 1'
   )
     .bind(email)
     .first();
@@ -708,6 +737,7 @@ async function getAccessUser(request, env) {
     id: row.id,
     email: row.email,
     role: row.role,
+    business: row.business || 'group',
     source: 'cloudflare_access'
   };
 }
@@ -2489,7 +2519,7 @@ export default {
         const user = await getSessionUser(env.ADMIN_DB, token);
         if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
         const profile = await env.ADMIN_DB.prepare(
-          'SELECT id, email, alias_email, name, role, profile_photo_url FROM admin_users WHERE id = ?'
+          'SELECT id, email, alias_email, name, role, business, profile_photo_url FROM admin_users WHERE id = ?'
         )
           .bind(user.id)
           .first();
@@ -2738,7 +2768,7 @@ export default {
       if (path === '/api/admin/users' && method === 'GET') {
         if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
         const users = await env.ADMIN_DB.prepare(
-          `SELECT u.id, u.email, u.alias_email, u.name, u.role, u.is_active,
+          `SELECT u.id, u.email, u.alias_email, u.name, u.role, u.business, u.is_active,
                   u.profile_photo_url, u.created_at, la.failures, la.locked_until
            FROM admin_users u
            LEFT JOIN login_attempts la ON la.user_id = u.id
@@ -2768,6 +2798,7 @@ export default {
             .trim() || null;
         const name = String(body.name || '').trim();
         const role = String(body.role || 'staff').trim();
+        const business = normalizeBusiness(body.business, 'group');
         if (!email || !email.includes('@'))
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         if (alias_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alias_email))
@@ -2780,9 +2811,9 @@ export default {
         if (existing) return json({ error: 'user_exists' }, 409, corsHeaders);
         const id = makeId();
         await env.ADMIN_DB.prepare(
-          'INSERT INTO admin_users (id, email, alias_email, name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)'
+          'INSERT INTO admin_users (id, email, alias_email, name, role, business, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)'
         )
-          .bind(id, email, alias_email, name, role)
+          .bind(id, email, alias_email, name, role, business)
           .run();
         await audit(
           env.ADMIN_DB,
@@ -2793,7 +2824,7 @@ export default {
           `Created ${role}: ${email}`,
           clientIP(request)
         );
-        return json({ ok: true, user: { id, email, alias_email, name, role } }, 200, corsHeaders);
+        return json({ ok: true, user: { id, email, alias_email, name, role, business } }, 200, corsHeaders);
       }
 
       if (path.match(/^\/api\/admin\/users\/([^/]+)$/) && method === 'DELETE') {
@@ -3730,6 +3761,14 @@ export default {
           fields.push('alias_email = ?');
           values.push(alias || null);
         }
+        if (body.business !== undefined) {
+          const unit = String(body.business).trim().toLowerCase();
+          if (!BUSINESS_UNITS.includes(unit)) {
+            return json({ error: 'invalid_business' }, 400, corsHeaders);
+          }
+          fields.push('business = ?');
+          values.push(unit);
+        }
         if (body.role !== undefined) {
           const newRole = String(body.role).trim();
           if (!['super_admin', 'admin', 'staff'].includes(newRole)) {
@@ -3901,8 +3940,16 @@ export default {
       }
 
       if (path === '/api/admin/staff/colleagues' && method === 'GET') {
-        const colleagues = await env.ADMIN_DB.prepare(
-          'SELECT id, email, name, role FROM admin_users WHERE is_active = 1 ORDER BY email'
+        // Supreme Leaders can reach everyone; everyone else sees their own
+        // business unit plus the Supreme Leaders.
+        const isSuper = roleLevel(sessionUser.role) >= 3;
+        const query = isSuper
+          ? 'SELECT id, email, name, role, business FROM admin_users WHERE is_active = 1 ORDER BY email'
+          : "SELECT id, email, name, role, business FROM admin_users WHERE is_active = 1 AND (business = ? OR role = 'super_admin') ORDER BY email";
+        const statement = env.ADMIN_DB.prepare(query);
+        const colleagues = await (isSuper
+          ? statement
+          : statement.bind(sessionUser.business || 'group')
         ).all();
         return json({ colleagues: colleagues.results }, 200, corsHeaders);
       }
@@ -3951,30 +3998,63 @@ export default {
         if (type === 'department' && roleLevel(sessionUser.role) < 2) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
-        const threadId = makeId();
-        await env.ADMIN_DB.prepare(
-          'INSERT INTO staff_threads (id, title, type, department, created_by) VALUES (?, ?, ?, ?, ?)'
-        )
-          .bind(threadId, title, type, String(body.department || '').trim() || null, sessionUser.id)
-          .run();
-
+        // Business scope: department channels belong to one unit, CEO guidance
+        // is group-wide, direct chats are private (scope comes from membership).
+        let business = null;
         const memberIds = new Set([sessionUser.id]);
-        if (type === 'department' || type === 'ceo_guidance') {
-          // Company-wide channels include every active admin user.
+        if (type === 'ceo_guidance') {
+          business = 'group';
           const all = await env.ADMIN_DB.prepare(
             'SELECT id FROM admin_users WHERE is_active = 1'
           ).all();
           for (const u of all.results) memberIds.add(u.id);
-        } else if (Array.isArray(body.member_ids)) {
+        } else if (type === 'department') {
+          business = normalizeBusiness(body.business, sessionUser.business || 'group');
+          // Admins can only run channels for their own unit; Supreme Leaders any.
+          if (
+            roleLevel(sessionUser.role) < 3 &&
+            business !== (sessionUser.business || 'group')
+          ) {
+            return json({ error: 'forbidden' }, 403, corsHeaders);
+          }
+          const members = await env.ADMIN_DB.prepare(
+            "SELECT id FROM admin_users WHERE is_active = 1 AND (business = ? OR role = 'super_admin')"
+          )
+            .bind(business)
+            .all();
+          for (const u of members.results) memberIds.add(u.id);
+        } else if (type === 'direct' && Array.isArray(body.member_ids)) {
+          const isSuper = roleLevel(sessionUser.role) >= 3;
           for (const id of body.member_ids.slice(0, 50)) {
-            const exists = await env.ADMIN_DB.prepare(
-              'SELECT id FROM admin_users WHERE id = ? AND is_active = 1'
+            const target = await env.ADMIN_DB.prepare(
+              'SELECT id, business, role FROM admin_users WHERE id = ? AND is_active = 1'
             )
               .bind(String(id))
               .first();
-            if (exists) memberIds.add(exists.id);
+            if (!target) continue;
+            const sameUnit =
+              (target.business || 'group') === (sessionUser.business || 'group');
+            // Staff stay inside their unit; the Supreme Leaders are reachable.
+            if (!isSuper && !sameUnit && target.role !== 'super_admin') {
+              return json({ error: 'member_outside_business' }, 403, corsHeaders);
+            }
+            memberIds.add(target.id);
           }
         }
+        const threadId = makeId();
+        await env.ADMIN_DB.prepare(
+          'INSERT INTO staff_threads (id, title, type, department, business, created_by) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+          .bind(
+            threadId,
+            title,
+            type,
+            String(body.department || '').trim() || null,
+            business,
+            sessionUser.id
+          )
+          .run();
+
         for (const memberId of memberIds) {
           await env.ADMIN_DB.prepare(
             'INSERT OR IGNORE INTO staff_thread_members (thread_id, user_id) VALUES (?, ?)'
@@ -3988,10 +4068,14 @@ export default {
           'create_staff_thread',
           'staff_thread',
           threadId,
-          `Created ${type}: ${title}`,
+          `Created ${type}${business ? ' (' + business + ')' : ''}: ${title}`,
           clientIP(request)
         );
-        return json({ ok: true, thread: { id: threadId, title, type } }, 200, corsHeaders);
+        return json(
+          { ok: true, thread: { id: threadId, title, type, business } },
+          200,
+          corsHeaders
+        );
       }
 
       const staffMessagesMatch = path.match(/^\/api\/admin\/staff\/threads\/([^/]+)\/messages$/);
