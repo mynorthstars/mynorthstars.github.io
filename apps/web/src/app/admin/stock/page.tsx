@@ -469,7 +469,7 @@ export default function AdminStock() {
                 required
                 value={newId}
                 onChange={(e) => setNewId(e.target.value)}
-                placeholder="soya-250ml"
+                placeholder="soya-250"
                 dir="ltr"
                 className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
               />

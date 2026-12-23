@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS user_permissions (
 
 -- Stock inventory for packages, services, and ecommerce products.
 CREATE TABLE IF NOT EXISTS stock_items (
-  id TEXT PRIMARY KEY, -- e.g. 'malaysia-0', 'services-0', 'soya-250ml'
+  id TEXT PRIMARY KEY, -- e.g. 'malaysia-0', 'services-0', 'soya-250'
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('package', 'service', 'product')),
   quantity INTEGER NOT NULL DEFAULT 0,

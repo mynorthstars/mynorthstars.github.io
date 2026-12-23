@@ -7,7 +7,13 @@ import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-rea
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
-import { detectLeaderQuestion, dropOffTopicLead, isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
+import {
+  detectLeaderQuestion,
+  dropOffTopicLead,
+  isGreeting,
+  splitEmails,
+  stripArabic
+} from '@/data/chatIntents';
 import { retrieveKnowledge } from '@/data/knowledgeVault';
 import { findStoreProductsInText } from '@/data/storeProducts';
 import {
