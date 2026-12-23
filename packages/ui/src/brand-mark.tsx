@@ -48,7 +48,7 @@ export function BrandMark({
   return (
     <span className={'inline-flex items-center gap-2.5 ' + className}>
       <img
-        src="/brand/logo.svg"
+        src={brand.logo || '/brand/logo.svg'}
         alt=""
         width={logoPx}
         height={logoPx}

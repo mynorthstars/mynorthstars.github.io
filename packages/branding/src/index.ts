@@ -25,6 +25,8 @@ export interface Brand {
   icon: string;
   /** Highlight colour (from the brand palette). */
   accent: string;
+  /** Public path of the brand's logo. */
+  logo: string;
 }
 
 export const GROUP: Brand = {
@@ -34,7 +36,8 @@ export const GROUP: Brand = {
   tagline: 'TRAVEL · ECOMMERCE · VENTURES',
   href: '/group/',
   icon: 'landmark',
-  accent: '#f7941d'
+  accent: '#f7941d',
+  logo: '/brand/logo.svg'
 };
 
 // ---------- Email architecture ----------
@@ -99,7 +102,8 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     tagline: 'رحلات فاخرة حول العالم',
     href: '/',
     icon: 'plane',
-    accent: '#29abe2'
+    accent: '#29abe2',
+    logo: '/brand/travel-icon.png'
   },
   ecommerce: {
     key: 'ecommerce',
@@ -108,7 +112,8 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     tagline: 'Yusof Product',
     href: '/ecommerce/',
     icon: 'shopping-bag',
-    accent: '#146a8e'
+    accent: '#146a8e',
+    logo: '/brand/logo.svg'
   },
   ventures: {
     key: 'ventures',
@@ -118,7 +123,8 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     href: '/ventures/',
     icon: 'briefcase',
     // AA-contrast adjusted (matches --color-gold-600); the original #b86408 fails.
-    accent: '#a85a07'
+    accent: '#a85a07',
+    logo: '/brand/logo.svg'
   }
 };
 

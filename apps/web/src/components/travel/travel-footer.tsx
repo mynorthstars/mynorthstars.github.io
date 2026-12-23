@@ -1,7 +1,7 @@
 import { Instagram, Mail, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
 import Link from 'next/link';
 
-import { EMAILS } from '@northstars/branding';
+import { BUSINESSES, EMAILS } from '@northstars/branding';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 const WHATSAPP = 'https://wa.me/601157829925';
@@ -44,14 +44,16 @@ export function TravelFooter({ locale }: { locale: Locale }) {
           {/* About */}
           <div>
             <div className="mb-4 flex items-center gap-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element -- static export, unoptimised brand asset */}
-              <img
-                src="/brand/logo.svg"
-                alt={t('شعار نورث ستار للسياحة')}
-                width={48}
-                height={48}
-                className="h-12 w-12 object-contain"
-              />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white p-1">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static export, unoptimised brand asset */}
+                <img
+                  src={BUSINESSES.travel.logo}
+                  alt={t('شعار نورث ستار للسياحة')}
+                  width={48}
+                  height={48}
+                  className="h-full w-full object-contain"
+                />
+              </span>
               <span className="font-display text-lg font-extrabold text-white">
                 {t('نورث ستار')}
               </span>
