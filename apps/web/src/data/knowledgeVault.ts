@@ -149,6 +149,60 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         '. Page: /ventures/'
     },
     {
+      id: 'business-inquiries',
+      title: 'Business deals and partnerships',
+      tags: [
+        'business',
+        'deal',
+        'partnership',
+        'collaboration',
+        'investor',
+        'investment',
+        'supplier',
+        'wholesale',
+        'b2b',
+        'أعمال',
+        'صفقة',
+        'اتفاق',
+        'تعاون',
+        'شراكة',
+        'استثمار',
+        'مورد',
+        'جملة'
+      ],
+      ar: 'للتعاون التجاري والشراكات والاستثمار والتوريد: NorthStar Ventures – v.sales@northstars.my أو v.contact@northstars.my. يمكن أيضًا التواصل مع الرئيس التنفيذي: yusof@northstars.my أو group@northstars.my. الصفحة: /ventures/',
+      en: 'For business deals, partnerships, investment or wholesale: NorthStar Ventures – v.sales@northstars.my or v.contact@northstars.my. You can also reach the CEO: yusof@northstars.my or group@northstars.my. Page: /ventures/'
+    },
+    {
+      id: 'conversation',
+      title: 'Help and conversation',
+      tags: [
+        'talk',
+        'chat',
+        'conversation',
+        'human',
+        'help',
+        'thanks',
+        'support',
+        'محادثة',
+        'مساعدة',
+        'إنسان',
+        'موظف',
+        'شكرا',
+        'دعم'
+      ],
+      ar: [
+        'أنا خادم زربيان، مساعد نورث ستار. أساعدك في الباقات والسفر والحجوزات والمتجر، وأجيب عن أسئلة الشركة والفريق والتواصل.',
+        'للتحدث مع إنسان: group@northstars.my أو واتساب +60 11-5782 9925.',
+        'اللغات: العربية والإنجليزية. المقر: كوالالمبور، ماليزيا.'
+      ].join('\n'),
+      en: [
+        'I am Khadem Zurbian, the NorthStar assistant. I help with packages, travel, bookings and the store, and I answer questions about the company, team and contact.',
+        'To talk to a human: group@northstars.my or WhatsApp +60 11-5782 9925.',
+        'Languages: Arabic and English. Office: Kuala Lumpur, Malaysia.'
+      ].join('\n')
+    },
+    {
       id: 'store',
       title: 'Online store',
       tags: ['store', 'shop', 'buy', 'soy', 'soya', 'milk', 'متجر', 'شراء', 'صويا', 'حليب'],

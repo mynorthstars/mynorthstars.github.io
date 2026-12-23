@@ -33,6 +33,12 @@ describe('knowledge vault', () => {
       retrieveKnowledge('soya milk price').some((section) => section.id.startsWith('store-'))
     ).toBe(true);
     expect(retrieveKnowledge('privacy policy').map((section) => section.id)).toContain('legal');
+    expect(
+      retrieveKnowledge('i wann talk aboout a busuies s deal').map((section) => section.id)
+    ).toContain('business-inquiries');
+    expect(retrieveKnowledge('can i talk to a human').map((section) => section.id)).toContain(
+      'conversation'
+    );
     expect(retrieveKnowledge('x')).toEqual([]);
   });
 

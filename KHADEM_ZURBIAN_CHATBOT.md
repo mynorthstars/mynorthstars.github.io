@@ -80,6 +80,13 @@ builds a set of knowledge sections from the same data the website uses:
 - one section per travel package/service (`packages.ts`)
 - one section per store product (`storeProducts.ts`)
 - the online store overview, payment rules, privacy/terms and the site navigation
+- conversation and business-inquiry sections (human handoff, contact, deals,
+  partnerships) so the assistant stays useful outside pure package questions
+
+The vault is deliberately compact. Dumping hundreds of kilobytes of generic
+small talk would cost latency and dilute retrieval for a small model; the few
+high-signal sections plus deterministic fast-paths (greetings, leader facts)
+give better answers with less context.
 
 For each user message the client scores those sections lexically (tag hits weigh
 most, then title, then content; Arabic is normalized for diacritics and
