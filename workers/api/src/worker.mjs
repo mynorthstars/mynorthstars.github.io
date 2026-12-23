@@ -1074,12 +1074,16 @@ async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
     .map((s) => s.trim())
     .filter(Boolean);
   const from = await senderFor(env, ORDERS, business, kind);
+  const replyTo = options.replyTo ? String(options.replyTo) : '';
 
   // Preferred: Cloudflare Email Service binding – no API key. On the Workers
-  // free plan it only delivers to verified destination addresses.
-  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
+  // free plan it only delivers to verified destination addresses, so callers
+  // sending to the public pass channel: 'resend'.
+  if (options.channel !== 'resend' && env.EMAIL && typeof env.EMAIL.send === 'function') {
     try {
-      await env.EMAIL.send({ to, from, subject, text });
+      const message = { to, from, subject, text };
+      if (replyTo) message.replyTo = replyTo;
+      await env.EMAIL.send(message);
       return { channel: 'email', sent: true, reason: '' };
     } catch {
       /* fall through to Resend when configured */
@@ -1089,10 +1093,12 @@ async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
   const apiKey = env.RESEND_KEY || '';
   if (!apiKey) return { channel: 'email', sent: false, reason: 'email_not_configured' };
   try {
+    const payload = { from, to, subject, text };
+    if (replyTo) payload.reply_to = replyTo;
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to, subject, text })
+      body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
     return {
@@ -1103,6 +1109,46 @@ async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
   } catch (err) {
     return { channel: 'email', sent: false, reason: String(err).slice(0, 200) };
   }
+}
+
+/**
+ * Instant acknowledgement for a website inquiry. Customer addresses are
+ * arbitrary, so this always uses Resend (the Cloudflare binding is limited to
+ * verified destinations on the free plan). One message per address per day.
+ */
+async function sendLeadAcknowledgement(env, ORDERS, record, business = 'travel') {
+  const email = String(record.email || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
+  if ((await ORDERS.get('config:lead_ack_enabled')) === '0') {
+    return { sent: false, reason: 'disabled' };
+  }
+  const key = 'ack:' + email + ':' + malaysiaDate();
+  if (await ORDERS.get(key)) return { sent: false, reason: 'already_sent' };
+  const replyTo = businessEmail(business, 'sales');
+  const name = String(record.name || '').trim();
+  const text = [
+    'مرحبًا ' + (name || 'بكم') + '،',
+    '',
+    'تم استلام طلبكم بنجاح. سيتواصل معكم فريق نورث ستار خلال 24 ساعة.',
+    'يمكنكم الرد مباشرة على هذه الرسالة أو الكتابة إلى ' + replyTo + '.',
+    '',
+    'Hello' + (name ? ' ' + name : '') + ',',
+    '',
+    'We received your request. The NorthStar team will get back to you within 24 hours.',
+    'Reply to this email or write to ' + replyTo + '.'
+  ].join('\n');
+  const result = await sendEmail(
+    env,
+    ORDERS,
+    'تم استلام طلبكم – NorthStar / We received your request',
+    text,
+    [email],
+    { business, kind: 'info', channel: 'resend', replyTo }
+  );
+  if (result.sent) await ORDERS.put(key, '1', { expirationTtl: 86400 });
+  return result;
 }
 
 /* ---------- Daily report ---------- */
@@ -2114,7 +2160,14 @@ export default {
           [businessEmail('travel', 'sales')],
           { business: 'travel', kind: 'sales' }
         );
-        return json({ ok: true, email: mail.sent }, 200, corsHeaders);
+        // Customer acknowledgement – never let it fail the lead.
+        let ack = { sent: false };
+        try {
+          ack = await sendLeadAcknowledgement(env, env.ORDERS, record);
+        } catch {
+          /* best effort */
+        }
+        return json({ ok: true, email: mail.sent, ack: ack.sent }, 200, corsHeaders);
       } catch {
         return json({ error: 'invalid payload' }, 400, corsHeaders);
       }

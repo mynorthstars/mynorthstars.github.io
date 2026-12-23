@@ -84,6 +84,35 @@ controlled by Zoho group membership.
 - Two super admins (Maryam, Yusof) may belong to all groups; everyone else
   belongs to one business group only.
 
+## Automated replies
+
+Two different flows:
+
+- **Website inquiry** – `POST /api/lead` stores the lead, notifies `t.sales@`
+  and sends the customer a one-time bilingual acknowledgement through Resend
+  (the Cloudflare binding only reaches verified destinations, not arbitrary
+  customer addresses). It is deduplicated per address per day
+  (`ack:<email>:<date>` in KV) and can be switched off with KV
+  `config:lead_ack_enabled = 0`. The message comes from `t.info@` with
+  `Reply-To: t.sales@`.
+- **Inbound email** – mail arrives at Zoho (MX), so the Worker cannot read it.
+  Configure auto-reply in Zoho per group/mailbox instead:
+  - enable the vacation/auto-reply rule only on the group mailbox,
+  - at most one reply per sender per day,
+  - never reply to bulk/mailing-list mail (loop risk),
+  - keep a human SLA of 24 hours and route by business group.
+
+### Aliases vs groups
+
+- A **Zoho alias** delivers to ONE mailbox and does not count toward the
+  5-user Forever Free limit (up to 30 addresses per mailbox).
+- A **Zoho group** delivers to MANY members – use groups for team addresses so
+  each business stays isolated.
+- Never host `t.`/`e.`/`v.` addresses as aliases on one shared mailbox: that
+  would merge the three businesses' mail.
+- `contact@northstars.my` is currently an inbound Zoho alias only; it is not in
+  the Cloudflare send allowlist.
+
 ## Rollout checklist
 
 - [ ] Zoho: prefixed mailboxes exist and are members of the right group; the old generic groups are removed.

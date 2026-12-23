@@ -181,6 +181,48 @@ test('travel quote leads notify t.sales@ from the Travel mailbox', async () => {
   assert.equal(sent[0].from, 'NorthStar Travel <t.sales@northstars.my>');
 });
 
+test('quote leads acknowledge the customer once per day via Resend', async () => {
+  const resend = [];
+  const fetchMock = async (url, init) => {
+    resend.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ id: 're_1' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+  const EMAIL = { async send() {} };
+  const kv = createMockKV();
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, RESEND_KEY: 'test', EMAIL },
+    fetchMock
+  });
+  const send = () =>
+    dispatch(
+      makeRequest('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: jsonBody({
+          name: 'Customer',
+          phone: '+60123456789',
+          email: 'customer@example.com'
+        })
+      })
+    );
+
+  const first = await send();
+  assert.equal((await first.json()).ack, true);
+  assert.equal(resend.length, 1);
+  assert.equal(resend[0].url, 'https://api.resend.com/emails');
+  assert.equal(resend[0].body.to[0], 'customer@example.com');
+  assert.equal(resend[0].body.from, 'NorthStar Travel <t.info@northstars.my>');
+  assert.equal(resend[0].body.reply_to, 't.sales@northstars.my');
+
+  const second = await send();
+  assert.equal((await second.json()).ack, false);
+  assert.equal(resend.length, 1);
+});
+
 test('Stripe webhook rejects an invalid signature', async () => {
   const { dispatch } = await setup();
   const payload = jsonBody({
