@@ -74,6 +74,11 @@ Corporate composition lives in the app (`apps/web/src/components/corporate`):
 - `BusinessTabs` – Level 2, three horizontal siblings; the active tab follows
   `usePathname()` via `businessForPath()` (URL is the source of truth).
 - `BusinessPageHeader` – business brand, navigation and CTA inside the workspace.
+  Nav items support an optional icon and `featured` flag: featured destinations render
+  as translucent pastel glass cards (pink → purple → blue wash) with a matching gradient
+  icon tile, arrow cues, sheen and hover lift; regular links use lighter white/gold
+  pills. eCommerce marks **Arabian Heritage Store** and **Arabian Restaurant** as
+  featured.
 
 ### Storefront pattern (`apps/web/src/experiences`)
 

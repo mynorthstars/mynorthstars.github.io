@@ -41,8 +41,8 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
         <BusinessPageHeader
           business="ecommerce"
           nav={[
-            { label: 'المتجر', href: '/ecommerce/' },
-            { label: 'المطعم', href: '/restaurant/' }
+            { label: 'المتجر', href: '/ecommerce/', icon: 'shop' },
+            { label: 'المطعم', href: '/restaurant/', icon: 'restaurant', featured: true }
           ]}
           cta={{ label: 'تسوّق الآن', href: '#departments' }}
         />

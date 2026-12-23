@@ -91,7 +91,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
       <main id="workspace-content">
         <BusinessPageHeader
           business="ventures"
-          nav={[{ label: 'المنتجات', href: '/ecommerce/' }]}
+          nav={[{ label: 'المنتجات', href: '/ecommerce/', icon: 'products' }]}
           cta={{ label: 'ابدأ شراكتك', href: whatsappPartner }}
         />
 

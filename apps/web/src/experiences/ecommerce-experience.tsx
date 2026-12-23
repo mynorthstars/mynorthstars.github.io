@@ -103,9 +103,14 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         <BusinessPageHeader
           business="ecommerce"
           nav={[
-            { label: 'متجر التراث', href: '/ecommerce/heritage/' },
-            { label: 'المطعم', href: '/restaurant/' },
-            { label: 'شراكات الأعمال', href: '/ventures/' }
+            {
+              label: 'متجر التراث',
+              href: '/ecommerce/heritage/',
+              icon: 'heritage',
+              featured: true
+            },
+            { label: 'المطعم', href: '/restaurant/', icon: 'restaurant', featured: true },
+            { label: 'شراكات الأعمال', href: '/ventures/', icon: 'partnership' }
           ]}
           cta={{ label: 'تسوّق الآن', href: '#products' }}
         />
