@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isGreeting } from './chatIntents';
+import { isGreeting, stripArabic } from './chatIntents';
 
 describe('isGreeting', () => {
   it('matches bare greetings in Arabic and English', () => {
@@ -13,5 +13,14 @@ describe('isGreeting', () => {
     for (const text of ['hi, I want a package to Turkey', 'مرحبا عندكم باقة تركيا؟', 'lankw', '']) {
       expect(isGreeting(text), text).toBe(false);
     }
+  });
+});
+
+describe('stripArabic', () => {
+  it('removes Arabic leftovers and tidies the punctuation', () => {
+    expect(stripArabic('We have "هروب إلى لنكاوي" (Langkawi escape) for 1200 RM.')).toBe(
+      'We have (Langkawi escape) for 1200 RM.'
+    );
+    expect(stripArabic('Langkawi escape – 3 days')).toBe('Langkawi escape – 3 days');
   });
 });

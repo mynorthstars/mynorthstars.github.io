@@ -4,6 +4,7 @@ import { PACKAGES } from './packages';
 import {
   NAVIGATION_TARGETS,
   isExplicitNavigationRequest,
+  navigationPrompt,
   splitGoTag,
   stripGoTags,
   targetById
@@ -47,6 +48,12 @@ describe('Chin-Chao navigation targets', () => {
     const { text, target } = splitGoTag('جرب هذا [GO:does-not-exist]');
     expect(target).toBeUndefined();
     expect(text).toBe('جرب هذا');
+  });
+
+  it('lists navigation labels in the requested language', () => {
+    expect(navigationPrompt('ar')).toContain('home: الرئيسية');
+    expect(navigationPrompt('en')).toContain('home: Home');
+    expect(navigationPrompt('en')).not.toContain('الرئيسية');
   });
 
   it('hides complete and partially streamed tags', () => {

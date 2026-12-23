@@ -7,7 +7,7 @@ import { Loader2, MapPin, MessageCircle, Send, X } from 'lucide-react';
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
-import { isGreeting } from '@/data/chatIntents';
+import { isGreeting, stripArabic } from '@/data/chatIntents';
 import {
   isExplicitNavigationRequest,
   splitGoTag,
@@ -125,7 +125,7 @@ const TR = {
     poweredBy: 'NorthStar Server'
   },
   en: {
-    title: 'Khadem Zurbian خادم زربيان',
+    title: 'Khadem Zurbian',
     subtitle: 'Package assistant & direct payment',
     start: 'Start chat',
     loadingTitle: 'Initializing…',
@@ -216,7 +216,7 @@ export function ChinChaoChat() {
             {
               role: 'system',
               content:
-                buildSystemPrompt() +
+                buildSystemPrompt(uiLang === 'ar' ? 'ar' : 'en') +
                 '\n\n' +
                 (uiLang === 'ar'
                   ? 'لغة الواجهة الحالية: العربية.'
@@ -229,7 +229,10 @@ export function ChinChaoChat() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'server_error');
       const { text: cleanText, target } = splitGoTag(data.reply || '');
-      const replyText = localizePackageNames(cleanText, routeLocale);
+      const replyText =
+        routeLocale === 'ar'
+          ? cleanText
+          : stripArabic(localizePackageNames(cleanText, routeLocale));
       // No blocking — basic conversation always works; system prompt constrains
       // the model to catalog-only packages.
       if (replyText || target) {

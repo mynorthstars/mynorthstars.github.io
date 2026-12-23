@@ -154,8 +154,12 @@ export function isExplicitNavigationRequest(text: string): boolean {
 }
 
 /** Compact list of allowed ids for «خادم زربيان»'s system prompt. */
-export function navigationPrompt(): string {
+export function navigationPrompt(locale: 'ar' | 'en' = 'ar'): string {
   return Object.entries(NAVIGATION_TARGETS)
-    .map(([id, target]) => `- ${id}: ${target.label}${target.labelEn ? ' / ' + target.labelEn : ''}`)
+    .map(([id, target]) =>
+      locale === 'ar'
+        ? `- ${id}: ${target.label}`
+        : `- ${id}: ${target.labelEn || target.label}`
+    )
     .join('\n');
 }

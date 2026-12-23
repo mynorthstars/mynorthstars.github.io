@@ -48,6 +48,14 @@ describe('Chin-Chao package catalogue', () => {
     PACKAGES.forEach((p) => expect(prompt).toContain(p.name));
   });
 
+  it('keeps the English prompt free of Arabic package names', () => {
+    const prompt = packagesPrompt('en');
+    PACKAGES.forEach((p) => {
+      expect(prompt).toContain(p.nameEn);
+      expect(prompt).not.toContain(p.name);
+    });
+  });
+
   it('resolves packages by id and formats a price label', () => {
     const pkg = packageById('thailand-2');
     expect(pkg?.name).toContain('تايلاند');

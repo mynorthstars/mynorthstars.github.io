@@ -430,12 +430,21 @@ export function priceLabel(pkg: PackageInfo): string {
 /**
  * The catalogue block injected into «خادم زربيان»'s system prompt.
  * Keep the format one line per package so the model can copy names exactly.
+ * English mode only gets English names and the price – never Arabic text.
  */
-export function packagesPrompt(): string {
-  // Compact one-liners: short unit label (no long parentheticals) keeps the
-  // prompt small, which matters on browser GPUs.
-  return PACKAGES.map(
-    (p) =>
-      `- ${p.name} (${p.nameEn}) | ${p.country} | ${p.priceMyr} RM ${p.unit.replace(/\s*\(.*\)/, '')} | ${p.summary}`
-  ).join('\n');
+export function packagesPrompt(locale: 'ar' | 'en' = 'ar'): string {
+  const countryEn: Record<string, string> = {
+    ماليزيا: 'Malaysia',
+    تايلاند: 'Thailand',
+    إندونيسيا: 'Indonesia',
+    سنغافورة: 'Singapore',
+    تركيا: 'Turkey'
+  };
+  return PACKAGES.map((p) => {
+    // Compact one-liners: short unit label (no long parentheticals) keeps the
+    // prompt small, which matters on browser GPUs.
+    const price = `${p.priceMyr} RM ${p.unit.replace(/\s*\(.*\)/, '')}`;
+    if (locale === 'ar') return `- ${p.name} | ${p.country} | ${price} | ${p.summary}`;
+    return `- ${p.nameEn} | ${countryEn[p.country] || 'Malaysia'} | ${p.priceMyr} RM`;
+  }).join('\n');
 }
