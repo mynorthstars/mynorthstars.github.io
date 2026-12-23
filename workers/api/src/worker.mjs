@@ -140,6 +140,115 @@ function normalizeBusiness(value, fallback = 'group') {
   return BUSINESS_UNITS.includes(key) ? key : fallback;
 }
 
+// ---------- RBAC permissions ----------
+// Roles provide defaults; per-user overrides in user_permissions grant or
+// revoke one capability at a time. super_admin always has everything and
+// cannot be restricted (the two Supreme Leaders stay equal).
+const PERMISSION_KEYS = [
+  'orders.view',
+  'orders.update_status',
+  'orders.resend_receipt',
+  'orders.refund',
+  'reports.view',
+  'reports.run',
+  'reports.settings',
+  'reports.delete',
+  'analytics.report',
+  'stock.view',
+  'stock.adjust',
+  'stock.create',
+  'stock.update',
+  'stock.delete',
+  'stock.history',
+  'stock.alerts_manage',
+  'users.view',
+  'users.create',
+  'users.update',
+  'users.delete',
+  'users.role',
+  'users.permissions',
+  'users.resend_otp',
+  'sessions.view',
+  'sessions.revoke',
+  'security.ip_allowlist',
+  'audit.view',
+  'chat.use',
+  'chat.create_direct',
+  'chat.create_department',
+  'chat.create_guidance',
+  'chat.reply_inquiry',
+  'chat.calls_manage',
+  'profile.edit',
+  'profile.photo_others'
+];
+
+const ADMIN_PERMISSIONS = [
+  'orders.view',
+  'orders.update_status',
+  'orders.resend_receipt',
+  'reports.view',
+  'reports.run',
+  'reports.settings',
+  'analytics.report',
+  'stock.view',
+  'stock.adjust',
+  'stock.create',
+  'stock.update',
+  'stock.history',
+  'stock.alerts_manage',
+  'audit.view',
+  'chat.use',
+  'chat.create_direct',
+  'chat.create_department',
+  'chat.reply_inquiry',
+  'chat.calls_manage',
+  'profile.edit'
+];
+
+const STAFF_PERMISSIONS = [
+  'orders.view',
+  'reports.view',
+  'reports.run',
+  'stock.view',
+  'chat.use',
+  'chat.create_direct',
+  'profile.edit'
+];
+
+const ROLE_PERMISSIONS = {
+  super_admin: PERMISSION_KEYS,
+  admin: ADMIN_PERMISSIONS,
+  staff: STAFF_PERMISSIONS
+};
+
+/** Effective permissions: role defaults plus per-user allow/deny overrides. */
+async function permissionsFor(DB, user) {
+  if (user.role === 'super_admin') return PERMISSION_KEYS.slice();
+  const effective = new Set(ROLE_PERMISSIONS[user.role] || []);
+  try {
+    const rows = await DB.prepare(
+      'SELECT permission, allowed FROM user_permissions WHERE user_id = ?'
+    )
+      .bind(user.id)
+      .all();
+    for (const row of rows.results || []) {
+      if (!PERMISSION_KEYS.includes(row.permission)) continue;
+      if (row.allowed) effective.add(row.permission);
+      else effective.delete(row.permission);
+    }
+  } catch {
+    /* table not migrated yet – role defaults only */
+  }
+  return [...effective];
+}
+
+/** True when the user holds a permission (super_admin holds all of them). */
+function can(user, permission) {
+  if (!user) return false;
+  if (user.role === 'super_admin') return true;
+  return (user.permissions || []).includes(permission);
+}
+
 const ADMIN_PATH_PREFIX = '/api/admin/';
 
 // ---------- Helpers ----------
@@ -323,6 +432,14 @@ CREATE TABLE IF NOT EXISTS backup_codes (
   used_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS user_permissions (
+  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  permission TEXT NOT NULL,
+  allowed INTEGER NOT NULL DEFAULT 1,
+  updated_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, permission)
+);
 CREATE TABLE IF NOT EXISTS stock_items (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -437,6 +554,7 @@ CREATE INDEX IF NOT EXISTS idx_admin_sessions_user ON admin_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token ON admin_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON admin_sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_backup_codes_user ON backup_codes(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_permissions_user ON user_permissions(user_id);
 CREATE INDEX IF NOT EXISTS idx_stock_items_type ON stock_items(type);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_item ON stock_adjustments(stock_item_id);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_created ON stock_adjustments(created_at);
@@ -577,13 +695,15 @@ async function getSessionUser(DB, token) {
     .bind(tokenHash)
     .first();
   if (!row) return null;
-  return {
+  const user = {
     id: row.u_id,
     email: row.email,
     role: row.role,
     business: row.business || 'group',
     sessionId: row.id
   };
+  user.permissions = await permissionsFor(DB, user);
+  return user;
 }
 
 /** Consume a one-time backup code (2FA fallback when email OTP is unavailable). */
@@ -2390,7 +2510,7 @@ export default {
           return json({ error: 'missing_credentials' }, 400, corsHeaders);
         }
         const user = await env.ADMIN_DB.prepare(
-          'SELECT id, email, role, is_active FROM admin_users WHERE email = ? AND is_active = 1'
+          'SELECT id, email, role, business, is_active FROM admin_users WHERE email = ? AND is_active = 1'
         )
           .bind(email)
           .first();
@@ -2462,11 +2582,18 @@ export default {
           viaBackupCode ? 'Backup-code login' : 'OTP login',
           clientIP(request)
         );
+        const loginUser = {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          business: user.business || 'group'
+        };
+        loginUser.permissions = await permissionsFor(env.ADMIN_DB, loginUser);
         return json(
           {
             ok: true,
             token,
-            user: { id: user.id, email: user.email, role: user.role },
+            user: loginUser,
             expires_at: sessionExpires
           },
           200,
@@ -2523,7 +2650,14 @@ export default {
         )
           .bind(user.id)
           .first();
-        return json({ ok: true, user: profile || user }, 200, corsHeaders);
+        return json(
+          {
+            ok: true,
+            user: Object.assign({}, profile || user, { permissions: user.permissions })
+          },
+          200,
+          corsHeaders
+        );
       }
 
       if (path === '/api/admin/auth/me' && method === 'PUT') {
@@ -2629,6 +2763,7 @@ export default {
 
       // ----- Orders endpoint -----
       if (path === '/api/admin/orders' && method === 'GET') {
+        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const orderList = await listAll(env.ORDERS, 'order:');
         const orders = [];
         for (const key of orderList.keys) {
@@ -2698,6 +2833,7 @@ export default {
 
       // ----- Stock endpoints -----
       if (path === '/api/admin/stock' && method === 'GET') {
+        if (!can(sessionUser, 'stock.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const items = await env.ADMIN_DB.prepare(
           'SELECT * FROM stock_items ORDER BY type, name'
         ).all();
@@ -2714,7 +2850,7 @@ export default {
       }
 
       if (path === '/api/admin/stock/adjust' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.adjust')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const stockItemId = String(body.stock_item_id || '').trim();
         const changeType = String(body.change_type || '').trim();
@@ -2766,10 +2902,12 @@ export default {
 
       // ----- User management (super_admin only) -----
       if (path === '/api/admin/users' && method === 'GET') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const users = await env.ADMIN_DB.prepare(
           `SELECT u.id, u.email, u.alias_email, u.name, u.role, u.business, u.is_active,
-                  u.profile_photo_url, u.created_at, la.failures, la.locked_until
+                  u.profile_photo_url, u.created_at, la.failures, la.locked_until,
+                  (SELECT group_concat(up.permission || '=' || up.allowed)
+                   FROM user_permissions up WHERE up.user_id = u.id) AS permission_overrides
            FROM admin_users u
            LEFT JOIN login_attempts la ON la.user_id = u.id
            ORDER BY u.created_at DESC`
@@ -2787,7 +2925,7 @@ export default {
       }
 
       if (path === '/api/admin/users' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.create')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const email = String(body.email || '')
           .toLowerCase()
@@ -2827,8 +2965,70 @@ export default {
         return json({ ok: true, user: { id, email, alias_email, name, role, business } }, 200, corsHeaders);
       }
 
+      // ----- Permission catalog (users.permissions) -----
+      if (path === '/api/admin/permissions' && method === 'GET') {
+        if (!can(sessionUser, 'users.permissions'))
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        return json({ permissions: PERMISSION_KEYS, roles: ROLE_PERMISSIONS }, 200, corsHeaders);
+      }
+
+      // Replace a user's per-permission overrides (empty object = role defaults).
+      const userPermissionsMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/permissions$/);
+      if (userPermissionsMatch && method === 'PUT') {
+        if (!can(sessionUser, 'users.permissions'))
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        const userId = decodeURIComponent(userPermissionsMatch[1]);
+        const target = await env.ADMIN_DB.prepare(
+          'SELECT id, email, role FROM admin_users WHERE id = ?'
+        )
+          .bind(userId)
+          .first();
+        if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        if (userId === sessionUser.id) {
+          return json({ error: 'cannot_modify_own_permissions' }, 403, corsHeaders);
+        }
+        if (target.role === 'super_admin') {
+          return json(
+            { error: 'cannot_modify_supreme_leader_permissions' },
+            403,
+            corsHeaders
+          );
+        }
+        const body = await readBody(request);
+        const raw =
+          body.overrides && typeof body.overrides === 'object' && !Array.isArray(body.overrides)
+            ? body.overrides
+            : {};
+        const entries = Object.entries(raw);
+        if (entries.some(([permission]) => !PERMISSION_KEYS.includes(permission))) {
+          return json({ error: 'invalid_permission' }, 400, corsHeaders);
+        }
+        await env.ADMIN_DB.prepare('DELETE FROM user_permissions WHERE user_id = ?')
+          .bind(userId)
+          .run();
+        for (const [permission, value] of entries) {
+          await env.ADMIN_DB.prepare(
+            'INSERT INTO user_permissions (user_id, permission, allowed, updated_by) VALUES (?, ?, ?, ?)'
+          )
+            .bind(userId, permission, value ? 1 : 0, sessionUser.id)
+            .run();
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_user_permissions',
+          'admin_user',
+          userId,
+          'Permissions: ' +
+            (entries.map(([k, v]) => k + '=' + (v ? 'allow' : 'deny')).join(', ') ||
+              'role defaults'),
+          clientIP(request)
+        );
+        return json({ ok: true, overrides: Object.fromEntries(entries) }, 200, corsHeaders);
+      }
+
       if (path.match(/^\/api\/admin\/users\/([^/]+)$/) && method === 'DELETE') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.delete')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)$/)[1];
         if (userId === sessionUser.id)
           return json({ error: 'cannot_delete_self' }, 400, corsHeaders);
@@ -2860,7 +3060,7 @@ export default {
       }
 
       if (path.match(/^\/api\/admin\/users\/([^/]+)\/role$/) && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.role')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/role$/)[1];
         const target = await env.ADMIN_DB.prepare(
           'SELECT id, email, role FROM admin_users WHERE id = ?'
@@ -2868,6 +3068,9 @@ export default {
           .bind(userId)
           .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        if (userId === sessionUser.id) {
+          return json({ error: 'cannot_change_own_role' }, 403, corsHeaders);
+        }
         // Cannot change supreme leader role
         if (target.role === 'super_admin')
           return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
@@ -2893,9 +3096,9 @@ export default {
       }
 
       if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'GET') {
-        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'profile.edit')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
-        if (userId !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+        if (userId !== sessionUser.id && !can(sessionUser, 'profile.photo_others')) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
         const user = await env.ADMIN_DB.prepare(
@@ -2917,10 +3120,10 @@ export default {
       }
 
       if (path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/) && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'profile.edit')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/profile\/photo$/)[1];
         // Users may only change their own photo; super_admin may change anyone's.
-        if (userId !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+        if (userId !== sessionUser.id && !can(sessionUser, 'profile.photo_others')) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
         const target = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE id = ?')
@@ -2948,9 +3151,9 @@ export default {
         return json({ ok: true, user_id: userId, profile_photo_url: photoUrl }, 200, corsHeaders);
       }
 
-      // ----- Audit logs (super_admin + admin) -----
+      // ----- Audit logs (permission: audit.view) -----
       if (path === '/api/admin/audit' && method === 'GET') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'audit.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10) || 50, 500);
         const offset = Math.max(parseInt(url.searchParams.get('offset') || '0', 10) || 0, 0);
         const from = (url.searchParams.get('from') || '').trim();
@@ -3033,6 +3236,7 @@ export default {
 
       // ----- Daily reports (session-authenticated) -----
       if (path === '/api/admin/reports' && method === 'GET') {
+        if (!can(sessionUser, 'reports.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const list = await listAll(env.ORDERS, 'report:');
         const dates = list.keys
           .map((k) => k.name.replace('report:', ''))
@@ -3055,7 +3259,7 @@ export default {
       }
 
       if (path === '/api/admin/reports/run' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'reports.run')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const report = await runDailyReport(env, env.ORDERS);
         await audit(
           env.ADMIN_DB,
@@ -3076,7 +3280,7 @@ export default {
       }
 
       if (path === '/api/admin/reports/settings' && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'reports.settings')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const enabled = body.enabled !== false;
         await env.ORDERS.put('config:report_enabled', enabled ? '1' : '0');
@@ -3096,7 +3300,7 @@ export default {
       // POST /api/admin/analytics/report  { "send": false }  -> rendered report only
       // POST /api/admin/analytics/report  { "send": true }   -> also emails it
       if (path === '/api/admin/analytics/report' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'analytics.report')) return json({ error: 'forbidden' }, 403, corsHeaders);
         if (!env.CF_ANALYTICS_TOKEN) {
           return json({ error: 'analytics_not_configured' }, 503, corsHeaders);
         }
@@ -3139,7 +3343,7 @@ export default {
 
       const reportDateMatch = path.match(/^\/api\/admin\/reports\/(\d{4}-\d{2}-\d{2})$/);
       if (reportDateMatch && method === 'DELETE') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'reports.delete')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const day = reportDateMatch[1];
         await env.ORDERS.delete('report:' + day);
         await audit(
@@ -3227,7 +3431,7 @@ export default {
 
       // ----- Low-stock alerts -----
       if (path === '/api/admin/alerts/low-stock' && method === 'GET') {
-        if (roleLevel(sessionUser.role) < 1) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const items = await env.ADMIN_DB.prepare(
           `SELECT id, name, type, quantity, reserved, (quantity - reserved) AS available,
                   low_stock_threshold
@@ -3239,7 +3443,7 @@ export default {
       }
 
       if (path === '/api/admin/alerts/low-stock' && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.alerts_manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const enabled = body.enabled !== false;
         await env.ORDERS.put('config:low_stock_alerts', enabled ? '1' : '0');
@@ -3258,7 +3462,7 @@ export default {
       // ----- Order detail & lifecycle -----
       const orderStatusMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/status$/);
       if (orderStatusMatch && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'orders.update_status')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderStatusMatch[1]);
         const raw = await env.ORDERS.get('order:' + ref);
         if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
@@ -3291,6 +3495,7 @@ export default {
 
       const orderDetailMatch = path.match(/^\/api\/admin\/orders\/([^/]+)$/);
       if (orderDetailMatch && method === 'GET') {
+        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderDetailMatch[1]);
         const raw = await env.ORDERS.get('order:' + ref);
         if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
@@ -3300,7 +3505,7 @@ export default {
       // Resend the booking receipt to the customer by email.
       const orderReceiptMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/receipt$/);
       if (orderReceiptMatch && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'orders.resend_receipt')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderReceiptMatch[1]);
         const raw = await env.ORDERS.get('order:' + ref);
         if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
@@ -3352,7 +3557,7 @@ export default {
       // Optional body: { amount } in cents for a partial refund.
       const orderRefundMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/refund$/);
       if (orderRefundMatch && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'orders.refund')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderRefundMatch[1]);
         const raw = await env.ORDERS.get('order:' + ref);
         if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
@@ -3463,7 +3668,7 @@ export default {
 
       // ----- Stock: create / update / delete / history -----
       if (path === '/api/admin/stock' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.create')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const id = String(body.id || '')
           .trim()
@@ -3510,7 +3715,7 @@ export default {
 
       const stockHistoryMatch = path === '/api/admin/stock/history' && method === 'GET';
       if (stockHistoryMatch) {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.history')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const limit = Math.min(parseInt(url.searchParams.get('limit') || '100', 10) || 100, 500);
         const rows = await env.ADMIN_DB.prepare(
           `SELECT sa.*, si.name AS item_name, u.email AS performed_by_email
@@ -3526,7 +3731,7 @@ export default {
 
       const stockItemMatch = path.match(/^\/api\/admin\/stock\/([^/]+)$/);
       if (stockItemMatch && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const stockId = decodeURIComponent(stockItemMatch[1]);
         const item = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
           .bind(stockId)
@@ -3578,7 +3783,7 @@ export default {
       }
 
       if (stockItemMatch && method === 'DELETE') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'stock.delete')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const stockId = decodeURIComponent(stockItemMatch[1]);
         const item = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
           .bind(stockId)
@@ -3602,6 +3807,7 @@ export default {
 
       // ----- Sessions -----
       if (path === '/api/admin/sessions' && method === 'GET') {
+        if (!can(sessionUser, 'sessions.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const rows = await env.ADMIN_DB.prepare(
           `SELECT id, created_at, expires_at, ip, user_agent FROM admin_sessions
            WHERE user_id = ? ORDER BY created_at DESC`
@@ -3623,7 +3829,7 @@ export default {
           .bind(sessionId)
           .first();
         if (!target) return json({ error: 'session_not_found' }, 404, corsHeaders);
-        if (target.user_id !== sessionUser.id && roleLevel(sessionUser.role) < 3) {
+        if (target.user_id !== sessionUser.id && !can(sessionUser, 'sessions.revoke')) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
         await env.ADMIN_DB.prepare('DELETE FROM admin_sessions WHERE id = ?').bind(sessionId).run();
@@ -3682,15 +3888,15 @@ export default {
         return json({ ok: true, codes }, 200, corsHeaders);
       }
 
-      // ----- Admin IP allowlist settings (super_admin) -----
+      // ----- Admin IP allowlist settings (permission: security.ip_allowlist) -----
       if (path === '/api/admin/security/ip-allowlist' && method === 'GET') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'security.ip_allowlist')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const raw = await env.ORDERS.get('config:admin_ip_allowlist');
         return json({ allowlist: raw || '', current_ip: clientIP(request) }, 200, corsHeaders);
       }
 
       if (path === '/api/admin/security/ip-allowlist' && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'security.ip_allowlist')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const value = String(body.allowlist || '')
           .trim()
@@ -3722,10 +3928,10 @@ export default {
         return json({ ok: true, allowlist: value }, 200, corsHeaders);
       }
 
-      // ----- Update admin user (active flag, name, alias) -----
+      // ----- Update admin user (active flag, name, alias, business) -----
       const userUpdateMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
       if (userUpdateMatch && method === 'PUT') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = decodeURIComponent(userUpdateMatch[1]);
         const target = await env.ADMIN_DB.prepare(
           'SELECT id, email, role, is_active FROM admin_users WHERE id = ?'
@@ -3762,6 +3968,9 @@ export default {
           values.push(alias || null);
         }
         if (body.business !== undefined) {
+          if (userId === sessionUser.id) {
+            return json({ error: 'cannot_change_own_business' }, 403, corsHeaders);
+          }
           const unit = String(body.business).trim().toLowerCase();
           if (!BUSINESS_UNITS.includes(unit)) {
             return json({ error: 'invalid_business' }, 400, corsHeaders);
@@ -3770,6 +3979,9 @@ export default {
           values.push(unit);
         }
         if (body.role !== undefined) {
+          if (userId === sessionUser.id) {
+            return json({ error: 'cannot_change_own_role' }, 403, corsHeaders);
+          }
           const newRole = String(body.role).trim();
           if (!['super_admin', 'admin', 'staff'].includes(newRole)) {
             return json({ error: 'invalid_role' }, 400, corsHeaders);
@@ -3818,7 +4030,7 @@ export default {
       // ----- Resend login OTP / invitation for a user (super_admin) -----
       const userOtpMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/send-otp$/);
       if (userOtpMatch && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 3) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'users.resend_otp')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = decodeURIComponent(userOtpMatch[1]);
         const target = await env.ADMIN_DB.prepare(
           'SELECT id, email, is_active FROM admin_users WHERE id = ?'
@@ -3930,6 +4142,10 @@ export default {
       }
 
       // ----- Staff messaging (NorthStarsApp Stage 1) -----
+      // Every staff route below (messages, calls, rooms) needs chat.use.
+      if (path.startsWith('/api/admin/staff/') && !can(sessionUser, 'chat.use')) {
+        return json({ error: 'forbidden' }, 403, corsHeaders);
+      }
 
       async function staffIsMember(threadId) {
         return await env.ADMIN_DB.prepare(
@@ -3992,10 +4208,10 @@ export default {
         ) {
           return json({ error: 'invalid_thread' }, 400, corsHeaders);
         }
-        if (type === 'ceo_guidance' && roleLevel(sessionUser.role) < 3) {
+        if (type === 'ceo_guidance' && !can(sessionUser, 'chat.create_guidance')) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
-        if (type === 'department' && roleLevel(sessionUser.role) < 2) {
+        if (type === 'department' && !can(sessionUser, 'chat.create_department')) {
           return json({ error: 'forbidden' }, 403, corsHeaders);
         }
         // Business scope: department channels belong to one unit, CEO guidance
@@ -4153,7 +4369,7 @@ export default {
       // Reply to a customer inquiry by email (Cloudflare Email binding or Resend).
       // Sending mail as the company is an admin-level action.
       if (path === '/api/admin/staff/inquiries/reply' && method === 'POST') {
-        if (roleLevel(sessionUser.role) < 2) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!can(sessionUser, 'chat.reply_inquiry')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const body = await readBody(request);
         const to = String(body.to || '')
           .trim()
@@ -4492,7 +4708,7 @@ export default {
               .run();
           }
         } else {
-          if (roleLevel(sessionUser.role) < 2 && found.room.started_by !== sessionUser.id) {
+          if (!can(sessionUser, 'chat.calls_manage') && found.room.started_by !== sessionUser.id) {
             return json({ error: 'forbidden' }, 403, corsHeaders);
           }
           await env.ADMIN_DB.prepare(

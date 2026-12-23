@@ -24,6 +24,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -257,8 +258,8 @@ export default function AdminOrders() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
 
-  const canEdit = user?.role === 'super_admin' || user?.role === 'admin';
-  const canRefund = user?.role === 'super_admin';
+  const canEdit = can(user, 'orders.update_status');
+  const canRefund = can(user, 'orders.refund');
 
   useEffect(() => {
     if (!user) return;

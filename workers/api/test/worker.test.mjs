@@ -597,3 +597,99 @@ test('staff colleagues are limited to the business unit and the leaders', async 
     )
   );
 });
+
+const AUTH_HEADER = { Authorization: 'Bearer test-session-token' };
+
+test('a staff member can be granted a permission', async () => {
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql) => {
+    if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
+      return { results: [{ permission: 'users.view', allowed: 1 }] };
+    }
+    if (sql.includes('FROM admin_users u') && sql.includes('LEFT JOIN login_attempts')) {
+      return { results: [] };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/admin/users', { headers: AUTH_HEADER }));
+  assert.equal(response.status, 200);
+});
+
+test('a denied permission wins over the role default', async () => {
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql) => {
+    if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
+      return { results: [{ permission: 'chat.use', allowed: 0 }] };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/staff/colleagues', { headers: AUTH_HEADER })
+  );
+  assert.equal(response.status, 403);
+});
+
+test('a Supreme Leader cannot have permissions edited', async () => {
+  const db = sessionD1({ role: 'super_admin', business: 'group' }, (sql) => {
+    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+      return { id: 'admin_leader', email: 'leader@northstars.my', role: 'super_admin' };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users/admin_leader/permissions', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ overrides: { 'users.create': false } })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_modify_supreme_leader_permissions');
+});
+
+test('permission overrides are validated and saved', async () => {
+  let deleted = false;
+  const inserted = [];
+  const db = sessionD1({ role: 'super_admin', business: 'group' }, (sql, args, kind) => {
+    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+      return { id: 'user_staff', email: 'staff@northstars.my', role: 'staff' };
+    }
+    if (sql.includes('DELETE FROM user_permissions') && kind === 'run') {
+      deleted = true;
+      return {};
+    }
+    if (sql.includes('INSERT INTO user_permissions') && kind === 'run') {
+      inserted.push(args.slice(0, 3));
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const request = (overrides) =>
+    makeRequest('/api/admin/users/user_staff/permissions', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ overrides })
+    });
+
+  const invalid = await dispatch(request({ 'nope.nope': true }));
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error, 'invalid_permission');
+
+  const saved = await dispatch(request({ 'stock.create': true, 'audit.view': false }));
+  assert.equal(saved.status, 200);
+  assert.ok(deleted);
+  assert.deepEqual(inserted, [
+    ['user_staff', 'stock.create', 1],
+    ['user_staff', 'audit.view', 0]
+  ]);
+});

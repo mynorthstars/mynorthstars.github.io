@@ -8,6 +8,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -99,7 +100,7 @@ export default function AdminAudit() {
   }>({ actions: [], resourceTypes: [], users: [] });
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const canView = !user || user.role === 'super_admin' || user.role === 'admin';
+  const canView = !user || can(user, 'audit.view');
   const requestRef = useRef(0);
 
   const fetchLogs = (append = false) => {

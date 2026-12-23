@@ -58,6 +58,16 @@ CREATE TABLE IF NOT EXISTS backup_codes (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Per-user permission overrides (RBAC: role defaults + allow/deny ticks).
+CREATE TABLE IF NOT EXISTS user_permissions (
+  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  permission TEXT NOT NULL,
+  allowed INTEGER NOT NULL DEFAULT 1,
+  updated_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, permission)
+);
+
 -- Stock inventory for packages, services, and ecommerce products.
 CREATE TABLE IF NOT EXISTS stock_items (
   id TEXT PRIMARY KEY, -- e.g. 'malaysia-0', 'services-0', 'soya-250ml'
@@ -191,6 +201,7 @@ CREATE INDEX IF NOT EXISTS idx_admin_sessions_user ON admin_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token ON admin_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires ON admin_sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_backup_codes_user ON backup_codes(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_permissions_user ON user_permissions(user_id);
 CREATE INDEX IF NOT EXISTS idx_stock_items_type ON stock_items(type);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_item ON stock_adjustments(stock_item_id);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_created ON stock_adjustments(created_at);

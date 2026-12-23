@@ -79,6 +79,16 @@ Staff belong to one business unit (`admin_users.business`: `group`, `travel`,
 scoped to it; the two Supreme Leaders (super admins) can reach every unit.
 Assign people on `/admin/users/`. The Group unit uses `group@northstars.my`.
 
+## Access control (RBAC)
+
+Roles set defaults – `super_admin` (everything, bypasses overrides), `admin`,
+`staff` – and per-user overrides live in `user_permissions`. The Supreme
+Leaders tick individual permissions on `/admin/users/` (Permissions button);
+overrides can both grant and deny. Nobody can change their own role or
+permissions, a Supreme Leader's permissions cannot be edited, and role changes
+stay super-admin only. The catalogue is `PERMISSION_KEYS` in `worker.mjs`,
+mirrored in `apps/web/src/lib/permissions.ts`.
+
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
 | Service | Where | Notes |

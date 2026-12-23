@@ -31,6 +31,18 @@ export interface AdminUser {
   email: string;
   role: string;
   business?: string;
+  permissions?: string[];
+}
+
+/**
+ * True when the signed-in user holds a permission. Super admins hold all of
+ * them. Sessions cached before the permission system fall back to their role.
+ */
+export function can(user: AdminUser | null, permission: string): boolean {
+  if (!user) return false;
+  if (user.role === 'super_admin') return true;
+  if (Array.isArray(user.permissions)) return user.permissions.includes(permission);
+  return user.role === 'admin';
 }
 
 export function getAdminToken(): string | null {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users, UserPlus, Trash2, Power, Unlock, Pencil, Send } from 'lucide-react';
+import { Users, UserPlus, Trash2, Power, Unlock, Pencil, Send, KeyRound } from 'lucide-react';
 
 import { BUSINESSES } from '@northstars/branding';
 
@@ -12,9 +12,11 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
+import { PERMISSION_GROUPS, permissionLabel } from '@/lib/permissions';
 
 const TR = {
   ar: {
@@ -69,7 +71,14 @@ const TR = {
     edit: 'تعديل',
     save: 'حفظ',
     supremeLeader: 'قائد أعلى (محمي)',
-    forbidden: 'فقط مدير عام يمكنه الوصول إلى إدارة المستخدمين'
+    forbidden: 'فقط مدير عام يمكنه الوصول إلى إدارة المستخدمين',
+    permissions: 'الصلاحيات',
+    permissionHint:
+      'المربع المحدد = صلاحية مفعّلة. العلامة الذهبية تعني تخصيصًا يختلف عن الدور الافتراضي.',
+    custom: 'مخصص',
+    resetDefaults: 'إعادة الافتراضي',
+    savePermissions: 'حفظ الصلاحيات',
+    permissionsSaved: 'تم حفظ الصلاحيات'
   },
   en: {
     title: 'User Management',
@@ -123,7 +132,13 @@ const TR = {
     edit: 'Edit',
     save: 'Save',
     supremeLeader: 'Supreme Leader (protected)',
-    forbidden: 'Only a super admin can access user management'
+    forbidden: 'Only a super admin can access user management',
+    permissions: 'Permissions',
+    permissionHint: 'Ticked = allowed. A gold mark means a custom override of the role default.',
+    custom: 'custom',
+    resetDefaults: 'Reset to role default',
+    savePermissions: 'Save permissions',
+    permissionsSaved: 'Permissions saved'
   }
 };
 
@@ -139,6 +154,21 @@ interface AdminUser {
   created_at: string;
   failures?: number;
   locked_until?: string | null;
+  permission_overrides?: string;
+}
+
+interface PermissionCatalog {
+  permissions: string[];
+  roles: Record<string, string[]>;
+}
+
+function parseOverrides(raw?: string): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const part of (raw || '').split(',')) {
+    const [key, value] = part.split('=');
+    if (key) out[key] = value === '1';
+  }
+  return out;
 }
 
 const UNIT_KEYS = ['group', 'travel', 'ecommerce', 'ventures'] as const;
@@ -175,9 +205,15 @@ export default function AdminUsers() {
   const [currentIp, setCurrentIp] = useState('');
   const [savingAllowlist, setSavingAllowlist] = useState(false);
   const [allowlistMsg, setAllowlistMsg] = useState('');
+  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null);
+  const [permUserId, setPermUserId] = useState<string | null>(null);
+  const [permDraft, setPermDraft] = useState<Record<string, boolean>>({});
+  const [permBusy, setPermBusy] = useState(false);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const canManageUsers = can(currentUser, 'users.view');
+  const canEditPermissions = can(currentUser, 'users.permissions');
+  const canSecurity = can(currentUser, 'security.ip_allowlist');
 
   const loadUsers = () => {
     setLoading(true);
@@ -199,7 +235,7 @@ export default function AdminUsers() {
 
   useEffect(() => {
     if (!currentUser) return;
-    if (!isSuperAdmin) {
+    if (!canManageUsers) {
       setLoading(false);
       return;
     }
@@ -207,7 +243,7 @@ export default function AdminUsers() {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!currentUser || !isSuperAdmin) return;
+    if (!currentUser || !canSecurity) return;
     adminFetch('/security/ip-allowlist')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -219,7 +255,19 @@ export default function AdminUsers() {
       .catch(() => {
         /* optional */
       });
-  }, [currentUser, isSuperAdmin]);
+  }, [currentUser, canSecurity]);
+
+  useEffect(() => {
+    if (!currentUser || !canEditPermissions) return;
+    adminFetch('/permissions')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setCatalog(data);
+      })
+      .catch(() => {
+        /* optional */
+      });
+  }, [currentUser, canEditPermissions]);
 
   // One place for busy state + network error handling on every mutation.
   const runAction = async (
@@ -391,6 +439,53 @@ export default function AdminUsers() {
     setAllowlistMsg(t('saved'));
   };
 
+  const roleDefault = (permission: string, role: string) =>
+    (catalog?.roles[role] || []).includes(permission);
+
+  const effectivePermission = (permission: string, role: string) =>
+    permDraft[permission] !== undefined ? permDraft[permission] : roleDefault(permission, role);
+
+  const openPermissions = (u: AdminUser) => {
+    setPermUserId(u.id);
+    setPermDraft(parseOverrides(u.permission_overrides));
+    setError('');
+    setMessage('');
+  };
+
+  const togglePermission = (permission: string, role: string) => {
+    const nextValue = !effectivePermission(permission, role);
+    const next = { ...permDraft };
+    if (nextValue === roleDefault(permission, role)) delete next[permission];
+    else next[permission] = nextValue;
+    setPermDraft(next);
+  };
+
+  const savePermissions = async (u: AdminUser) => {
+    setPermBusy(true);
+    setError('');
+    try {
+      const res = await adminFetch('/users/' + encodeURIComponent(u.id) + '/permissions', {
+        method: 'PUT',
+        body: JSON.stringify({ overrides: permDraft })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || t('error'));
+        return;
+      }
+      const raw = Object.entries(permDraft)
+        .map(([key, value]) => key + '=' + (value ? 1 : 0))
+        .join(',');
+      setUsers(users.map((x) => (x.id === u.id ? { ...x, permission_overrides: raw } : x)));
+      setMessage(t('permissionsSaved'));
+      setPermUserId(null);
+    } catch {
+      setError(t('error'));
+    } finally {
+      setPermBusy(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm(t('confirmDelete'))) return;
     if (id === currentUser?.id) {
@@ -419,7 +514,7 @@ export default function AdminUsers() {
     >
       {!currentUser ? (
         <div className="py-12 text-center text-sm font-bold text-ocean-400">{t('loading')}</div>
-      ) : !isSuperAdmin ? (
+      ) : !canManageUsers ? (
         <AdminForbidden lang={lang} />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -428,12 +523,14 @@ export default function AdminUsers() {
               <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">{t('title')}</h2>
               <p className="text-sm text-ocean-500">{t('subtitle')}</p>
             </div>
-            <button
-              onClick={() => setCreating(!creating)}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 transition-colors"
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" /> {t('addUser')}
-            </button>
+            {can(currentUser, 'users.create') && (
+              <button
+                onClick={() => setCreating(!creating)}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 transition-colors"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" /> {t('addUser')}
+              </button>
+            )}
           </div>
 
           {error && (
@@ -448,7 +545,7 @@ export default function AdminUsers() {
             </div>
           )}
 
-          {isSuperAdmin && (
+          {canSecurity && (
             <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
               <h3 className="font-display font-bold text-lg text-ocean-700 mb-1">
                 {t('allowlistTitle')}
@@ -572,6 +669,82 @@ export default function AdminUsers() {
               </form>
             </div>
           )}
+
+          {permUserId &&
+            (() => {
+              const target = users.find((u) => u.id === permUserId);
+              if (!target) return null;
+              return (
+                <div className="mb-6 bg-white rounded-2xl shadow-sm border border-gold-200 p-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-lg text-ocean-700">
+                        {t('permissions')} · <span dir="ltr">{target.email}</span>
+                      </h3>
+                      <p className="text-xs text-ocean-500">{t('permissionHint')}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setPermDraft({})}
+                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                      >
+                        {t('resetDefaults')}
+                      </button>
+                      <button
+                        onClick={() => savePermissions(target)}
+                        disabled={permBusy}
+                        className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      >
+                        {permBusy ? t('saving') : t('savePermissions')}
+                      </button>
+                      <button
+                        onClick={() => setPermUserId(null)}
+                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
+                      >
+                        {t('cancel')}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-5">
+                    {PERMISSION_GROUPS.map((group) => (
+                      <fieldset key={group.key}>
+                        <legend className="mb-2 font-display text-sm font-bold text-ocean-700">
+                          {lang === 'ar' ? group.ar : group.en}
+                        </legend>
+                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          {group.permissions.map((permission) => {
+                            const overridden = permDraft[permission] !== undefined;
+                            return (
+                              <label
+                                key={permission}
+                                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
+                                  overridden
+                                    ? 'border-gold-300 bg-gold-50/40 text-ocean-800'
+                                    : 'border-emerald-100 text-ocean-600 hover:bg-sand-50'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={effectivePermission(permission, target.role)}
+                                  onChange={() => togglePermission(permission, target.role)}
+                                  className="h-4 w-4 accent-emerald-600"
+                                />
+                                <span className="flex-1">{permissionLabel(permission, lang)}</span>
+                                {overridden && (
+                                  <span className="rounded-full bg-gold-400 px-1.5 py-0.5 text-[9px] text-ocean-900">
+                                    {t('custom')}
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
           <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
             <div className="overflow-x-auto">
@@ -778,6 +951,15 @@ export default function AdminUsers() {
                                   <span className="text-xs text-ocean-400">
                                     {t('supremeLeader')}
                                   </span>
+                                )}
+                                {!leader && canEditPermissions && u.id !== currentUser?.id && (
+                                  <button
+                                    onClick={() => openPermissions(u)}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-gold-200 px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
+                                  >
+                                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />{' '}
+                                    {t('permissions')}
+                                  </button>
                                 )}
                                 <button
                                   onClick={() => startEditUser(u)}

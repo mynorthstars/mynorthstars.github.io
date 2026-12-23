@@ -9,6 +9,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -171,8 +172,8 @@ export default function AdminStock() {
   const [alertsEnabled, setAlertsEnabled] = useState<boolean | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const canWrite = user?.role === 'super_admin' || user?.role === 'admin';
-  const canDelete = user?.role === 'super_admin';
+  const canWrite = can(user, 'stock.create') || can(user, 'stock.update');
+  const canDelete = can(user, 'stock.delete');
 
   const loadAll = () => {
     setLoading(true);

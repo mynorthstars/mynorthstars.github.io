@@ -9,6 +9,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -129,7 +130,7 @@ export default function AdminReports() {
   const [scheduleEnabled, setScheduleEnabled] = useState<boolean | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const canDelete = user?.role === 'super_admin';
+  const canDelete = can(user, 'reports.delete');
   const canManage = Boolean(user) && user?.role !== 'staff';
 
   const fetchReports = () => {

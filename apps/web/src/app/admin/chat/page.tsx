@@ -11,6 +11,7 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
+  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -139,8 +140,9 @@ export default function AdminChat() {
   const activeIdRef = useRef<string | null>(null);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
   const isSuper = user?.role === 'super_admin';
+  const canCreateDepartment = can(user, 'chat.create_department');
+  const canCreateGuidance = can(user, 'chat.create_guidance');
   // The cached session may predate the business field – colleagues carry it.
   const myBusiness =
     user?.business || colleagues.find((c) => c.id === user?.id)?.business || 'group';
@@ -379,8 +381,8 @@ export default function AdminChat() {
                   className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm"
                 >
                   <option value="direct">{t('direct')}</option>
-                  {isAdmin && <option value="department">{t('department')}</option>}
-                  {isSuper && <option value="ceo_guidance">{t('ceoGuidance')}</option>}
+                  {canCreateDepartment && <option value="department">{t('department')}</option>}
+                  {canCreateGuidance && <option value="ceo_guidance">{t('ceoGuidance')}</option>}
                 </select>
               </div>
               {newType === 'department' && (
