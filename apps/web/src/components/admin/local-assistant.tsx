@@ -6,8 +6,10 @@ import { Bot, Mic, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 import type { ChinChaoInbound, ChinChaoOutbound } from '@/workers/chinChao.protocol';
 
-// Default ONNX build of the local model; the admin can paste another id
-// (Store → Site settings → Local assistant model id).
+// Default ONNX build of the local model (verified on huggingface.co,
+// 2026-12-23): onnx-community/Qwen3.5-4B-ONNX. A newer optimised variant
+// exists (onnx-community/Qwen3.5-4B-ONNX-OPT) – paste it in the admin to
+// switch. The admin can also paste any other id (Store → Site settings).
 const DEFAULT_MODEL = 'onnx-community/Qwen3.5-4B-ONNX';
 
 // Managerial framing for the local assistant.
