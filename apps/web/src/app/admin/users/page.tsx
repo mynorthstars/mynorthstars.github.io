@@ -214,6 +214,8 @@ export default function AdminUsers() {
   const canManageUsers = can(currentUser, 'users.view');
   const canEditPermissions = can(currentUser, 'users.permissions');
   const canSecurity = can(currentUser, 'security.ip_allowlist');
+  const isSupreme = currentUser?.role === 'super_admin';
+  const myBusiness = currentUser?.business || 'group';
 
   const loadUsers = () => {
     setLoading(true);
@@ -525,7 +527,10 @@ export default function AdminUsers() {
             </div>
             {can(currentUser, 'users.create') && (
               <button
-                onClick={() => setCreating(!creating)}
+                onClick={() => {
+                  setCreating(!creating);
+                  setNewBusiness(myBusiness);
+                }}
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm px-5 py-2.5 transition-colors"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" /> {t('addUser')}
@@ -633,25 +638,27 @@ export default function AdminUsers() {
                   >
                     <option value="staff">{t('staff')}</option>
                     <option value="admin">{t('admin')}</option>
-                    <option value="super_admin">{t('superAdmin')}</option>
+                    {isSupreme && <option value="super_admin">{t('superAdmin')}</option>}
                   </select>
                 </div>
-                <div>
-                  <label className="mb-2 block text-sm font-bold text-ocean-700">
-                    {t('business')}
-                  </label>
-                  <select
-                    value={newBusiness}
-                    onChange={(e) => setNewBusiness(e.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-                  >
-                    {UNIT_KEYS.map((key) => (
-                      <option key={key} value={key}>
-                        {UNIT_LABELS[key]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {isSupreme && (
+                  <div>
+                    <label className="mb-2 block text-sm font-bold text-ocean-700">
+                      {t('business')}
+                    </label>
+                    <select
+                      value={newBusiness}
+                      onChange={(e) => setNewBusiness(e.target.value)}
+                      className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    >
+                      {UNIT_KEYS.map((key) => (
+                        <option key={key} value={key}>
+                          {UNIT_LABELS[key]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={creatingBusy}
@@ -825,6 +832,10 @@ export default function AdminUsers() {
                           <td className="px-4 py-3">
                             {leader ? (
                               <AdminBadge tone="gold">{t('superAdmin')}</AdminBadge>
+                            ) : self ? (
+                              <AdminBadge tone="emerald">
+                                {u.role === 'admin' ? t('admin') : t('staff')}
+                              </AdminBadge>
                             ) : (
                               <select
                                 value={u.role}
@@ -866,18 +877,20 @@ export default function AdminUsers() {
                                   dir="ltr"
                                   className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
                                 />
-                                <select
-                                  value={editBusiness}
-                                  onChange={(e) => setEditBusiness(e.target.value)}
-                                  aria-label={t('business')}
-                                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
-                                >
-                                  {UNIT_KEYS.map((key) => (
-                                    <option key={key} value={key}>
-                                      {UNIT_LABELS[key]}
-                                    </option>
-                                  ))}
-                                </select>
+                                {isSupreme && (
+                                  <select
+                                    value={editBusiness}
+                                    onChange={(e) => setEditBusiness(e.target.value)}
+                                    aria-label={t('business')}
+                                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                  >
+                                    {UNIT_KEYS.map((key) => (
+                                      <option key={key} value={key}>
+                                        {UNIT_LABELS[key]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
                                 <input
                                   value={editPhoto}
                                   onChange={(e) => setEditPhoto(e.target.value)}

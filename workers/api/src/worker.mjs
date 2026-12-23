@@ -249,6 +249,33 @@ function can(user, permission) {
   return (user.permissions || []).includes(permission);
 }
 
+/**
+ * Keep channel membership in step with a person's unit and role: guidance
+ * channels are company-wide, department channels belong to one unit, and
+ * Supreme Leaders join every channel.
+ */
+async function syncStaffChannels(DB, userId, business = 'group', role = 'staff') {
+  try {
+    if (role === 'super_admin') {
+      await DB.prepare(
+        'INSERT OR IGNORE INTO staff_thread_members (thread_id, user_id) SELECT id, ? FROM staff_threads'
+      )
+        .bind(userId)
+        .run();
+      return;
+    }
+    await DB.prepare(
+      `INSERT OR IGNORE INTO staff_thread_members (thread_id, user_id)
+       SELECT id, ? FROM staff_threads
+       WHERE type = 'ceo_guidance' OR (type = 'department' AND business = ?)`
+    )
+      .bind(userId, business)
+      .run();
+  } catch {
+    /* chat tables may not exist yet */
+  }
+}
+
 const ADMIN_PATH_PREFIX = '/api/admin/';
 
 // ---------- Helpers ----------
@@ -486,6 +513,7 @@ CREATE TABLE IF NOT EXISTS staff_thread_members (
   thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
   last_read_at TEXT,
+  is_archived INTEGER NOT NULL DEFAULT 0,
   joined_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (thread_id, user_id)
 );
@@ -583,7 +611,8 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
   // CREATE TABLE IF NOT EXISTS does not alter an existing table.
   for (const migration of [
     "ALTER TABLE admin_users ADD COLUMN business TEXT NOT NULL DEFAULT 'group'",
-    'ALTER TABLE staff_threads ADD COLUMN business TEXT'
+    'ALTER TABLE staff_threads ADD COLUMN business TEXT',
+    'ALTER TABLE staff_thread_members ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0'
   ]) {
     try {
       await DB.prepare(migration).run();
@@ -2632,14 +2661,11 @@ export default {
       if (path === '/api/admin/auth/me' && method === 'GET') {
         const accessUser = await getAccessUser(request, env);
         if (accessUser) {
-          return json(
-            {
-              ok: true,
-              user: { id: accessUser.id, email: accessUser.email, role: accessUser.role }
-            },
-            200,
-            corsHeaders
-          );
+          const accessSession = Object.assign({}, accessUser, {
+            business: accessUser.business || 'group'
+          });
+          accessSession.permissions = await permissionsFor(env.ADMIN_DB, accessSession);
+          return json({ ok: true, user: accessSession }, 200, corsHeaders);
         }
         const auth = request.headers.get('authorization') || '';
         const token = auth.replace(/^Bearer\s/i, '').trim();
@@ -2752,8 +2778,10 @@ export default {
           id: accessUser.id,
           email: accessUser.email,
           role: accessUser.role,
+          business: accessUser.business || 'group',
           sessionId: 'access_' + accessUser.id
         };
+        sessionUser.permissions = await permissionsFor(env.ADMIN_DB, sessionUser);
       } else {
         const auth = request.headers.get('authorization') || '';
         const token = auth.replace(/^Bearer\s/i, '').trim();
@@ -2943,6 +2971,17 @@ export default {
           return json({ error: 'invalid_email' }, 400, corsHeaders);
         if (!['super_admin', 'admin', 'staff'].includes(role))
           return json({ error: 'invalid_role' }, 400, corsHeaders);
+        // Only a Supreme Leader can mint another Supreme Leader.
+        if (role === 'super_admin' && sessionUser.role !== 'super_admin') {
+          return json({ error: 'cannot_assign_super_admin' }, 403, corsHeaders);
+        }
+        // Managers can only staff their own unit.
+        if (
+          sessionUser.role !== 'super_admin' &&
+          business !== (sessionUser.business || 'group')
+        ) {
+          return json({ error: 'cannot_assign_business' }, 403, corsHeaders);
+        }
         const existing = await env.ADMIN_DB.prepare('SELECT id FROM admin_users WHERE email = ?')
           .bind(email)
           .first();
@@ -2953,6 +2992,7 @@ export default {
         )
           .bind(id, email, alias_email, name, role, business)
           .run();
+        await syncStaffChannels(env.ADMIN_DB, id, business, role);
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -3003,6 +3043,21 @@ export default {
         if (entries.some(([permission]) => !PERMISSION_KEYS.includes(permission))) {
           return json({ error: 'invalid_permission' }, 400, corsHeaders);
         }
+        // A delegated manager cannot exceed their own authority.
+        if (sessionUser.role !== 'super_admin') {
+          if (roleLevel(target.role) >= roleLevel(sessionUser.role)) {
+            return json({ error: 'cannot_modify_higher_role' }, 403, corsHeaders);
+          }
+          const held = new Set(sessionUser.permissions || []);
+          const overreach = entries.find(([permission, value]) => value && !held.has(permission));
+          if (overreach) {
+            return json(
+              { error: 'cannot_grant_unheld_permission', permission: overreach[0] },
+              403,
+              corsHeaders
+            );
+          }
+        }
         await env.ADMIN_DB.prepare('DELETE FROM user_permissions WHERE user_id = ?')
           .bind(userId)
           .run();
@@ -3039,11 +3094,7 @@ export default {
           .bind(userId)
           .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
-        if (
-          target.role === 'super_admin' &&
-          sessionUser.role === 'super_admin' &&
-          target.id !== sessionUser.id
-        ) {
+        if (target.role === 'super_admin') {
           return json({ error: 'cannot_delete_supreme_leader' }, 403, corsHeaders);
         }
         await env.ADMIN_DB.prepare('DELETE FROM admin_users WHERE id = ?').bind(userId).run();
@@ -3063,7 +3114,7 @@ export default {
         if (!can(sessionUser, 'users.role')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = path.match(/^\/api\/admin\/users\/([^/]+)\/role$/)[1];
         const target = await env.ADMIN_DB.prepare(
-          'SELECT id, email, role FROM admin_users WHERE id = ?'
+          'SELECT id, email, role, business FROM admin_users WHERE id = ?'
         )
           .bind(userId)
           .first();
@@ -3078,11 +3129,16 @@ export default {
         const newRole = String(body.role || '').trim();
         if (!['super_admin', 'admin', 'staff'].includes(newRole))
           return json({ error: 'invalid_role' }, 400, corsHeaders);
+        // Only a Supreme Leader can mint another Supreme Leader.
+        if (newRole === 'super_admin' && sessionUser.role !== 'super_admin') {
+          return json({ error: 'cannot_assign_super_admin' }, 403, corsHeaders);
+        }
         await env.ADMIN_DB.prepare(
           "UPDATE admin_users SET role = ?, updated_at = datetime('now') WHERE id = ?"
         )
           .bind(newRole, userId)
           .run();
+        await syncStaffChannels(env.ADMIN_DB, userId, target.business || 'group', newRole);
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -3934,14 +3990,20 @@ export default {
         if (!can(sessionUser, 'users.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const userId = decodeURIComponent(userUpdateMatch[1]);
         const target = await env.ADMIN_DB.prepare(
-          'SELECT id, email, role, is_active FROM admin_users WHERE id = ?'
+          'SELECT id, email, role, business, is_active FROM admin_users WHERE id = ?'
         )
           .bind(userId)
           .first();
         if (!target) return json({ error: 'user_not_found' }, 404, corsHeaders);
+        // Only a Supreme Leader may modify another Supreme Leader.
+        if (target.role === 'super_admin' && sessionUser.role !== 'super_admin') {
+          return json({ error: 'cannot_modify_supreme_leader' }, 403, corsHeaders);
+        }
         const body = await readBody(request);
         const fields = [];
         const values = [];
+        let assignedBusiness = null;
+        let assignedRole = null;
         if (body.is_active !== undefined) {
           // Accept real booleans / 0|1 only – the string "false" must not activate.
           const active =
@@ -3971,10 +4033,18 @@ export default {
           if (userId === sessionUser.id) {
             return json({ error: 'cannot_change_own_business' }, 403, corsHeaders);
           }
+          // Organisation structure is a Supreme Leader decision.
+          if (sessionUser.role !== 'super_admin') {
+            return json({ error: 'cannot_change_business' }, 403, corsHeaders);
+          }
+          if (target.role === 'super_admin') {
+            return json({ error: 'cannot_change_supreme_leader_business' }, 403, corsHeaders);
+          }
           const unit = String(body.business).trim().toLowerCase();
           if (!BUSINESS_UNITS.includes(unit)) {
             return json({ error: 'invalid_business' }, 400, corsHeaders);
           }
+          assignedBusiness = unit;
           fields.push('business = ?');
           values.push(unit);
         }
@@ -3986,9 +4056,13 @@ export default {
           if (!['super_admin', 'admin', 'staff'].includes(newRole)) {
             return json({ error: 'invalid_role' }, 400, corsHeaders);
           }
+          if (newRole === 'super_admin' && sessionUser.role !== 'super_admin') {
+            return json({ error: 'cannot_assign_super_admin' }, 403, corsHeaders);
+          }
           if (target.role === 'super_admin') {
             return json({ error: 'cannot_change_supreme_leader_role' }, 403, corsHeaders);
           }
+          assignedRole = newRole;
           fields.push('role = ?');
           values.push(newRole);
         }
@@ -4015,6 +4089,26 @@ export default {
         )
           .bind(...values)
           .run();
+        if (assignedBusiness || assignedRole) {
+          if (assignedBusiness) {
+            // Leave department channels of the previous unit.
+            await env.ADMIN_DB.prepare(
+              `DELETE FROM staff_thread_members
+               WHERE user_id = ? AND thread_id IN (
+                 SELECT id FROM staff_threads
+                 WHERE type = 'department' AND business IS NOT NULL AND business <> ?
+               )`
+            )
+              .bind(userId, assignedBusiness)
+              .run();
+          }
+          await syncStaffChannels(
+            env.ADMIN_DB,
+            userId,
+            assignedBusiness || target.business || 'group',
+            assignedRole || target.role
+          );
+        }
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -4188,7 +4282,7 @@ export default {
                 AND (mbr.last_read_at IS NULL OR m.created_at > mbr.last_read_at)) AS unread
            FROM staff_threads th
            JOIN staff_thread_members mbr ON mbr.thread_id = th.id AND mbr.user_id = ?
-           WHERE th.is_archived = 0
+           WHERE mbr.is_archived = 0
            ORDER BY COALESCE(last_message_at, th.updated_at) DESC`
         )
           .bind(sessionUser.id, sessionUser.id, sessionUser.id)
@@ -4349,10 +4443,11 @@ export default {
         }
         const body = await readBody(request).catch(() => ({}));
         const archived = body.archived === false ? 0 : 1;
+        // Archiving is personal: it hides the thread for this member only.
         await env.ADMIN_DB.prepare(
-          "UPDATE staff_threads SET is_archived = ?, updated_at = datetime('now') WHERE id = ?"
+          'UPDATE staff_thread_members SET is_archived = ? WHERE thread_id = ? AND user_id = ?'
         )
-          .bind(archived, threadId)
+          .bind(archived, threadId, sessionUser.id)
           .run();
         await audit(
           env.ADMIN_DB,

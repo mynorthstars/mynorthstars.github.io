@@ -693,3 +693,137 @@ test('permission overrides are validated and saved', async () => {
     ['user_staff', 'audit.view', 0]
   ]);
 });
+
+test('a delegated admin cannot delete a Supreme Leader', async () => {
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, args) => {
+    if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
+      return { results: [{ permission: 'users.delete', allowed: 1 }] };
+    }
+    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+      return { id: args[0], email: 'leader@northstars.my', role: 'super_admin' };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users/admin_leader', { method: 'DELETE', headers: AUTH_HEADER })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_delete_supreme_leader');
+});
+
+test('a delegated admin cannot promote anyone to Supreme Leader', async () => {
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, args) => {
+    if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
+      return { results: [{ permission: 'users.role', allowed: 1 }] };
+    }
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
+      return { id: args[0], email: 'staff@northstars.my', role: 'staff', business: 'travel' };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users/user_staff/role', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ role: 'super_admin' })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_assign_super_admin');
+});
+
+test('a delegated manager cannot grant a permission they do not hold', async () => {
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, args) => {
+    if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
+      return { results: [{ permission: 'users.permissions', allowed: 1 }] };
+    }
+    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+      return { id: args[0], email: 'staff@northstars.my', role: 'staff' };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users/user_staff/permissions', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ overrides: { 'users.role': true } })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_grant_unheld_permission');
+});
+
+test('archiving a chat hides it only for that member', async () => {
+  const updates = [];
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql, args, kind) => {
+    if (
+      sql.includes('SELECT thread_id FROM staff_thread_members WHERE thread_id = ? AND user_id = ?')
+    ) {
+      return { thread_id: args[0] };
+    }
+    if (sql.includes('UPDATE staff_thread_members SET is_archived') && kind === 'run') {
+      updates.push(args.slice());
+      return {};
+    }
+    if (sql.includes('UPDATE staff_threads SET is_archived') && kind === 'run') {
+      updates.push(['THREAD-WIDE']);
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/staff/threads/th1/archive', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ archived: true })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(updates, [[1, 'th1', 'admin_test']]);
+});
+
+test('new staff join their unit channels and guidance automatically', async () => {
+  let createdId = null;
+  const syncs = [];
+  const db = sessionD1({ role: 'super_admin', business: 'group' }, (sql, args, kind) => {
+    if (sql.includes('SELECT id FROM admin_users WHERE email = ?')) return null;
+    if (sql.includes('INSERT INTO admin_users') && kind === 'run') {
+      createdId = args[0];
+      return {};
+    }
+    if (sql.includes('INSERT OR IGNORE INTO staff_thread_members') && kind === 'run') {
+      syncs.push(args.slice());
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        email: 'new@northstars.my',
+        role: 'staff',
+        business: 'ventures'
+      })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(createdId);
+  assert.deepEqual(syncs, [[createdId, 'ventures']]);
+});

@@ -86,8 +86,11 @@ Roles set defaults – `super_admin` (everything, bypasses overrides), `admin`,
 Leaders tick individual permissions on `/admin/users/` (Permissions button);
 overrides can both grant and deny. Nobody can change their own role or
 permissions, a Supreme Leader's permissions cannot be edited, and role changes
-stay super-admin only. The catalogue is `PERMISSION_KEYS` in `worker.mjs`,
-mirrored in `apps/web/src/lib/permissions.ts`.
+stay super-admin only. A delegated manager can never exceed their own
+authority (no granting permissions they do not hold, no promoting anyone to
+Supreme Leader, no deleting or editing a Supreme Leader). The catalogue is
+`PERMISSION_KEYS` in `worker.mjs`, mirrored in
+`apps/web/src/lib/permissions.ts`.
 
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 

@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS staff_thread_members (
   thread_id TEXT NOT NULL REFERENCES staff_threads(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
   last_read_at TEXT,
+  is_archived INTEGER NOT NULL DEFAULT 0,
   joined_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (thread_id, user_id)
 );
