@@ -23,6 +23,8 @@ import {
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
+import { QrCodeView } from '@/components/corporate/qr-code';
+import { qrSvg } from '@/lib/qr';
 
 const TR = {
   ar: {
@@ -67,6 +69,9 @@ const TR = {
     localPaid: 'المسجل',
     diff: 'الفرق',
     noPayouts: 'لا توجد حركات',
+    qrTitle: 'رمز QR',
+    qrHint: 'الصقوا أي رابط (صفحة، منتج، فيديو) لتوليد رمز QR للطباعة أو وسائل التواصل.',
+    qrDownload: 'تنزيل SVG',
     settingsTitle: 'إعدادات الموقع',
     settingsHint:
       'الصقوا كود GA4 أو معرّفه، وكود بكسل ميتا أو معرّفه، ورابط Deploy Hook لإعادة نشر المتجر تلقائيًا بعد تعديل المنتجات. تُقبل الشيفرة الكاملة أو المعرّف فقط.',
@@ -75,6 +80,7 @@ const TR = {
     deployHookLabel: 'رابط إعادة نشر المتجر (Deploy hook)',
     mediaBaseLabel: 'رابط قاعدة صور المنتجات (R2)',
     taxRateLabel: 'نسبة الضريبة SST % (٠ = بدون ضريبة)',
+    venturesVideosLabel: 'فيديوهات صفحة الاستثمار (رابط في كل سطر)',
     saveSettings: 'حفظ',
     settingsSaved: 'تم حفظ الإعدادات',
     testHook: 'اختبار الرابط',
@@ -134,6 +140,9 @@ const TR = {
     localPaid: 'Recorded',
     diff: 'Diff',
     noPayouts: 'No transactions',
+    qrTitle: 'QR code',
+    qrHint: 'Paste any URL (page, product, video) to get a printable QR code for social media.',
+    qrDownload: 'Download SVG',
     settingsTitle: 'Site settings',
     settingsHint:
       'Paste the GA4 snippet or id, the Meta pixel snippet or id, and the deploy hook that rebuilds the store after product edits. The full snippet or just the id is accepted.',
@@ -142,6 +151,7 @@ const TR = {
     deployHookLabel: 'Store deploy hook',
     mediaBaseLabel: 'Product image base URL (R2)',
     taxRateLabel: 'SST rate % (0 = no tax)',
+    venturesVideosLabel: 'Ventures page videos (one URL per line)',
     saveSettings: 'Save',
     settingsSaved: 'Settings saved',
     testHook: 'Test hook',
@@ -225,11 +235,13 @@ export default function AdminEcommerce() {
   const [reconBusy, setReconBusy] = useState(false);
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutsBusy, setPayoutsBusy] = useState(false);
+  const [qrUrl, setQrUrl] = useState('https://northstars.my/ecommerce/');
   const [ga4Input, setGa4Input] = useState('');
   const [metaInput, setMetaInput] = useState('');
   const [hookInput, setHookInput] = useState('');
   const [mediaInput, setMediaInput] = useState('');
   const [taxInput, setTaxInput] = useState('');
+  const [videosInput, setVideosInput] = useState('');
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsFlash, setSettingsFlash] = useState('');
 
@@ -271,6 +283,7 @@ export default function AdminEcommerce() {
         setHookInput(data.deployHook || '');
         setMediaInput(data.mediaBase || '');
         setTaxInput(data.taxRate || '');
+        setVideosInput(data.venturesVideos || '');
       })
       .catch(() => {});
   }, [user]);
@@ -287,7 +300,8 @@ export default function AdminEcommerce() {
           metaPixel: metaInput,
           deployHook: hookInput,
           mediaBase: mediaInput,
-          taxRate: taxInput
+          taxRate: taxInput,
+          venturesVideos: videosInput
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -352,6 +366,19 @@ export default function AdminEcommerce() {
     } finally {
       setPayoutsBusy(false);
     }
+  };
+
+  const downloadQr = () => {
+    const svg = qrSvg(qrUrl);
+    if (!svg) return;
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'northstar-qr.svg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
   };
 
   const handleLogout = async () => {
@@ -722,6 +749,29 @@ export default function AdminEcommerce() {
               )}
             </div>
 
+            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <h3 className="mb-1 font-display text-lg font-bold text-ocean-700">{t('qrTitle')}</h3>
+              <p className="mb-4 text-xs text-ocean-400">{t('qrHint')}</p>
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="min-w-60 flex-1">
+                  <input
+                    value={qrUrl}
+                    onChange={(e) => setQrUrl(e.target.value)}
+                    dir="ltr"
+                    aria-label={t('qrTitle')}
+                    className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                  <button
+                    onClick={downloadQr}
+                    className="mt-2 rounded-full border border-emerald-200 px-5 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                  >
+                    {t('qrDownload')}
+                  </button>
+                </div>
+                <QrCodeView text={qrUrl} size={140} label={qrUrl} />
+              </div>
+            </div>
+
             {canSettings && (
               <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
                 <h3 className="mb-1 font-display text-lg font-bold text-ocean-700">
@@ -772,6 +822,15 @@ export default function AdminEcommerce() {
                     aria-label={t('taxRateLabel')}
                     dir="ltr"
                     className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                  <textarea
+                    value={videosInput}
+                    onChange={(e) => setVideosInput(e.target.value)}
+                    placeholder={t('venturesVideosLabel')}
+                    aria-label={t('venturesVideosLabel')}
+                    rows={3}
+                    dir="ltr"
+                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -6,6 +6,8 @@ import { CheckCircle2, Clock, Package, Printer, Truck, XCircle } from 'lucide-re
 
 import { translate, type Locale } from '@northstars/i18n';
 
+import { QrCodeView } from '@/components/corporate/qr-code';
+
 import {
   fetchStoreOrder,
   requestOrderReturn,
@@ -148,6 +150,11 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
 
   const money = (cents: number) => ((cents || 0) / 100).toLocaleString('en-US');
   const paid = order ? order.paymentStatus === 'paid' : false;
+  const trackingUrl = order
+    ? 'https://northstars.my/ecommerce/order/?ref=' +
+      encodeURIComponent(order.ref) +
+      (order.email ? '&email=' + encodeURIComponent(order.email) : '')
+    : '';
   const returnStatusLabel = (status: string) =>
     status === 'approved'
       ? 'موافق عليه'
@@ -256,6 +263,12 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 <p className="text-sm text-ocean-400" dir="ltr">
                   {order.ref}
                   {order.at ? ' · ' + new Date(order.at).toLocaleString(locale) : ''}
+                </p>
+              </div>
+              <div className="ms-auto hidden text-center sm:block">
+                <QrCodeView text={trackingUrl} size={72} label={t('امسحوا لمتابعة الطلب')} />
+                <p className="mt-1 max-w-20 text-[10px] leading-tight text-ocean-400">
+                  {t('امسحوا لمتابعة الطلب')}
                 </p>
               </div>
             </div>

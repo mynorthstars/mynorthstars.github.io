@@ -16,8 +16,7 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
 import { VenturesLeadForm } from '@/components/corporate/ventures-lead-form';
-import { VideoEmbed } from '@/components/corporate/video-embed';
-import { VENTURES_VIDEOS } from '@/data/venturesMedia';
+import { VenturesVideos } from '@/components/corporate/ventures-videos';
 
 const VENTURES_EMAILS = EMAILS.ventures;
 
@@ -182,24 +181,8 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
               </ul>
             </section>
 
-            {/* Videos – only when a link is configured in venturesMedia.ts */}
-            {VENTURES_VIDEOS.length > 0 && (
-              <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
-                <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
-                  {t('فيديوهاتنا')}
-                </h2>
-                <div className="space-y-6">
-                  {VENTURES_VIDEOS.map((video) => (
-                    <figure key={video.url}>
-                      <VideoEmbed url={video.url} title={t(video.title)} poster={video.poster} />
-                      <figcaption className="mt-2 text-sm font-bold text-ocean-600">
-                        {t(video.title)}
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            )}
+            {/* Videos – admin-managed links (Store → Site settings) */}
+            <VenturesVideos locale={locale} />
 
             {/* Contact */}
             <section className="rounded-2xl bg-ocean-700 p-8 text-white md:p-10">

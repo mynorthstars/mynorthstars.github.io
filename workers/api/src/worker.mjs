@@ -3650,7 +3650,14 @@ export default {
     if (path === '/api/site-config' && method === 'GET') {
       const ga4 = await env.ORDERS.get('config:analytics_ga4');
       const metaPixel = await env.ORDERS.get('config:analytics_meta_pixel');
-      return json({ ga4: ga4 || '', metaPixel: metaPixel || '' }, 200, {
+      let venturesVideos = [];
+      try {
+        const parsed = JSON.parse((await env.ORDERS.get('config:ventures_videos')) || '[]');
+        if (Array.isArray(parsed)) venturesVideos = parsed.filter((item) => typeof item === 'string');
+      } catch {
+        /* malformed config – no videos */
+      }
+      return json({ ga4: ga4 || '', metaPixel: metaPixel || '', venturesVideos }, 200, {
         ...corsHeaders,
         'Cache-Control': 'public, max-age=300'
       });
@@ -5646,13 +5653,21 @@ export default {
       // ----- Site settings (analytics ids, deploy hook, media base) -----
       if (path === '/api/admin/settings' && method === 'GET') {
         if (!can(sessionUser, 'settings.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        let videosText = '';
+        try {
+          const parsed = JSON.parse((await env.ORDERS.get('config:ventures_videos')) || '[]');
+          if (Array.isArray(parsed)) videosText = parsed.join('\n');
+        } catch {
+          /* malformed config – empty field */
+        }
         return json(
           {
             ga4: (await env.ORDERS.get('config:analytics_ga4')) || '',
             metaPixel: (await env.ORDERS.get('config:analytics_meta_pixel')) || '',
             deployHook: (await env.ORDERS.get('config:pages_deploy_hook')) || '',
             mediaBase: (await env.ORDERS.get('config:media_base_url')) || '',
-            taxRate: (await env.ORDERS.get('config:store_tax_rate')) || ''
+            taxRate: (await env.ORDERS.get('config:store_tax_rate')) || '',
+            venturesVideos: videosText
           },
           200,
           corsHeaders
@@ -5701,6 +5716,17 @@ export default {
             return json({ error: 'invalid_tax_rate' }, 400, corsHeaders);
           }
           await save('config:store_tax_rate', rate > 0 ? String(rate) : '');
+        }
+        if (body.venturesVideos !== undefined) {
+          const lines = String(body.venturesVideos || '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .slice(0, 5);
+          for (const line of lines) {
+            if (!/^https:\/\//.test(line)) return json({ error: 'invalid_video_url' }, 400, corsHeaders);
+          }
+          await save('config:ventures_videos', lines.length ? JSON.stringify(lines) : '');
         }
         await audit(
           env.ADMIN_DB,

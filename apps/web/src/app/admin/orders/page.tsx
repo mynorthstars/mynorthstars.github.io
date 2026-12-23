@@ -33,6 +33,7 @@ import {
 } from '@/components/admin/admin-shell';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import { normalizePhone } from '@/lib/phone';
+import { qrSvg } from '@/lib/qr';
 
 const TR = {
   ar: {
@@ -1919,6 +1920,12 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
   ]
     .filter(Boolean)
     .join(', ');
+  // The QR opens the buyer's order page (ref + email lookup) on a phone.
+  const orderUrl =
+    'https://northstars.my/ecommerce/order/?ref=' +
+    encodeURIComponent(order.ref) +
+    (order.email ? '&email=' + encodeURIComponent(order.email) : '');
+  const qrMarkup = qrSvg(orderUrl, { margin: 2 }) || '';
   win.document.write(`<!doctype html><html dir="${dir}" lang="${lang}"><head><meta charset="utf-8">
 <title>${esc(order.ref)}</title>
 <style>
@@ -1930,12 +1937,18 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
   th,td{text-align:start;padding:8px 6px;border-bottom:1px solid #eef4f1;font-size:14px}
   .qty{text-align:center;font-weight:700}
   .sign{margin-top:40px;display:flex;justify-content:space-between;font-size:12px;color:#678}
+  .qr svg{width:90px;height:90px}
   @media print{ body{margin:12mm} .noprint{display:none} }
 </style></head><body>
-  <h1>NorthStar eCommerce</h1>
-  <p class="muted">northstars.my · e.sales@northstars.my</p>
-  <h2 style="font-size:16px;margin-top:18px">${lang === 'ar' ? 'بوليصة تجهيز / تعبئة' : 'Packing slip'} · ${esc(order.ref)}</h2>
-  <p class="muted">${esc(order.at ? new Date(order.at).toLocaleString('en-GB') : '')}</p>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+    <div>
+      <h1>NorthStar eCommerce</h1>
+      <p class="muted">northstars.my · e.sales@northstars.my</p>
+      <h2 style="font-size:16px;margin-top:18px">${lang === 'ar' ? 'بوليصة تجهيز / تعبئة' : 'Packing slip'} · ${esc(order.ref)}</h2>
+      <p class="muted">${esc(order.at ? new Date(order.at).toLocaleString('en-GB') : '')}</p>
+    </div>
+    <div class="qr">${qrMarkup}</div>
+  </div>
   <div class="box"><strong>${lang === 'ar' ? 'الشحن إلى' : 'Ship to'}</strong><br>${esc(address || '-')}</div>
   <table><thead><tr><th>${lang === 'ar' ? 'المنتج' : 'Item'}</th><th class="qty">${lang === 'ar' ? 'الكمية' : 'Qty'}</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="sign"><span>${lang === 'ar' ? 'توقيع المجهّز' : 'Packed by'}: ____________________</span><span>${new Date().toLocaleDateString('en-GB')}</span></div>

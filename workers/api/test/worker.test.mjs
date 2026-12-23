@@ -2127,7 +2127,8 @@ test('analytics ids are extracted from pasted snippets and published', async () 
       body: jsonBody({
         ga4: "<script async src='https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ'></script>",
         metaPixel: "fbq('init', '123456789012345');",
-        deployHook: 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc'
+        deployHook: 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc',
+        venturesVideos: 'https://www.youtube.com/watch?v=abc123XYZ\nhttps://vimeo.com/123456789'
       })
     })
   );
@@ -2144,6 +2145,10 @@ test('analytics ids are extracted from pasted snippets and published', async () 
   assert.equal(data.ga4, 'G-ABC123XYZ');
   assert.equal(data.metaPixel, '123456789012345');
   assert.equal(data.deployHook, undefined, 'the hook is never public');
+  assert.deepEqual(data.venturesVideos, [
+    'https://www.youtube.com/watch?v=abc123XYZ',
+    'https://vimeo.com/123456789'
+  ]);
 });
 
 test('a catalogue change fires the deploy hook once per minute', async () => {
