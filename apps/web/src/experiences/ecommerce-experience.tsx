@@ -10,6 +10,7 @@ import {
   Milk,
   Package,
   Phone,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Store,
@@ -296,39 +297,49 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- Shop ---------- */}
-        <section id="products" className="scroll-mt-24 bg-sand-50 py-12 md:py-16">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <div>
+        <section
+          id="products"
+          className="relative scroll-mt-24 overflow-hidden bg-sand-50 py-14 md:py-20"
+        >
+          <div
+            className="pointer-events-none absolute -start-24 top-16 h-72 w-72 rounded-full bg-emerald-100/50 blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -end-20 top-40 h-80 w-80 rounded-full bg-gold-100/60 blur-3xl"
+            aria-hidden="true"
+          />
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-8 flex flex-col gap-6 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-3xl">
                 <p
-                  className="font-display text-[11px] font-black uppercase tracking-widest text-gold-600"
+                  className="inline-flex items-center gap-2 rounded-full border border-gold-200/80 bg-white/85 px-4 py-2 font-display text-[11px] font-black uppercase tracking-[0.2em] text-gold-600 shadow-sm backdrop-blur"
                   dir="ltr"
                 >
+                  <Store className="h-3.5 w-3.5" aria-hidden="true" />
                   Alyafie Online Store
                 </p>
-                <h2 className="mt-1 font-display text-2xl font-black text-ocean-800 md:text-3xl">
+                <h2 className="mt-4 font-display text-4xl font-black leading-[1.1] tracking-tight text-ocean-900 sm:text-5xl">
                   {t('منتجات المتجر')}
                 </h2>
-                <p className="mt-2 max-w-2xl text-base font-medium leading-relaxed text-ocean-600">
+                <p className="mt-3 max-w-2xl text-base font-medium leading-relaxed text-ocean-600 sm:text-lg">
                   {t('أسعار واضحة ومخزون محدّث لحظيًا — أضيفوا ما يعجبكم إلى السلة ثم أكملوا الدفع.')}
                 </p>
               </div>
+              <div className="hidden shrink-0 flex-wrap items-center gap-2.5 sm:flex lg:justify-end">
+                <span className="inline-flex items-center gap-2 rounded-2xl border border-sand-200 bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  {t('دفع آمن عبر Stripe')}
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-2xl border border-sand-200 bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
+                  <Truck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  {t('شحن إلى جميع أنحاء ماليزيا')}
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-3xl border border-sand-200 bg-white p-5 shadow-[0_18px_45px_-30px_rgba(13,18,48,0.35)] sm:p-7">
+            <div className="overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-[0_35px_80px_-48px_rgba(13,18,48,0.45)] ring-1 ring-sand-200/70">
               <StoreProductGrid locale={locale} />
-              <p className="mt-5 text-sm font-medium text-ocean-600">
-                {t('دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو')}{' '}
-                <a
-                  className="font-bold text-emerald-700 underline underline-offset-2"
-                  href={WHATSAPP}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {t('اطلبوا عبر واتساب')}
-                </a>
-                .
-              </p>
             </div>
 
             {/* Cart – only rendered once something is in it */}

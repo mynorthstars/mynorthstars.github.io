@@ -75,6 +75,26 @@ Corporate composition lives in the app (`apps/web/src/components/corporate`):
   `usePathname()` via `businessForPath()` (URL is the source of truth).
 - `BusinessPageHeader` – business brand, navigation and CTA inside the workspace.
 
+### Storefront pattern (`apps/web/src/experiences`)
+
+The eCommerce shop (`/ecommerce/#products`) uses a modern storefront shell:
+
+- `StoreShopBar` – search, saved-items toggle and sort control in the top row;
+  horizontally scrollable category chips, checkbox filter chips and tag chips below;
+  result count and reset-filters action in the footer of the bar. Checkbox inputs use
+  invisible overlays on the full chip so both keyboard and pointer clicks work while
+  preserving real checkbox semantics.
+- `StoreProductGrid` – 4:3 image cards with overlay badges and heart buttons,
+  line-clamped copy, labelled add-to-cart buttons, gradient placeholders when a
+  product has no image, inline restock notification for sold-out items, an illustrated
+  empty state and a payment/shipping footer.
+- `EcommerceExperience` wraps the shop in a rounded white surface with a soft ring and
+  shadow on the `bg-sand-50` section, with ambient emerald/gold glows and trust badges
+  in the section header.
+- Keep existing accessible names for controls and card headings: the store E2E suite
+  (`e2e/store.spec.ts`) selects filters, sort and wishlist actions by role/name and
+  asserts the product heading order.
+
 ## 5. Internationalisation
 
 Same model as the legacy site: Arabic is the source, dictionary keys are the
