@@ -15,13 +15,13 @@ export const FALLBACK_CONFIG_VERSION = '1.0';
 
 /** Models tried in order; first available one wins. */
 export const FALLBACK_MODELS = [
-  '@cf/mistral/mistral-7b-instruct-v0.1',
-  '@cf/meta/llama-3.1-8b-instruct',
-  '@cf/meta/llama-3.3-70b-instruct'
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+  '@cf/mistralai/mistral-small-3.1-24b-instruct'
 ];
 
 /** Current active model (must be in FALLBACK_MODELS). */
-export const FALLBACK_ACTIVE_MODEL = '@cf/mistral/mistral-7b-instruct-v0.1';
+export const FALLBACK_ACTIVE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 /** Full system prompt — self-contained copy for fallback use. */
 export const FALLBACK_SYSTEM_PROMPT = `أنت «خادم زربيان» (Khadem Zurbian)، مساعد الباقات والدفع المباشر في NorthStar Travel (نورث ستار للسياحة والسفر) في ماليزيا.

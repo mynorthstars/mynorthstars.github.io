@@ -6,7 +6,7 @@ import { Loader2, MapPin, MessageCircle, Send, X } from 'lucide-react';
 
 import { localizePath } from '@northstars/i18n';
 
-import { FALLBACK_SYSTEM_PROMPT } from '@/data/chinChaoFallbackConfig';
+import { buildSystemPrompt } from '@/data/chinChaoPrompt';
 import {
   isExplicitNavigationRequest,
   splitGoTag,
@@ -198,7 +198,10 @@ export function ChinChaoChat() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: [{ role: 'system', content: FALLBACK_SYSTEM_PROMPT }, ...turns]
+          messages: [
+            { role: 'system', content: buildSystemPrompt() },
+            ...turns.slice(-10)
+          ]
         })
       });
       const data = await res.json().catch(() => ({}));

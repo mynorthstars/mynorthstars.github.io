@@ -97,7 +97,7 @@ Always say:
 2. Message added to chat state
 3. `findPackagesFuzzy(content)` computes matching packages for capsules
 4. Message sent to `POST https://northstars.my/api/chin-chao`
-5. Server adds system prompt, calls Workers AI (`mistral-7b-instruct-v0.1`)
+5. Server keeps the system prompt, trims the turns, calls Workers AI (`llama-3.3-70b-instruct-fp8-fast`)
 6. Response parsed via `splitGoTag()` — removes `[GO:<id>]` tags, extracts navigation target
 7. Assistant message displayed with:
    - Package chips (from `findPackagesInText`)
@@ -107,10 +107,11 @@ Always say:
 
 ### Workers AI Model
 
-- **Active:** `@cf/mistral/mistral-7b-instruct-v0.1`
-- **Fallbacks (in `chinChaoFallbackConfig.ts`):** `@cf/meta/llama-3.1-8b-instruct`, `@cf/meta/llama-3.3-70b-instruct`
-- **Max tokens:** 300
-- **Roles must alternate:** system → user → assistant → user → ... (the initial assistant greeting is skipped when building API turns)
+- **Active:** `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
+- **Fallbacks (in `chinChaoFallbackConfig.ts`):** `@cf/mistralai/mistral-small-3.1-24b-instruct`, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
+- **Max tokens:** 400, temperature 0.2
+- **System prompt is always kept:** only the conversation turns are trimmed (last 10)
+- **Roles:** system → user → assistant → user → ... (the initial assistant greeting is skipped when building API turns)
 
 ### Payment Buttons
 
@@ -135,6 +136,6 @@ Clicking a capsule calls `send("I want: [package name]")` which:
 ## Maintenance Notes
 
 - To add a new package: edit `apps/web/src/data/packages.ts` (name, price, Stripe URLs)
-- To change system prompt: edit `apps/web/src/data/chinChaoPrompt.ts` AND `apps/web/src/data/chinChaoFallbackConfig.ts` (keep both in sync)
+- To change system prompt: edit `apps/web/src/data/chinChaoPrompt.ts` (the live prompt). `chinChaoFallbackConfig.ts` is a static backup and is not used at runtime.
 - To change Workers AI model: update `workers/api/src/worker.mjs` and `chinChaoFallbackConfig.ts`
 - To deploy: push to `origin/main` (triggers Cloudflare Pages) + `wrangler deploy` in `workers/api/`

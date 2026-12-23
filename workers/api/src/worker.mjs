@@ -2430,17 +2430,26 @@ export default {
       try {
         const body = await readBody(request);
         const raw = Array.isArray(body.messages) ? body.messages : [];
-        const messages = raw
+        const clean = raw
           .filter((m) => m && typeof m.content === 'string')
-          .slice(-12)
           .map((m) => ({
             role: ['system', 'assistant', 'user'].includes(m.role) ? m.role : 'user',
             content: String(m.content).slice(0, 4000)
           }));
-        if (!messages.length) return json({ error: 'missing_messages' }, 400, corsHeaders);
-        const response = await env.AI.run('@cf/mistral/mistral-7b-instruct-v0.1', {
+        // Keep the system prompt even in long conversations; only the turns are
+        // trimmed (the old code dropped the system message after 12 messages).
+        const system = clean
+          .filter((m) => m.role === 'system')
+          .map((m) => m.content)
+          .join('\n\n')
+          .slice(0, 8000);
+        const turns = clean.filter((m) => m.role !== 'system').slice(-10);
+        if (!turns.length) return json({ error: 'missing_messages' }, 400, corsHeaders);
+        const messages = system ? [{ role: 'system', content: system }, ...turns] : turns;
+        const response = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
           messages,
-          max_tokens: 300
+          max_tokens: 300,
+          temperature: 0.2
         });
         // Counting is best-effort: never fail a valid reply because KV is down.
         try {
@@ -2448,7 +2457,11 @@ export default {
         } catch {
           /* counter optional */
         }
-        return json({ ok: true, reply: (response && response.response) || '' }, 200, corsHeaders);
+        return json(
+          { ok: true, reply: String((response && response.response) || '').trim() },
+          200,
+          corsHeaders
+        );
       } catch (err) {
         return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
       }
