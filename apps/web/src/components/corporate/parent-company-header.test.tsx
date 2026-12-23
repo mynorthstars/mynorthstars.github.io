@@ -35,7 +35,7 @@ describe('ParentCompanyHeader', () => {
       </LanguageProvider>
     );
 
-    expect(screen.getByText('NorthStars Group')).toBeInTheDocument();
+    expect(screen.getByText('NorthStars by Alyafie Group')).toBeInTheDocument();
     expect(screen.getByText('TRAVEL · ECOMMERCE · VENTURES')).toBeInTheDocument();
     // no booking/shop CTA at the parent level
     expect(screen.queryByText(/احجز|تسوّق|ابدأ شراكتك/)).toBeNull();

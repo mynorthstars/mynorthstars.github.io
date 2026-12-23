@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const WORKER_SOURCE = new URL('../../src/worker.mjs', import.meta.url);
+const SEED_SOURCE = new URL('../../src/heritageSeed.mjs', import.meta.url);
 
 export function createMockKV(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -34,9 +35,14 @@ export function createMockKV(initial = {}) {
 export async function loadWorker({ kv = createMockKV(), bindings = {}, fetchMock } = {}) {
   // The Worker is an ES module (`export default { fetch, scheduled }`), but a VM
   // context runs plain scripts – swap the export for a global and read it back.
-  const source = (await readFile(WORKER_SOURCE, 'utf8')).replace(
-    /^export default/m,
-    'var __workerModule ='
+  // The heritage seed is a separate ES module: it is evaluated first and the
+  // worker's import line is dropped (wrangler bundles it normally).
+  const source = (await readFile(WORKER_SOURCE, 'utf8'))
+    .replace(/^import \{ HERITAGE_SEED \} from '\.\/heritageSeed\.mjs';\s*$/m, '')
+    .replace(/^export default/m, 'var __workerModule =');
+  const seedSource = (await readFile(SEED_SOURCE, 'utf8')).replace(
+    /^export const HERITAGE_SEED =/m,
+    'var HERITAGE_SEED ='
   );
 
   const sandbox = {
@@ -59,6 +65,7 @@ export async function loadWorker({ kv = createMockKV(), bindings = {}, fetchMock
   sandbox.globalThis = sandbox;
 
   const context = vm.createContext(sandbox);
+  vm.runInContext(seedSource, context, { filename: 'heritageSeed.mjs' });
   vm.runInContext(source, context, { filename: 'worker.mjs' });
 
   const workerModule = context.__workerModule;

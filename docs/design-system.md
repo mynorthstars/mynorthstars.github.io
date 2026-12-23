@@ -1,12 +1,12 @@
-# NorthStars Group Design System
+# NorthStars by Alyafie Group Design System
 
 Status: Phase 2 of the Next.js migration (`migration/nextjs`)
-Owner: NorthStars Group · Applies to: `apps/web` and every `@northstars/*` package
+Owner: NorthStars by Alyafie Group · Applies to: `apps/web` and every `@northstars/*` package
 
 The design system encodes the corporate hierarchy once and reuses it everywhere:
 
 ```
-NorthStars Group            ← parent identity (never a tab)
+NorthStars by Alyafie Group            ← parent identity (never a tab)
 ├── NorthStar Travel        ← sibling business
 ├── NorthStar eCommerce     ← sibling business
 └── NorthStar Ventures      ← sibling business
@@ -48,7 +48,7 @@ Typography is Arabic-first: Cairo for display, Tajawal for body, loaded with
 ```ts
 import { GROUP, BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
 
-GROUP.name                       // 'NorthStars Group'
+GROUP.name                       // 'NorthStars by Alyafie Group'
 BUSINESSES.travel.name           // 'NorthStar Travel'
 BUSINESS_ORDER                  // ['travel', 'ecommerce', 'ventures'] – Travel first
 businessForPath('/ecommerce/')   // 'ecommerce'

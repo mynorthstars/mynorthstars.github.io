@@ -11,7 +11,7 @@ Every admin account belongs to exactly one unit (`admin_users.business`):
 
 | Unit | Key | Covers |
 | --- | --- | --- |
-| NorthStars Group | `group` | Parent company, shared/legal pages, automated reports |
+| NorthStars by Alyafie Group | `group` | Parent company, shared/legal pages, automated reports |
 | NorthStar Travel | `travel` | Travel site, bookings, travel stock |
 | NorthStar eCommerce | `ecommerce` | Store, orders, eCommerce stock |
 | NorthStar Ventures | `ventures` | Partnerships, consulting, ventures |

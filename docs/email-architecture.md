@@ -1,4 +1,4 @@
-# Email architecture – NorthStars Group
+# Email architecture – NorthStars by Alyafie Group
 
 Every business owns its own `info`, `sales` and `contact` mailbox. Staff are
 added only to the Zoho group for the business they work for, so mail from one
@@ -9,7 +9,7 @@ parent inbox for shared/company mail and automated reports.
 
 | Business            | info                   | sales                  | contact                  |
 | ------------------- | ---------------------- | ---------------------- | ------------------------ |
-| NorthStars Group    | `group@northstars.my`  | `group@northstars.my`  | `contact@northstars.my`  |
+| NorthStars by Alyafie Group    | `group@northstars.my`  | `group@northstars.my`  | `contact@northstars.my`  |
 | NorthStar Travel    | `t.info@northstars.my` | `t.sales@northstars.my` | `t.contact@northstars.my` |
 | NorthStar eCommerce | `e.info@northstars.my` | `e.sales@northstars.my` | `e.contact@northstars.my` |
 | NorthStar Ventures  | `v.info@northstars.my` | `v.sales@northstars.my` | `v.contact@northstars.my` |

@@ -1,18 +1,18 @@
-# NorthStars Group – Company Structure (as stated by the owner)
+# NorthStars by Alyafie Group – Company Structure (as stated by the owner)
 
 Recorded: 2026-12-21 · Source: the owner's instructions in this project chat.
 This is the authoritative description of the group hierarchy.
 
 ## Apex
 
-**NorthStars Group** is the mother company and sits at the top (apex).
+**NorthStars by Alyafie Group** is the mother company and sits at the top (apex).
 - **Owner & CEO: Yusof Nasir Al-Bangurama, BBA** – Founder and Chief Executive Officer (CEO).
 - There is no ambiguity about who is in charge: Yusof is the boss of the group.
 - The group has no "Book now" button – that is a Travel property, not a group property.
 
 ## Three sub-groups (threads)
 
-Under NorthStars Group, three companies, each on its own path:
+Under NorthStars by Alyafie Group, three companies, each on its own path:
 
 | Sub-group | Path | What it does |
 | --- | --- | --- |
@@ -36,6 +36,6 @@ Related brand names:
 ## Where this is reflected
 
 - `/group/` – public page with the hierarchy and the CEO's note ("كلمة الرئيس التنفيذي").
-- Header of the site: "NorthStars Group" apex brand with the three threads beneath it.
+- Header of the site: "NorthStars by Alyafie Group" apex brand with the three threads beneath it.
 - `docs/access-control.md` – staff units, roles and permissions.
 - `agent.md`, `PENDING.md`, `USED_SERVICES.md` – internal records for future work.

@@ -1,4 +1,4 @@
-﻿// Phase 4.2 – Travel layout, navigation and shared shell.
+// Phase 4.2 – Travel layout, navigation and shared shell.
 // Runs at desktop, tablet and mobile viewports (projects).
 import { expect, test } from '@playwright/test';
 
@@ -15,7 +15,7 @@ test.describe('Travel shell', () => {
   test('keeps the corporate header and the active Travel tab', async ({ page }) => {
     await page.goto('/');
     const parent = page.locator('header').first();
-    await expect(parent.getByText('NorthStars Group')).toBeVisible();
+    await expect(parent.getByText('NorthStars by Alyafie Group')).toBeVisible();
     await expect(page.getByRole('link', { name: /NorthStar Travel/ }).first()).toHaveAttribute(
       'aria-current',
       'page'

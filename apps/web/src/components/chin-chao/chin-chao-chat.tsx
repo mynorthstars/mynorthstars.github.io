@@ -163,15 +163,15 @@ const GREETING_REPLY = {
 const LEADER_REPLY = {
   ar: {
     yusof:
-      'Yusof Nasir Al-Bangurama هو المؤسس والرئيس التنفيذي (CEO) لمجموعة نورث ستار. البريد: yusof@northstars.my',
+      'Yusof Nasir Al-Bangurama هو المؤسس والرئيس التنفيذي (CEO) لـ NorthStars by Alyafie Group. البريد: yusof@northstars.my',
     maryam:
-      'Maryam Nasir هي قائدة أعلى (Super Admin) في مجموعة نورث ستار. البريد: maryam@northstars.my'
+      'Maryam Nasir هي قائدة أعلى (Super Admin) في NorthStars by Alyafie Group. البريد: maryam@northstars.my'
   },
   en: {
     yusof:
-      'Yusof Nasir Al-Bangurama is the Founder & CEO of NorthStars Group. Email: yusof@northstars.my',
+      'Yusof Nasir Al-Bangurama is the Founder & CEO of NorthStars by Alyafie Group. Email: yusof@northstars.my',
     maryam:
-      'Maryam Nasir is a Supreme Leader (Super Admin) at NorthStars Group. Email: maryam@northstars.my'
+      'Maryam Nasir is a Supreme Leader (Super Admin) at NorthStars by Alyafie Group. Email: maryam@northstars.my'
   }
 };
 

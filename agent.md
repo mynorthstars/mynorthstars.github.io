@@ -12,11 +12,11 @@ It must NEVER contain secrets – only where to find them.
 
 ## Project
 
-**NorthStars Group** – multi-business website for an Arabic-first group based in
+**NorthStars by Alyafie Group** – multi-business website for an Arabic-first group based in
 Kuala Lumpur, Malaysia. Live: https://northstars.my (Cloudflare Pages).
 Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
 
-**Group structure:** the mother company **NorthStars Group** is owned and led by
+**Group structure:** the mother company **NorthStars by Alyafie Group** is owned and led by
 **Yusof Nasir Al-Bangurama** (founder & CEO) and owns three businesses with
 independent revenue:
 

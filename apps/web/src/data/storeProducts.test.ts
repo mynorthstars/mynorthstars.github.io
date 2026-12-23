@@ -13,11 +13,13 @@ import {
 } from './storeProducts';
 
 describe('store products', () => {
-  it('has unique ids, positive prices and Stripe links', () => {
+  it('has unique ids, positive prices and a payment or product link', () => {
     expect(new Set(STORE_PRODUCTS.map((p) => p.id)).size).toBe(STORE_PRODUCTS.length);
     STORE_PRODUCTS.forEach((p) => {
       expect(p.priceMyr).toBeGreaterThan(0);
-      expect(p.link).toMatch(/^https:\/\/buy\.stripe\.com\//);
+      // Soy milk uses fixed Stripe links; the heritage range sells through the
+      // cart and points at its own product page.
+      expect(p.link).toMatch(/^(https:\/\/buy\.stripe\.com\/|\/products\/)/);
     });
   });
 

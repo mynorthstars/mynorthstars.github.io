@@ -536,7 +536,9 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                     NorthStar eCommerce
                   </p>
                   <p dir="ltr">e.sales@northstars.my · northstars.my</p>
-                  <p className="mt-1">{t('البائع')}: NorthStars Group, Kuala Lumpur, Malaysia</p>
+                  <p className="mt-1">
+                    {t('البائع')}: NorthStars by Alyafie Group, Kuala Lumpur, Malaysia
+                  </p>
                 </div>
                 <div className="text-end">
                   <p>

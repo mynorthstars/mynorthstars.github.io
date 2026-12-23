@@ -14,12 +14,17 @@ export function CorporateFooter() {
   return (
     <footer className="border-t border-emerald-100 bg-sand-100 text-xs text-ocean-400">
       <Container className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
-        <span>© {year} NorthStars Group</span>
-        <nav aria-label="NorthStars Group">
+        <div className="flex flex-col gap-1">
+          <span>© {year} NorthStars by Alyafie Group</span>
+          <span className="text-ocean-400/90">
+            {t('نورث ستارز علامة تجارية معتمدة من مجموعة اليافعي')}
+          </span>
+        </div>
+        <nav aria-label="NorthStars by Alyafie Group">
           <ul className="flex list-none flex-wrap items-center gap-x-4 gap-y-1">
             <li>
               <Link href={localizePath(GROUP.href, locale)} className="hover:text-emerald-600">
-                NorthStars Group
+                NorthStars by Alyafie Group
               </Link>
             </li>
             {BUSINESS_ORDER.map((key) => (

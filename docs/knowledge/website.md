@@ -3,21 +3,21 @@
 > Generated from the website data by `vaultMarkdown()`. Do not edit by hand –
 > run `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault` to refresh.
 
-## NorthStars Group
+## NorthStars by Alyafie Group
 
 - id: `company`
 - tags: company, about, yusof, yusuf, maryam, ceo, leader, شركة, مجموعة, يوسف, مريم, الرئيس التنفيذي, المدير
 
 **AR**
 
-مجموعة نورث ستار هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.
+نورث ستارز من مجموعة اليافعي هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.
 المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Bangurama – البريد: yusof@northstars.my.
 القادة الأعلى (Super Admins): Maryam Nasir و Yusof Nasir.
 الموقع الرسمي: https://northstars.my
 
 **EN**
 
-NorthStars Group is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.
+NorthStars by Alyafie Group is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.
 Founder & CEO: Yusof Nasir Al-Bangurama – yusof@northstars.my.
 Supreme Leaders (super admins): Maryam Nasir and Yusof Nasir.
 Official website: https://northstars.my
@@ -125,11 +125,11 @@ Languages: Arabic and English. Office: Kuala Lumpur, Malaysia.
 
 **AR**
 
-المتجر الإلكتروني: /ecommerce/. نبيع حاليًا حليب الصويا بثلاثة أحجام (حليب الصويا – 250 مل: 3 RM، حليب الصويا – 500 مل: 6 RM، حليب الصويا – 1 لتر: 12 RM). التوصيل عبر PosLaju وDHL وFedEx وUPS وEMS. الدفع عبر Stripe.
+المتجر الإلكتروني: /ecommerce/. نبيع حاليًا حليب الصويا بثلاثة أحجام (حليب الصويا – 250 مل: 3 RM، حليب الصويا – 500 مل: 6 RM، حليب الصويا – 1 لتر: 12 RM، عباية مفتوحة من الأمام: 189 RM، عباية فراشة (أمبريلا): 219 RM، عباية بقصّة كيمونو: 199 RM، عباية بشت: 349 RM، عباية سهرة مطرزة: 429 RM، عباية يومية كتان/نيدا: 159 RM، فستان داخلي (سلوب): 89 RM، جلابية خليجية مطرزة: 229 RM، قفطان مغربي: 299 RM، فستان رمضان منزلي: 149 RM، فستان منزلي بحزام: 139 RM، طرحة شيفون: 39 RM، طرحة جيرسي: 35 RM، طرحة ساتان حريري: 59 RM، شيلة كويتية عريضة: 69 RM، خمار قطعة واحدة: 119 RM، خمار قطعتين: 129 RM، نقاب برباط: 45 RM، فستان صلاة (مُكنا/إسدال): 139 RM، دبابيس حجاب مغناطيسية: 25 RM، بونيه قطني تحت الحجاب: 19 RM، أكمام حجاب: 29 RM، ثوب سعودي بياقة: 189 RM، كندورة إماراتية بشرابة: 199 RM، دشداشة عمانية: 209 RM، جلابة مغربية بقبعة: 249 RM، ثوب صيفي قصير الكم: 149 RM، بشت رسمي مطرز: 599 RM، صدرية سديري مطرزة: 179 RM، فروة صوف شتوية: 449 RM، شماغ أحمر وأبيض: 45 RM، غترة بيضاء: 39 RM، كوفية/طاقية مطرزة: 25 RM، عقال أسود: 35 RM، سروال قطني أبيض: 49 RM، فانيلة قطنية: 39 RM، نعل عربي جلد مخيط يدويًا: 159 RM، خفّان جلد للصلاة: 89 RM، سجادة صلاة ميموري فوم: 129 RM، سجادة صلاة مخملية مطرزة: 149 RM، سجادة صلاة تركية/مدنية: 189 RM، سجادة سفر قابلة للطي: 59 RM، سجادة تعليمية للأطفال: 69 RM، مسبحة خشب (33/99): 39 RM، مسبحة عقيق/عين النمر: 89 RM، مسبحة رقمية: 19 RM، مصحف بغلاف مخملي: 99 RM، مصحف التجويد الملوّن: 79 RM، حامل مصحف خشبي (رهل): 45 RM، حقيبة مصحف بسحّاب: 35 RM، شال كشيدة مطرز: 169 RM، رقائق عود: 159 RM، أقراص بخور: 79 RM، دهن عود / مخلط خالٍ من الكحول: 119 RM، مبخرة كهربائية: 89 RM، مبخرة نحاس/سيراميك: 139 RM، أقراص فحم: 15 RM، مسواك (بيلو) مع علبة: 12 RM، مسحوق ورق السدر: 39 RM، حناء يمنية/مغربية: 29 RM، زيت الحبة السوداء: 49 RM، كحل إثمد مع مِرود نحاسي: 35 RM، ثوب أطفال مع كوفية: 129 RM، عباية أطفال بكشكشة: 119 RM، حجاب جاهز للأطفال: 29 RM، طقم العيد: 159 RM، صندوق هدايا رمضان: 249 RM، صندوق هدايا العيد: 279 RM، حزمة العمرة والحج: 299 RM، صندوق هدايا الزفاف: 399 RM). التوصيل عبر PosLaju وDHL وFedEx وUPS وEMS. الدفع عبر Stripe.
 
 **EN**
 
-Online store: /ecommerce/. We currently sell soy milk in three sizes (Soy milk – 250 ml: 3 RM, Soy milk – 500 ml: 6 RM, Soy milk – 1 litre: 12 RM). Shipping with PosLaju, DHL, FedEx, UPS and EMS. Stripe payments.
+Online store: /ecommerce/. We currently sell soy milk in three sizes (Soy milk – 250 ml: 3 RM, Soy milk – 500 ml: 6 RM, Soy milk – 1 litre: 12 RM, Open-front abaya: 189 RM, Butterfly (umbrella) abaya: 219 RM, Kimono-cut abaya: 199 RM, Bisht-style abaya: 349 RM, Embroidered evening abaya: 429 RM, Lightweight daily abaya: 159 RM, Inner slip dress: 89 RM, Embroidered Gulf jalabiya: 229 RM, Moroccan kaftan: 299 RM, Ramadan lounge dress: 149 RM, Belted house dress: 139 RM, Chiffon hijab: 39 RM, Jersey hijab: 35 RM, Silk-satin hijab: 59 RM, Kuwaiti wide shayla: 69 RM, One-piece khimar: 119 RM, Two-piece khimar: 129 RM, Tie-back niqab: 45 RM, Full-length prayer dress: 139 RM, Magnetic hijab pins: 25 RM, Cotton undercap: 19 RM, Hijab arm sleeves: 29 RM, Saudi collared thobe: 189 RM, Emirati kandora: 199 RM, Omani dishdasha: 209 RM, Moroccan djellaba: 249 RM, Short-sleeve summer thobe: 149 RM, Ceremonial bisht: 599 RM, Embroidered waistcoat: 179 RM, Winter wool farwa: 449 RM, Red & white shemagh: 45 RM, White ghutra: 39 RM, Embroidered kufi: 25 RM, Black agal: 35 RM, White cotton sirwal: 49 RM, Cotton undershirt: 39 RM, Hand-stitched leather Arabic sandals: 159 RM, Leather prayer socks (khuffain): 89 RM, Padded memory-foam sujjadah: 129 RM, Velvet embroidered sujjadah: 149 RM, Turkish / Madinah woven sujjadah: 189 RM, Fold-up pocket travel sujjadah: 59 RM, Kids' learning sujjadah: 69 RM, Wooden tasbih (33 or 99 beads): 39 RM, Agate / tiger's eye tasbih: 89 RM, Digital finger tally counter: 19 RM, Velvet-covered Quran: 99 RM, Colour-coded tajweed Quran: 79 RM, Wooden Quran stand (rehal): 45 RM, Zip-up Quran bag: 35 RM, Embroidered kashida shawl: 169 RM, Agarwood chips (oud): 159 RM, Scented bakhoor tablets: 79 RM, Alcohol-free attar / mukhallat oil: 119 RM, Electric bakhoor burner: 89 RM, Brass / ceramic burner: 139 RM, Charcoal discs: 15 RM, Miswak with travel case: 12 RM, Pure sidr leaf powder: 39 RM, Yemeni / Moroccan henna: 29 RM, Black seed oil: 49 RM, Ithmid kohl with brass applicator: 35 RM, Kids' thobe with matching kufi: 129 RM, Girls' ruffle abaya: 119 RM, Pull-on instant hijab: 29 RM, Eid outfit set: 159 RM, Ramadan gift box: 249 RM, Eid gift box: 279 RM, Umrah / Hajj box: 299 RM, Wedding gift box: 399 RM). Shipping with PosLaju, DHL, FedEx, UPS and EMS. Stripe payments.
 
 ## Payments
 
@@ -173,7 +173,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - booking: احجز الآن (/#book)
 - ecommerce: المتجر الإلكتروني (/ecommerce/)
 - ventures: شراكات الأعمال (/ventures/)
-- group: مجموعة نورث ستار (/group/)
+- group: نورث ستارز من مجموعة اليافعي (/group/)
 - travel-guide: دليل السفر (/travel-guide/)
 - tab-malaysia: تبويب ماليزيا (/?tab=malaysia#packages)
 - tab-thailand: تبويب تايلاند (/?tab=thailand#packages)
@@ -218,7 +218,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - booking: Book now (/#book)
 - ecommerce: Online store (/ecommerce/)
 - ventures: Business partnerships (/ventures/)
-- group: NorthStars Group (/group/)
+- group: NorthStars by Alyafie Group (/group/)
 - travel-guide: Travel guide (/travel-guide/)
 - tab-malaysia: Malaysia tab (/?tab=malaysia#packages)
 - tab-thailand: Thailand tab (/?tab=thailand#packages)
@@ -628,3 +628,913 @@ Soy milk – 500 ml | 6 RM | Fresh 100% plant-based soy milk, no preservatives. 
 **EN**
 
 Soy milk – 1 litre | 12 RM | Fresh 100% plant-based soy milk, no preservatives. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Open-front abaya
+
+- id: `store-h-abaya-open`
+- tags: عباية مفتوحة من الأمام, Open-front abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية مفتوحة من الأمام | 189 RM | عباية نيدا خفيفة مفتوحة من الأمام، تُلبس فوق أي إطلالة، بقصّة واسعة مريحة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Open-front abaya | 189 RM | Lightweight nida open-front abaya that layers over any outfit, with a relaxed generous cut. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Butterfly (umbrella) abaya
+
+- id: `store-h-abaya-butterfly`
+- tags: عباية فراشة (أمبريلا), Butterfly (umbrella) abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية فراشة (أمبريلا) | 219 RM | قصّة فراشة واسعة تنسدل كالمظلة، بقماش نيدا فاخر مناسب للمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Butterfly (umbrella) abaya | 219 RM | Wide butterfly cut that falls like an umbrella, in premium nida for special occasions. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Kimono-cut abaya
+
+- id: `store-h-abaya-kimono`
+- tags: عباية بقصّة كيمونو, Kimono-cut abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية بقصّة كيمونو | 199 RM | كيمونو بأكمام واسعة وحزام خفيف، تنسيق عصري مع حجاب مطابق. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Kimono-cut abaya | 199 RM | Kimono cut with wide sleeves and a soft belt for a modern silhouette. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Bisht-style abaya
+
+- id: `store-h-abaya-bisht`
+- tags: عباية بشت, Bisht-style abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية بشت | 349 RM | عباية بقصّة البشت العربي بأزرار وشرابة ذهبية، فخامة المناسبات الكبرى. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Bisht-style abaya | 349 RM | Bisht-inspired abaya with gold trim and tassel for formal occasions. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Embroidered evening abaya
+
+- id: `store-h-abaya-evening`
+- tags: عباية سهرة مطرزة, Embroidered evening abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية سهرة مطرزة | 429 RM | تطريز يدوي على الأكمام والحاشية، بقماش كريب ثقيل لسهرات رمضان والأعراس. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Embroidered evening abaya | 429 RM | Hand-finished embroidery on the sleeves and hem in heavier crepe, for Ramadan and wedding evenings. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Lightweight daily abaya
+
+- id: `store-h-abaya-daily`
+- tags: عباية يومية كتان/نيدا, Lightweight daily abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية يومية كتان/نيدا | 159 RM | عباية خفيفة سهلة الكي للاستخدام اليومي، بجيوب داخلية وأكمام عملية. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Lightweight daily abaya | 159 RM | Light, easy-care daily abaya with inner pockets and practical sleeves. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Inner slip dress
+
+- id: `store-h-inner-slip`
+- tags: فستان داخلي (سلوب), Inner slip dress, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فستان داخلي (سلوب) | 89 RM | فستان داخلي بأكمام طويلة من القطن أو المودال، أساس تحت العباية. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Inner slip dress | 89 RM | Long-sleeve inner slip in cotton or modal — the base layer under an abaya. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Embroidered Gulf jalabiya
+
+- id: `store-h-jalabiya-gulf`
+- tags: جلابية خليجية مطرزة, Embroidered Gulf jalabiya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+جلابية خليجية مطرزة | 229 RM | جلابية خليجية بتطريز دقيق عند الصدر والأكمام، مريحة للمنزل والاستقبال. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Embroidered Gulf jalabiya | 229 RM | Gulf jalabiya with fine chest and sleeve embroidery, comfortable for home and hosting. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Moroccan kaftan
+
+- id: `store-h-kaftan-moroccan`
+- tags: قفطان مغربي, Moroccan kaftan, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+قفطان مغربي | 299 RM | قفطان مغربي بأزرار وسفيفة مطرزة، قطعة تصلح للأعراس والمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Moroccan kaftan | 299 RM | Moroccan kaftan with embroidered buttons and trim, made for weddings and celebrations. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Ramadan lounge dress
+
+- id: `store-h-ramadan-lounge`
+- tags: فستان رمضان منزلي, Ramadan lounge dress, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فستان رمضان منزلي | 149 RM | فستان واسع بقماش بارد للجلسات الرمضانية، بألوان هادئة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Ramadan lounge dress | 149 RM | Roomy, breathable dress for Ramadan gatherings in calm tones. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Belted house dress
+
+- id: `store-h-house-dress`
+- tags: فستان منزلي بحزام, Belted house dress, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فستان منزلي بحزام | 139 RM | فستان منزلي بحزام يحدد الخصر، مناسب للاستقبال والزيارات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Belted house dress | 139 RM | Belted house dress that shapes the waist, smart enough for receiving guests. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Chiffon hijab
+
+- id: `store-h-hijab-chiffon`
+- tags: طرحة شيفون, Chiffon hijab, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+طرحة شيفون | 39 RM | شيفون خفيف بثبات جيد وسدلة أنيقة، بألوان أساسية وهادئة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Chiffon hijab | 39 RM | Light chiffon hijab with good hold and an elegant drape in core and muted colours. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Jersey hijab
+
+- id: `store-h-hijab-jersey`
+- tags: طرحة جيرسي, Jersey hijab, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+طرحة جيرسي | 35 RM | جيرسي مطاطي لا يحتاج دبابيس، مثالي لليوم الطويل والسفر. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Jersey hijab | 35 RM | Stretch jersey hijab that needs no pins — ideal for long days and travel. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Silk-satin hijab
+
+- id: `store-h-hijab-satin`
+- tags: طرحة ساتان حريري, Silk-satin hijab, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+طرحة ساتان حريري | 59 RM | لمعة ناعمة ولمسة فاخرة، متوفرة بألوان السهرات والأعراس. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Silk-satin hijab | 59 RM | Soft sheen and a luxurious feel, in evening and wedding colours. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Kuwaiti wide shayla
+
+- id: `store-h-shayla`
+- tags: شيلة كويتية عريضة, Kuwaiti wide shayla, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+شيلة كويتية عريضة | 69 RM | شيلة عريضة بقماش مطفأ تناسب اللبس الخليجي والمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Kuwaiti wide shayla | 69 RM | Wide matte shayla that suits Gulf styling and occasions. | Available in the online store /ecommerce/ with Stripe payment.
+
+## One-piece khimar
+
+- id: `store-h-khimar-one`
+- tags: خمار قطعة واحدة, One-piece khimar, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+خمار قطعة واحدة | 119 RM | خمار يغطي الرأس والكتفين بقطعة واحدة، بقماش مريح خفيف. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+One-piece khimar | 119 RM | One-piece khimar covering head and shoulders in a light, comfortable fabric. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Two-piece khimar
+
+- id: `store-h-khimar-two`
+- tags: خمار قطعتين, Two-piece khimar, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+خمار قطعتين | 129 RM | طاقية وخمار منفصلان لسهولة اللبس والتحكم في التغطية. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Two-piece khimar | 129 RM | Separate cap and khimar for easy wearing and adjustable coverage. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Tie-back niqab
+
+- id: `store-h-niqab`
+- tags: نقاب برباط, Tie-back niqab, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+نقاب برباط | 45 RM | نقاب برباط خلفي وقماش خفيف مريح للتنفس، قابل للتعديل. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Tie-back niqab | 45 RM | Tie-back niqab in a light, breathable fabric with an adjustable fit. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Full-length prayer dress
+
+- id: `store-h-prayer-dress`
+- tags: فستان صلاة (مُكنا/إسدال), Full-length prayer dress, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فستان صلاة (مُكنا/إسدال) | 139 RM | فستان صلاة طويل مع خمار متصل، قماش قطني ساتر ولا يشف. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Full-length prayer dress | 139 RM | Full-length prayer dress with attached khimar in a modest, opaque cotton. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Magnetic hijab pins
+
+- id: `store-h-hijab-pins`
+- tags: دبابيس حجاب مغناطيسية, Magnetic hijab pins, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+دبابيس حجاب مغناطيسية | 25 RM | أزواج مغناطيسية لا تثقب القماش، آمنة على الشيفون والساتان. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Magnetic hijab pins | 25 RM | Magnetic pairs that do not pierce the fabric — safe for chiffon and satin. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Cotton undercap
+
+- id: `store-h-undercap`
+- tags: بونيه قطني تحت الحجاب, Cotton undercap, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+بونيه قطني تحت الحجاب | 19 RM | طاقية قطنية بخط حريري تمنع انزلاق الحجاب وتحافظ على الشعر. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Cotton undercap | 19 RM | Cotton undercap with a silk-lined band so the hijab stays put. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Hijab arm sleeves
+
+- id: `store-h-arm-sleeves`
+- tags: أكمام حجاب, Hijab arm sleeves, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+أكمام حجاب | 29 RM | أكمام منفصلة مرنة تسمح بتغطية الذراعين مع أي ثوب قصير الكم. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Hijab arm sleeves | 29 RM | Stretch separate sleeves to add coverage under short-sleeve outfits. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Saudi collared thobe
+
+- id: `store-h-thobe-saudi`
+- tags: ثوب سعودي بياقة, Saudi collared thobe, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+ثوب سعودي بياقة | 189 RM | ثوب قطني بياقة كلاسيكية وقصة مستقيمة، مناسب للعمل والمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Saudi collared thobe | 189 RM | Cotton thobe with a classic collar and straight cut for work and occasions. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Emirati kandora
+
+- id: `store-h-kandora`
+- tags: كندورة إماراتية بشرابة, Emirati kandora, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+كندورة إماراتية بشرابة | 199 RM | كندورة بيضاء بشرابة عند الرقبة وقماش صيفي خفيف. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Emirati kandora | 199 RM | White kandora with a neck tassel in a light summer fabric. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Omani dishdasha
+
+- id: `store-h-dishdasha`
+- tags: دشداشة عمانية, Omani dishdasha, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+دشداشة عمانية | 209 RM | دشداشة عمانية بفتحة رقبة مميزة وشرابة، قماش مريح متين. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Omani dishdasha | 209 RM | Omani dishdasha with its distinctive neckline and tassel in a durable, comfortable fabric. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Moroccan djellaba
+
+- id: `store-h-djellaba`
+- tags: جلابة مغربية بقبعة, Moroccan djellaba, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+جلابة مغربية بقبعة | 249 RM | جلابة مغربية بقبعة وأزرار تقليدية، مناسبة للشتاء والمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Moroccan djellaba | 249 RM | Moroccan djellaba with hood and traditional buttons for winter and celebrations. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Short-sleeve summer thobe
+
+- id: `store-h-thobe-summer`
+- tags: ثوب صيفي قصير الكم, Short-sleeve summer thobe, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+ثوب صيفي قصير الكم | 149 RM | ثوب منزلي قصير الكم بقماش بارد للطقس الماليزي. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Short-sleeve summer thobe | 149 RM | Short-sleeve home thobe in a cool fabric made for Malaysian weather. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Ceremonial bisht
+
+- id: `store-h-bisht`
+- tags: بشت رسمي مطرز, Ceremonial bisht, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+بشت رسمي مطرز | 599 RM | بشت رسمي بزري ذهبي وحاشية مطرزة، للعزائم والأعراس. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Ceremonial bisht | 599 RM | Ceremonial bisht with gold trim and embroidered edging for formal gatherings. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Embroidered waistcoat
+
+- id: `store-h-waistcoat`
+- tags: صدرية سديري مطرزة, Embroidered waistcoat, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+صدرية سديري مطرزة | 179 RM | صدرية مطرزة تُلبس فوق الثوب، بلمسة خليجية أنيقة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Embroidered waistcoat | 179 RM | Embroidered waistcoat worn over a thobe with a refined Gulf touch. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Winter wool farwa
+
+- id: `store-h-farwa`
+- tags: فروة صوف شتوية, Winter wool farwa, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فروة صوف شتوية | 449 RM | فروة صوف دافئة بحاشية وجيوب داخلية، للسفر والشتاء. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Winter wool farwa | 449 RM | Warm wool farwa with trim and inner pockets for travel and winter. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Red & white shemagh
+
+- id: `store-h-shemagh`
+- tags: شماغ أحمر وأبيض, Red & white shemagh, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+شماغ أحمر وأبيض | 45 RM | شماغ قطني منسوج بنمط كلاسيكي، ثقيل بما يكفي ليثبت. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Red & white shemagh | 45 RM | Woven cotton shemagh in the classic pattern, heavy enough to hold. | Available in the online store /ecommerce/ with Stripe payment.
+
+## White ghutra
+
+- id: `store-h-ghutra`
+- tags: غترة بيضاء, White ghutra, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+غترة بيضاء | 39 RM | غترة بيضاء ناعمة بأطراف مطرزة، تُلبس مع العقال. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+White ghutra | 39 RM | Soft white ghutra with embroidered edges, worn with the agal. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Embroidered kufi
+
+- id: `store-h-kufi`
+- tags: كوفية/طاقية مطرزة, Embroidered kufi, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+كوفية/طاقية مطرزة | 25 RM | طاقية مطرزة مبطنة للراحة، للصلاة والمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Embroidered kufi | 25 RM | Lined embroidered kufi for comfort during prayer and gatherings. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Black agal
+
+- id: `store-h-agal`
+- tags: عقال أسود, Black agal, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عقال أسود | 35 RM | عقال أسود عملي بثبات جيد على الشماغ والغترة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Black agal | 35 RM | Practical black agal that holds the shemagh and ghutra firmly. | Available in the online store /ecommerce/ with Stripe payment.
+
+## White cotton sirwal
+
+- id: `store-h-sirwal`
+- tags: سروال قطني أبيض, White cotton sirwal, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سروال قطني أبيض | 49 RM | سروال قطني فضفاض بخصر مطاطي، مريح تحت الثوب. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+White cotton sirwal | 49 RM | Loose cotton sirwal with an elastic waist, comfortable under a thobe. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Cotton undershirt
+
+- id: `store-h-fanila`
+- tags: فانيلة قطنية, Cotton undershirt, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+فانيلة قطنية | 39 RM | فانيلة قطنية مسامية تمتص العرق تحت الثوب. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Cotton undershirt | 39 RM | Breathable cotton undershirt that absorbs sweat under a thobe. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Hand-stitched leather Arabic sandals
+
+- id: `store-h-sandals`
+- tags: نعل عربي جلد مخيط يدويًا, Hand-stitched leather Arabic sandals, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+نعل عربي جلد مخيط يدويًا | 159 RM | نعل جلد طبيعي مخيط يدويًا بنعل مريح للمشي الطويل. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Hand-stitched leather Arabic sandals | 159 RM | Hand-stitched natural leather sandals with a comfortable sole for long walks. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Leather prayer socks (khuffain)
+
+- id: `store-h-khuffain`
+- tags: خفّان جلد للصلاة, Leather prayer socks (khuffain), soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+خفّان جلد للصلاة | 89 RM | خفّان جلد لين فوق الكاحل، يُمسح عليهما في الوضوء. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Leather prayer socks (khuffain) | 89 RM | Soft leather khuffain above the ankle, wiped over during wudu. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Padded memory-foam sujjadah
+
+- id: `store-h-sujjadah-memory`
+- tags: سجادة صلاة ميموري فوم, Padded memory-foam sujjadah, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سجادة صلاة ميموري فوم | 129 RM | سجادة مبطنة برغوة ذاكرة مريحة للركبتين، ظهر مانع للانزلاق. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Padded memory-foam sujjadah | 129 RM | Memory-foam padded sujjadah that cushions the knees, with a non-slip backing. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Velvet embroidered sujjadah
+
+- id: `store-h-sujjadah-velvet`
+- tags: سجادة صلاة مخملية مطرزة, Velvet embroidered sujjadah, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سجادة صلاة مخملية مطرزة | 149 RM | مخمل فاخر بتطريز ذهبي، هدية مثالية للمناسبات. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Velvet embroidered sujjadah | 149 RM | Luxurious velvet with gold embroidery — a classic gift. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Turkish / Madinah woven sujjadah
+
+- id: `store-h-sujjadah-turkish`
+- tags: سجادة صلاة تركية/مدنية, Turkish / Madinah woven sujjadah, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سجادة صلاة تركية/مدنية | 189 RM | نسيج كثيف بنقوش تركية أو مدنية، متين ومريح للسجود. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Turkish / Madinah woven sujjadah | 189 RM | Dense woven mat with Turkish or Madinah motifs, durable and comfortable in sujud. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Fold-up pocket travel sujjadah
+
+- id: `store-h-sujjadah-travel`
+- tags: سجادة سفر قابلة للطي, Fold-up pocket travel sujjadah, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سجادة سفر قابلة للطي | 59 RM | سجادة خفيفة مقاومة للماء تُطوى في حقيبة صغيرة للمطار والسفر. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Fold-up pocket travel sujjadah | 59 RM | Light, water-resistant mat that folds into a small pouch for travel. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Kids' learning sujjadah
+
+- id: `store-h-sujjadah-kids`
+- tags: سجادة تعليمية للأطفال, Kids' learning sujjadah, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+سجادة تعليمية للأطفال | 69 RM | سجادة ملوّنة بمواضع السجود والركوع لتعليم الصلاة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Kids' learning sujjadah | 69 RM | Colourful mat with marked positions to help children learn the prayer. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Wooden tasbih (33 or 99 beads)
+
+- id: `store-h-tasbih-wood`
+- tags: مسبحة خشب (33/99), Wooden tasbih (33 or 99 beads), soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مسبحة خشب (33/99) | 39 RM | مسبحة خشب صندل أو كوكا طبيعية، متوفرة بـ33 و99 حبة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Wooden tasbih (33 or 99 beads) | 39 RM | Natural sandalwood or kuka tasbih, available in 33 and 99 beads. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Agate / tiger's eye tasbih
+
+- id: `store-h-tasbih-stone`
+- tags: مسبحة عقيق/عين النمر, Agate / tiger's eye tasbih, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مسبحة عقيق/عين النمر | 89 RM | حجر طبيعي بحبات مصقولة وخيط متين، قطعة هدية أنيقة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Agate / tiger's eye tasbih | 89 RM | Natural stone beads with a strong thread — an elegant gift piece. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Digital finger tally counter
+
+- id: `store-h-tasbih-digital`
+- tags: مسبحة رقمية, Digital finger tally counter, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مسبحة رقمية | 19 RM | عدّاد إلكتروني صغير للذكر، بذاكرة وشاشة واضحة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Digital finger tally counter | 19 RM | Small electronic dhikr counter with memory and a clear display. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Velvet-covered Quran
+
+- id: `store-h-quran-velvet`
+- tags: مصحف بغلاف مخملي, Velvet-covered Quran, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مصحف بغلاف مخملي | 99 RM | مصحف بخط واضح وغلاف مخملي بسحّاب، حجم مناسب للحمل. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Velvet-covered Quran | 99 RM | Clear-script Quran in a zipped velvet cover, a practical carry size. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Colour-coded tajweed Quran
+
+- id: `store-h-quran-tajweed`
+- tags: مصحف التجويد الملوّن, Colour-coded tajweed Quran, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مصحف التجويد الملوّن | 79 RM | أحكام التجويد ملوّنة لمساعدة القارئ على التلاوة الصحيحة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Colour-coded tajweed Quran | 79 RM | Tajweed rules colour-coded to support correct recitation. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Wooden Quran stand (rehal)
+
+- id: `store-h-rehal`
+- tags: حامل مصحف خشبي (رهل), Wooden Quran stand (rehal), soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+حامل مصحف خشبي (رهل) | 45 RM | رهل خشبي قابل للطي بنقوش بسيطة، ثابت ومريح للتلاوة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Wooden Quran stand (rehal) | 45 RM | Folding wooden rehal with simple carving, stable and comfortable for reading. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Zip-up Quran bag
+
+- id: `store-h-quran-bag`
+- tags: حقيبة مصحف بسحّاب, Zip-up Quran bag, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+حقيبة مصحف بسحّاب | 35 RM | حقيبة مبطنة بسحّاب لحماية المصحف أثناء السفر. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Zip-up Quran bag | 35 RM | Padded zip bag that protects the Quran while travelling. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Embroidered kashida shawl
+
+- id: `store-h-kashida`
+- tags: شال كشيدة مطرز, Embroidered kashida shawl, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+شال كشيدة مطرز | 169 RM | شال بتطريز كشيدة دقيق، يُلبس للصلاة أو كهدية. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Embroidered kashida shawl | 169 RM | Shawl with fine kashida embroidery for prayer or gifting. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Agarwood chips (oud)
+
+- id: `store-h-oud-chips`
+- tags: رقائق عود, Agarwood chips (oud), soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+رقائق عود | 159 RM | رقائق عود طبيعية برائحة عميقة، تُحرق على الفحم أو المبخرة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Agarwood chips (oud) | 159 RM | Natural agarwood chips with a deep scent, burned over charcoal or in a burner. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Scented bakhoor tablets
+
+- id: `store-h-bakhoor`
+- tags: أقراص بخور, Scented bakhoor tablets, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+أقراص بخور | 79 RM | أقراص بخور معطرة بخلطة عربية، تكفي جلسة كاملة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Scented bakhoor tablets | 79 RM | Bakhoor tablets in an Arabian blend — enough for a full sitting. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Alcohol-free attar / mukhallat oil
+
+- id: `store-h-attar`
+- tags: دهن عود / مخلط خالٍ من الكحول, Alcohol-free attar / mukhallat oil, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+دهن عود / مخلط خالٍ من الكحول | 119 RM | زيت عطري مركّز خالٍ من الكحول، ثبات طويل على الملابس. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Alcohol-free attar / mukhallat oil | 119 RM | Concentrated alcohol-free perfume oil that lasts on clothing. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Electric bakhoor burner
+
+- id: `store-h-mabkhara-electric`
+- tags: مبخرة كهربائية, Electric bakhoor burner, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مبخرة كهربائية | 89 RM | مبخرة تُقبس بالكهرباء بلا فحم، بتحكم في الحرارة وتوقيت. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Electric bakhoor burner | 89 RM | Plug-in burner with no charcoal, with heat control and a timer. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Brass / ceramic burner
+
+- id: `store-h-mabkhara-brass`
+- tags: مبخرة نحاس/سيراميك, Brass / ceramic burner, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مبخرة نحاس/سيراميك | 139 RM | مبخرة تقليدية للنحاس أو السيراميك، قطعة ضيافة أنيقة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Brass / ceramic burner | 139 RM | Traditional brass or ceramic burner — an elegant hosting piece. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Charcoal discs
+
+- id: `store-h-charcoal`
+- tags: أقراص فحم, Charcoal discs, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+أقراص فحم | 15 RM | أقراص فحم سريعة الاشتعال بلا رائحة للبخور. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Charcoal discs | 15 RM | Quick-light, odourless charcoal discs for bakhoor. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Miswak with travel case
+
+- id: `store-h-miswak`
+- tags: مسواك (بيلو) مع علبة, Miswak with travel case, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مسواك (بيلو) مع علبة | 12 RM | مسواك طبيعي مغلف بعلبة بلاستيكية للسفر والاستخدام اليومي. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Miswak with travel case | 12 RM | Natural miswak with a travel case for daily use. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Pure sidr leaf powder
+
+- id: `store-h-sidr`
+- tags: مسحوق ورق السدر, Pure sidr leaf powder, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+مسحوق ورق السدر | 39 RM | سدر مطحون ناعم للاستخدام التقليدي في العناية بالشعر والجسم. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Pure sidr leaf powder | 39 RM | Finely milled sidr for traditional hair and body care. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Yemeni / Moroccan henna
+
+- id: `store-h-henna`
+- tags: حناء يمنية/مغربية, Yemeni / Moroccan henna, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+حناء يمنية/مغربية | 29 RM | حناء ناعمة بألوان طبيعية، متوفرة كمسحوق أو أقماع جاهزة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Yemeni / Moroccan henna | 29 RM | Fine henna in natural tones, available as powder or ready cones. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Black seed oil
+
+- id: `store-h-black-seed`
+- tags: زيت الحبة السوداء, Black seed oil, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+زيت الحبة السوداء | 49 RM | زيت حبة سوداء معصور على البارد، للاستخدام الغذائي والجسمي. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Black seed oil | 49 RM | Cold-pressed black seed oil for food and body use. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Ithmid kohl with brass applicator
+
+- id: `store-h-kohl`
+- tags: كحل إثمد مع مِرود نحاسي, Ithmid kohl with brass applicator, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+كحل إثمد مع مِرود نحاسي | 35 RM | كحل إثمد تقليدي ناعم مع مِرود نحاسي. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Ithmid kohl with brass applicator | 35 RM | Traditional fine ithmid kohl with a brass applicator. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Kids' thobe with matching kufi
+
+- id: `store-h-kids-thobe`
+- tags: ثوب أطفال مع كوفية, Kids' thobe with matching kufi, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+ثوب أطفال مع كوفية | 129 RM | ثوب أطفال قطني مع كوفية مطابقة، مناسب للعيد والجمعة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Kids' thobe with matching kufi | 129 RM | Cotton kids' thobe with a matching kufi for Eid and Fridays. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Girls' ruffle abaya
+
+- id: `store-h-kids-abaya`
+- tags: عباية أطفال بكشكشة, Girls' ruffle abaya, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+عباية أطفال بكشكشة | 119 RM | عباية أطفال بكشكشة خفيفة وأزرار أمامية سهلة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Girls' ruffle abaya | 119 RM | Light ruffle abaya for girls with easy front buttons. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Pull-on instant hijab
+
+- id: `store-h-kids-hijab`
+- tags: حجاب جاهز للأطفال, Pull-on instant hijab, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+حجاب جاهز للأطفال | 29 RM | حجاب جاهز يُلبس بثانية، مريح لطالبات المدارس. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Pull-on instant hijab | 29 RM | Instant pull-on hijab, comfortable for schoolgirls. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Eid outfit set
+
+- id: `store-h-eid-set`
+- tags: طقم العيد, Eid outfit set, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+طقم العيد | 159 RM | طقم كامل للعيد: ثوب أو عباية مع إكسسوار مطابق. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Eid outfit set | 159 RM | Complete Eid set: thobe or abaya with a matching accessory. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Ramadan gift box
+
+- id: `store-h-gift-ramadan`
+- tags: صندوق هدايا رمضان, Ramadan gift box, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+صندوق هدايا رمضان | 249 RM | سجادة مبطنة، مسبحة، مصحف جيب، وعطر صغير في صندوق أنيق. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Ramadan gift box | 249 RM | Padded sujjadah, tasbih, pocket Quran and a small attar in a gift box. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Eid gift box
+
+- id: `store-h-gift-eid`
+- tags: صندوق هدايا العيد, Eid gift box, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+صندوق هدايا العيد | 279 RM | مجموعة العيد: مصحف، مسبحة، بخور وعطر في تغليف فاخر. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Eid gift box | 279 RM | Eid bundle: Quran, tasbih, bakhoor and attar in premium packaging. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Umrah / Hajj box
+
+- id: `store-h-gift-umrah`
+- tags: حزمة العمرة والحج, Umrah / Hajj box, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+حزمة العمرة والحج | 299 RM | إحرام أو سجادة سفر، مسواك، حقيبة أحذية، ومصحف صغير. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Umrah / Hajj box | 299 RM | Ihram or travel mat, miswak, shoe bag and a small Quran. | Available in the online store /ecommerce/ with Stripe payment.
+
+## Wedding gift box
+
+- id: `store-h-gift-wedding`
+- tags: صندوق هدايا الزفاف, Wedding gift box, soy, soya, milk, buy, صويا, حليب, شراء
+
+**AR**
+
+صندوق هدايا الزفاف | 399 RM | سجادة مخملية مطرزة، مبخرة صغيرة، عطر عود، وبطاقة تهنئة مخصصة. | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.
+
+**EN**
+
+Wedding gift box | 399 RM | Embroidered velvet sujjadah, mini burner, oud attar and a custom card. | Available in the online store /ecommerce/ with Stripe payment.

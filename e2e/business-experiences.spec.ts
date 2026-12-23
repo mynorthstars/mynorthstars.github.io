@@ -25,6 +25,27 @@ test('eCommerce sells through the cart and keeps WhatsApp interest links', async
   );
 });
 
+test('the Arabian Heritage & Lifestyle Store lists its five departments', async ({ page }) => {
+  await page.goto('/ecommerce/heritage/');
+  await expect(page.locator('h1')).toContainText('متجر التراث والحياة العربية');
+  for (const name of [
+    'أزياء نسائية محتشمة',
+    'أزياء رجالية تقليدية',
+    'مستلزمات الصلاة والقرآن',
+    'العطور والاعتناء بالذات',
+    'الأطفال وهدايا المناسبات'
+  ]) {
+    await expect(page.getByRole('heading', { name, exact: false }).first()).toBeVisible();
+  }
+  await expect(page.getByRole('button', { name: 'أضف إلى السلة' }).first()).toBeVisible();
+});
+
+test('a heritage product has its own detail page', async ({ page }) => {
+  await page.goto('/products/abaya-open-front/');
+  await expect(page.locator('h1')).toContainText('عباية مفتوحة');
+  await expect(page.getByRole('button', { name: 'أضف إلى السلة' }).first()).toBeVisible();
+});
+
 test('Ventures keeps its contact channels', async ({ page }) => {
   await page.goto('/ventures/');
   await expect(page.locator('h1')).toContainText('بوابتكم للأعمال');
@@ -35,7 +56,7 @@ test('Ventures keeps its contact channels', async ({ page }) => {
 
 test('the Group page shows the hierarchy without being a business tab', async ({ page }) => {
   await page.goto('/group/');
-  await expect(page.locator('h1')).toContainText('مجموعة نورث ستار');
+  await expect(page.locator('h1')).toContainText('نورث ستارز من مجموعة اليافعي');
   await expect(page.getByText('الشركة الأم').first()).toBeVisible();
   await expect(page.locator('main a[href="/ecommerce/"]').first()).toBeVisible();
 

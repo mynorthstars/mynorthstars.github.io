@@ -1,7 +1,7 @@
-// NorthStars Group brand definitions.
+// NorthStars by Alyafie Group brand definitions.
 //
 // The corporate hierarchy lives here, once:
-//   NorthStars Group (parent)
+//   NorthStars by Alyafie Group (parent)
 //   ├── NorthStar Travel
 //   ├── NorthStar eCommerce
 //   └── NorthStar Ventures
@@ -31,7 +31,7 @@ export interface Brand {
 
 export const GROUP: Brand = {
   key: 'group',
-  name: 'NorthStars Group',
+  name: 'NorthStars by Alyafie Group',
   descriptor: 'الشركة الأم',
   tagline: 'TRAVEL · ECOMMERCE · VENTURES',
   href: '/group/',
@@ -45,7 +45,7 @@ export const GROUP: Brand = {
 // Each business owns its own mailboxes so staff only see mail for the
 // business they belong to. The parent (group) keeps the shared inbox:
 //
-//   NorthStars Group   group@
+//   NorthStars by Alyafie Group   group@
 //   NorthStar Travel   t.info@  t.sales@  t.contact@
 //   NorthStar eCommerce e.info@ e.sales@  e.contact@
 //   NorthStar Ventures v.info@  v.sales@  v.contact@

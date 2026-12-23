@@ -5,6 +5,7 @@ import type { Locale } from '@northstars/i18n';
 import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-experience';
 import { EcommerceExperience } from '@/experiences/ecommerce-experience';
 import { GroupExperience } from '@/experiences/group-experience';
+import { HeritageExperience } from '@/experiences/heritage-experience';
 import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
 import { RestaurantExperience } from '@/experiences/restaurant-experience';
 import { StoreAccountExperience } from '@/experiences/store-account-experience';
@@ -30,5 +31,6 @@ export const PAGE_COMPONENTS: Record<PageKey, ComponentType<{ locale: Locale }>>
   'travel-guide': TravelGuideExperience,
   'ecommerce/order': StoreOrderExperience,
   'ecommerce/account': StoreAccountExperience,
+  'ecommerce/heritage': HeritageExperience,
   restaurant: RestaurantExperience
 };

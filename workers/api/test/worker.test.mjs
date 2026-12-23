@@ -3004,3 +3004,39 @@ test('dashboard stats require a reporting permission', async () => {
   const denied = await second.dispatch(makeRequest('/api/admin/stats', { headers: AUTH_HEADER }));
   assert.equal(denied.status, 403);
 });
+
+test('the heritage catalogue is seeded once as sellable products', async () => {
+  const insertedProducts = [];
+  const insertedImages = [];
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT OR IGNORE INTO products')) insertedProducts.push(args[0]);
+    if (s.startsWith('INSERT OR IGNORE INTO product_images')) insertedImages.push(args[2]);
+    return undefined;
+  });
+  const { dispatch, kv } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  await dispatch(makeRequest('/api/visitors'));
+
+  assert.ok(insertedProducts.includes('h-abaya-open'), 'heritage products are seeded');
+  assert.ok(insertedProducts.includes('h-gift-wedding'));
+  assert.ok(
+    insertedImages.includes('/ecommerce/heritage/prayer.webp'),
+    'the product photos point at the public heritage images'
+  );
+  assert.equal(await kv.get('config:heritage_seeded'), 'on');
+
+  // A second isolate with the same KV does not seed the heritage range again
+  // (the demo catalogue has its own marker, so only `h-` ids are counted).
+  insertedProducts.length = 0;
+  const second = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    kv
+  });
+  await second.dispatch(makeRequest('/api/visitors'));
+  assert.deepEqual(
+    insertedProducts.filter((id) => String(id).startsWith('h-')),
+    []
+  );
+});

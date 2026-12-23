@@ -102,6 +102,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         <BusinessPageHeader
           business="ecommerce"
           nav={[
+            { label: 'متجر التراث', href: '/ecommerce/heritage/' },
             { label: 'المطعم', href: '/restaurant/' },
             { label: 'شراكات الأعمال', href: '/ventures/' }
           ]}
@@ -174,7 +175,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 {t('أنشطتنا الثلاثة')}
               </h2>
               <p className="mt-2 text-base font-medium leading-relaxed text-ocean-600">
-                {t('كل نشاط له صفحته وأوقاته — وكلها تحت إدارة مجموعة نورث ستار.')}
+                {t('كل نشاط له صفحته وأوقاته — وكلها تحت إدارة NorthStars by Alyafie Group.')}
               </p>
             </div>
 
@@ -230,6 +231,66 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                   </article>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- Arabian Heritage & Lifestyle Store ---------- */}
+        <section className="bg-ocean-900 py-12 text-white md:py-16">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8">
+            <div>
+              <p
+                className="font-display text-[11px] font-black uppercase tracking-widest text-gold-300"
+                dir="ltr"
+              >
+                Arabian Heritage &amp; Lifestyle Store
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-black md:text-3xl">
+                {t('متجر التراث والحياة العربية')}
+              </h2>
+              <p className="mt-3 max-w-xl text-base font-medium leading-relaxed text-sand-100/85">
+                {t(
+                  'قسم جديد داخل NorthStar eCommerce: أزياء محتشمة ورجالية، مستلزمات صلاة، عطور عربية وهدايا مناسبات — نستوردها لكم من موردينا في الدول العربية.'
+                )}
+              </p>
+              <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-sand-50">
+                {[
+                  'أزياء نسائية',
+                  'أزياء رجالية',
+                  'مستلزمات الصلاة',
+                  'عطور وعناية',
+                  'الأطفال والهدايا'
+                ].map((department) => (
+                  <li key={department} className="rounded-full bg-white/10 px-3.5 py-1.5">
+                    {t(department)}
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={localizePath('/ecommerce/heritage/', locale)}
+                className="mt-7 inline-flex items-center gap-2 rounded-full bg-gold-400 px-6 py-3 font-display text-sm font-black text-ocean-900 transition-colors hover:bg-gold-500"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                {t('تصفح متجر التراث')}
+              </a>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {(['women', 'prayer', 'oud', 'gifts'] as const).map((image, index) => (
+                <div
+                  key={image}
+                  className={`relative overflow-hidden rounded-2xl ${
+                    index === 0 ? 'col-span-2 aspect-[2/1]' : 'aspect-square'
+                  }`}
+                >
+                  <Image
+                    src={'/ecommerce/heritage/' + image + '.webp'}
+                    alt={t('منتجات من متجر التراث والحياة العربية')}
+                    fill
+                    sizes="(min-width: 1024px) 30vw, 90vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         </section>

@@ -32,7 +32,7 @@ e2e/                      Playwright: new app, legacy baseline, parity suites
 docs/                     Architecture, inventory, specs, cutover plan (see below)
 ```
 
-Corporate hierarchy (do not change): **NorthStars Group** (parent) → NorthStar Travel,
+Corporate hierarchy (do not change): **NorthStars by Alyafie Group** (parent) → NorthStar Travel,
 NorthStar eCommerce, NorthStar Ventures (siblings). Travel is the default business.
 
 ## Immediate outstanding work (in priority order)

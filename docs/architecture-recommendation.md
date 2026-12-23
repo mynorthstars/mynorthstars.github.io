@@ -1,4 +1,4 @@
-# NorthStars Group – Architecture Audit & Migration Recommendation
+# NorthStars by Alyafie Group – Architecture Audit & Migration Recommendation
 
 > **Historical record.** This was the pre-migration proposal; it has been
 > implemented and superseded. The legacy static site is retired. Current state:
@@ -7,7 +7,7 @@
 Status: **Proposal – for owner approval before implementation**
 Date: 2025-12-21 · Author: Lead Software Architect (AI-assisted)
 Scope: entire `northstars.my` repository, Cloudflare/GitHub infrastructure, and the
-NorthStars Group corporate structure.
+NorthStars by Alyafie Group corporate structure.
 
 > This document records facts found in the repository, evaluates options, and makes a
 > recommendation. It does **not** authorise itself: no production change should be

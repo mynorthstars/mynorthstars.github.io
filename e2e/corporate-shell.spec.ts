@@ -5,7 +5,7 @@ test.describe('parent company header', () => {
     await page.goto('/');
 
     const parent = page.locator('header').first();
-    await expect(parent.getByText('NorthStars Group')).toBeVisible();
+    await expect(parent.getByText('NorthStars by Alyafie Group')).toBeVisible();
 
     // The parent header must not show a business-specific CTA
     await expect(
@@ -50,7 +50,9 @@ test.describe('business tabs', () => {
       'page'
     );
     await expect(page.locator('main h1')).toContainText('متجر اليافعي');
-    await expect(page.locator('header').first().getByText('NorthStars Group')).toBeVisible();
+    await expect(
+      page.locator('header').first().getByText('NorthStars by Alyafie Group')
+    ).toBeVisible();
   });
 
   test('direct navigation and refresh keep the active business', async ({ page }) => {

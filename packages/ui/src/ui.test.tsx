@@ -23,7 +23,7 @@ async function expectAccessible(container: HTMLElement) {
 describe('BrandMark', () => {
   it('renders the parent identity with its tagline', async () => {
     const { container } = render(<BrandMark brand={GROUP} showTagline tone="onDark" />);
-    expect(screen.getByText('NorthStars Group')).toBeInTheDocument();
+    expect(screen.getByText('NorthStars by Alyafie Group')).toBeInTheDocument();
     expect(screen.getByText(GROUP.tagline)).toBeInTheDocument();
     await expectAccessible(container);
   });

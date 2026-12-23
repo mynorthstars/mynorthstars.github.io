@@ -4,11 +4,12 @@
 > system already does and exactly what to replace so the business can start
 > selling. Technical details: `docs/ecommerce-roadmap.md`.
 
-## 1. The four storefronts
+## 1. The storefronts
 
 | Sub-brand | Where | How it sells |
 |---|---|---|
 | **Alyafie Online Store** | `/ecommerce/` | Online cart + checkout (Stripe), shipped |
+| **Arabian Heritage & Lifestyle Store** | `/ecommerce/heritage/` | Curated Arab-import range (5 departments, 70 SKUs), made to order through the importer and shipped |
 | **Al-Bangurama Arab Food & Grocery** | `/ecommerce/#grocery` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
 | **Al-Bangurama Arab Restaurant** | `/restaurant/` | Dine-in, WhatsApp/phone orders, delivery in selected areas |
 | **Dropshipping** | `/ecommerce/` (category `dropship`) | We order from Arab suppliers and deliver in Malaysia |
@@ -16,6 +17,19 @@
 The three main businesses are presented side by side at the top of
 `/ecommerce/` (Alyafie Online Store, Al-Bangurama Arab Restaurant,
 Al-Bangurama Arab Food & Grocery), each with its own image and heading.
+
+### Arabian Heritage & Lifestyle Store
+
+- Catalogue source: `apps/web/src/data/heritageCatalogue.json`
+  (5 departments: women, men, prayer, home fragrances/personal care, kids & gifts).
+- Regenerate the Worker seed and the storefront snapshot after editing it:
+  `node scripts/generate-heritage-catalogue.mjs`, then `node scripts/sync-sitemap.mjs`.
+- Products are seeded into D1 once (KV marker `config:heritage_seeded`), with
+  **no stock row**: every item is made to order through the Arab importer and is
+  therefore always sellable. Prices include import and packaging; shipping is
+  charged at checkout.
+- Manage them like any other product in **Admin → Products** (category
+  `heritage`, tags = department) once seeded.
 
 All three eCommerce activities share one system: products, stock, orders,
 fulfilment, returns, refunds, reviews and reporting.

@@ -74,8 +74,8 @@ const targets: Record<string, NavigationTarget> = {
     sectionId: 'top'
   },
   group: {
-    label: 'مجموعة نورث ستار',
-    labelEn: 'NorthStars Group',
+    label: 'نورث ستارز من مجموعة اليافعي',
+    labelEn: 'NorthStars by Alyafie Group',
     href: '/group/',
     sectionId: 'top'
   },

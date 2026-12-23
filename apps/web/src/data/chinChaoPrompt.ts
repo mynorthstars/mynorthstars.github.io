@@ -6,7 +6,12 @@
 // Arabic catalogue text, so the model has nothing Arabic to quote back.
 import { navigationPrompt } from './navigationTargets';
 import { packagesPrompt } from './packages';
-import { storePitch, storeProductsLines, storeProductsPrompt } from './storeProducts';
+import {
+  storePitch,
+  storeProductsLines,
+  storeProductsPrompt,
+  heritageStorePrompt
+} from './storeProducts';
 
 const ARABIC_PROMPT = [
   'أنت «خادم زربيان» (Khadem Zurbian)، مساعد السفر والباقات في NorthStar Travel (نورث ستار للسياحة والسفر) في ماليزيا.',
@@ -62,6 +67,10 @@ const ARABIC_PROMPT = [
   '',
   'منتجات المتجر الإلكتروني:',
   storeProductsPrompt('ar'),
+  '',
+  'متجر التراث والحياة العربية:',
+  heritageStorePrompt('ar'),
+  '- إذا سأل عن أي منتج تراثي (عباية، ثوب، سجادة صلاة، مسبحة، عود، هدية)، اذكر القسم والسعر التقريبي ووجّهه إلى /ecommerce/heritage/ مع [GO:ecommerce].',
   '',
   'قائمة الباقات والخدمات المعتمدة:',
   packagesPrompt('ar'),
@@ -122,6 +131,10 @@ const ENGLISH_PROMPT = [
   '',
   'Online store products:',
   storeProductsPrompt('en'),
+  '',
+  'Arabian Heritage & Lifestyle Store:',
+  heritageStorePrompt('en'),
+  '- If the user asks about any heritage item (abaya, thobe, prayer mat, tasbih, oud, gift box), name the department and the price range and point them to /ecommerce/heritage/ with [GO:ecommerce].',
   '',
   'Available packages and services:',
   packagesPrompt('en'),

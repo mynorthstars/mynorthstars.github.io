@@ -26,9 +26,9 @@ export const fontClassName = `${cairo.variable} ${tajawal.variable}`;
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL('https://northstars.my'),
-  title: { default: 'NorthStars Group', template: '%s · NorthStars Group' },
+  title: { default: 'NorthStars by Alyafie Group', template: '%s · NorthStars by Alyafie Group' },
   description:
-    'NorthStars Group – the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures.'
+    'NorthStars by Alyafie Group – the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures.'
 };
 
 /**

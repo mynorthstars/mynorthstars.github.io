@@ -95,6 +95,8 @@
 
 // ---------- Constants ----------
 
+import { HERITAGE_SEED } from './heritageSeed.mjs';
+
 const OTP_TTL_MINUTES = 10;
 const SESSION_TTL_HOURS = 24;
 // After this many wrong OTP codes the account is locked for a while.
@@ -126,7 +128,7 @@ function businessEmail(business, kind = 'info') {
 }
 
 const SENDER_NAMES = {
-  group: 'NorthStars Group',
+  group: 'NorthStars by Alyafie Group',
   travel: 'NorthStar Travel',
   ecommerce: 'NorthStar eCommerce',
   ventures: 'NorthStar Ventures'
@@ -1170,6 +1172,58 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
   } catch {
     /* demo catalogue is best effort */
   }
+
+  // ---------- Arabian Heritage & Lifestyle Store ----------
+  // Real, sellable products (sample = 0) sourced through the Arab importer, so
+  // variants carry no stock row: they are made to order and always available.
+  // Seeded once, then the admin panel owns the catalogue.
+  try {
+    if ((await env.ORDERS.get('config:heritage_seeded')) !== 'on') {
+      for (const p of HERITAGE_SEED) {
+        await DB.prepare(
+          `INSERT OR IGNORE INTO products
+             (id, slug, name_ar, name_en, name_ms, description_ar, description_en, description_ms,
+              category, storefront, sample, tags, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'heritage', 'northstar', 0, ?, 'active')`
+        )
+          .bind(
+            p.id,
+            p.slug,
+            p.nameAr,
+            p.nameEn,
+            p.nameEn,
+            p.descAr,
+            p.descEn,
+            p.descEn,
+            JSON.stringify([p.dept])
+          )
+          .run();
+        const variantId = p.id + '-1';
+        await DB.prepare(
+          `INSERT OR IGNORE INTO product_variants
+             (id, product_id, name_ar, name_en, sku, price_cents, stock_item_id)
+           VALUES (?, ?, '', '', ?, ?, NULL)`
+        )
+          .bind(variantId, p.id, variantId, p.priceCents)
+          .run();
+        await DB.prepare(
+          `INSERT OR IGNORE INTO product_images (id, product_id, url, alt_ar, alt_en, sort_order)
+           VALUES (?, ?, ?, ?, ?, 0)`
+        )
+          .bind(
+            p.id + '-img',
+            p.id,
+            '/ecommerce/heritage/' + p.image + '.webp',
+            p.altAr,
+            p.altEn
+          )
+          .run();
+      }
+      await env.ORDERS.put('config:heritage_seeded', 'on');
+    }
+  } catch {
+    /* the heritage catalogue is best effort – never break request handling */
+  }
 }
 
 // Run the idempotent schema setup at most once per isolate.
@@ -1441,7 +1495,7 @@ function otpEmailHtml(otp) {
       <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5efe9;">
         <tr>
           <td style="background-color:#0d1230;padding:24px 32px;text-align:center;">
-            <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">NorthStars Group</div>
+            <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">NorthStars by Alyafie Group</div>
             <div style="color:#f2c14e;font-size:12px;margin-top:6px;">Admin Portal</div>
           </td>
         </tr>
@@ -1467,7 +1521,7 @@ function otpEmailHtml(otp) {
         </tr>
         <tr>
           <td style="background-color:#f7f5f0;padding:16px 32px;text-align:center;color:#8a9aa3;font-size:11px;line-height:1.6;">
-            NorthStars Group &ndash; Management Team<br>northstars.my
+            NorthStars by Alyafie Group &ndash; Management Team<br>northstars.my
           </td>
         </tr>
       </table>
@@ -1479,7 +1533,7 @@ function otpEmailHtml(otp) {
 
 async function sendOtpEmail(env, email, otp, purpose = 'login') {
   const apiKey = env.RESEND_KEY || '';
-  const from = env.EMAIL_FROM || 'NorthStars Group <' + GROUP_EMAIL + '>';
+  const from = env.EMAIL_FROM || 'NorthStars by Alyafie Group <' + GROUP_EMAIL + '>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
     purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
@@ -1491,7 +1545,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
     OTP_TTL_MINUTES +
     ' دقائق.\n' +
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
-    'NorthStars Group – فريق الإدارة';
+    'NorthStars by Alyafie Group – فريق الإدارة';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -3168,7 +3222,7 @@ async function buildAnalyticsReport(env) {
     '<div style="max-width:640px;margin:0 auto;border-radius:16px;border:1px solid #e2e8f2;overflow:hidden;background:#ffffff;">' +
     // Header
     '<div style="background:#0f172a;padding:24px 28px;color:#ffffff;">' +
-    '<div style="font-size:20px;font-weight:800;letter-spacing:.3px;color:#ffffff;">NorthStars Group</div>' +
+    '<div style="font-size:20px;font-weight:800;letter-spacing:.3px;color:#ffffff;">NorthStars by Alyafie Group</div>' +
     '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#f2c14e;">' +
     escapeHtml(subject) +
     '</div>' +
@@ -8578,7 +8632,7 @@ async function handleRequest(request, env, _ctx) {
           'فريقنا سيتواصل معك قريبًا لتأكيد باقي التفاصيل.',
           'للتواصل عبر واتساب: +601157829925',
           '',
-          'NorthStars Group – فريق الإدارة'
+          'NorthStars by Alyafie Group – فريق الإدارة'
         ];
         const mail = await sendEmail(
           env,

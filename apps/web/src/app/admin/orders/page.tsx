@@ -900,7 +900,7 @@ export default function AdminOrders() {
           (o.currency || 'MYR').toUpperCase()
         : '',
       ar ? 'شكرًا لثقتك بنا.' : 'Thank you for choosing us.',
-      'NorthStars Group'
+      'NorthStars by Alyafie Group'
     ].filter(Boolean);
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
   };

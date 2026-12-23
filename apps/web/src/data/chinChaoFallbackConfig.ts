@@ -89,7 +89,7 @@ export const FALLBACK_SYSTEM_PROMPT = `أنت «خادم زربيان» (Khadem 
 - booking: احجز الآن
 - ecommerce: المتجر الإلكتروني
 - ventures: شراكات الأعمال
-- group: مجموعة نورث ستار
+- group: نورث ستارز من مجموعة اليافعي
 - travel-guide: دليل السفر`;
 
 /** WhatsApp contact shown when nothing fits. */
@@ -160,6 +160,6 @@ export const FALLBACK_NAVIGATION_TARGETS: Record<
   booking: { label: 'احجز الآن', href: '/#book', sectionId: 'book' },
   ecommerce: { label: 'المتجر الإلكتروني', href: '/ecommerce/', sectionId: 'top' },
   ventures: { label: 'شراكات الأعمال', href: '/ventures/', sectionId: 'top' },
-  group: { label: 'مجموعة نورث ستار', href: '/group/', sectionId: 'top' },
+  group: { label: 'نورث ستارز من مجموعة اليافعي', href: '/group/', sectionId: 'top' },
   'travel-guide': { label: 'دليل السفر', href: '/travel-guide/', sectionId: 'top' }
 };

@@ -1,6 +1,6 @@
-# NorthStars Group website
+# NorthStars by Alyafie Group website
 
-Website for **NorthStars Group** (NorthStar Travel, NorthStar eCommerce and NorthStar Ventures), based in Kuala Lumpur, Malaysia.
+Website for **NorthStars by Alyafie Group** (NorthStar Travel, NorthStar eCommerce and NorthStar Ventures), based in Kuala Lumpur, Malaysia.
 
 **Live site:** https://northstars.my
 **Admin panel:** https://northstars.my/admin/ (OTP-protected, RBAC: super_admin / admin / staff)

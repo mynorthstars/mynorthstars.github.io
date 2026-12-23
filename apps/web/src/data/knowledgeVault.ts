@@ -40,7 +40,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
   const sections: KnowledgeSection[] = [
     {
       id: 'company',
-      title: 'NorthStars Group',
+      title: 'NorthStars by Alyafie Group',
       tags: [
         'company',
         'about',

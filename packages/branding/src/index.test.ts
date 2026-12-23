@@ -44,7 +44,7 @@ describe('businessForPath', () => {
 
 describe('brands', () => {
   it('exposes the parent and the three siblings exactly once', () => {
-    expect(GROUP.name).toBe('NorthStars Group');
+    expect(GROUP.name).toBe('NorthStars by Alyafie Group');
     expect(BUSINESS_ORDER.map((key) => BUSINESSES[key].name)).toEqual([
       'NorthStar Travel',
       'NorthStar eCommerce',

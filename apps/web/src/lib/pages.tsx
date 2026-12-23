@@ -32,8 +32,9 @@ export const PAGES = {
     description: 'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.'
   },
   group: {
-    title: 'مجموعة نورث ستار',
-    description: 'NorthStars Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.'
+    title: 'نورث ستارز من مجموعة اليافعي',
+    description:
+      'NorthStars by Alyafie Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.'
   },
   'booking-confirmed': {
     title: 'تم الاستلام',
@@ -63,6 +64,11 @@ export const PAGES = {
     description: 'عرض طلبات المتجر السابقة عبر رابط دخول يُرسل إلى بريدكم.',
     noindex: true
   },
+  'ecommerce/heritage': {
+    title: 'متجر التراث والحياة العربية',
+    description:
+      'أزياء محتشمة ورجالية، مستلزمات صلاة، عطور عربية وهدايا مناسبات — مستوردة من الدول العربية ومشحونة داخل ماليزيا.'
+  },
   restaurant: {
     title: 'مطعم البنجرامة العربي',
     description: 'مأكولات عربية طازجة في كوالالمبور مع توصيل لبعض المناطق وطلب عبر واتساب.'
@@ -88,8 +94,8 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
   const description = translate(page.description, locale);
   const url = `https://northstars.my${localizePath(path, locale)}`;
   return {
-    // Avoid "NorthStars Group · NorthStars Group" when the title is the site name.
-    title: title.includes('NorthStars Group') ? { absolute: title } : title,
+    // Avoid "NorthStars by Alyafie Group · NorthStars by Alyafie Group" when the title is the site name.
+    title: title.includes('NorthStars by Alyafie Group') ? { absolute: title } : title,
     description,
     ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: {
@@ -105,7 +111,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
       title,
       description,
       url,
-      siteName: 'NorthStars Group',
+      siteName: 'NorthStars by Alyafie Group',
       locale: locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms',
       type: 'website',
       images: [
@@ -113,7 +119,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
           url: '/brand/logo.png',
           width: 1024,
           height: 1024,
-          alt: 'NorthStars Group'
+          alt: 'NorthStars by Alyafie Group'
         }
       ]
     },
@@ -184,7 +190,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   } else if (key === 'group') {
     Object.assign(node, {
       '@type': ['WebPage', 'Organization'],
-      name: 'NorthStars Group',
+      name: 'NorthStars by Alyafie Group',
       email: EMAILS.group.info
     });
   }
@@ -196,7 +202,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       {
         '@type': 'Organization',
         '@id': orgId,
-        name: 'NorthStars Group',
+        name: 'NorthStars by Alyafie Group',
         email: GROUP_EMAIL,
         url: 'https://northstars.my',
         logo: 'https://northstars.my/brand/logo.png',
@@ -212,7 +218,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         '@type': 'WebSite',
         '@id': siteId,
         url: 'https://northstars.my',
-        name: 'NorthStars Group',
+        name: 'NorthStars by Alyafie Group',
         publisher: { '@id': orgId },
         inLanguage
       },
