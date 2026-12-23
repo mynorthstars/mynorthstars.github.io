@@ -2067,7 +2067,6 @@ test('a magic link lists the customer orders once', async () => {
 });
 
 // ---- Media, marketing settings & deploy hook ----
-
 test('a product photo is uploaded to R2 and served from /api/media', async () => {
   const stored = new Map();
   const r2 = {
@@ -2552,4 +2551,39 @@ test('a PDPA deletion anonymises the customer but keeps the order', async () => 
   const mirrored = JSON.parse(await kv.get('order:NS-1'));
   assert.equal(mirrored.email, '[deleted]');
   assert.equal(mirrored.customerName, '[deleted]');
+});
+
+test('a ventures inquiry is routed to the ventures inbox', async () => {
+  const emails = [];
+  const fetchMock = async (url, init) => {
+    if (String(url).includes('api.resend.com/emails')) {
+      emails.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ id: 'email_1' }), { status: 200 });
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const { dispatch, kv } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, RESEND_KEY: 're_test' },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({
+        name: 'Investor',
+        email: 'investor@example.com',
+        notes: 'Want to open a restaurant',
+        business: 'ventures'
+      })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(
+    emails.some((mail) => (mail.to || []).includes('v.sales@northstars.my')),
+    'ventures sales inbox received the lead'
+  );
+  const leads = await kv.list({ prefix: 'lead:' });
+  const stored = JSON.parse(await kv.get(leads.keys[0].name));
+  assert.equal(stored.business, 'ventures');
 });

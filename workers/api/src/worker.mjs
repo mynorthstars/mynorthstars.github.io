@@ -3485,6 +3485,9 @@ export default {
       try {
         const body = await readBody(request);
         const text = (value, max) => String(value || '').trim().slice(0, max);
+        const leadBusiness = ['travel', 'ecommerce', 'ventures', 'group'].includes(body.business)
+          ? body.business
+          : 'travel';
         const record = {
           name: text(body.name, 120),
           phone: text(body.phone, 40),
@@ -3492,9 +3495,10 @@ export default {
           dest: text(body.dest, 120),
           notes: text(body.notes, 2000),
           marketing: !!body.marketing,
+          business: leadBusiness,
           // Server-side timestamp – clients must not control report ordering.
           at: new Date().toISOString(),
-          source: 'website-quote-form'
+          source: leadBusiness === 'travel' ? 'website-quote-form' : 'website-' + leadBusiness + '-form'
         };
         const id = 'lead:' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         await env.ORDERS.put(id, JSON.stringify(record));
@@ -3505,9 +3509,9 @@ export default {
         const mail = await sendEmail(
           env,
           env.ORDERS,
-          'طلب عرض سعر جديد – ' + (record.name || 'زائر'),
+          'استفسار جديد (' + leadBusiness + ') – ' + (record.name || 'زائر'),
           [
-            'طلب عرض سعر جديد من الموقع',
+            'استفسار جديد من الموقع (' + leadBusiness + ')',
             'الاسم: ' + record.name,
             'الجوال: ' + record.phone,
             'البريد: ' + record.email,
@@ -3517,13 +3521,13 @@ export default {
           ]
             .filter(Boolean)
             .join(NL),
-          [businessEmail('travel', 'sales')],
-          { business: 'travel', kind: 'sales' }
+          [businessEmail(leadBusiness, 'sales')],
+          { business: leadBusiness, kind: 'sales' }
         );
         // Customer acknowledgement – never let it fail the lead.
         let ack = { sent: false };
         try {
-          ack = await sendLeadAcknowledgement(env, env.ORDERS, record);
+          ack = await sendLeadAcknowledgement(env, env.ORDERS, record, leadBusiness);
         } catch {
           /* best effort */
         }
@@ -6547,6 +6551,7 @@ export default {
               dest: r.dest,
               notes: r.notes,
               marketing: r.marketing,
+              business: r.business || 'travel',
               at: r.at,
               type: 'lead'
             });

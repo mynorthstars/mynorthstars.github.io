@@ -1,6 +1,7 @@
 import {
   Briefcase,
   Building2,
+  CheckCircle2,
   Handshake,
   Mail,
   MessageCircle,
@@ -14,6 +15,9 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
+import { VenturesLeadForm } from '@/components/corporate/ventures-lead-form';
+import { VideoEmbed } from '@/components/corporate/video-embed';
+import { VENTURES_VIDEOS } from '@/data/venturesMedia';
 
 const VENTURES_EMAILS = EMAILS.ventures;
 
@@ -37,6 +41,39 @@ const SERVICES = [
     title: 'استشارات الأعمال',
     body: 'دراسات جدوى، اختيار الشريك المحلي، وخطة الدخول للسوق الماليزي.',
     icon: Handshake
+  }
+];
+
+const PROCESS = [
+  { title: 'استشارة أولى', body: 'نفهم نشاطكم وأهدافكم في ماليزيا.' },
+  { title: 'دراسة الجدوى والهيكل', body: 'نختار نوع الشركة والتراخيص والشريك المحلي المناسب.' },
+  { title: 'التأسيس والتراخيص', body: 'تسجيل SSM، الفتح البنكي، الإقامة والتصاريح.' },
+  { title: 'التشغيل والمتابعة', body: 'فريق محلي للمحاسبة والتوظيف والالتزامات.' }
+];
+
+const WHY_US = [
+  'شركة ماليزية مسجلة تعمل في السياحة والتجارة الإلكترونية والاستثمار.',
+  'خبرة عملية في افتتاح مطاعم ومشاريع مع مستثمرين أجانب.',
+  'فريق ناطق بالعربية يفهم السوق الماليزي.',
+  'نشغّل متجرنا وخدماتنا بأنفسنا — نعرف التشغيل لا الورق فقط.'
+];
+
+const FAQ = [
+  {
+    q: 'هل تساعدون الشركات الأجنبية على التأسيس في ماليزيا؟',
+    a: 'نعم — تسجيل SSM، التراخيص، الإقامة، الفتح البنكي، وتشغيل الشركة.'
+  },
+  {
+    q: 'ما هي خدمة الضمان (Guarantor)؟',
+    a: 'شراكة محلية تضمن التأسيس والتشغيل وفق الأنظمة الماليزية.'
+  },
+  {
+    q: 'هل تعملون مع مشاريع المطاعم؟',
+    a: 'نعم، لدينا خبرة عملية في افتتاح مطاعم مع مستثمرين أجانب.'
+  },
+  {
+    q: 'كيف نبدأ؟',
+    a: 'أرسلوا النموذج أو واتساب وسنرد خلال ٢٤ ساعة بموعد استشارة.'
   }
 ];
 
@@ -107,6 +144,63 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
               </p>
             </section>
 
+            {/* How we work */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
+                {t('كيف نعمل')}
+              </h2>
+              <ol className="grid gap-4 text-sm text-ocean-600 sm:grid-cols-2">
+                {PROCESS.map((step, index) => (
+                  <li key={step.title} className="flex items-start gap-3 rounded-xl bg-sand-50 p-4">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-display text-sm font-black text-white">
+                      {index + 1}
+                    </span>
+                    <div>
+                      <div className="mb-1 font-bold text-ocean-700">{t(step.title)}</div>
+                      {t(step.body)}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            {/* Why us */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
+                {t('لماذا نورث ستار')}
+              </h2>
+              <ul className="grid gap-3 text-sm text-ocean-600 sm:grid-cols-2">
+                {WHY_US.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                    {t(item)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Videos – only when a link is configured in venturesMedia.ts */}
+            {VENTURES_VIDEOS.length > 0 && (
+              <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+                <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
+                  {t('فيديوهاتنا')}
+                </h2>
+                <div className="space-y-6">
+                  {VENTURES_VIDEOS.map((video) => (
+                    <figure key={video.url}>
+                      <VideoEmbed url={video.url} title={t(video.title)} poster={video.poster} />
+                      <figcaption className="mt-2 text-sm font-bold text-ocean-600">
+                        {t(video.title)}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Contact */}
             <section className="rounded-2xl bg-ocean-700 p-8 text-white md:p-10">
               <h2 className="mb-8 text-center font-display text-2xl font-extrabold md:text-3xl">
@@ -145,6 +239,40 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                 >
                   <MessageCircle className="h-5 w-5" aria-hidden="true" /> {t('تواصل عبر واتساب')}
                 </a>
+              </div>
+            </section>
+
+            {/* Lead form */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+                {t('ابدأ استشارتك')}
+              </h2>
+              <p className="mb-5 text-sm leading-relaxed text-ocean-500">
+                {t('أرسلوا تفاصيل مشروعكم وسنعود إليكم خلال ٢٤ ساعة.')}
+              </p>
+              <VenturesLeadForm locale={locale} />
+            </section>
+
+            {/* FAQ */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
+                {t('أسئلة متكررة')}
+              </h2>
+              <div className="divide-y divide-emerald-50">
+                {FAQ.map((item) => (
+                  <details key={item.q} className="group py-3">
+                    <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold text-ocean-700 marker:content-none">
+                      {t(item.q)}
+                      <span
+                        className="text-emerald-600 transition-transform group-open:rotate-45"
+                        aria-hidden="true"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-2 text-sm leading-relaxed text-ocean-500">{t(item.a)}</p>
+                  </details>
+                ))}
               </div>
             </section>
 
