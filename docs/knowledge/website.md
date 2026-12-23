@@ -618,7 +618,7 @@ Soy milk – 500 ml | 6 RM | Fresh 100% plant-based soy milk, no preservatives. 
 
 ## Soy milk – 1 litre
 
-- id: `store-soya-1l`
+- id: `store-soya-1000`
 - tags: حليب الصويا – 1 لتر, Soy milk – 1 litre, soy, soya, milk, buy, صويا, حليب, شراء
 
 **AR**

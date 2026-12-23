@@ -869,3 +869,1687 @@ test('new staff join their unit channels and guidance automatically', async () =
   assert.ok(createdId);
   assert.deepEqual(syncs, [[createdId, 'ventures']]);
 });
+
+// ---- eCommerce catalogue (Phase 1) ----
+
+const normalizeSql = (sql) => String(sql).replace(/\s+/g, ' ').trim();
+
+test('the public products endpoint returns stock availability per variant', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM products WHERE status')) {
+      return {
+        results: [
+          {
+            id: 'soya',
+            slug: 'soya-milk',
+            name_ar: 'حليب الصويا',
+            name_en: 'Soy milk',
+            description_ar: '',
+            description_en: '',
+            category: 'food',
+            status: 'active',
+            sort_order: 0
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT pv.*')) {
+      return {
+        results: [
+          {
+            id: 'soya-250',
+            product_id: 'soya',
+            name_ar: '250 مل',
+            name_en: '250 ml',
+            sku: 'soya-250',
+            price_cents: 300,
+            status: 'active',
+            stock_item_id: 'soya-250',
+            stock_name: 'x',
+            stock_quantity: 3,
+            stock_reserved: 0,
+            stock_threshold: 5
+          },
+          {
+            id: 'soya-500',
+            product_id: 'soya',
+            name_ar: '500 مل',
+            name_en: '500 ml',
+            sku: 'soya-500',
+            price_cents: 600,
+            status: 'active',
+            stock_item_id: 'soya-500',
+            stock_name: 'y',
+            stock_quantity: 0,
+            stock_reserved: 0,
+            stock_threshold: 5
+          },
+          {
+            id: 'soya-1000',
+            product_id: 'soya',
+            name_ar: '1 لتر',
+            name_en: '1 litre',
+            sku: 'soya-1000',
+            price_cents: 1200,
+            status: 'active',
+            stock_item_id: null,
+            stock_name: null,
+            stock_quantity: null,
+            stock_reserved: null,
+            stock_threshold: null
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT * FROM product_images')) return { results: [] };
+    if (kind === 'run') return {};
+    if (kind === 'all') return { results: [] };
+    return null;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/products'));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  const variants = data.products[0].variants;
+  assert.equal(variants.find((v) => v.id === 'soya-250').availability, 'low_stock');
+  assert.equal(variants.find((v) => v.id === 'soya-500').availability, 'out_of_stock');
+  assert.equal(variants.find((v) => v.id === 'soya-1000').availability, 'untracked');
+});
+
+test('a staff member without products.create cannot create a store product', async () => {
+  const db = sessionD1({ role: 'staff' });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        id: 'gift-box',
+        slug: 'gift-box',
+        nameAr: 'صندوق هدايا',
+        nameEn: 'Gift box'
+      })
+    })
+  );
+  assert.equal(response.status, 403);
+});
+
+test('an admin creates a store product through the admin API', async () => {
+  let inserted = null;
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ? OR slug = ?')) return null;
+    if (s.startsWith('INSERT INTO products')) {
+      inserted = args.slice();
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        id: 'gift-box',
+        slug: 'gift-box',
+        nameAr: 'صندوق هدايا',
+        nameEn: 'Gift box',
+        status: 'active'
+      })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(inserted, 'INSERT INTO products was executed');
+  assert.equal(inserted[0], 'gift-box');
+});
+
+test('the Stripe webhook is idempotent per event id', async () => {
+  const events = new Map();
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT OR IGNORE INTO webhook_events')) {
+      if (events.has(args[0])) return { meta: { changes: 0 } };
+      events.set(args[0], 'processing');
+      return { meta: { changes: 1 } };
+    }
+    if (s.startsWith('SELECT status FROM webhook_events')) {
+      return events.has(args[0]) ? { status: events.get(args[0]) } : null;
+    }
+    if (s.startsWith("UPDATE webhook_events SET status = 'processed'")) {
+      events.set(args[0], 'processed');
+      return { meta: { changes: 1 } };
+    }
+    if (s.includes('FROM admin_kv')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const payload = jsonBody({
+    id: 'evt_idem_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_idem',
+        payment_status: 'paid',
+        client_reference_id: 'NS-IDEM',
+        amount_total: 500,
+        currency: 'myr'
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const send = () =>
+    dispatch(
+      makeRequest('/api/stripe-webhook', {
+        method: 'POST',
+        body: payload,
+        headers: { 'Stripe-Signature': signature }
+      })
+    );
+  const first = await send();
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).duplicate, undefined);
+  const second = await send();
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).duplicate, true);
+  assert.equal(events.get('evt_idem_1'), 'processed');
+});
+
+test('a webhook payment below the catalogue price is flagged, not recorded as paid', async () => {
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT price_cents FROM product_variants')) return { price_cents: 300 };
+    if (s.startsWith('SELECT stock_item_id FROM product_variants'))
+      return { stock_item_id: 'soya-250' };
+    if (s.startsWith('UPDATE stock_items SET quantity = quantity - 1')) {
+      return { meta: { changes: 1 } };
+    }
+    if (s.includes('FROM admin_kv')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch, kv } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const payload = jsonBody({
+    id: 'evt_mismatch_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_mismatch',
+        payment_status: 'paid',
+        client_reference_id: 'NS-MISMATCH',
+        amount_total: 100,
+        currency: 'myr',
+        metadata: { package_id: 'soya-250:full' }
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const response = await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  assert.equal(response.status, 200);
+  const stored = JSON.parse(await kv.get('order:NS-MISMATCH'));
+  assert.equal(stored.status, 'mismatch');
+  const status = await dispatch(makeRequest('/api/order/NS-MISMATCH'));
+  assert.equal((await status.json()).paid, false);
+  // A flagged payment must not consume stock.
+  assert.ok(!db.calls.some((c) => normalizeSql(c.sql).startsWith('UPDATE stock_items')));
+});
+
+test('a paid store order decrements the stock row linked to its variant', async () => {
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT price_cents FROM product_variants')) return { price_cents: 300 };
+    if (s.startsWith('SELECT stock_item_id FROM product_variants')) {
+      return { stock_item_id: 'stock-row-soya-250' };
+    }
+    if (s.startsWith('UPDATE stock_items SET quantity = quantity - 1')) {
+      return { meta: { changes: 1 } };
+    }
+    if (s.includes('FROM admin_kv')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const payload = jsonBody({
+    id: 'evt_stock_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_stock',
+        payment_status: 'paid',
+        client_reference_id: 'NS-STOCK',
+        amount_total: 400,
+        currency: 'myr',
+        metadata: { package_id: 'soya-250:full' }
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const response = await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  assert.equal(response.status, 200);
+  const update = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith('UPDATE stock_items SET quantity = quantity - 1')
+  );
+  assert.ok(update, 'stock update ran');
+  assert.equal(update.args[0], 'stock-row-soya-250');
+  const adjustment = db.calls.find((c) =>
+    normalizeSql(c.sql).includes('INSERT INTO stock_adjustments')
+  );
+  assert.ok(adjustment, 'adjustment recorded');
+  assert.equal(adjustment.args[1], 'stock-row-soya-250');
+});
+
+test('the webhook keeps the shipping address and phone on the order', async () => {
+  const { dispatch, kv } = await setup();
+  const payload = jsonBody({
+    id: 'evt_ship_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_ship',
+        payment_status: 'paid',
+        client_reference_id: 'NS-SHIP',
+        amount_total: 1300,
+        currency: 'myr',
+        customer_details: { email: 'buyer@example.com', phone: '+60123456789' },
+        shipping_details: {
+          name: 'A Buyer',
+          address: {
+            line1: '1 Jalan Test',
+            city: 'Kuala Lumpur',
+            postal_code: '50000',
+            country: 'MY'
+          }
+        },
+        shipping_cost: { amount_total: 1000 }
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const response = await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  assert.equal(response.status, 200);
+  const stored = JSON.parse(await kv.get('order:NS-SHIP'));
+  assert.equal(stored.shipping.line1, '1 Jalan Test');
+  assert.equal(stored.shipping.city, 'Kuala Lumpur');
+  assert.equal(stored.shippingCost, 1000);
+  assert.equal(stored.phone, '+60123456789');
+});
+
+// ---- Store checkout, reservations & fulfillment (Phase 2) ----
+
+function stripeSessionMock(capture) {
+  return async (url, init) => {
+    if (String(url).includes('api.stripe.com/v1/checkout/sessions')) {
+      capture.form = new URLSearchParams(String(init.body));
+      return new Response(
+        JSON.stringify({
+          id: 'cs_store_mock',
+          url: 'https://checkout.stripe.com/c/pay/cs_store_mock'
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+}
+
+const STORE_VARIANTS = {
+  'soya-250': {
+    id: 'soya-250',
+    product_id: 'soya',
+    name_ar: '250 مل',
+    name_en: '250 ml',
+    price_cents: 300,
+    stock_item_id: 'soya-250',
+    product_name_ar: 'حليب الصويا',
+    product_name_en: 'Soy milk'
+  },
+  'soya-500': {
+    id: 'soya-500',
+    product_id: 'soya',
+    name_ar: '500 مل',
+    name_en: '500 ml',
+    price_cents: 600,
+    stock_item_id: 'soya-500',
+    product_name_ar: 'حليب الصويا',
+    product_name_en: 'Soy milk'
+  }
+};
+
+test('store checkout prices the cart from D1 and reserves stock per item', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id, pv.product_id')) return STORE_VARIANTS[args[0]] || null;
+    if (s.startsWith('UPDATE stock_items SET reserved = reserved +'))
+      return { meta: { changes: 1 } };
+    if (s.includes('FROM stock_reservations') && kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const capture = {};
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock: stripeSessionMock(capture)
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({
+        items: [
+          { variantId: 'soya-250', quantity: 2 },
+          { variantId: 'soya-500', quantity: 1 }
+        ],
+        email: 'buyer@example.com'
+      })
+    })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.subtotal, 1200);
+  assert.equal(capture.form.get('line_items[0][price_data][unit_amount]'), '300');
+  assert.equal(capture.form.get('line_items[0][quantity]'), '2');
+  assert.equal(capture.form.get('line_items[1][price_data][unit_amount]'), '600');
+  assert.equal(capture.form.get('metadata[order_ref]'), data.ref);
+  const reservationInserts = db.calls.filter((c) =>
+    normalizeSql(c.sql).startsWith('INSERT INTO stock_reservations')
+  );
+  assert.equal(reservationInserts.length, 2);
+});
+
+test('store checkout rolls back the holds when an item sells out', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id, pv.product_id')) return STORE_VARIANTS[args[0]] || null;
+    if (s.startsWith('UPDATE stock_items SET reserved = reserved +'))
+      return { meta: { changes: 0 } };
+    if (s.includes('FROM stock_reservations') && kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const capture = {};
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock: stripeSessionMock(capture)
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ items: [{ variantId: 'soya-250', quantity: 1 }] })
+    })
+  );
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, 'out_of_stock');
+  const cancelled = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith("UPDATE orders SET status = 'cancelled'")
+  );
+  assert.ok(cancelled, 'the pending order is cancelled');
+});
+
+test('the webhook marks the D1 store order paid and commits its holds', async () => {
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM orders WHERE ref = ?')) {
+      return {
+        id: 'ord_1',
+        ref: args[0],
+        subtotal_cents: 1000,
+        total_cents: 1000,
+        payment_status: 'unpaid'
+      };
+    }
+    if (s.startsWith("UPDATE orders SET payment_status = 'paid'")) return { meta: { changes: 1 } };
+    if (s.startsWith('SELECT * FROM stock_reservations WHERE order_ref')) {
+      return { results: [{ id: 'res_1', stock_item_id: 'soya-250', quantity: 2, status: 'held' }] };
+    }
+    if (s.startsWith("UPDATE stock_reservations SET status = 'committed'")) {
+      return { meta: { changes: 1 } };
+    }
+    if (s.startsWith('UPDATE stock_items SET quantity = quantity -'))
+      return { meta: { changes: 1 } };
+    if (s.startsWith('SELECT * FROM order_items')) return { results: [] };
+    if (s.includes('FROM admin_kv')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const payload = jsonBody({
+    id: 'evt_store_paid_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_store_paid',
+        payment_status: 'paid',
+        client_reference_id: 'NS-S-TEST-1',
+        amount_total: 1010,
+        currency: 'myr',
+        metadata: { order_ref: 'NS-S-TEST-1', business: 'ecommerce' },
+        customer_details: { email: '' }
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const response = await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  assert.equal(response.status, 200);
+  const paidUpdate = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith("UPDATE orders SET payment_status = 'paid'")
+  );
+  assert.ok(paidUpdate, 'D1 order moved to paid');
+  const committed = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith("UPDATE stock_reservations SET status = 'committed'")
+  );
+  assert.ok(committed, 'the hold was committed');
+});
+
+test('an admin can fulfill a paid store order with tracking', async () => {
+  let shipmentInsert = null;
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM orders WHERE ref = ?')) {
+      return {
+        id: 'ord_1',
+        ref: args[0],
+        payment_status: 'paid',
+        customer_email: '',
+        total_cents: 1000
+      };
+    }
+    if (s.startsWith('INSERT INTO shipments')) {
+      shipmentInsert = args.slice();
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders/NS-S-1/fulfill', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        carrier: 'PosLaju',
+        trackingNumber: 'EM123',
+        trackingUrl: 'https://track.example/EM123'
+      })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(shipmentInsert, 'shipment row inserted');
+  assert.equal(shipmentInsert[2], 'PosLaju');
+});
+
+test('the legacy KV orders can be imported into D1 once', async () => {
+  const kv = createMockKV({
+    'order:NS-OLD-1': JSON.stringify({
+      ref: 'NS-OLD-1',
+      amount: 490000,
+      currency: 'myr',
+      email: 'a@b.c',
+      packageId: 'malaysia-0:full',
+      at: '2026-12-01T10:00:00.000Z',
+      status: 'paid'
+    })
+  });
+  let orderInsert = null;
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM orders WHERE ref = ?')) return null;
+    if (s.startsWith('SELECT id, product_id, stock_item_id FROM product_variants')) return null;
+    if (s.startsWith('INSERT INTO orders')) {
+      orderInsert = true;
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders/backfill', { method: 'POST', headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.imported, 1);
+  assert.equal(data.skipped, 0);
+  assert.ok(orderInsert);
+});
+
+// ---- Discounts, returns, reviews & analytics (Phase 3) ----
+
+const DISCOUNT_ROW = {
+  id: 'disc_1',
+  code: 'SAVE10',
+  kind: 'percent',
+  value: 10,
+  min_subtotal_cents: 0,
+  starts_at: null,
+  ends_at: null,
+  max_uses: null,
+  used_count: 0,
+  active: 1
+};
+
+function storeCheckoutMock({ discount = DISCOUNT_ROW, claimChanges = 1 } = {}) {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id, pv.product_id')) return STORE_VARIANTS[args[0]] || null;
+    if (s.startsWith('UPDATE stock_items SET reserved = reserved +'))
+      return { meta: { changes: 1 } };
+    if (s.includes('FROM stock_reservations') && kind === 'all') return { results: [] };
+    if (discount && s.startsWith('SELECT * FROM discounts WHERE code')) return discount;
+    if (s.startsWith('UPDATE discounts SET used_count = used_count + 1')) {
+      return { meta: { changes: claimChanges } };
+    }
+    return undefined;
+  });
+  const capture = {};
+  const fetchMock = async (url, init) => {
+    if (String(url).includes('api.stripe.com/v1/coupons')) {
+      capture.couponForm = new URLSearchParams(String(init.body));
+      return new Response(JSON.stringify({ id: 'coupon_test_1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    if (String(url).includes('api.stripe.com/v1/checkout/sessions')) {
+      capture.form = new URLSearchParams(String(init.body));
+      return new Response(
+        JSON.stringify({ id: 'cs_discount', url: 'https://checkout.stripe.com/c/pay/cs_discount' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  return { db, capture, fetchMock };
+}
+
+test('a discount code is validated, claimed and sent to Stripe as a coupon', async () => {
+  const { db, capture, fetchMock } = storeCheckoutMock();
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({
+        items: [{ variantId: 'soya-250', quantity: 4 }],
+        email: 'buyer@example.com',
+        discountCode: 'save10',
+        marketing: true
+      })
+    })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.subtotal, 1200);
+  assert.equal(data.discount, 120);
+  assert.equal(data.total, 1080);
+  assert.equal(capture.couponForm.get('amount_off'), '120');
+  assert.equal(capture.form.get('discounts[0][coupon]'), 'coupon_test_1');
+  const orderInsert = db.calls.find((c) => normalizeSql(c.sql).startsWith('INSERT INTO orders'));
+  assert.ok(orderInsert, 'order row inserted');
+  // ..., discount_cents, tax_cents, total_cents, discount_code, consent_marketing, email, phone
+  assert.equal(orderInsert.args[3], 120);
+  assert.equal(orderInsert.args[4], 0);
+  assert.equal(orderInsert.args[5], 1080);
+  assert.equal(orderInsert.args[6], 'SAVE10');
+  assert.equal(orderInsert.args[7], 1);
+});
+
+test('an exhausted discount code refuses the checkout', async () => {
+  const { db, fetchMock } = storeCheckoutMock({ claimChanges: 0 });
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({
+        items: [{ variantId: 'soya-250', quantity: 1 }],
+        discountCode: 'SAVE10'
+      })
+    })
+  );
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, 'discount_exhausted');
+});
+
+test('receiving a return restocks the item exactly once', async () => {
+  const state = { received: false };
+  const db2 = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM returns WHERE id = ?')) {
+      return {
+        id: 'ret_1',
+        order_id: 'ord_1',
+        order_item_id: 'item_1',
+        quantity: 2,
+        status: state.received ? 'received' : 'approved',
+        restocked: state.received ? 1 : 0
+      };
+    }
+    if (s.startsWith("UPDATE returns SET status = 'received'")) {
+      if (state.received) return { meta: { changes: 0 } };
+      state.received = true;
+      return { meta: { changes: 1 } };
+    }
+    if (s.startsWith('SELECT stock_item_id FROM order_items')) return { stock_item_id: 'soya-250' };
+    if (s.startsWith('UPDATE stock_items SET quantity = quantity +'))
+      return { meta: { changes: 1 } };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db2 }
+  });
+  const receive = () =>
+    dispatch(
+      makeRequest('/api/admin/returns/ret_1', {
+        method: 'PUT',
+        headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+        body: jsonBody({ action: 'receive' })
+      })
+    );
+  const first = await receive();
+  assert.equal(first.status, 200);
+  const second = await receive();
+  assert.equal(second.status, 409);
+  const stockUpdates = db2.calls.filter((c) =>
+    normalizeSql(c.sql).startsWith('UPDATE stock_items SET quantity = quantity +')
+  );
+  assert.equal(stockUpdates.length, 1, 'restocked exactly once');
+  assert.equal(stockUpdates[0].args[0], 2);
+});
+
+test('a review is accepted only for a bought product of a paid order', async () => {
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    if (s.startsWith('SELECT * FROM orders WHERE ref = ?')) {
+      return {
+        id: 'ord_1',
+        ref: args[0],
+        payment_status: 'paid',
+        customer_email: 'buyer@example.com'
+      };
+    }
+    if (s.startsWith('SELECT id FROM order_items WHERE order_id = ? AND product_id = ?')) {
+      return args[1] === 'soya' ? { id: 'item_1' } : null;
+    }
+    if (s.startsWith('SELECT id FROM product_reviews')) return null;
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const review = (rating) =>
+    dispatch(
+      makeRequest('/api/products/soya/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: jsonBody({
+          orderRef: 'NS-S-1',
+          email: 'buyer@example.com',
+          rating,
+          title: 'Great',
+          body: 'Tasty'
+        })
+      })
+    );
+  const ok = await review(5);
+  assert.equal(ok.status, 200);
+  const invalid = await review(9);
+  assert.equal(invalid.status, 400);
+});
+
+test('the ecommerce analytics endpoint summarises D1 orders', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT COUNT(*) AS orders') && s.includes('FROM orders o')) {
+      return { orders: 3, revenue: 9000 };
+    }
+    if (s.startsWith('SELECT COALESCE(SUM(refund_amount_cents), 0)')) return { refunded: 500 };
+    if (s.startsWith('SELECT COALESCE(SUM(oi.quantity), 0)') && s.includes('order_items oi')) {
+      return { units: 7 };
+    }
+    if (s.startsWith('SELECT oi.variant_id')) {
+      return {
+        results: [
+          { variant_id: 'soya-250', name_snapshot: 'حليب الصويا – 250 مل', units: 5, revenue: 1500 }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT substr(o.created_at'))
+      return { results: [{ date: '2026-12-23', orders: 3, amount: 9000 }] };
+    if (s.startsWith('SELECT COALESCE(SUM(quantity * COALESCE(unit_cost, 0))')) {
+      return { value: 25000, units: 50, low: 1 };
+    }
+    if (s.startsWith('SELECT COUNT(*) AS c FROM returns')) return { c: 2 };
+    if (s.startsWith('SELECT COUNT(*) AS c FROM product_reviews')) return { c: 1 };
+    if (s.startsWith('SELECT COUNT(*) AS c FROM newsletter_subscribers')) return { c: 4 };
+    if (s.startsWith('SELECT COUNT(*) AS c FROM orders WHERE business')) return { c: 4 };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'stat:store_checkout': '12', 'stat:product_view': '120' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/analytics/ecommerce?days=30', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.orders, 3);
+  assert.equal(data.revenue, 9000);
+  assert.equal(data.averageOrderValue, 3000);
+  assert.equal(data.units, 7);
+  assert.equal(data.funnel.checkouts, 12);
+  assert.equal(data.funnel.productViews, 120);
+  assert.equal(data.pending.returns, 2);
+  assert.equal(data.subscribers, 4);
+});
+
+test('reconciliation reports orders whose local state differs from Stripe', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT ref, stripe_session_id, total_cents, payment_status FROM orders')) {
+      return {
+        results: [
+          { ref: 'NS-S-OK', stripe_session_id: 'cs_ok', total_cents: 1000, payment_status: 'paid' },
+          {
+            ref: 'NS-S-BAD',
+            stripe_session_id: 'cs_bad',
+            total_cents: 2000,
+            payment_status: 'paid'
+          }
+        ]
+      };
+    }
+    return undefined;
+  });
+  const fetchMock = async (url) => {
+    if (String(url).includes('cs_ok')) {
+      return new Response(JSON.stringify({ payment_status: 'paid', amount_total: 1000 }), {
+        status: 200
+      });
+    }
+    return new Response(JSON.stringify({ payment_status: 'paid', amount_total: 1500 }), {
+      status: 200
+    });
+  };
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/analytics/reconciliation', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.checked, 2);
+  assert.equal(data.issues.length, 1);
+  assert.equal(data.issues[0].ref, 'NS-S-BAD');
+  assert.equal(data.issues[0].issue, 'amount_mismatch');
+});
+
+test('store and travel checkouts can use different Stripe accounts', async () => {
+  const keys = [];
+  const fetchMock = async (url, init) => {
+    if (String(url).includes('api.stripe.com/v1/checkout/sessions')) {
+      keys.push(init.headers.Authorization);
+      return new Response(
+        JSON.stringify({ id: 'cs_multi', url: 'https://checkout.stripe.com/c/pay/cs_multi' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id, pv.product_id')) return STORE_VARIANTS[args[0]] || null;
+    if (s.startsWith('UPDATE stock_items SET reserved = reserved +'))
+      return { meta: { changes: 1 } };
+    if (s.includes('FROM stock_reservations') && kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const kv = createMockKV({
+    'config:stripe_key': 'sk_shared',
+    'config:stripe_key_ecommerce': 'sk_store',
+    'config:stripe_key_travel': 'sk_travel',
+    'config:price_map': JSON.stringify(PRICE_MAP)
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const store = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ items: [{ variantId: 'soya-250', quantity: 1 }] })
+    })
+  );
+  assert.equal(store.status, 200);
+  const travel = await dispatch(
+    makeRequest('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ pkgId: 'malaysia-0', mode: 'full', ref: 'NS-T' })
+    })
+  );
+  assert.equal(travel.status, 200);
+  assert.deepEqual(keys, ['Bearer sk_store', 'Bearer sk_travel']);
+});
+
+test('the storefront query filters, sorts and paginates the catalogue', async () => {
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM products WHERE status')) {
+      return {
+        results: [
+          {
+            id: 'soya',
+            slug: 'soya-milk',
+            name_ar: 'حليب الصويا',
+            name_en: 'Soy milk',
+            description_ar: 'حليب صويا طازج',
+            description_en: 'Fresh soy milk',
+            category: 'food',
+            name_ms: 'Susu soya',
+            description_ms: 'Susu soya segar',
+            tags: '["drinks","under-rm50"]',
+            free_shipping: 0,
+            status: 'active',
+            sort_order: 0,
+            created_at: '2026-12-01 10:00:00'
+          },
+          {
+            id: 'gift',
+            slug: 'gift-box',
+            name_ar: 'صندوق هدايا',
+            name_en: 'Gift box',
+            description_ar: 'هدية',
+            description_en: 'A gift',
+            category: 'souvenirs',
+            name_ms: 'Kotak hadiah',
+            description_ms: 'Hadiah',
+            tags: '["gift-ideas"]',
+            free_shipping: 1,
+            status: 'active',
+            sort_order: 1,
+            created_at: '2026-12-02 10:00:00'
+          },
+          {
+            id: 'ebook',
+            slug: 'malaysia-ebook',
+            name_ar: 'كتاب رقمي',
+            name_en: 'E-book',
+            description_ar: 'دليل',
+            description_en: 'Guide',
+            category: 'digital',
+            name_ms: null,
+            description_ms: null,
+            tags: '[]',
+            free_shipping: 0,
+            status: 'active',
+            sort_order: 2,
+            created_at: '2026-12-03 10:00:00'
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT pv.*')) {
+      return {
+        results: [
+          {
+            id: 'soya-250',
+            product_id: 'soya',
+            name_ar: '250 مل',
+            name_en: '250 ml',
+            sku: 'soya-250',
+            price_cents: 300,
+            status: 'active',
+            stock_item_id: 'soya-250',
+            stock_name: 'a',
+            stock_quantity: 10,
+            stock_reserved: 0,
+            stock_threshold: 5
+          },
+          {
+            id: 'soya-500',
+            product_id: 'soya',
+            name_ar: '500 مل',
+            name_en: '500 ml',
+            sku: 'soya-500',
+            price_cents: 600,
+            status: 'active',
+            stock_item_id: 'soya-500',
+            stock_name: 'b',
+            stock_quantity: 0,
+            stock_reserved: 0,
+            stock_threshold: 5
+          },
+          {
+            id: 'gift-1',
+            product_id: 'gift',
+            name_ar: 'علبة',
+            name_en: 'Box',
+            sku: 'gift-1',
+            price_cents: 5000,
+            status: 'active',
+            stock_item_id: 'gift-1',
+            stock_name: 'c',
+            stock_quantity: 3,
+            stock_reserved: 0,
+            stock_threshold: 5
+          },
+          {
+            id: 'ebook-1',
+            product_id: 'ebook',
+            name_ar: 'نسخة',
+            name_en: 'Copy',
+            sku: 'ebook-1',
+            price_cents: 1500,
+            status: 'active',
+            stock_item_id: 'ebook-1',
+            stock_name: 'd',
+            stock_quantity: 0,
+            stock_reserved: 0,
+            stock_threshold: 5
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT * FROM product_images')) return { results: [] };
+    if (s.startsWith('SELECT * FROM product_reviews')) {
+      return {
+        results: [
+          {
+            product_id: 'soya',
+            status: 'approved',
+            rating: 5,
+            title: '',
+            body: 'Great',
+            created_at: '2026-12-20 10:00:00'
+          },
+          {
+            product_id: 'soya',
+            status: 'approved',
+            rating: 5,
+            title: '',
+            body: 'Nice',
+            created_at: '2026-12-21 10:00:00'
+          }
+        ]
+      };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const list = async (query) => {
+    const res = await dispatch(makeRequest('/api/products' + query));
+    return res.json();
+  };
+
+  const all = await list('');
+  assert.equal(all.total, 3);
+  assert.equal(all.shipping.my, 1000);
+  assert.equal(all.shipping.intl, 3000);
+
+  const food = await list('?category=food');
+  assert.deepEqual(
+    food.products.map((p) => p.id),
+    ['soya']
+  );
+  assert.ok(food.facets.categories.some((f) => f.key === 'food' && f.count === 1));
+  assert.ok(food.facets.categories.some((f) => f.key === 'souvenirs' && f.count === 1));
+
+  const search = await list('?q=soy');
+  assert.deepEqual(
+    search.products.map((p) => p.id),
+    ['soya']
+  );
+
+  const asc = await list('?sort=price_asc');
+  assert.deepEqual(
+    asc.products.map((p) => p.id),
+    ['soya', 'ebook', 'gift']
+  );
+  const desc = await list('?sort=price_desc');
+  assert.deepEqual(
+    desc.products.map((p) => p.id),
+    ['gift', 'ebook', 'soya']
+  );
+  const rated = await list('?sort=rating');
+  assert.equal(rated.products[0].id, 'soya');
+
+  const inStock = await list('?inStock=1');
+  assert.ok(!inStock.products.some((p) => p.id === 'ebook'));
+
+  const page = await list('?limit=1&offset=1');
+  assert.equal(page.total, 3);
+  assert.equal(page.products.length, 1);
+
+  const badSort = await list('?sort=nonsense');
+  assert.equal(badSort.sort, 'default');
+
+  const tagged = await list('?tag=gift-ideas');
+  assert.deepEqual(
+    tagged.products.map((p) => p.id),
+    ['gift']
+  );
+  assert.ok(tagged.facets.tags.some((f) => f.key === 'drinks' && f.count === 1));
+
+  const freeShipping = await list('?freeShipping=1');
+  assert.deepEqual(
+    freeShipping.products.map((p) => p.id),
+    ['gift']
+  );
+
+  const malay = await list('?q=susu');
+  assert.deepEqual(
+    malay.products.map((p) => p.id),
+    ['soya']
+  );
+
+  // ETag: the second request is answered 304 without a body.
+  const first = await dispatch(makeRequest('/api/products'));
+  const etag = first.headers.get('etag');
+  assert.ok(etag);
+  const cached = await dispatch(
+    makeRequest('/api/products', { headers: { 'If-None-Match': etag } })
+  );
+  assert.equal(cached.status, 304);
+});
+
+test('a magic link lists the customer orders once', async () => {
+  let used = false;
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM orders WHERE lower(customer_email)')) return { id: 'ord_1' };
+    if (s.startsWith('INSERT INTO account_tokens')) return {};
+    if (s.startsWith('SELECT * FROM account_tokens WHERE token_hash')) {
+      return used ? null : { id: 'tok_1', email: 'buyer@example.com', used_at: null };
+    }
+    if (s.startsWith('UPDATE account_tokens SET used_at')) {
+      if (used) return { meta: { changes: 0 } };
+      used = true;
+      return { meta: { changes: 1 } };
+    }
+    if (s.startsWith('SELECT ref, status, payment_status')) {
+      return {
+        results: [
+          {
+            ref: 'NS-S-1',
+            status: 'paid',
+            payment_status: 'paid',
+            fulfillment_status: 'unfulfilled',
+            total_cents: 1200,
+            currency: 'myr',
+            created_at: '2026-12-23 10:00:00'
+          }
+        ]
+      };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const request = await dispatch(
+    makeRequest('/api/store/account/magic-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ email: 'buyer@example.com' })
+    })
+  );
+  assert.equal(request.status, 200);
+  assert.ok(db.calls.some((c) => normalizeSql(c.sql).startsWith('INSERT INTO account_tokens')));
+
+  const first = await dispatch(makeRequest('/api/store/account/orders?token=abc123'));
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).orders[0].ref, 'NS-S-1');
+
+  const second = await dispatch(makeRequest('/api/store/account/orders?token=abc123'));
+  assert.equal(second.status, 401);
+});
+
+// ---- Media, marketing settings & deploy hook ----
+
+test('a product photo is uploaded to R2 and served from /api/media', async () => {
+  const stored = new Map();
+  const r2 = {
+    async put(key, value, opts) {
+      stored.set(key, { value, opts });
+    },
+    async get(key) {
+      const hit = stored.get(key);
+      return hit
+        ? { body: hit.value, httpMetadata: hit.opts.httpMetadata, httpEtag: '"etag"' }
+        : null;
+    },
+    async delete(key) {
+      stored.delete(key);
+    }
+  };
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    return undefined;
+  });
+  const formData = new FormData();
+  formData.append(
+    'file',
+    new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+    'photo.png'
+  );
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, STORE_MEDIA: r2 }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products/soya/images', {
+      method: 'POST',
+      headers: AUTH_HEADER,
+      formData
+    })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.ok(data.url.includes('/api/media/products/'));
+  const key = data.url.split('/api/media/')[1];
+  const served = await dispatch(makeRequest('/api/media/' + key));
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get('content-type'), 'image/png');
+});
+
+test('analytics ids are extracted from pasted snippets and published', async () => {
+  const kv = createMockKV();
+  const db = superAdminD1();
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const save = await dispatch(
+    makeRequest('/api/admin/settings', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        ga4: "<script async src='https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ'></script>",
+        metaPixel: "fbq('init', '123456789012345');",
+        deployHook: 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc'
+      })
+    })
+  );
+  assert.equal(save.status, 200);
+  assert.equal(await kv.get('config:analytics_ga4'), 'G-ABC123XYZ');
+  assert.equal(await kv.get('config:analytics_meta_pixel'), '123456789012345');
+  assert.equal(
+    await kv.get('config:pages_deploy_hook'),
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc'
+  );
+
+  const publicConfig = await dispatch(makeRequest('/api/site-config'));
+  const data = await publicConfig.json();
+  assert.equal(data.ga4, 'G-ABC123XYZ');
+  assert.equal(data.metaPixel, '123456789012345');
+  assert.equal(data.deployHook, undefined, 'the hook is never public');
+});
+
+test('a catalogue change fires the deploy hook once per minute', async () => {
+  const calls = [];
+  const fetchMock = async (url, init) => {
+    calls.push({ url: String(url), method: init && init.method });
+    return new Response('ok', { status: 200 });
+  };
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    return undefined;
+  });
+  const kv = createMockKV({
+    'config:pages_deploy_hook':
+      'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/test'
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const update = () =>
+    dispatch(
+      makeRequest('/api/admin/products/soya', {
+        method: 'PUT',
+        headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+        body: jsonBody({ nameEn: 'Soy milk' })
+      })
+    );
+  assert.equal((await update()).status, 200);
+  assert.equal(calls.filter((c) => c.url.includes('deploy_hooks')).length, 1);
+  assert.equal((await update()).status, 200);
+  assert.equal(calls.filter((c) => c.url.includes('deploy_hooks')).length, 1, 'debounced');
+});
+
+test('a back-in-stock request is stored for the variant', async () => {
+  let inserted = null;
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT OR IGNORE INTO stock_notifications')) {
+      inserted = args.slice();
+      return {};
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/notify-me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ variantId: 'soya-250', email: 'waiter@example.com' })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(inserted);
+  assert.equal(inserted[1], 'soya-250');
+  assert.equal(inserted[2], 'waiter@example.com');
+});
+
+test('the nightly job emails back-in-stock waiters', async () => {
+  const emails = [];
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT sn.id, sn.email')) {
+      return {
+        results: [
+          {
+            id: 'sn_1',
+            email: 'waiter@example.com',
+            variant_id: 'soya-250',
+            name_ar: 'حليب الصويا – 250 مل',
+            slug: 'soya-milk'
+          }
+        ]
+      };
+    }
+    if (s.startsWith('UPDATE stock_notifications SET notified_at')) {
+      return { meta: { changes: 1 } };
+    }
+    return undefined;
+  });
+  const fetchMock = async (url, init) => {
+    if (String(url).includes('api.resend.com/emails')) {
+      emails.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ id: 'email_1' }), { status: 200 });
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const { handlers, env } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, RESEND_KEY: 're_test' },
+    fetchMock
+  });
+  await handlers.scheduled({}, env, { waitUntil() {} });
+  const waiterMails = emails.filter((mail) =>
+    (mail.to || []).some((to) => String(to).includes('waiter@example.com'))
+  );
+  assert.equal(waiterMails.length, 1);
+});
+
+test('the CSV import updates prices and stock with an adjustment trail', async () => {
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id, stock_item_id FROM product_variants')) {
+      return args[0] === 'soya-250' ? { id: 'soya-250', stock_item_id: 'soya-250' } : null;
+    }
+    if (s.startsWith('UPDATE product_variants SET price_cents')) return {};
+    if (s.startsWith('SELECT quantity FROM stock_items')) return { quantity: 5 };
+    if (s.startsWith('UPDATE stock_items SET quantity = quantity +'))
+      return { meta: { changes: 1 } };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const csv =
+    'variant_id,price_myr,status,stock_quantity\nsoya-250,3.50,active,12\nunknown-1,1.00,active,1';
+  const response = await dispatch(
+    makeRequest('/api/admin/products/import', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ csv })
+    })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.updated, 1);
+  assert.equal(data.skipped, 1);
+  const priceUpdate = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith('UPDATE product_variants SET price_cents')
+  );
+  assert.equal(priceUpdate.args[0], 350);
+  const adjustment = db.calls.find((c) =>
+    normalizeSql(c.sql).includes('INSERT INTO stock_adjustments')
+  );
+  assert.equal(adjustment.args[2], 7, 'stocktake delta 12 - 5');
+});
+
+test('the CSV export lists every variant with its stock', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id AS variant_id')) {
+      return {
+        results: [
+          {
+            variant_id: 'soya-250',
+            product_id: 'soya',
+            name_ar: 'حليب',
+            name_en: 'Soy',
+            price_cents: 300,
+            status: 'active',
+            stock_item_id: 'soya-250',
+            stripe_payment_link: 'https://buy.stripe.com/x',
+            stock_quantity: 4,
+            low_stock_threshold: 5
+          }
+        ]
+      };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products/export', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.ok(data.csv.startsWith('variant_id,'));
+  assert.ok(data.csv.includes('"soya-250"'));
+  assert.ok(data.csv.includes('"3.00"'));
+});
+
+test('a customer data export includes orders, reviews and leads', async () => {
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM orders WHERE lower(customer_email)')) {
+      return { results: [{ id: 'ord_1', ref: 'NS-S-1', customer_email: args[0] }] };
+    }
+    if (s.startsWith('SELECT * FROM order_items WHERE order_id IN'))
+      return { results: [{ id: 'item_1' }] };
+    if (s.startsWith('SELECT * FROM returns')) return { results: [] };
+    if (s.startsWith('SELECT * FROM order_events')) return { results: [] };
+    if (s.startsWith('SELECT * FROM shipments')) return { results: [] };
+    if (s.startsWith('SELECT id, product_id, rating'))
+      return { results: [{ id: 'rev_1', rating: 5 }] };
+    if (s.startsWith('SELECT variant_id, created_at FROM stock_notifications')) {
+      return { results: [] };
+    }
+    if (s.startsWith('SELECT id, expires_at, used_at')) return { results: [] };
+    return undefined;
+  });
+  const kv = createMockKV({
+    'lead:l1': JSON.stringify({ name: 'A', email: 'buyer@example.com' })
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/customers/export?email=buyer@example.com', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.export.orders.length, 1);
+  assert.equal(data.export.reviews[0].id, 'rev_1');
+  assert.equal(data.export.leads.length, 1);
+});
+
+test('payment reconciliation compares Stripe transactions with D1 per day', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT substr(created_at, 1, 10) AS date')) {
+      return { results: [{ date: '2026-12-23', orders: 1, paid: 1000, refunded: 0 }] };
+    }
+    return undefined;
+  });
+  const fetchMock = async (url) => {
+    if (String(url).includes('balance_transactions')) {
+      return new Response(
+        JSON.stringify({
+          has_more: false,
+          data: [
+            {
+              id: 'txn_1',
+              type: 'payment',
+              amount: 1500,
+              created: Math.floor(Date.parse('2026-12-23T10:00:00Z') / 1000)
+            }
+          ]
+        }),
+        { status: 200 }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const kv = createMockKV({ 'config:stripe_key': 'sk_test_mock' });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/analytics/payouts?days=30', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  const row = data.rows.find((r) => r.date === '2026-12-23');
+  assert.equal(row.stripePaid, 1500);
+  assert.equal(row.localPaid, 1000);
+  assert.equal(row.diffPaid, 500);
+});
+
+test('the admin orders list is searchable and paginated server-side', async () => {
+  const kv = createMockKV({
+    'order:NS-A': JSON.stringify({
+      ref: 'NS-A',
+      email: 'a@x.com',
+      amount: 1000,
+      at: '2026-12-01T10:00:00.000Z',
+      packageId: 'malaysia-0:full'
+    }),
+    'order:NS-B': JSON.stringify({
+      ref: 'NS-B',
+      email: 'b@x.com',
+      amount: 2000,
+      at: '2026-12-02T10:00:00.000Z',
+      packageId: 'soya-250:full'
+    })
+  });
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM product_variants')) return { results: [{ id: 'soya-250' }] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders?q=ns-b&limit=1', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.total, 1);
+  assert.equal(data.rows.length, 1);
+  assert.equal(data.rows[0].order.ref, 'NS-B');
+  // The full lists stay for older clients / exports.
+  assert.equal(data.orders.length, 2);
+});
+
+test('an SST rate adds a tax line to the store checkout', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT pv.id, pv.product_id')) return STORE_VARIANTS[args[0]] || null;
+    if (s.startsWith('UPDATE stock_items SET reserved = reserved +'))
+      return { meta: { changes: 1 } };
+    if (s.includes('FROM stock_reservations') && kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const capture = {};
+  const { dispatch } = await setup({
+    kv: createMockKV({ 'config:stripe_key': 'sk_test_mock', 'config:store_tax_rate': '6' }),
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock: stripeSessionMock(capture)
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ items: [{ variantId: 'soya-250', quantity: 1 }] })
+    })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.total, 318);
+  assert.equal(capture.form.get('line_items[1][price_data][unit_amount]'), '18');
+  const orderInsert = db.calls.find((c) => normalizeSql(c.sql).startsWith('INSERT INTO orders'));
+  assert.equal(orderInsert.args[4], 18);
+  assert.equal(orderInsert.args[5], 318);
+});
+
+test('the risk check reports the Stripe Radar outcome', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT business, stripe_payment_intent FROM orders')) {
+      return { business: 'ecommerce', stripe_payment_intent: 'pi_test_1' };
+    }
+    return undefined;
+  });
+  const fetchMock = async (url) => {
+    if (String(url).includes('/v1/payment_intents/pi_test_1')) {
+      return new Response(
+        JSON.stringify({
+          latest_charge: {
+            paid: true,
+            amount: 1200,
+            currency: 'myr',
+            outcome: {
+              risk_level: 'normal',
+              risk_score: 12,
+              network_status: 'approved_by_network',
+              seller_message: 'Payment complete.'
+            }
+          }
+        }),
+        { status: 200 }
+      );
+    }
+    throw new Error('unexpected fetch: ' + url);
+  };
+  const kv = createMockKV({ 'config:stripe_key': 'sk_test_mock' });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders/NS-S-1/risk', { headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.riskLevel, 'normal');
+  assert.equal(data.riskScore, 12);
+});
+
+test('a PDPA deletion anonymises the customer but keeps the order', async () => {
+  let orderUpdate = null;
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM orders WHERE lower(customer_email)')) {
+      return { results: [{ id: 'ord_1' }] };
+    }
+    if (s.startsWith('UPDATE orders SET customer_email')) {
+      orderUpdate = args.slice();
+      return {};
+    }
+    return undefined;
+  });
+  const kv = createMockKV({
+    'order:NS-1': JSON.stringify({
+      ref: 'NS-1',
+      email: 'buyer@example.com',
+      customerName: 'A',
+      amount: 1000
+    })
+  });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/customers/anonymize', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ email: 'buyer@example.com', confirmEmail: 'buyer@example.com' })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.ok(orderUpdate, 'order row scrubbed');
+  assert.equal(orderUpdate[0], '[deleted]');
+  const mirrored = JSON.parse(await kv.get('order:NS-1'));
+  assert.equal(mirrored.email, '[deleted]');
+  assert.equal(mirrored.customerName, '[deleted]');
+});

@@ -15,7 +15,9 @@ import {
   ScrollText,
   Sun,
   ShieldCheck,
+  ShoppingBag,
   ShoppingCart,
+  Store,
   UserCircle,
   Users,
   Users2
@@ -169,6 +171,8 @@ const NAV = [
   { href: '/admin/inquiries/', labelAr: 'الاستفسارات', labelEn: 'Inquiries', icon: Inbox },
   { href: '/admin/reports/', labelAr: 'التقارير', labelEn: 'Reports', icon: FileText },
   { href: '/admin/stock/', labelAr: 'المخزون', labelEn: 'Stock', icon: Box },
+  { href: '/admin/products/', labelAr: 'المنتجات', labelEn: 'Products', icon: ShoppingBag },
+  { href: '/admin/ecommerce/', labelAr: 'المتجر', labelEn: 'Store', icon: Store },
   { href: '/admin/users/', labelAr: 'المستخدمون', labelEn: 'Users', icon: Users },
   { href: '/admin/audit/', labelAr: 'سجل التدقيق', labelEn: 'Audit', icon: ScrollText },
   { href: '/admin/sessions/', labelAr: 'الجلسات', labelEn: 'Sessions', icon: Monitor },

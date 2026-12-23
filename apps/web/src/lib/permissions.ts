@@ -44,6 +44,36 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     ]
   },
   {
+    key: 'products',
+    ar: 'منتجات المتجر',
+    en: 'Store products',
+    permissions: ['products.view', 'products.create', 'products.update', 'products.delete']
+  },
+  {
+    key: 'fulfillment',
+    ar: 'الشحن والتوصيل',
+    en: 'Fulfillment',
+    permissions: ['fulfillment.view', 'fulfillment.manage']
+  },
+  {
+    key: 'discounts',
+    ar: 'الخصومات',
+    en: 'Discounts',
+    permissions: ['discounts.view', 'discounts.manage']
+  },
+  {
+    key: 'returns',
+    ar: 'المرتجعات',
+    en: 'Returns',
+    permissions: ['returns.view', 'returns.manage']
+  },
+  {
+    key: 'settings',
+    ar: 'إعدادات الموقع',
+    en: 'Site settings',
+    permissions: ['settings.manage']
+  },
+  {
     key: 'users',
     ar: 'المستخدمون والأمان',
     en: 'Users & security',
@@ -104,6 +134,18 @@ const LABELS: Record<string, { ar: string; en: string }> = {
   'stock.delete': { ar: 'حذف صنف', en: 'Delete item' },
   'stock.history': { ar: 'سجل تعديلات المخزون', en: 'Stock history' },
   'stock.alerts_manage': { ar: 'إعدادات تنبيه المخزون', en: 'Stock alert settings' },
+  'products.view': { ar: 'عرض المنتجات', en: 'View products' },
+  'products.create': { ar: 'إضافة منتج', en: 'Create products' },
+  'products.update': { ar: 'تعديل منتج أو صنف', en: 'Update products & variants' },
+  'products.delete': { ar: 'أرشفة منتج', en: 'Archive products' },
+  'fulfillment.view': { ar: 'عرض الشحنات', en: 'View shipments' },
+  'fulfillment.manage': { ar: 'إنشاء شحنة وتعليم التسليم', en: 'Ship and deliver orders' },
+  'discounts.view': { ar: 'عرض الخصومات', en: 'View discounts' },
+  'discounts.manage': { ar: 'إدارة الخصومات', en: 'Manage discounts' },
+  'returns.view': { ar: 'عرض المرتجعات', en: 'View returns' },
+  'returns.manage': { ar: 'معالجة المرتجعات', en: 'Handle returns' },
+  'reviews.moderate': { ar: 'مراجعة التقييمات', en: 'Moderate reviews' },
+  'settings.manage': { ar: 'إدارة إعدادات الموقع', en: 'Manage site settings' },
   'users.view': { ar: 'عرض المستخدمين', en: 'View users' },
   'users.create': { ar: 'إضافة مستخدم', en: 'Create user' },
   'users.update': { ar: 'تعديل مستخدم', en: 'Update user' },

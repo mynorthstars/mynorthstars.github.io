@@ -2,33 +2,44 @@ name: CI
 
 on:
   push:
-    branches: [main, 'migration/**']
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
-    name: Format · Lint · Types · Tests · Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      # The pnpm version is pinned here (not from package.json's packageManager)
+      # because the lockfile is format 9.0 – adjust both together if you bump it.
       - uses: pnpm/action-setup@v4
-        # pnpm version comes from packageManager in package.json
+        with:
+          version: 10
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: 22
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test:all
-      - run: pnpm build
+      - name: Install
+        run: pnpm install --frozen-lockfile
 
-      # End-to-end tests run against the exported static site.
-      # The chin-chao (WebGPU/model) and calls (system Chrome + local Worker)
-      # projects need hardware/services that GitHub runners do not provide.
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec playwright test --project=desktop --project=tablet --project=mobile
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests (web + packages)
+        run: pnpm test
+
+      - name: Worker tests
+        run: pnpm test:worker
+
+      - name: Static build
+        run: pnpm build

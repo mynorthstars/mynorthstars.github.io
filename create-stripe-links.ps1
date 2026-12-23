@@ -3,10 +3,16 @@
 # Optional fields per entry: "shipping": true  -> adds address collection + flat shipping
 #   options (RM 10 Malaysia / RM 30 international) and phone collection.
 # Output: stripe-links-result.txt  (lines: "<pkg>:<mode>=<url>")
+#
+# -KeyFile points at the Stripe secret key to use. The store can live in its own
+# Stripe account: pass that account's key file instead of the travel one.
+param(
+  [string]$KeyFile = "$env:TEMP\opencode\stripe.key"
+)
 
 $ErrorActionPreference = 'Stop'
 
-$key = (Get-Content -LiteralPath "$env:TEMP\opencode\stripe.key" -Raw).Trim()
+$key = (Get-Content -LiteralPath $KeyFile -Raw).Trim()
 $headers = @{ Authorization = "Bearer $key" }
 $contentType = 'application/x-www-form-urlencoded'
 

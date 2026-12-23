@@ -90,6 +90,9 @@ export function makeRequest(path, init = {}, cf = { country: 'MY' }) {
     },
     async json() {
       return JSON.parse(typeof body === 'string' ? body : '{}');
+    },
+    async formData() {
+      return init.formData || new FormData();
     }
   };
 }

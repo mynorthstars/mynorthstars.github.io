@@ -30,6 +30,16 @@ const TR = {
     loading: 'جاري التحميل...',
     noCustomers: 'لا يوجد عملاء بعد',
     history: 'السجل',
+    exportData: 'تصدير البيانات (PDPA)',
+    anonymize: 'إخفاء البيانات (PDPA)',
+    anonymizeConfirm:
+      'سيتم حذف البيانات الشخصية لهذا العميل نهائيًا مع الاحتفاظ بالسجلات المالية. متابعة؟',
+    anonymizePrompt: 'اكتبوا البريد الإلكتروني للتأكيد',
+    anonymizeDone: 'تم إخفاء البيانات',
+    customerNote: 'ملاحظة العميل',
+    blockCustomer: 'حظر العميل (يمنع الشراء)',
+    blocked: 'محظور',
+    save: 'حفظ',
     order: 'طلب',
     lead: 'عرض سعر',
     error: 'حدث خطأ، يُرجى المحاولة مرة أخرى.',
@@ -51,6 +61,16 @@ const TR = {
     loading: 'Loading...',
     noCustomers: 'No customers yet',
     history: 'History',
+    exportData: 'Export data (PDPA)',
+    anonymize: 'Anonymise (PDPA)',
+    anonymizeConfirm:
+      'The personal data of this customer will be permanently removed while the financial records stay. Continue?',
+    anonymizePrompt: 'Type the email to confirm',
+    anonymizeDone: 'Data anonymised',
+    customerNote: 'Customer note',
+    blockCustomer: 'Block customer (cannot buy)',
+    blocked: 'Blocked',
+    save: 'Save',
     order: 'Order',
     lead: 'Quote',
     error: 'An error occurred. Please try again.',
@@ -82,6 +102,13 @@ interface CustomerEvent {
   label: string;
 }
 
+interface CustomerFlag {
+  email: string;
+  notes?: string | null;
+  blocked: number;
+  updated_at?: string;
+}
+
 interface Customer {
   key: string;
   name: string;
@@ -105,8 +132,65 @@ export default function AdminCustomers() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [flags, setFlags] = useState<Record<string, CustomerFlag>>({});
+  const [noteDraft, setNoteDraft] = useState('');
+  const [blockedDraft, setBlockedDraft] = useState(false);
+  const [flagBusy, setFlagBusy] = useState(false);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
+
+  useEffect(() => {
+    if (!user) return;
+    adminFetch('/customer-flags')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const map: Record<string, CustomerFlag> = {};
+        for (const flag of data.flags || []) {
+          map[String(flag.email).toLowerCase()] = flag;
+        }
+        setFlags(map);
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const toggleExpanded = (customer: Customer) => {
+    const next = expanded === customer.key ? null : customer.key;
+    setExpanded(next);
+    if (next) {
+      const flag = flags[(customer.email || '').toLowerCase()];
+      setNoteDraft(flag?.notes || '');
+      setBlockedDraft(Boolean(flag?.blocked));
+    }
+  };
+
+  const saveFlag = async (email: string) => {
+    if (!email || flagBusy) return;
+    setFlagBusy(true);
+    try {
+      const res = await adminFetch('/customer-flags/' + encodeURIComponent(email), {
+        method: 'PUT',
+        body: JSON.stringify({ notes: noteDraft, blocked: blockedDraft })
+      });
+      if (!res.ok) {
+        setError(t('error'));
+        return;
+      }
+      setFlags((prev) => ({
+        ...prev,
+        [email.toLowerCase()]: {
+          email,
+          notes: noteDraft,
+          blocked: blockedDraft ? 1 : 0,
+          updated_at: new Date().toISOString()
+        }
+      }));
+    } catch {
+      setError(t('error'));
+    } finally {
+      setFlagBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -276,6 +360,54 @@ export default function AdminCustomers() {
     URL.revokeObjectURL(a.href);
   };
 
+  const exportCustomer = async (email: string) => {
+    if (!email) return;
+    setError('');
+    try {
+      const res = await adminFetch('/customers/export?email=' + encodeURIComponent(email));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || t('error'));
+        return;
+      }
+      const blob = new Blob([JSON.stringify(data.export, null, 2)], {
+        type: 'application/json'
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'customer-' + email.replace(/[^a-z0-9]/gi, '-') + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      setError(t('error'));
+    }
+  };
+
+  const anonymizeCustomer = async (email: string) => {
+    if (!email) return;
+    if (!confirm(t('anonymizeConfirm'))) return;
+    const typed = window.prompt(t('anonymizePrompt'));
+    if (typed == null) return;
+    setError('');
+    try {
+      const res = await adminFetch('/customers/anonymize', {
+        method: 'POST',
+        body: JSON.stringify({ email, confirmEmail: typed.trim().toLowerCase() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || t('error'));
+        return;
+      }
+      window.alert(t('anonymizeDone') + ': ' + data.scrubbed);
+      window.location.reload();
+    } catch {
+      setError(t('error'));
+    }
+  };
+
   const handleLogout = async () => {
     await adminLogout();
     router.replace('/admin/login/');
@@ -377,11 +509,11 @@ export default function AdminCustomers() {
                   filtered.map((c) => (
                     <Fragment key={c.key}>
                       <tr
-                        onClick={() => setExpanded(expanded === c.key ? null : c.key)}
+                        onClick={() => toggleExpanded(c)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
-                            setExpanded(expanded === c.key ? null : c.key);
+                            toggleExpanded(c);
                           }
                         }}
                         tabIndex={0}
@@ -402,6 +534,11 @@ export default function AdminCustomers() {
                           ) : (
                             '-'
                           )}
+                          {flags[(c.email || '').toLowerCase()]?.blocked ? (
+                            <span className="ms-2">
+                              <AdminBadge tone="red">{t('blocked')}</AdminBadge>
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3 text-ocean-600" dir="ltr">
                           {c.phone || '-'}
@@ -439,7 +576,25 @@ export default function AdminCustomers() {
                       {expanded === c.key && (
                         <tr className="bg-sand-50">
                           <td colSpan={8} className="px-6 py-4">
-                            <p className="text-xs font-bold text-ocean-400 mb-2">{t('history')}</p>
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-ocean-400">{t('history')}</p>
+                              {user?.role === 'super_admin' && c.email && (
+                                <div className="flex items-center gap-3">
+                                  <button
+                                    onClick={() => exportCustomer(c.email)}
+                                    className="text-xs font-bold text-emerald-700 underline-offset-2 hover:underline"
+                                  >
+                                    {t('exportData')}
+                                  </button>
+                                  <button
+                                    onClick={() => anonymizeCustomer(c.email)}
+                                    className="text-xs font-bold text-red-600 underline-offset-2 hover:underline"
+                                  >
+                                    {t('anonymize')}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                             <ul className="space-y-1.5">
                               {c.events.map((ev, i) => (
                                 <li
@@ -460,6 +615,41 @@ export default function AdminCustomers() {
                                 </li>
                               ))}
                             </ul>
+                            {c.email && (
+                              <div className="mt-4 rounded-xl border border-emerald-100 bg-white p-3">
+                                <label
+                                  className="mb-1 block text-xs font-bold text-ocean-400"
+                                  htmlFor={'note-' + c.key}
+                                >
+                                  {t('customerNote')}
+                                </label>
+                                <textarea
+                                  id={'note-' + c.key}
+                                  value={noteDraft}
+                                  onChange={(e) => setNoteDraft(e.target.value)}
+                                  rows={2}
+                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                />
+                                <div className="mt-2 flex flex-wrap items-center gap-3">
+                                  <label className="flex items-center gap-2 text-xs font-bold text-red-600">
+                                    <input
+                                      type="checkbox"
+                                      checked={blockedDraft}
+                                      onChange={(e) => setBlockedDraft(e.target.checked)}
+                                      className="h-4 w-4 accent-red-600"
+                                    />
+                                    {t('blockCustomer')}
+                                  </label>
+                                  <button
+                                    onClick={() => saveFlag(c.email)}
+                                    disabled={flagBusy}
+                                    className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                                  >
+                                    {t('save')}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       )}

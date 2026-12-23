@@ -45,6 +45,13 @@ allowed_destination_addresses = [
   "v.contact@northstars.my"
 ]
 
+# Product media (product photos) is stored in R2 once the bucket exists.
+# Create it once, then uncomment (a binding to a missing bucket fails deploys):
+#   wrangler r2 bucket create northstar-media
+# [[r2_buckets]]
+# binding = "STORE_MEDIA"
+# bucket_name = "northstar-media"
+
 # Daily jobs at 21:00 Malaysia time (13:00 UTC):
 #   - the existing operations report (WhatsApp/email)
 #   - the analytics email report (GraphQL Analytics → insights → email)

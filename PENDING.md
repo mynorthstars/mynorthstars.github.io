@@ -85,22 +85,15 @@ Last updated: 2026-12-23
 
 ### 11. Inventory tracking for the store (when the catalog grows)
 
-- **The one real gap vs. a full e-commerce platform:** Stripe Payment Links do
-  not decrement stock. Fine while the catalog is small (each paid order is visible
-  in the admin dashboard and by email/WhatsApp), but needed once multiple SKUs
-  with limited stock are sold.
-- **Options (in order of fit):**
-  1. **KV-based stock counter in the Worker** – free, fits the current stack:
-     store `stock:<product-id>` in `northstar-orders`, decrement on each paid
-     `checkout.session.completed` webhook (product id from `metadata[package_id]`),
-     show "نفد المخزون" on the product card when zero. Small–medium effort.
-  2. **Snipcart or Lemon Squeezy** – cart + inventory + shipping UI on top of
-     the static site (transaction fee / paid tiers).
-  3. **Shopify Storefront API** – only if the business outgrows the free setup.
-- **Trigger to implement:** selling multiple SKUs, limited stock, or the first
-  overselling incident.
-- **Owner provides:** stock quantities per product (and whether to stop sales or
-  allow back-orders at zero stock).
+- **Done (2026-12-23):** the store catalogue lives in D1 (`products`,
+  `product_variants`, `product_images`) with an admin Products page; the storefront
+  reads `/api/products` and shows `مخزون منخفض` / `نفد المخزون`; stock is reserved at
+  checkout (no overselling under concurrency), committed by the webhook, released on
+  expiry, and returned on refund/return. Fulfillment, tracking and multi-item carts
+  shipped in Phase 2. See `docs/ecommerce-roadmap.md`.
+- **Owner action:** the three soy-milk stock rows were seeded with an opening count of
+  **100** each. Enter the real counts in `/admin/stock` (and the real threshold).
+- **Owner provides:** whether to stop sales or allow back-orders at zero stock.
 
 ---
 
@@ -121,7 +114,7 @@ Last updated: 2026-12-23
 | 2026-12-21 | Custom domain cutover — `northstars.my` attached to Pages project, verified active. DNS A records replaced with CNAME → `northstars-my.pages.dev` (proxied). Zoho MX/TXT records untouched. Worker route `northstars.my/api/*` preserved. Rollback-safe: GitHub Pages on `main` still intact. |
 | 2026-12-22 | Security hardening — rate limiting — Worker API (`workers/api/src/worker.mjs`) now rate-limits write endpoints per IP via KV (`/api/lead`, `/api/checkout`, `/api/visit`, `/api/track`, `/api/event/`, `/api/stripe-webhook`). |
 | 2026-12-22 | Security hardening — CSRF origin check — Worker rejects state-changing requests from origins other than `https://northstars.my`. |
-| 2026-12-22 | Security hardening — webhook amount verification — `/api/stripe-webhook` verifies charged amount >= catalogue base price before recording as paid. |
+| 2026-12-22 | Security hardening — webhook amount verification — this row originally claimed `/api/stripe-webhook` verifies the charged amount against the catalogue; the 2026-12-23 audit found that check missing from the code. Re-implemented on 2026-12-23 (see the eCommerce Phase 1 row below). |
 | 2026-12-22 | Security hardening — CSP + security headers — `apps/web/public/_headers` now sets Content-Security-Policy; Referrer-Policy, X-Content-Type-Options, Permissions-Policy confirmed live on `northstars.my`. |
 | 2026-12-22 | Security hardening — admin token removed — `admin-token.local.txt` and `admin-token.preview.local.txt` deleted from local disk. Token lives only in Cloudflare KV `config:admin_token`. |
 | 2026-12-22 | Security hardening — dynamic checkout URL — `success_url` now points to `/booking-confirmed/` (not legacy `.html`). |
@@ -181,6 +174,11 @@ Last updated: 2026-12-23
 | 2026-12-23 | **Granular RBAC** – roles now provide defaults (`super_admin` bypasses everything, `admin`, `staff`) and `user_permissions` stores per-user allow/deny ticks. The Supreme Leaders manage them on `/admin/users` (grouped tick-box editor with role defaults, reset and audit); every Worker gate now checks a named permission instead of a role level. Guards: no self role/permission changes, no editing a Supreme Leader's permissions, invalid keys rejected. |
 | 2026-12-23 | **Business-scoped staff chat** – `admin_users.business` (`group`/`travel`/`ecommerce`/`ventures`) now scopes department channels, direct chats and calls: a department channel includes only that unit plus the Supreme Leaders, cross-unit direct chats are refused for non-leaders, and the colleagues list is filtered. `/admin/users` assigns the unit; `/admin/chat` has a unit picker and badges. Deployed to the Worker and Pages. |
 | 2026-12-23 | **Per-business email architecture** — each business now has its own info/sales/contact mailbox (`t.` Travel, `e.` eCommerce, `v.` Ventures; `group@` stays the parent inbox). Central matrix in `packages/branding` (website) mirrored in the Worker; Travel footer/bookings, eCommerce contact block, Ventures contact card, Group page, legal pages and JSON-LD all use the new addresses. Worker routes travel leads to `t.sales@`, eCommerce stock alerts to `e.sales@`, replies per business and reports to `group@`; `[[send_email]]` switched from a single `destination_address` to `allowed_destination_addresses`. See `docs/email-architecture.md`. |
+| 2026-12-23 | **eCommerce Phase 1** — D1 catalogue (`products`, `product_variants`, `product_images`) seeded with the soy-milk range and linked stock rows; public `GET /api/products(/:slug)` returns availability; admin **Products** page (create/edit/archive products and variants) under new RBAC permissions `products.*`; storefront grid reads the live API (checked-in snapshot as fallback) and disables Buy when sold out; Stripe webhook hardened: `webhook_events` idempotency, amount verification against D1 variant prices / travel price map (mismatches are flagged, not marked paid), shipping address + cost stored on the order, stock decrement through the variant's `stock_item_id`; `scripts/generate-catalogue.mjs` regenerates the fallback catalogue + `stripe-packages.json` from a D1 export. See `docs/ecommerce-roadmap.md`. |
+| 2026-12-23 | **eCommerce Phase 2** — D1 order management (`orders`, `order_items`, `order_events`, `shipments`, `stock_reservations`); multi-item cart with server-side pricing and 30-minute stock reservations (the last unit cannot be oversold by concurrent checkouts); Stripe Checkout built from D1 prices with inline shipping options (RM 10 MY / RM 30 intl / free over RM 150, configurable via KV `config:store_shipping`); webhook commits holds on payment and releases them on session expiry; buyer confirmation + tracking page (`/ecommerce/order/`, by Stripe session or ref + email); admin fulfillment (carrier + tracking number/url, shipped → delivered), customer confirmation and shipped emails, business-scoped orders list with legacy KV merge and one-click backfill. See `docs/ecommerce-roadmap.md`. |
+| 2026-12-23 | **eCommerce Phase 3** — discounts (D1 codes with percent/fixed value, validity window, max uses, claimed atomically at checkout and released on expiry; applied as a one-off Stripe coupon), returns/RMA (buyer request from the order page, admin approve/reject/receive with restock **exactly once**, closed by the order refund), moderated product reviews (only bought products of paid orders, approved-only on the storefront, `AggregateRating` JSON-LD), printable invoice with SST lines, PDPA marketing consent stored on the order, returns/shipping policy on the store page, eCommerce dashboard (`/admin/ecommerce/` – revenue, AOV, units, top products, stock value, refunds, funnel, pending queues) and per-order Stripe reconciliation, plus webhook/email failure alerts. New permissions: `discounts.*`, `returns.*`, `reviews.moderate`. Deferred: subscriptions, payout-level reconciliation, full Stripe sandbox e2e. See `docs/ecommerce-roadmap.md`. |
+| 2026-12-23 | **Storefront discovery** — product fields `tags`, `freeShipping`, `nameMs`/`descriptionMs` (Malay content searchable); shop bar with debounced search, category/tag/free-shipping/in-stock/4★ filters, sort, facets, shareable URL state and load-more; saved items and recently viewed (localStorage); product detail pages (`/products/<slug>/` AR/EN/MS with Product JSON-LD, sitemap entries); magic-link order history (`/ecommerce/account/`); ETag caching and search-term logging. |
+| 2026-12-23 | **Store operations & compliance** — server-side order search/filter/sort/pagination; Stripe Radar risk check per order; SST tax mechanism (rate in Site settings, tax line at checkout, invoice line); PDPA customer data export and anonymisation (audited by email hash); customer notes and block list (blocked emails cannot check out); CSV catalogue import/export (stocktake writes stock adjustments); cost of goods/margin per order; day-by-day Stripe payment reconciliation; newsletter capture; back-in-stock notifications; abandoned-cart reminder (marketing consent only); returns queue → Stripe refund; delivered email; cart-only buying on the storefront. |
 
 ---
 
@@ -191,6 +189,7 @@ Last updated: 2026-12-23
 | Stripe TEST-mode verification | Only a **live** Stripe key is present (`C:\...\stripe.key`, `rk_live_...`). No TEST key (`sk_test_...`) available yet — owner said they may provide one later; when received, record it and run test-mode verification. |
 | Stripe LIVE manual verification (RM 10 product) | **Scheduled manual test:** buy the `malaysia-6:full` RM 10 product (`buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p`) to confirm payment succeeds and funds reach the bank. Record result here once done. Owner to perform or approve. |
 | Stripe SANDBOX testing (no real money) | Sandbox Payment Link available per `agent.md`: `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200` ("Tour Package" RM 4,500 in Stripe sandbox). Test card: `4242 4242 4242 4242`, any future expiry, any CVC. No test API key stored — manual browser test only. |
+| Stripe webhook event types | The endpoint must subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded` **and `checkout.session.expired`** (eCommerce Phase 2). Without `expired`, abandoned checkout holds are released lazily after 30 minutes instead of immediately. Owner action in the Stripe dashboard. |
 | Affiliate IDs (Booking.com / Klook / Agoda) | **Skipped for now.** Travel-guide keeps exact legacy affiliate URLs (no `aid`/`cid` params). Revisit when accounts are active. |
 | Cloudflare Zero Trust Access | **Declined for /admin/** (owner decision 2026-12-22): the admin stays **OTP-only**; no Access application will be created. (Verified via API: team domain `autumn-moon-7948.cloudflareaccess.com` and a `super_admin` group exist, but no app.) The Worker ignores `Cf-Access-*` headers unless a signed JWT validates. IP allowlisting was also declined – RBAC is the control. |
 | Cloudflare Web Analytics | **Done 2026-12-22** – zone-linked RUM site with automatic installation (beacon injected at the edge; no token needed). The duplicate manual RUM site was deleted and the manual beacon removed from the root layout to prevent double-counting. |

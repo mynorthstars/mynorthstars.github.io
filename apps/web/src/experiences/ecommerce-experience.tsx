@@ -15,9 +15,10 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
-import { STORE_PRODUCTS } from '@/data/storeProducts';
 
-import { BuyButton } from './buy-button';
+import { StoreCartPanel } from './store-cart-panel';
+import { StoreNewsletter } from './store-newsletter';
+import { StoreProductGrid } from './store-product-grid';
 
 const WHATSAPP = 'https://wa.me/601157829925';
 const ECOMMERCE_EMAILS = EMAILS.ecommerce;
@@ -75,32 +76,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('منتجاتنا')}
               </h2>
-              <div className="grid gap-5 md:grid-cols-3">
-                {STORE_PRODUCTS.map((product) => (
-                  <div
-                    key={product.name}
-                    className="flex flex-col rounded-2xl border border-emerald-100 p-6"
-                  >
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
-                        <Milk className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-                      </span>
-                      <h3 className="font-display text-lg font-bold text-ocean-700">
-                        {t(product.name)}
-                      </h3>
-                    </div>
-                    <p className="mb-4 text-sm leading-relaxed text-ocean-500">
-                      {t(product.summary)}
-                    </p>
-                    <div className="mt-auto flex items-center justify-between gap-3">
-                      <div className="font-display text-2xl font-black text-emerald-600">
-                        {product.priceMyr} <span className="text-sm font-bold">{t('ر.م')}</span>
-                      </div>
-                      <BuyButton link={product.link} label={t('اشتر الآن')} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <StoreProductGrid locale={locale} />
               <p className="mt-4 text-[11px] text-ocean-400">
                 {t('دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو')}{' '}
                 <a className="underline" href={WHATSAPP} target="_blank" rel="noopener">
@@ -109,6 +85,9 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 .
               </p>
             </section>
+
+            {/* Cart – only rendered once something is in it */}
+            <StoreCartPanel locale={locale} />
 
             {/* Payment & shipping */}
             <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
@@ -159,6 +138,31 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 ))}
               </ul>
             </section>
+
+            {/* Returns & shipping policy */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+                {t('سياسة الاسترجاع والشحن')}
+              </h2>
+              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-ocean-500">
+                <li>
+                  {t(
+                    'الاسترجاع خلال ٧ أيام من الاستلام، ويُعاد المبلغ المدفوع بعد استلام المنتج إلى وسيلة الدفع الأصلية.'
+                  )}
+                </li>
+                <li>
+                  {t('الشحن: ١٠ ر.م داخل ماليزيا و٣٠ ر.م دوليًا عبر PosLaju وDHL وFedEx وUPS وEMS.')}
+                </li>
+                <li>
+                  {t(
+                    'منتج تالف أو خاطئ؟ تواصلوا معنا خلال ٤٨ ساعة وسنرسل بديلًا أو نعيد المبلغ كاملًا.'
+                  )}
+                </li>
+                <li>{t('تابعوا طلبكم برقم الطلب والبريد الإلكتروني من صفحة متابعة الطلب.')}</li>
+              </ul>
+            </section>
+
+            <StoreNewsletter locale={locale} />
 
             {/* Planned products */}
             <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">

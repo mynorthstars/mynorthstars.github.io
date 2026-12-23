@@ -1,14 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-test('eCommerce keeps its Stripe links and WhatsApp interest links', async ({ page }) => {
+test('eCommerce sells through the cart and keeps WhatsApp interest links', async ({ page }) => {
   await page.goto('/ecommerce/');
   await expect(page.locator('h1')).toContainText('متجر نورث ستار');
 
-  // The buy buttons get a booking reference after hydration
-  await expect(page.locator('a[href*="buy.stripe.com"]').first()).toHaveAttribute(
-    'href',
-    /client_reference_id=NS-P-/
-  );
+  // Buying goes through the reserved cart checkout – no unreserved Payment Links.
+  await expect(page.getByRole('button', { name: 'أضف إلى السلة' }).first()).toBeVisible();
 
   // Interest tiles pre-fill the WhatsApp message with the product name
   await expect(page.locator('a[href*="wa.me/601157829925?text="]').first()).toHaveAttribute(

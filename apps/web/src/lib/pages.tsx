@@ -51,6 +51,16 @@ export const PAGES = {
     title: 'دليل ماليزيا للمسافر العربي',
     description:
       'دليل السفر إلى ماليزيا للمسافر العربي: أفضل وقت للزيارة، أين تسكن في كوالالمبور، الأكل الحلال، التنقل، والجولات الموصى بها.'
+  },
+  'ecommerce/order': {
+    title: 'متابعة الطلب',
+    description: 'التحقق من حالة طلب المتجر والشحنة برقم الطلب أو جلسة الدفع.',
+    noindex: true
+  },
+  'ecommerce/account': {
+    title: 'طلباتي',
+    description: 'عرض طلبات المتجر السابقة عبر رابط دخول يُرسل إلى بريدكم.',
+    noindex: true
   }
 } satisfies Record<string, PageDefinition>;
 

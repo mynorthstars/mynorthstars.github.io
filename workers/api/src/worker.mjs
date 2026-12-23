@@ -12,6 +12,11 @@
 //     GET  /api/visitors               visitor totals by country
 //     POST /api/track                   funnel event (daily aggregate, country-aware)
 //     POST /api/checkout                dynamic Stripe Checkout Session
+//     POST /api/store/checkout         store cart checkout (server-priced, stock reserved)
+//     GET  /api/store/order/session/:id buyer order by Stripe session (post-payment)
+//     GET  /api/store/order/:ref        buyer order by reference (+ ?email=)
+//     GET  /api/products               public store catalogue (availability included)
+//     GET  /api/products/:slug         one store product
 //     POST /api/chin-chao              server AI fallback for Chin-Chao (Workers AI)
 //   ADMIN (D1 + RBAC + OTP):
 //     POST /api/admin/auth/request-otp  send OTP to email
@@ -27,6 +32,9 @@
 //     PUT  /api/admin/orders/:ref/status  set paid/fulfilled/cancelled/refunded (+ notes)
 //     POST /api/admin/orders/:ref/receipt resend the booking receipt email (admin+)
 //     POST /api/admin/orders/:ref/refund  initiate a Stripe refund (super_admin)
+//     POST /api/admin/orders/:ref/fulfill create a shipment + notify the buyer
+//     POST /api/admin/orders/:ref/deliver mark the latest shipment delivered
+//     POST /api/admin/orders/backfill    import legacy KV orders into D1 (super_admin)
 //     GET  /api/admin/reports           list stored daily reports
 //     POST /api/admin/reports/run       generate today's report
 //     DELETE /api/admin/reports/:date   delete a stored report (super_admin)
@@ -40,6 +48,13 @@
 //     DELETE /api/admin/stock/:id       delete stock item (super_admin)
 //     POST /api/admin/stock/adjust      adjust stock quantity (RBAC: admin+)
 //     GET  /api/admin/stock/history     adjustment trail (admin+)
+//     GET  /api/admin/products          list the store catalogue (RBAC)
+//     POST /api/admin/products          create a store product (admin+)
+//     PUT  /api/admin/products/:id      edit a product (+ images)
+//     DELETE /api/admin/products/:id   archive a product (super_admin)
+//     POST /api/admin/products/:id/variants        add a variant (admin+)
+//     PUT  /api/admin/products/:id/variants/:vid   edit a variant (admin+)
+//     DELETE /api/admin/products/:id/variants/:vid archive a variant (super_admin)
 //     GET  /api/admin/alerts/low-stock  low-stock list + alert setting
 //     PUT  /api/admin/alerts/low-stock  enable/disable the nightly digest (admin+)
 //     GET  /api/admin/users             list admin users (super_admin only)
@@ -63,7 +78,11 @@
 //   ORDERS                 Workers KV namespace
 //   ADMIN_DB               D1 database (admin users, sessions, stock, audit)
 //   STRIPE_WEBHOOK_SECRET  secret text (whsec_...)
-//   STRIPE_KEY             Stripe secret key (or KV config:stripe_key)
+//   STRIPE_KEY             shared Stripe secret key (or KV config:stripe_key)
+//                          Per business (falls back to the shared key):
+//                          KV config:stripe_key_travel / config:stripe_key_ecommerce
+//                          Webhook secrets: STRIPE_WEBHOOK_SECRET plus every
+//                          KV config:stripe_webhook_secret_* (all are checked)
 //   RESEND_KEY             Resend email API key (for OTP delivery)
 //   EMAIL_FROM             default verified sender for group/system mail
 //   EMAIL_FROM_TRAVEL      optional per-business sender overrides
@@ -161,6 +180,18 @@ const PERMISSION_KEYS = [
   'stock.delete',
   'stock.history',
   'stock.alerts_manage',
+  'products.view',
+  'products.create',
+  'products.update',
+  'products.delete',
+  'fulfillment.view',
+  'fulfillment.manage',
+  'discounts.view',
+  'discounts.manage',
+  'returns.view',
+  'returns.manage',
+  'reviews.moderate',
+  'settings.manage',
   'users.view',
   'users.create',
   'users.update',
@@ -196,6 +227,17 @@ const ADMIN_PERMISSIONS = [
   'stock.update',
   'stock.history',
   'stock.alerts_manage',
+  'products.view',
+  'products.create',
+  'products.update',
+  'fulfillment.view',
+  'fulfillment.manage',
+  'discounts.view',
+  'discounts.manage',
+  'returns.view',
+  'returns.manage',
+  'reviews.moderate',
+  'settings.manage',
   'audit.view',
   'chat.use',
   'chat.create_direct',
@@ -210,6 +252,10 @@ const STAFF_PERMISSIONS = [
   'reports.view',
   'reports.run',
   'stock.view',
+  'products.view',
+  'fulfillment.view',
+  'discounts.view',
+  'returns.view',
   'chat.use',
   'chat.create_direct',
   'profile.edit'
@@ -377,6 +423,12 @@ const RATE_LIMITS = {
   '/api/ai/itinerary': { max: 20, window: 60 },
   // Public write endpoints that burn KV / email / Stripe quota.
   '/api/lead': { max: 10, window: 60 },
+  '/api/store/checkout': { max: 10, window: 60 },
+  '/api/store/order': { max: 10, window: 60 },
+  '/api/store/account': { max: 5, window: 300 },
+  '/api/store/notify-me': { max: 5, window: 300 },
+  '/api/store/newsletter': { max: 5, window: 300 },
+  '/api/products': { max: 10, window: 60 },
   '/api/visit': { max: 30, window: 60 },
   '/api/track': { max: 60, window: 60 },
   '/api/event': { max: 60, window: 60 }
@@ -488,6 +540,211 @@ CREATE TABLE IF NOT EXISTS stock_adjustments (
   performed_by TEXT REFERENCES admin_users(id),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name_ar TEXT NOT NULL,
+  name_en TEXT NOT NULL,
+  name_ms TEXT,
+  description_ar TEXT,
+  description_en TEXT,
+  description_ms TEXT,
+  tags TEXT NOT NULL DEFAULT '[]',
+  free_shipping INTEGER NOT NULL DEFAULT 0,
+  category TEXT,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'archived')),
+  business TEXT NOT NULL DEFAULT 'ecommerce',
+  weight_g INTEGER,
+  tax_code TEXT,
+  seo_title TEXT,
+  seo_description TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS product_variants (
+  id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name_ar TEXT,
+  name_en TEXT,
+  sku TEXT NOT NULL UNIQUE,
+  price_cents INTEGER NOT NULL DEFAULT 0 CHECK (price_cents >= 0),
+  compare_at_price_cents INTEGER,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived')),
+  stripe_price_id TEXT,
+  stripe_payment_link TEXT,
+  stock_item_id TEXT REFERENCES stock_items(id) ON DELETE SET NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS product_images (
+  id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  storage_key TEXT,
+  alt_ar TEXT,
+  alt_en TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS webhook_events (
+  event_id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'processing' CHECK (status IN ('processing', 'processed', 'failed', 'ignored')),
+  error TEXT,
+  processed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  business TEXT NOT NULL DEFAULT 'ecommerce' CHECK (business IN ('travel', 'ecommerce', 'ventures', 'group')),
+  channel TEXT NOT NULL DEFAULT 'web' CHECK (channel IN ('web', 'whatsapp', 'manual')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'fulfilled', 'cancelled', 'partially_refunded', 'refunded', 'mismatch')),
+  payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'paid', 'failed', 'partially_refunded', 'refunded')),
+  fulfillment_status TEXT NOT NULL DEFAULT 'unfulfilled' CHECK (fulfillment_status IN ('unfulfilled', 'processing', 'shipped', 'delivered', 'returned')),
+  currency TEXT NOT NULL DEFAULT 'myr',
+  subtotal_cents INTEGER NOT NULL DEFAULT 0,
+  shipping_cents INTEGER NOT NULL DEFAULT 0,
+  tax_cents INTEGER NOT NULL DEFAULT 0,
+  discount_cents INTEGER NOT NULL DEFAULT 0,
+  total_cents INTEGER NOT NULL DEFAULT 0,
+  customer_email TEXT,
+  customer_name TEXT,
+  customer_phone TEXT,
+  shipping_name TEXT,
+  shipping_phone TEXT,
+  shipping_address_1 TEXT,
+  shipping_address_2 TEXT,
+  shipping_city TEXT,
+  shipping_state TEXT,
+  shipping_postcode TEXT,
+  shipping_country TEXT DEFAULT 'MY',
+  stripe_session_id TEXT UNIQUE,
+  stripe_payment_intent TEXT,
+  refund_id TEXT,
+  refund_amount_cents INTEGER,
+  stock_committed INTEGER NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS order_items (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id TEXT,
+  variant_id TEXT,
+  stock_item_id TEXT,
+  name_snapshot TEXT NOT NULL,
+  sku_snapshot TEXT,
+  unit_price_cents INTEGER NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  line_total_cents INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS order_events (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  actor_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  detail TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS shipments (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  carrier TEXT NOT NULL,
+  tracking_number TEXT,
+  tracking_url TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'shipped', 'delivered', 'failed', 'returned')),
+  shipped_at TEXT,
+  delivered_at TEXT,
+  created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS stock_reservations (
+  id TEXT PRIMARY KEY,
+  stock_item_id TEXT NOT NULL REFERENCES stock_items(id) ON DELETE CASCADE,
+  order_ref TEXT,
+  stripe_session_id TEXT,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  status TEXT NOT NULL DEFAULT 'held' CHECK (status IN ('held', 'committed', 'released', 'expired')),
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS discounts (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  kind TEXT NOT NULL CHECK (kind IN ('percent', 'fixed')),
+  value INTEGER NOT NULL,
+  min_subtotal_cents INTEGER NOT NULL DEFAULT 0,
+  starts_at TEXT,
+  ends_at TEXT,
+  max_uses INTEGER,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS returns (
+  id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  order_item_id TEXT REFERENCES order_items(id) ON DELETE SET NULL,
+  reason_code TEXT NOT NULL,
+  reason TEXT,
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
+  status TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested', 'approved', 'rejected', 'received', 'refunded')),
+  refund_id TEXT,
+  refund_amount_cents INTEGER,
+  restocked INTEGER NOT NULL DEFAULT 0,
+  requested_by_email TEXT,
+  handled_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
+  customer_email TEXT,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title TEXT,
+  body TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  moderated_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  moderated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS account_tokens (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS stock_notifications (
+  id TEXT PRIMARY KEY,
+  variant_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  notified_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (variant_id, email)
+);
+CREATE TABLE IF NOT EXISTS customer_flags (
+  email TEXT PRIMARY KEY COLLATE NOCASE,
+  notes TEXT,
+  blocked INTEGER NOT NULL DEFAULT 0,
+  updated_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  email TEXT PRIMARY KEY COLLATE NOCASE,
+  locale TEXT,
+  source TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  unsubscribed_at TEXT
+);
 CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
@@ -586,6 +843,24 @@ CREATE INDEX IF NOT EXISTS idx_user_permissions_user ON user_permissions(user_id
 CREATE INDEX IF NOT EXISTS idx_stock_items_type ON stock_items(type);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_item ON stock_adjustments(stock_item_id);
 CREATE INDEX IF NOT EXISTS idx_stock_adjustments_created ON stock_adjustments(created_at);
+CREATE INDEX IF NOT EXISTS idx_products_status ON products(status, sort_order);
+CREATE INDEX IF NOT EXISTS idx_variants_product ON product_variants(product_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_variants_stock ON product_variants(stock_item_id);
+CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_orders_business ON orders(business, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email);
+CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(customer_phone);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status, fulfillment_status);
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_shipments_order ON shipments(order_id);
+CREATE INDEX IF NOT EXISTS idx_reservations_stock ON stock_reservations(stock_item_id, status);
+CREATE INDEX IF NOT EXISTS idx_reservations_session ON stock_reservations(stripe_session_id);
+CREATE INDEX IF NOT EXISTS idx_discounts_code ON discounts(code);
+CREATE INDEX IF NOT EXISTS idx_returns_order ON returns(order_id, status);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id, status);
+CREATE INDEX IF NOT EXISTS idx_account_tokens_hash ON account_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_stock_notifications_variant ON stock_notifications(variant_id, notified_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
@@ -612,13 +887,33 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
   for (const migration of [
     "ALTER TABLE admin_users ADD COLUMN business TEXT NOT NULL DEFAULT 'group'",
     'ALTER TABLE staff_threads ADD COLUMN business TEXT',
-    'ALTER TABLE staff_thread_members ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0'
+    'ALTER TABLE staff_thread_members ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE orders ADD COLUMN discount_code TEXT',
+    'ALTER TABLE orders ADD COLUMN consent_marketing INTEGER NOT NULL DEFAULT 0',
+    "ALTER TABLE products ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'",
+    'ALTER TABLE products ADD COLUMN free_shipping INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE products ADD COLUMN name_ms TEXT',
+    'ALTER TABLE products ADD COLUMN description_ms TEXT',
+    'ALTER TABLE product_images ADD COLUMN storage_key TEXT'
   ]) {
     try {
       await DB.prepare(migration).run();
     } catch {
       /* column already exists */
     }
+  }
+
+  // Fill the Malay content of the seeded catalogue once (admin edits win).
+  try {
+    await DB.prepare(
+      `UPDATE products SET
+         name_ms = COALESCE(NULLIF(name_ms, ''), 'حليب الصويا'),
+         description_ms = COALESCE(NULLIF(description_ms, ''), 'حليب صويا طازج 100% نباتي، بدون مواد حافظة.')
+       WHERE id = 'soya'
+         AND (name_ms IS NULL OR name_ms = '' OR description_ms IS NULL OR description_ms = '')`
+    ).run();
+  } catch {
+    /* products table not migrated yet */
   }
 
   // Seed default super_admin from ADMIN_SEED_EMAIL secret if no users exist.
@@ -671,6 +966,76 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
           .run();
       } catch {
         /* best effort – never break request handling on seeding */
+      }
+    }
+  }
+
+  // ---------- eCommerce catalogue seed ----------
+  // D1 is the source of truth for the store; the website's storeProducts.ts is
+  // only a build-time fallback snapshot. Seeded once (empty catalogue only) so
+  // products or stock rows deleted in the admin panel are never resurrected.
+  const catalogueCount = await DB.prepare('SELECT COUNT(*) AS c FROM products').first();
+  if (catalogueCount && catalogueCount.c === 0) {
+    // Opening count until the owner enters the real stock in /admin/stock.
+    const STORE_SEED_STOCK = 100;
+    const storeSeed = [
+      {
+        id: 'soya',
+        slug: 'soya-milk',
+        nameAr: 'حليب الصويا',
+        nameEn: 'Soy milk',
+        nameMs: 'Susu soya',
+        descAr: 'حليب صويا طازج 100% نباتي، بدون مواد حافظة.',
+        descEn: 'Fresh 100% plant-based soy milk, no preservatives.',
+        descMs: 'Susu soya segar 100% berasaskan tumbuhan, tanpa bahan pengawet.',
+        variants: [
+          {
+            id: 'soya-250',
+            nameAr: '250 مل',
+            nameEn: '250 ml',
+            price: 300,
+            link: 'https://buy.stripe.com/6oU4gBcv70RvfoAb6wcjS0K'
+          },
+          {
+            id: 'soya-500',
+            nameAr: '500 مل',
+            nameEn: '500 ml',
+            price: 600,
+            link: 'https://buy.stripe.com/4gM00ldzbdEhfoA2A0cjS0L'
+          },
+          {
+            id: 'soya-1000',
+            nameAr: '1 لتر',
+            nameEn: '1 litre',
+            price: 1200,
+            link: 'https://buy.stripe.com/6oU00l7aNbw94JW8YocjS0M'
+          }
+        ]
+      }
+    ];
+    for (const p of storeSeed) {
+      await DB.prepare(
+        `INSERT OR IGNORE INTO products (id, slug, name_ar, name_en, name_ms, description_ar, description_en, description_ms, category, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'food', 'active')`
+      )
+        .bind(p.id, p.slug, p.nameAr, p.nameEn, p.nameMs, p.descAr, p.descEn, p.descMs)
+        .run();
+      for (let i = 0; i < p.variants.length; i++) {
+        const v = p.variants[i];
+        // The stock row is what the Stripe webhook decrements for a sale.
+        await DB.prepare(
+          `INSERT OR IGNORE INTO stock_items (id, name, type, quantity, low_stock_threshold)
+           VALUES (?, ?, 'product', ?, 5)`
+        )
+          .bind(v.id, p.nameAr + ' – ' + v.nameAr, STORE_SEED_STOCK)
+          .run();
+        await DB.prepare(
+          `INSERT OR IGNORE INTO product_variants
+             (id, product_id, name_ar, name_en, sku, price_cents, stripe_payment_link, stock_item_id, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(v.id, p.id, v.nameAr, v.nameEn, v.id, v.price, v.link, v.id, i)
+          .run();
       }
     }
   }
@@ -1015,12 +1380,581 @@ async function listAll(kv, prefix) {
 function publicOrder(raw, corsHeaders) {
   const r = JSON.parse(raw);
   const status = r.status || 'paid';
-  const active = !['refunded', 'cancelled'].includes(status);
+  // Only these statuses mean the payment is safely recorded. A webhook whose
+  // amount did not match the catalogue ('mismatch') is never reported as paid.
+  const paid = status === 'paid' || status === 'fulfilled';
   return json(
-    { paid: active, ref: r.ref, amount: r.amount, currency: r.currency, status },
+    { paid, ref: r.ref, amount: r.amount, currency: r.currency, status },
     200,
     corsHeaders
   );
+}
+
+/** Store availability of a variant from its linked stock row. */
+function availabilityOf(quantity, reserved, threshold) {
+  if (quantity === null || quantity === undefined) return 'untracked';
+  const available = Number(quantity) - Number(reserved || 0);
+  if (available <= 0) return 'out_of_stock';
+  if (available <= Number(threshold ?? 5)) return 'low_stock';
+  return 'in_stock';
+}
+
+/** Rating summary for one product (approved reviews only). */
+function reviewSummary(productId, reviews) {
+  const list = (reviews || []).filter((r) => r.product_id === productId && r.status === 'approved');
+  const count = list.length;
+  const average = count
+    ? Math.round((list.reduce((sum, r) => sum + Number(r.rating || 0), 0) / count) * 10) / 10
+    : null;
+  return {
+    ratingAverage: average,
+    ratingCount: count,
+    reviews: list.slice(0, 5).map((r) => ({
+      rating: r.rating,
+      title: r.title || '',
+      body: r.body || '',
+      at: r.created_at
+    }))
+  };
+}
+
+/** Tags are stored as a JSON array in one column. */
+function parseTags(value) {
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed.filter((tag) => typeof tag === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Normalise an incoming tag list: lowercase slugs, unique, max 10. */
+function normalizeTags(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(',');
+  const tags = [
+    ...new Set(
+      list
+        .map((tag) =>
+          String(tag)
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '')
+        )
+        .filter(Boolean)
+    )
+  ];
+  return tags.slice(0, 10);
+}
+
+/** Group product/variant/image rows into the store payload used by the API. */
+function productPayload(products, variants, images, reviews) {
+  const imagesByProduct = {};
+  for (const img of images || []) {
+    (imagesByProduct[img.product_id] = imagesByProduct[img.product_id] || []).push({
+      url: img.url,
+      altAr: img.alt_ar || '',
+      altEn: img.alt_en || ''
+    });
+  }
+  return (products || []).map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    nameAr: p.name_ar,
+    nameEn: p.name_en,
+    nameMs: p.name_ms || '',
+    descriptionAr: p.description_ar || '',
+    descriptionEn: p.description_en || '',
+    descriptionMs: p.description_ms || '',
+    tags: parseTags(p.tags),
+    freeShipping: Boolean(p.free_shipping),
+    category: p.category || '',
+    status: p.status,
+    sortOrder: p.sort_order ?? 0,
+    images: imagesByProduct[p.id] || [],
+    createdAt: p.created_at || '',
+    ...reviewSummary(p.id, reviews),
+    variants: (variants || [])
+      .filter((v) => v.product_id === p.id)
+      .map((v) => ({
+        id: v.id,
+        nameAr: v.name_ar || '',
+        nameEn: v.name_en || '',
+        sku: v.sku,
+        priceCents: v.price_cents,
+        priceMyr: Number(v.price_cents || 0) / 100,
+        compareAtPriceCents: v.compare_at_price_cents ?? null,
+        link: v.stripe_payment_link || '',
+        stockItemId: v.stock_item_id || null,
+        stockName: v.stock_name || null,
+        stockQuantity: v.stock_quantity ?? null,
+        availability: availabilityOf(v.stock_quantity, v.stock_reserved, v.stock_threshold),
+        available:
+          v.stock_quantity === null || v.stock_quantity === undefined
+            ? null
+            : Math.max(0, Number(v.stock_quantity) - Number(v.stock_reserved || 0)),
+        status: v.status
+      }))
+  }));
+}
+
+// ---------- Store orders (Phase 2) ----------
+
+/** Shipping configuration (cents, MYR). Overridable from KV config:store_shipping. */
+const STORE_SHIPPING_DEFAULTS = { my: 1000, intl: 3000, freeOver: 15000 };
+
+async function storeShippingConfig(ORDERS) {
+  try {
+    const raw = await ORDERS.get('config:store_shipping');
+    if (!raw) return STORE_SHIPPING_DEFAULTS;
+    const parsed = JSON.parse(raw);
+    const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+    return {
+      my: num(parsed.my, STORE_SHIPPING_DEFAULTS.my),
+      intl: num(parsed.intl, STORE_SHIPPING_DEFAULTS.intl),
+      freeOver: num(parsed.freeOver, STORE_SHIPPING_DEFAULTS.freeOver)
+    };
+  } catch {
+    return STORE_SHIPPING_DEFAULTS;
+  }
+}
+
+/** Release holds whose expiry passed. Returns how many were released. */
+async function releaseExpiredReservations(DB) {
+  let released = 0;
+  try {
+    const rows = await DB.prepare(
+      "SELECT id, stock_item_id, quantity FROM stock_reservations WHERE status = 'held' AND datetime(expires_at) <= datetime('now') LIMIT 50"
+    ).all();
+    for (const row of rows.results || []) {
+      const claim = await DB.prepare(
+        "UPDATE stock_reservations SET status = 'expired' WHERE id = ? AND status = 'held'"
+      )
+        .bind(row.id)
+        .run();
+      if (claim.meta && claim.meta.changes > 0) {
+        await DB.prepare(
+          "UPDATE stock_items SET reserved = MAX(0, reserved - ?), updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(row.quantity, row.stock_item_id)
+          .run();
+        released++;
+      }
+    }
+  } catch {
+    /* tables may not exist yet */
+  }
+  return released;
+}
+
+/** New order reference, e.g. 'NS-S-M4K2P1-4821'. */
+function newOrderRef() {
+  return (
+    'NS-S-' +
+    Date.now().toString(36).toUpperCase().slice(-6) +
+    '-' +
+    Math.floor(Math.random() * 9000 + 1000)
+  );
+}
+
+/** D1 stores 'YYYY-MM-DD HH:MM:SS' (UTC); the API returns ISO strings. */
+function isoTime(value) {
+  const s = String(value || '');
+  if (!s) return '';
+  return s.includes(' ') ? s.replace(' ', 'T') + 'Z' : s;
+}
+
+/** Small non-cryptographic hash for ETags (FNV-1a). */
+function hashText(text) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
+/** Minimal RFC-4180 CSV parser (quoted fields, CRLF, blank lines dropped). */
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  const s = String(text);
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '"') {
+        if (s[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      quoted = true;
+    } else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (c !== '\r') {
+      field += c;
+    }
+  }
+  if (field !== '' || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((value) => String(value).trim() !== ''));
+}
+
+/** Order payload shared by the admin and buyer APIs. */
+function orderPayload(order, items, events, shipments) {
+  return {
+    ref: order.ref,
+    business: order.business,
+    status: order.status,
+    paymentStatus: order.payment_status,
+    fulfillmentStatus: order.fulfillment_status,
+    currency: order.currency,
+    subtotalCents: order.subtotal_cents,
+    shippingCents: order.shipping_cents,
+    taxCents: order.tax_cents,
+    discountCents: order.discount_cents,
+    totalCents: order.total_cents,
+    email: order.customer_email || '',
+    customerName: order.customer_name || '',
+    phone: order.customer_phone || '',
+    shipping: {
+      name: order.shipping_name || '',
+      line1: order.shipping_address_1 || '',
+      line2: order.shipping_address_2 || '',
+      city: order.shipping_city || '',
+      state: order.shipping_state || '',
+      postalCode: order.shipping_postcode || '',
+      country: order.shipping_country || ''
+    },
+    sessionId: order.stripe_session_id || '',
+    refundId: order.refund_id || '',
+    refundAmount: order.refund_amount_cents == null ? null : order.refund_amount_cents,
+    notes: order.notes || '',
+    at: isoTime(order.created_at),
+    updatedAt: isoTime(order.updated_at),
+    items: (items || []).map((i) => ({
+      id: i.id,
+      productId: i.product_id || null,
+      variantId: i.variant_id || null,
+      name: i.name_snapshot,
+      sku: i.sku_snapshot,
+      unitPriceCents: i.unit_price_cents,
+      quantity: i.quantity,
+      lineTotalCents: i.line_total_cents
+    })),
+    events: (events || []).map((e) => ({
+      id: e.id,
+      type: e.type,
+      detail: e.detail || '',
+      at: isoTime(e.created_at)
+    })),
+    shipments: (shipments || []).map((s) => ({
+      id: s.id,
+      carrier: s.carrier,
+      trackingNumber: s.tracking_number || '',
+      trackingUrl: s.tracking_url || '',
+      status: s.status,
+      shippedAt: isoTime(s.shipped_at),
+      deliveredAt: isoTime(s.delivered_at)
+    }))
+  };
+}
+
+/** Order items as "Name ×qty – RM total" lines for emails. */
+function orderEmailLines(items) {
+  return (items || []).map(
+    (i) =>
+      '• ' +
+      i.name_snapshot +
+      ' ×' +
+      i.quantity +
+      ' = ' +
+      (Number(i.line_total_cents || 0) / 100).toLocaleString('en-US') +
+      ' MYR'
+  );
+}
+
+/** Paid-order confirmation to the buyer (arbitrary address → Resend). */
+async function sendStoreOrderConfirmation(env, ORDERS, order, items) {
+  const email = String(order.customer_email || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
+  const NL = String.fromCharCode(10);
+  const text = [
+    'شكرًا لطلبكم من نورث ستار! / Thank you for your NorthStar order!',
+    '',
+    'رقم الطلب / Order: ' + order.ref,
+    ...orderEmailLines(items),
+    '',
+    'المجموع / Total: ' +
+      (Number(order.total_cents || 0) / 100).toLocaleString('en-US') +
+      ' MYR',
+    '',
+    'سنتواصل معكم عند شحن الطلب. / We will email you again when it ships.',
+    'متابعة الطلب / Track your order:',
+    'https://northstars.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
+  ].join(NL);
+  return sendEmail(
+    env,
+    ORDERS,
+    'تم تأكيد طلبكم ' + order.ref + ' – NorthStar / Order confirmed',
+    text,
+    [email],
+    {
+      business: 'ecommerce',
+      kind: 'sales',
+      channel: 'resend',
+      replyTo: businessEmail('ecommerce', 'sales')
+    }
+  );
+}
+
+/** Shipment notice with the tracking number/url. */
+async function sendShipmentEmail(env, ORDERS, order, shipment) {
+  const email = String(order.customer_email || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
+  const NL = String.fromCharCode(10);
+  const text = [
+    'طلبكم في الطريق! / Your NorthStar order is on its way!',
+    '',
+    'رقم الطلب / Order: ' + order.ref,
+    'شركة الشحن / Carrier: ' + shipment.carrier,
+    shipment.trackingNumber ? 'رقم التتبع / Tracking: ' + shipment.trackingNumber : '',
+    shipment.trackingUrl ? 'التتبع / Track: ' + shipment.trackingUrl : '',
+    '',
+    'متابعة الطلب / Order page:',
+    'https://northstars.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
+  ]
+    .filter((line) => line !== '')
+    .join(NL);
+  return sendEmail(
+    env,
+    ORDERS,
+    'تم شحن طلبكم ' + order.ref + ' – NorthStar / Order shipped',
+    text,
+    [email],
+    {
+      business: 'ecommerce',
+      kind: 'sales',
+      channel: 'resend',
+      replyTo: businessEmail('ecommerce', 'sales')
+    }
+  );
+}
+
+/** Delivery notice after the shipment is marked delivered. */
+async function sendDeliveredEmail(env, ORDERS, order) {
+  const email = String(order.customer_email || '')
+    .trim()
+    .toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
+  const NL = String.fromCharCode(10);
+  const text = [
+    'تم تسليم طلبكم. نأمل أن ينال رضاكم!',
+    '',
+    'رقم الطلب / Order: ' + order.ref,
+    '',
+    'Delivered – we hope you enjoy it!',
+    'شكرًا لثقتكم / Thank you,',
+    'NorthStar eCommerce'
+  ].join(NL);
+  return sendEmail(
+    env,
+    ORDERS,
+    'تم تسليم طلبكم ' + order.ref + ' – NorthStar / Delivered',
+    text,
+    [email],
+    {
+      business: 'ecommerce',
+      kind: 'sales',
+      channel: 'resend',
+      replyTo: businessEmail('ecommerce', 'sales')
+    }
+  );
+}
+
+/** Normalised discount code (stored uppercase). */
+function normalizeDiscountCode(value) {
+  return String(value || '')
+    .trim()
+    .toUpperCase()
+    .slice(0, 40);
+}
+
+/**
+ * Validate a discount code for a cart subtotal. Returns { error } or
+ * { discount, amount } with the discount in cents.
+ */
+async function findValidDiscount(DB, code, subtotalCents) {
+  const normalized = normalizeDiscountCode(code);
+  if (!normalized) return { error: 'discount_invalid' };
+  const row = await DB.prepare('SELECT * FROM discounts WHERE code = ? COLLATE NOCASE')
+    .bind(normalized)
+    .first();
+  if (!row || !row.active) return { error: 'discount_invalid' };
+  const now = Date.now();
+  if (row.starts_at && new Date(row.starts_at).getTime() > now) return { error: 'discount_invalid' };
+  if (row.ends_at && new Date(row.ends_at).getTime() < now) return { error: 'discount_expired' };
+  if (row.max_uses != null && row.used_count >= row.max_uses) return { error: 'discount_exhausted' };
+  if (subtotalCents < (row.min_subtotal_cents || 0)) return { error: 'discount_min_subtotal' };
+  const value = Math.max(0, Number(row.value) || 0);
+  const amount =
+    row.kind === 'percent'
+      ? Math.round((subtotalCents * Math.min(value, 100)) / 100)
+      : Math.min(value, subtotalCents);
+  if (amount <= 0) return { error: 'discount_invalid' };
+  return { discount: row, amount };
+}
+
+/** Operational alert to the responsible sales inbox (never throws). */
+async function opsAlert(env, ORDERS, subject, text, business = 'ecommerce') {
+  try {
+    await sendEmail(env, ORDERS, '⚠ ' + subject, text, [businessEmail(business, 'sales')], {
+      business,
+      kind: 'sales'
+    });
+  } catch {
+    /* alerting is best effort */
+  }
+}
+
+/**
+ * Ask Cloudflare Pages to rebuild the storefront after a catalogue change
+ * (the detail pages are pre-rendered). The hook URL is pasted in the admin;
+ * nothing happens until it is set. Debounced to one build per minute.
+ */
+async function notifyCatalogueChanged(env, ctx) {
+  try {
+    const hook = await env.ORDERS.get('config:pages_deploy_hook');
+    if (!hook) return;
+    const last = parseInt((await env.ORDERS.get('deploy:last')) || '0', 10);
+    if (Date.now() - last < 60000) return;
+    await env.ORDERS.put('deploy:last', String(Date.now()));
+    const run = fetch(hook, { method: 'POST' }).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(run);
+    else await run;
+  } catch {
+    /* a deploy hook must never break an admin action */
+  }
+}
+
+/**
+ * Applies the storefront query to the product payload:
+ *   ?q= &category= &tag= &freeShipping=1 &sort=price_asc|price_desc|rating|newest|name
+ *   &minPrice= &maxPrice= (cents) &inStock=1 &minRating=1-5 &limit= &offset=
+ * Returns the page plus the total and the category/tag facets of the search.
+ */
+function queryProducts(products, url) {
+  const params = url.searchParams;
+  const q = String(params.get('q') || '')
+    .trim()
+    .toLowerCase()
+    .slice(0, 80);
+  const category = String(params.get('category') || '')
+    .trim()
+    .slice(0, 40);
+  const tag = String(params.get('tag') || '')
+    .trim()
+    .slice(0, 40);
+  const freeShipping = ['1', 'true'].includes(String(params.get('freeShipping') || ''));
+  const sortRaw = String(params.get('sort') || '');
+  const sort = ['price_asc', 'price_desc', 'rating', 'newest', 'name'].includes(sortRaw)
+    ? sortRaw
+    : '';
+  const minPrice = parseInt(params.get('minPrice') || '', 10);
+  const maxPrice = parseInt(params.get('maxPrice') || '', 10);
+  const inStock = ['1', 'true'].includes(String(params.get('inStock') || ''));
+  const minRating = parseFloat(params.get('minRating') || '');
+  const limit = Math.min(Math.max(parseInt(params.get('limit') || '50', 10) || 50, 1), 100);
+  const offset = Math.max(parseInt(params.get('offset') || '0', 10) || 0, 0);
+
+  const matchesQuery = (p) => {
+    if (!q) return true;
+    return [
+      p.nameAr,
+      p.nameEn,
+      p.nameMs,
+      p.descriptionAr,
+      p.descriptionEn,
+      p.descriptionMs
+    ].some((text) =>
+      String(text || '')
+        .toLowerCase()
+        .includes(q)
+    );
+  };
+  const cheapest = (p) =>
+    p.variants.length ? Math.min(...p.variants.map((v) => Number(v.priceCents) || 0)) : Infinity;
+
+  // Facets come from the search text before the category filter is applied.
+  const searched = products.filter(matchesQuery);
+  const categoryCounts = {};
+  const tagCounts = {};
+  for (const p of searched) {
+    const key = p.category || 'other';
+    categoryCounts[key] = (categoryCounts[key] || 0) + 1;
+    for (const itemTag of p.tags || []) {
+      tagCounts[itemTag] = (tagCounts[itemTag] || 0) + 1;
+    }
+  }
+
+  const filtered = searched.filter((p) => {
+    if (category && (p.category || 'other') !== category) return false;
+    if (tag && !(p.tags || []).includes(tag)) return false;
+    if (freeShipping && !p.freeShipping) return false;
+    if (!p.variants.length) return false;
+    const low = cheapest(p);
+    if (Number.isFinite(minPrice) && low < minPrice) return false;
+    if (Number.isFinite(maxPrice) && low > maxPrice) return false;
+    if (inStock && !p.variants.some((v) => v.availability !== 'out_of_stock')) return false;
+    if (Number.isFinite(minRating) && !(Number(p.ratingAverage) >= minRating)) return false;
+    return true;
+  });
+
+  if (sort === 'price_asc') filtered.sort((a, b) => cheapest(a) - cheapest(b));
+  else if (sort === 'price_desc') filtered.sort((a, b) => cheapest(b) - cheapest(a));
+  else if (sort === 'rating')
+    filtered.sort((a, b) => (Number(b.ratingAverage) || 0) - (Number(a.ratingAverage) || 0));
+  else if (sort === 'newest')
+    filtered.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  else if (sort === 'name')
+    filtered.sort((a, b) => String(a.nameEn).localeCompare(String(b.nameEn)));
+
+  return {
+    products: filtered.slice(offset, offset + limit),
+    total: filtered.length,
+    limit,
+    offset,
+    sort: sort || 'default',
+    facets: {
+      categories: Object.entries(categoryCounts)
+        .map(([key, count]) => ({ key, count }))
+        .sort((a, b) => b.count - a.count),
+      tags: Object.entries(tagCounts)
+        .map(([key, count]) => ({ key, count }))
+        .sort((a, b) => b.count - a.count)
+    }
+  };
 }
 
 async function verifyStripeSignature(payload, header, secret) {
@@ -1057,12 +1991,22 @@ async function configValue(env, ORDERS, name, kvKey) {
   return await ORDERS.get(kvKey);
 }
 
-async function stripeKeyFor(env, ORDERS, pkgId) {
-  const country = String(pkgId).split('-')[0];
-  const thread = country === 'services' ? 'ecommerce' : 'travel';
+// One Stripe account per business is possible: the store may live in its own
+// account while travel keeps another. Each business reads its own key first
+// (KV config:stripe_key_<business>) and falls back to the shared key, so a
+// single-account setup keeps working. Webhook secrets work the same way:
+// STRIPE_WEBHOOK_SECRET plus every KV key config:stripe_webhook_secret_*.
+async function stripeKeyForBusiness(env, ORDERS, business = 'travel') {
+  const thread = business === 'ecommerce' ? 'ecommerce' : 'travel';
   const specific = await ORDERS.get('config:stripe_key_' + thread);
   if (specific) return specific;
   return await configValue(env, ORDERS, 'STRIPE_KEY', 'config:stripe_key');
+}
+
+/** Package-based lookup for the travel checkout ('services-*' is the store). */
+async function stripeKeyFor(env, ORDERS, pkgId) {
+  const country = String(pkgId).split('-')[0];
+  return stripeKeyForBusiness(env, ORDERS, country === 'services' ? 'ecommerce' : 'travel');
 }
 
 async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
@@ -1298,6 +2242,44 @@ async function runDailyReport(env, ORDERS) {
           '⚠️ مخزون منخفض:' +
           NL +
           items.map((i) => '• ' + i.name + ': ' + i.available).join(NL);
+      }
+
+      // eCommerce section: today's store sales and open operational queues.
+      try {
+        const NL = String.fromCharCode(10);
+        const store = await env.ADMIN_DB.prepare(
+          `SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue
+           FROM orders WHERE business = 'ecommerce' AND payment_status = 'paid'
+             AND date(created_at) = ?`
+        )
+          .bind(day)
+          .first();
+        const openReturns = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM returns WHERE status IN ('requested', 'approved', 'received')"
+        ).first();
+        const pendingReviews = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM product_reviews WHERE status = 'pending'"
+        ).first();
+        const toShip = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE business = 'ecommerce' AND payment_status = 'paid' AND fulfillment_status IN ('unfulfilled', 'processing')"
+        ).first();
+        text +=
+          NL +
+          '🛒 المتجر اليوم: ' +
+          (store.orders || 0) +
+          ' طلب · ' +
+          ((store.revenue || 0) / 100).toLocaleString('en-US') +
+          ' MYR';
+        text +=
+          NL +
+          '📦 للشحن: ' +
+          (toShip.c || 0) +
+          ' · مرتجعات مفتوحة: ' +
+          (openReturns.c || 0) +
+          ' · تقييمات معلقة: ' +
+          (pendingReviews.c || 0);
+      } catch {
+        /* D1 optional */
       }
     } catch {
       /* D1 optional */
@@ -2022,79 +3004,457 @@ export default {
       }
       if (!valid) return json({ error: 'invalid signature' }, 400, corsHeaders);
 
-      const event = JSON.parse(payload);
-      const session = event.data && event.data.object;
-      if (session && session.object === 'checkout.session') {
-        const paid =
-          event.type === 'checkout.session.async_payment_succeeded' ||
-          (event.type === 'checkout.session.completed' && session.payment_status === 'paid');
-        if (paid) {
-          const meta = session.metadata || {};
-          const packageId = meta.package_id || '';
-          const record = {
-            ref: session.client_reference_id || '',
-            sessionId: session.id,
-            amount: session.amount_total,
-            currency: session.currency,
-            email:
-              (session.customer_details && session.customer_details.email) ||
-              session.customer_email ||
-              '',
-            customerName: (session.customer_details && session.customer_details.name) || '',
-            phone: (session.customer_details && session.customer_details.phone) || meta.phone || '',
-            packageId,
-            mode: packageId.endsWith(':deposit') ? 'deposit' : 'full',
-            travelDate: meta.travel_date || '',
-            addons: meta.addons ? String(meta.addons).split(',').filter(Boolean) : [],
-            at: new Date().toISOString()
-          };
-          const existingRaw = record.ref ? await env.ORDERS.get('order:' + record.ref) : null;
-          const existing = existingRaw ? JSON.parse(existingRaw) : null;
-          // First payment owns the record: never erase admin-set lifecycle
-          // fields (status, notes, refund, stock) on a duplicated/replayed webhook.
-          const merged = existing
-            ? {
-                ...record,
-                at: existing.at || record.at,
-                status: existing.status,
-                notes: existing.notes,
-                refund_id: existing.refund_id,
-                refund_amount: existing.refund_amount,
-                refunded_at: existing.refunded_at,
-                stockAdjusted: existing.stockAdjusted,
-                updated_at: existing.updated_at,
-                updated_by: existing.updated_by
-              }
-            : record;
+      let event;
+      try {
+        event = JSON.parse(payload);
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
+      }
 
-          // One booking consumes one stock unit (best effort, atomic).
-          const baseId = packageId.split(':')[0];
-          if (env.ADMIN_DB && baseId && !merged.stockAdjusted) {
+      // Idempotency: a Stripe event id is processed at most once. Stripe
+      // retries failed deliveries with the same id, so a 'failed' row may be
+      // claimed again; a processed or in-flight one is answered as a duplicate.
+      if (env.ADMIN_DB && event && event.id) {
+        const claim = await env.ADMIN_DB.prepare(
+          "INSERT OR IGNORE INTO webhook_events (event_id, type, status) VALUES (?, ?, 'processing')"
+        )
+          .bind(event.id, String(event.type || ''))
+          .run();
+        if (claim && claim.meta && claim.meta.changes === 0) {
+          const row = await env.ADMIN_DB.prepare(
+            'SELECT status FROM webhook_events WHERE event_id = ?'
+          )
+            .bind(event.id)
+            .first();
+          if (row && row.status === 'failed') {
+            await env.ADMIN_DB.prepare(
+              "UPDATE webhook_events SET status = 'processing', error = NULL WHERE event_id = ?"
+            )
+              .bind(event.id)
+              .run();
+          } else {
+            return json({ received: true, duplicate: true }, 200, corsHeaders);
+          }
+        }
+      }
+
+      try {
+        const session = event.data && event.data.object;
+        if (session && session.object === 'checkout.session') {
+          const paid =
+            event.type === 'checkout.session.async_payment_succeeded' ||
+            (event.type === 'checkout.session.completed' && session.payment_status === 'paid');
+          if (paid) {
+            const meta = session.metadata || {};
+            const packageId = meta.package_id || '';
+            // Shipping is collected by Stripe; keep it on the order so the
+            // team can fulfil without opening the Stripe dashboard.
+            const shipping = session.shipping_details || session.shipping || null;
+            const shippingAddress =
+              shipping && shipping.address
+                ? {
+                    name: shipping.name || '',
+                    line1: shipping.address.line1 || '',
+                    line2: shipping.address.line2 || '',
+                    city: shipping.address.city || '',
+                    state: shipping.address.state || '',
+                    postalCode: shipping.address.postal_code || '',
+                    country: shipping.address.country || ''
+                  }
+                : null;
+            const record = {
+              ref: session.client_reference_id || '',
+              sessionId: session.id,
+              amount: session.amount_total,
+              currency: session.currency,
+              email:
+                (session.customer_details && session.customer_details.email) ||
+                session.customer_email ||
+                '',
+              customerName: (session.customer_details && session.customer_details.name) || '',
+              phone:
+                (session.customer_details && session.customer_details.phone) || meta.phone || '',
+              packageId,
+              business: meta.business || '',
+              mode: packageId.endsWith(':deposit') ? 'deposit' : 'full',
+              travelDate: meta.travel_date || '',
+              addons: meta.addons ? String(meta.addons).split(',').filter(Boolean) : [],
+              shipping: shippingAddress,
+              shippingCost:
+                session.shipping_cost && session.shipping_cost.amount_total != null
+                  ? session.shipping_cost.amount_total
+                  : null,
+              at: new Date().toISOString()
+            };
+            const existingRaw = record.ref ? await env.ORDERS.get('order:' + record.ref) : null;
+            const existing = existingRaw ? JSON.parse(existingRaw) : null;
+            // First payment owns the record: never erase admin-set lifecycle
+            // fields (status, notes, refund, stock) on a duplicated/replayed webhook.
+            const merged = existing
+              ? {
+                  ...record,
+                  shipping: record.shipping || existing.shipping,
+                  at: existing.at || record.at,
+                  status: existing.status,
+                  notes: existing.notes,
+                  refund_id: existing.refund_id,
+                  refund_amount: existing.refund_amount,
+                  refunded_at: existing.refunded_at,
+                  stockAdjusted: existing.stockAdjusted,
+                  updated_at: existing.updated_at,
+                  updated_by: existing.updated_by
+                }
+              : record;
+
+            // Amount verification: a paid session must cover the catalogue
+            // price. Store products price from D1, travel from the price map;
+            // an unknown product cannot be verified and is let through.
+            const baseId = packageId.split(':')[0];
+            const orderRef = String(meta.order_ref || '');
+            let d1Order = null;
+            if (orderRef && env.ADMIN_DB) {
+              d1Order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+                .bind(orderRef)
+                .first();
+            }
+            let minCents = null;
+            let priceBusiness = 'travel';
             try {
-              const upd = await env.ADMIN_DB.prepare(
-                "UPDATE stock_items SET quantity = quantity - 1, updated_at = datetime('now') WHERE id = ? AND quantity - reserved >= 1"
-              )
-                .bind(baseId)
-                .run();
-              if (upd.meta && upd.meta.changes > 0) {
-                await env.ADMIN_DB.prepare(
-                  `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
-                   VALUES (?, ?, 'sale', -1, ?)`
+              if (d1Order) {
+                // The checkout computed this total server-side from D1 prices
+                // (discount applied, shipping excluded).
+                minCents = Number(d1Order.total_cents) || 0;
+                priceBusiness = 'ecommerce';
+              }
+              if (minCents === null && baseId && env.ADMIN_DB) {
+                const variant = await env.ADMIN_DB.prepare(
+                  'SELECT price_cents FROM product_variants WHERE id = ?'
                 )
-                  .bind(makeId(), baseId, 'Stripe order ' + (record.ref || record.sessionId))
-                  .run();
-                merged.stockAdjusted = true;
+                  .bind(baseId)
+                  .first();
+                if (variant) {
+                  minCents = Number(variant.price_cents) || 0;
+                  priceBusiness = 'ecommerce';
+                }
+              }
+              if (minCents === null && baseId) {
+                const priceRaw = await env.ORDERS.get('config:price_map');
+                if (priceRaw) {
+                  const map = JSON.parse(priceRaw);
+                  const base =
+                    map.packages && Object.prototype.hasOwnProperty.call(map.packages, baseId)
+                      ? map.packages[baseId]
+                      : undefined;
+                  if (typeof base === 'number') {
+                    minCents = Math.round(base * 100);
+                    // Deposits are 20% rounded down to the nearest RM 10.
+                    if (packageId.endsWith(':deposit')) {
+                      minCents = Math.max(0, Math.floor(minCents * 0.2) - 1000);
+                    }
+                  }
+                }
               }
             } catch {
-              /* stock tracking is best-effort */
+              minCents = null;
+            }
+            const mismatch = minCents !== null && Number(session.amount_total || 0) < minCents;
+            if (mismatch && (!existing || !existing.status)) merged.status = 'mismatch';
+
+            // One booking consumes one stock unit (best effort, atomic).
+            // Store variants resolve to their own stock row; travel packages
+            // use the package id itself.
+            const blocked = mismatch && merged.status === 'mismatch';
+            if (!blocked && env.ADMIN_DB && baseId && !merged.stockAdjusted) {
+              try {
+                let stockId = baseId;
+                const variant = await env.ADMIN_DB.prepare(
+                  'SELECT stock_item_id FROM product_variants WHERE id = ?'
+                )
+                  .bind(baseId)
+                  .first();
+                if (variant && variant.stock_item_id) stockId = variant.stock_item_id;
+                const upd = await env.ADMIN_DB.prepare(
+                  "UPDATE stock_items SET quantity = quantity - 1, updated_at = datetime('now') WHERE id = ? AND quantity - reserved >= 1"
+                )
+                  .bind(stockId)
+                  .run();
+                if (upd.meta && upd.meta.changes > 0) {
+                  await env.ADMIN_DB.prepare(
+                    `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+                     VALUES (?, ?, 'sale', -1, ?)`
+                  )
+                    .bind(makeId(), stockId, 'Stripe order ' + (record.ref || record.sessionId))
+                    .run();
+                  merged.stockAdjusted = true;
+                }
+              } catch {
+                /* stock tracking is best-effort */
+              }
+            }
+
+            // A mismatch is stored (visible + resolvable in the admin) but is
+            // never reported as paid, and the sales team is told about it.
+            if (mismatch) {
+              try {
+                const NL = String.fromCharCode(10);
+                await sendEmail(
+                  env,
+                  env.ORDERS,
+                  '⚠ دفعة Stripe غير مطابقة – ' + (record.ref || record.sessionId),
+                  [
+                    'A Stripe payment was recorded below the catalogue price – check it before fulfilling.',
+                    'Reference: ' + (record.ref || '-'),
+                    'Session: ' + record.sessionId,
+                    'Product: ' + (packageId || '-'),
+                    'Charged: ' + record.amount + ' ' + String(record.currency || '').toUpperCase(),
+                    'Expected at least: ' + minCents + ' cents'
+                  ].join(NL),
+                  [businessEmail(priceBusiness, 'sales')],
+                  { business: priceBusiness, kind: 'sales' }
+                );
+              } catch {
+                /* alerting is best effort */
+              }
+            }
+
+            await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(merged));
+            if (record.ref) await env.ORDERS.put('order:' + record.ref, JSON.stringify(merged));
+
+            // ---- D1 store order (created by /api/store/checkout) ----
+            // The KV record above stays the compatibility mirror; D1 owns the
+            // line items, reservations and fulfillment.
+            if (d1Order) {
+              if (mismatch) {
+                await env.ADMIN_DB.prepare(
+                  "UPDATE orders SET status = 'mismatch', updated_at = datetime('now') WHERE id = ? AND payment_status != 'paid'"
+                )
+                  .bind(d1Order.id)
+                  .run();
+                await env.ADMIN_DB.prepare(
+                  "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'mismatch', ?)"
+                )
+                  .bind(
+                    makeId(),
+                    d1Order.id,
+                    'Charged ' + (session.amount_total || 0) + ' below expected ' + minCents
+                  )
+                  .run();
+              } else if (d1Order.payment_status !== 'paid') {
+                const ship = shippingAddress || {};
+                const shippingCost =
+                  session.shipping_cost && session.shipping_cost.amount_total != null
+                    ? session.shipping_cost.amount_total
+                    : 0;
+                await env.ADMIN_DB.prepare(
+                  `UPDATE orders SET payment_status = 'paid', status = 'paid', total_cents = ?, shipping_cents = ?,
+                     stock_committed = 1,
+                     customer_email = COALESCE(NULLIF(customer_email, ''), ?),
+                     customer_name = COALESCE(customer_name, ?),
+                     customer_phone = COALESCE(NULLIF(customer_phone, ''), ?),
+                     shipping_name = ?, shipping_phone = ?, shipping_address_1 = ?, shipping_address_2 = ?,
+                     shipping_city = ?, shipping_state = ?, shipping_postcode = ?, shipping_country = ?,
+                     stripe_payment_intent = ?, updated_at = datetime('now')
+                   WHERE id = ? AND payment_status != 'paid'`
+                )
+                  .bind(
+                    session.amount_total || 0,
+                    shippingCost,
+                    record.email || null,
+                    record.customerName || null,
+                    record.phone || null,
+                    ship.name || null,
+                    record.phone || null,
+                    ship.line1 || null,
+                    ship.line2 || null,
+                    ship.city || null,
+                    ship.state || null,
+                    ship.postalCode || null,
+                    ship.country || null,
+                    session.payment_intent || null,
+                    d1Order.id
+                  )
+                  .run();
+                // Commit the holds: quantity leaves the shelf, the hold clears.
+                const reservations = await env.ADMIN_DB.prepare(
+                  "SELECT * FROM stock_reservations WHERE order_ref = ? AND status = 'held'"
+                )
+                  .bind(orderRef)
+                  .all();
+                for (const r of reservations.results || []) {
+                  const claim = await env.ADMIN_DB.prepare(
+                    "UPDATE stock_reservations SET status = 'committed' WHERE id = ? AND status = 'held'"
+                  )
+                    .bind(r.id)
+                    .run();
+                  if (!claim.meta || claim.meta.changes === 0) continue;
+                  await env.ADMIN_DB.prepare(
+                    "UPDATE stock_items SET quantity = quantity - ?, reserved = MAX(0, reserved - ?), updated_at = datetime('now') WHERE id = ?"
+                  )
+                    .bind(r.quantity, r.quantity, r.stock_item_id)
+                    .run();
+                  await env.ADMIN_DB.prepare(
+                    `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+                     VALUES (?, ?, 'sale', ?, ?)`
+                  )
+                    .bind(makeId(), r.stock_item_id, -r.quantity, 'Store order ' + orderRef)
+                    .run();
+                }
+                await env.ADMIN_DB.prepare(
+                  "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'paid', ?)"
+                )
+                  .bind(
+                    makeId(),
+                    d1Order.id,
+                    'Stripe ' + record.sessionId + ' · ' + (session.amount_total || 0) + ' cents'
+                  )
+                  .run();
+                try {
+                  const items = await env.ADMIN_DB.prepare(
+                    'SELECT * FROM order_items WHERE order_id = ?'
+                  )
+                    .bind(d1Order.id)
+                    .all();
+                  const mail = await sendStoreOrderConfirmation(
+                    env,
+                    env.ORDERS,
+                    { ...d1Order, total_cents: session.amount_total || d1Order.total_cents },
+                    items.results
+                  );
+                  if (mail && !mail.sent && mail.reason !== 'no_email') {
+                    await opsAlert(
+                      env,
+                      env.ORDERS,
+                      'Order confirmation email failed',
+                      'Order ' + orderRef + ': ' + (mail.reason || 'unknown')
+                    );
+                  }
+                } catch {
+                  /* the buyer email is best effort – the order is already recorded */
+                }
+              }
             }
           }
 
-          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(merged));
-          if (record.ref) await env.ORDERS.put('order:' + record.ref, JSON.stringify(merged));
+          // An abandoned Stripe session releases its holds right away; the
+          // nightly job and the next checkout also release expired holds.
+          if (event.type === 'checkout.session.expired') {
+            const orderRef = String((session && session.metadata && session.metadata.order_ref) || '');
+            if (orderRef && env.ADMIN_DB) {
+              try {
+                const reservations = await env.ADMIN_DB.prepare(
+                  "SELECT * FROM stock_reservations WHERE order_ref = ? AND status = 'held'"
+                )
+                  .bind(orderRef)
+                  .all();
+                for (const r of reservations.results || []) {
+                  const claim = await env.ADMIN_DB.prepare(
+                    "UPDATE stock_reservations SET status = 'released' WHERE id = ? AND status = 'held'"
+                  )
+                    .bind(r.id)
+                    .run();
+                  if (claim.meta && claim.meta.changes > 0) {
+                    await env.ADMIN_DB.prepare(
+                      "UPDATE stock_items SET reserved = MAX(0, reserved - ?), updated_at = datetime('now') WHERE id = ?"
+                    )
+                      .bind(r.quantity, r.stock_item_id)
+                      .run();
+                  }
+                }
+                // An abandoned checkout gives its discount use back (once).
+                const abandoned = await env.ADMIN_DB.prepare(
+                  "SELECT id, discount_code, customer_email, consent_marketing FROM orders WHERE ref = ? AND payment_status != 'paid'"
+                )
+                  .bind(orderRef)
+                  .first();
+                if (abandoned && abandoned.discount_code) {
+                  const cleared = await env.ADMIN_DB.prepare(
+                    'UPDATE orders SET discount_code = NULL WHERE id = ? AND discount_code = ?'
+                  )
+                    .bind(abandoned.id, abandoned.discount_code)
+                    .run();
+                  if (cleared.meta && cleared.meta.changes > 0) {
+                    await env.ADMIN_DB.prepare(
+                      'UPDATE discounts SET used_count = MAX(0, used_count - 1) WHERE code = ? COLLATE NOCASE'
+                    )
+                      .bind(abandoned.discount_code)
+                      .run();
+                  }
+                }
+                // One reminder – only for customers who opted into marketing.
+                if (
+                  abandoned &&
+                  abandoned.consent_marketing &&
+                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(abandoned.customer_email || ''))
+                ) {
+                  const NL = String.fromCharCode(10);
+                  await sendEmail(
+                    env,
+                    env.ORDERS,
+                    'سلتكم بانتظاركم – NorthStar / Your cart is waiting',
+                    [
+                      'لم يكتمل طلبكم. يمكنكم إتمامه من المتجر:',
+                      'https://northstars.my/ecommerce/',
+                      '',
+                      'Your order was not completed – pick it up here:',
+                      'https://northstars.my/ecommerce/',
+                      '',
+                      'تجاهلوا هذه الرسالة إن لم ترغبوا بها / Ignore this email if you no longer want it.'
+                    ].join(NL),
+                    [abandoned.customer_email],
+                    {
+                      business: 'ecommerce',
+                      kind: 'sales',
+                      channel: 'resend',
+                      replyTo: businessEmail('ecommerce', 'sales')
+                    }
+                  );
+                }
+                await env.ADMIN_DB.prepare(
+                  "UPDATE orders SET status = 'cancelled', updated_at = datetime('now') WHERE ref = ? AND payment_status != 'paid'"
+                )
+                  .bind(orderRef)
+                  .run();
+                await env.ADMIN_DB.prepare(
+                  "INSERT INTO order_events (id, order_id, type, detail) SELECT ?, id, 'expired', 'Stripe session expired' FROM orders WHERE ref = ?"
+                )
+                  .bind(makeId(), orderRef)
+                  .run();
+              } catch {
+                /* lazy expiry will release the holds later */
+              }
+            }
+          }
         }
+        if (env.ADMIN_DB && event && event.id) {
+          await env.ADMIN_DB.prepare(
+            "UPDATE webhook_events SET status = 'processed', processed_at = datetime('now') WHERE event_id = ?"
+          )
+            .bind(event.id)
+            .run();
+        }
+        return json({ received: true }, 200, corsHeaders);
+      } catch (err) {
+        if (env.ADMIN_DB && event && event.id) {
+          await env.ADMIN_DB.prepare("UPDATE webhook_events SET status = 'failed', error = ? WHERE event_id = ?")
+            .bind(String((err && err.message) || err).slice(0, 500), event.id)
+            .run()
+            .catch(() => {});
+        }
+        // Non-2xx makes Stripe retry the same event id later.
+        await opsAlert(
+          env,
+          env.ORDERS,
+          'Stripe webhook failed',
+          'Event ' +
+            ((event && event.id) || '?') +
+            ' (' +
+            ((event && event.type) || '') +
+            '): ' +
+            String((err && err.message) || err).slice(0, 300),
+          'group'
+        );
+        return json({ error: 'processing_failed' }, 500, corsHeaders);
       }
-      return json({ received: true }, 200, corsHeaders);
     }
 
     // Payment status by session id
@@ -2181,6 +3541,793 @@ export default {
         stats[k.name.replace('stat:', '')] = parseInt((await env.ORDERS.get(k.name)) || '0', 10);
       }
       return json(stats, 200, corsHeaders);
+    }
+
+    // Public store catalogue – the storefront reads this at runtime, so a
+    // product added in the admin panel appears without a redeploy.
+    if ((path === '/api/products' || /^\/api\/products\/[A-Za-z0-9_-]+$/.test(path)) && method === 'GET') {
+      if (!env.ADMIN_DB) return json({ products: [] }, 200, corsHeaders);
+      const slugMatch = path.match(/^\/api\/products\/([A-Za-z0-9_-]+)$/);
+      // Push the text/category filters into D1 so only matching products load
+      // (tag/price/rating filters still run on the payload afterwards).
+      const initialSearch = String(url.searchParams.get('q') || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 80);
+      const initialCategory = String(url.searchParams.get('category') || '')
+        .trim()
+        .slice(0, 40);
+      let productSql = "SELECT * FROM products WHERE status = 'active'";
+      const productBinds = [];
+      if (slugMatch) {
+        productSql += ' AND slug = ?';
+        productBinds.push(slugMatch[1]);
+      } else {
+        if (initialSearch) {
+          const like = '%' + initialSearch + '%';
+          productSql +=
+            ' AND (lower(name_ar) LIKE ? OR lower(name_en) LIKE ? OR lower(name_ms) LIKE ?' +
+            ' OR lower(description_ar) LIKE ? OR lower(description_en) LIKE ? OR lower(description_ms) LIKE ?)';
+          productBinds.push(like, like, like, like, like, like);
+        }
+        if (initialCategory) {
+          productSql += ' AND category = ?';
+          productBinds.push(initialCategory);
+        }
+      }
+      productSql += ' ORDER BY sort_order, name_en';
+      const productRows = await env.ADMIN_DB.prepare(productSql).bind(...productBinds).all();
+      const variantRows = await env.ADMIN_DB.prepare(
+        `SELECT pv.*, si.name AS stock_name, si.quantity AS stock_quantity,
+                si.reserved AS stock_reserved, si.low_stock_threshold AS stock_threshold
+         FROM product_variants pv
+         LEFT JOIN stock_items si ON si.id = pv.stock_item_id
+         WHERE pv.status = 'active'
+         ORDER BY pv.sort_order, pv.price_cents`
+      ).all();
+      const imageRows = await env.ADMIN_DB.prepare(
+        'SELECT * FROM product_images ORDER BY sort_order'
+      ).all();
+      const reviewRows = await env.ADMIN_DB.prepare(
+        "SELECT * FROM product_reviews WHERE status = 'approved' ORDER BY created_at DESC"
+      ).all();
+      const catalogue = productPayload(
+        productRows.results,
+        variantRows.results,
+        imageRows.results,
+        reviewRows.results
+      );
+      if (slugMatch) return json({ products: catalogue }, 200, corsHeaders);
+      // Search terms feed the store dashboard (what people look for).
+      const searchTerm = String(url.searchParams.get('q') || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 80);
+      if (searchTerm.length >= 2) await bump(env.ORDERS, 'search:' + searchTerm);
+      const payload = {
+        ...queryProducts(catalogue, url),
+        shipping: await storeShippingConfig(env.ORDERS)
+      };
+      const bodyText = JSON.stringify(payload);
+      const etag = 'W/"' + hashText(bodyText) + '"';
+      const cacheHeaders = {
+        ETag: etag,
+        'Cache-Control': 'public, max-age=60'
+      };
+      if (request.headers.get('if-none-match') === etag) {
+        return new Response(null, { status: 304, headers: { ...corsHeaders, ...cacheHeaders } });
+      }
+      return json(payload, 200, { ...corsHeaders, ...cacheHeaders });
+    }
+
+    // Product media served from R2 (the Worker owns /api/*, so images live
+    // under /api/media/). 503 until the STORE_MEDIA bucket is bound.
+    if (path.startsWith('/api/media/') && method === 'GET') {
+      if (!env.STORE_MEDIA) return json({ error: 'media_not_configured' }, 503, corsHeaders);
+      const key = decodeURIComponent(path.slice('/api/media/'.length)).slice(0, 300);
+      if (!key || key.includes('..')) return json({ error: 'invalid_key' }, 400, corsHeaders);
+      const object = await env.STORE_MEDIA.get(key);
+      if (!object) return json({ error: 'not_found' }, 404, corsHeaders);
+      const headers = {
+        'Content-Type':
+          (object.httpMetadata && object.httpMetadata.contentType) || 'application/octet-stream',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        ETag: object.httpEtag || '"' + hashText(key) + '"'
+      };
+      if (request.headers.get('if-none-match') === headers.ETag) {
+        return new Response(null, { status: 304, headers });
+      }
+      return object.body
+        ? new Response(object.body, { status: 200, headers })
+        : new Response(null, { status: 200, headers });
+    }
+
+    // Public runtime config for the static site (analytics ids only – never secrets).
+    if (path === '/api/site-config' && method === 'GET') {
+      const ga4 = await env.ORDERS.get('config:analytics_ga4');
+      const metaPixel = await env.ORDERS.get('config:analytics_meta_pixel');
+      return json({ ga4: ga4 || '', metaPixel: metaPixel || '' }, 200, {
+        ...corsHeaders,
+        'Cache-Control': 'public, max-age=300'
+      });
+    }
+
+    // Store checkout – multi-item cart, server-side pricing, stock reservation.
+    if (path === '/api/store/checkout' && method === 'POST') {
+      if (!env.ADMIN_DB) return json({ error: 'store_not_configured' }, 503, corsHeaders);
+      const body = await readBody(request);
+      const rawItems = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+      const merged = new Map();
+      for (const raw of rawItems) {
+        const variantId = String((raw && raw.variantId) || '')
+          .trim()
+          .slice(0, 40);
+        const quantity = parseInt((raw && raw.quantity) || '1', 10);
+        if (!variantId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+          return json({ error: 'invalid_item' }, 400, corsHeaders);
+        }
+        merged.set(variantId, (merged.get(variantId) || 0) + quantity);
+      }
+      if (!merged.size) return json({ error: 'empty_cart' }, 400, corsHeaders);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 160);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'invalid_email' }, 400, corsHeaders);
+      }
+      const phone = String(body.phone || '')
+        .trim()
+        .slice(0, 40);
+      // Blocked customers cannot start a checkout.
+      if (email) {
+        const customerFlag = await env.ADMIN_DB.prepare(
+          'SELECT blocked FROM customer_flags WHERE email = ?'
+        )
+          .bind(email)
+          .first();
+        if (customerFlag && customerFlag.blocked) {
+          return json({ error: 'customer_blocked' }, 403, corsHeaders);
+        }
+      }
+      const discountCode = normalizeDiscountCode(body.discountCode);
+      const marketingConsent = body.marketing === true;
+
+      // Expired holds from abandoned checkouts are released first.
+      await releaseExpiredReservations(env.ADMIN_DB);
+
+      // Prices and names always come from D1 – never from the browser.
+      const picked = [];
+      for (const [variantId, quantity] of merged) {
+        const row = await env.ADMIN_DB.prepare(
+          `SELECT pv.id, pv.product_id, pv.name_ar, pv.name_en, pv.price_cents, pv.stock_item_id,
+                  p.name_ar AS product_name_ar, p.name_en AS product_name_en
+           FROM product_variants pv JOIN products p ON p.id = pv.product_id
+           WHERE pv.id = ? AND pv.status = 'active' AND p.status = 'active'`
+        )
+          .bind(variantId)
+          .first();
+        if (!row) return json({ error: 'unknown_item', item: variantId }, 400, corsHeaders);
+        picked.push({ ...row, quantity });
+      }
+      const subtotal = picked.reduce((sum, p) => sum + p.price_cents * p.quantity, 0);
+      if (subtotal <= 0) return json({ error: 'invalid_amount' }, 400, corsHeaders);
+      const shippingConfig = await storeShippingConfig(env.ORDERS);
+
+      // Discount: validated against D1, then one use is claimed atomically so
+      // two concurrent checkouts cannot overuse a code.
+      let discountRow = null;
+      let discountAmount = 0;
+      if (discountCode) {
+        const applied = await findValidDiscount(env.ADMIN_DB, discountCode, subtotal);
+        if (applied.error) return json({ error: applied.error }, 400, corsHeaders);
+        discountRow = applied.discount;
+        discountAmount = applied.amount;
+        const claim = await env.ADMIN_DB.prepare(
+          'UPDATE discounts SET used_count = used_count + 1 WHERE id = ? AND (max_uses IS NULL OR used_count < max_uses)'
+        )
+          .bind(discountRow.id)
+          .run();
+        if (!claim || !claim.meta || claim.meta.changes === 0) {
+          return json({ error: 'discount_exhausted' }, 409, corsHeaders);
+        }
+      }
+      const taxedAmount = Math.max(subtotal - discountAmount, 0);
+      // Optional SST: a rate set in the admin adds a tax line (0 = none).
+      const taxRate = Math.min(
+        Math.max(parseFloat((await env.ORDERS.get('config:store_tax_rate')) || '0') || 0, 0),
+        100
+      );
+      const taxAmount = taxRate > 0 ? Math.round((taxedAmount * taxRate) / 100) : 0;
+      const payable = taxedAmount + taxAmount;
+
+      // Order row first (pending) – the webhook moves it to paid.
+      let ref = newOrderRef();
+      let orderId = makeId();
+      let inserted = false;
+      for (let attempt = 0; attempt < 3 && !inserted; attempt++) {
+        try {
+          await env.ADMIN_DB.prepare(
+            `INSERT INTO orders (id, ref, business, status, payment_status, subtotal_cents, discount_cents, tax_cents, total_cents, discount_code, consent_marketing, customer_email, customer_phone)
+             VALUES (?, ?, 'ecommerce', 'pending', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              orderId,
+              ref,
+              subtotal,
+              discountAmount,
+              taxAmount,
+              payable,
+              discountCode || null,
+              marketingConsent ? 1 : 0,
+              email || null,
+              phone || null
+            )
+            .run();
+          inserted = true;
+        } catch {
+          ref = newOrderRef();
+          orderId = makeId();
+        }
+      }
+      if (!inserted) {
+        if (discountRow) {
+          await env.ADMIN_DB.prepare(
+            'UPDATE discounts SET used_count = MAX(0, used_count - 1) WHERE id = ?'
+          )
+            .bind(discountRow.id)
+            .run();
+        }
+        return json({ error: 'order_create_failed' }, 500, corsHeaders);
+      }
+      for (const p of picked) {
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO order_items (id, order_id, product_id, variant_id, stock_item_id, name_snapshot, sku_snapshot, unit_price_cents, quantity, line_total_cents)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            makeId(),
+            orderId,
+            p.product_id,
+            p.id,
+            p.stock_item_id,
+            [p.product_name_ar, p.name_ar].filter(Boolean).join(' – ') || p.id,
+            p.id,
+            p.price_cents,
+            p.quantity,
+            p.price_cents * p.quantity
+          )
+          .run();
+      }
+
+      // Reserve stock atomically per line; any failure rolls everything back.
+      const held = [];
+      // Undo everything a failed checkout did: holds, discount use, order row.
+      const rollback = async () => {
+        for (const h of held) {
+          await env.ADMIN_DB.prepare(
+            "UPDATE stock_items SET reserved = MAX(0, reserved - ?) WHERE id = ?"
+          )
+            .bind(h.quantity, h.stockItemId)
+            .run();
+          await env.ADMIN_DB.prepare("UPDATE stock_reservations SET status = 'released' WHERE id = ?")
+            .bind(h.id)
+            .run();
+        }
+        if (discountRow) {
+          await env.ADMIN_DB.prepare(
+            'UPDATE discounts SET used_count = MAX(0, used_count - 1) WHERE id = ?'
+          )
+            .bind(discountRow.id)
+            .run();
+        }
+        await env.ADMIN_DB.prepare(
+          "UPDATE orders SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(orderId)
+          .run();
+      };
+      let failedItem = '';
+      for (const p of picked) {
+        if (!p.stock_item_id) continue;
+        const upd = await env.ADMIN_DB.prepare(
+          "UPDATE stock_items SET reserved = reserved + ?, updated_at = datetime('now') WHERE id = ? AND quantity - reserved >= ?"
+        )
+          .bind(p.quantity, p.stock_item_id, p.quantity)
+          .run();
+        if (!upd || !upd.meta || upd.meta.changes === 0) {
+          failedItem = p.id;
+          break;
+        }
+        const reservationId = makeId();
+        await env.ADMIN_DB.prepare(
+          "INSERT INTO stock_reservations (id, stock_item_id, order_ref, quantity, status, expires_at) VALUES (?, ?, ?, ?, 'held', datetime('now', '+30 minutes'))"
+        )
+          .bind(reservationId, p.stock_item_id, ref, p.quantity)
+          .run();
+        held.push({ id: reservationId, stockItemId: p.stock_item_id, quantity: p.quantity });
+      }
+      if (failedItem) {
+        await rollback();
+        return json({ error: 'out_of_stock', item: failedItem }, 409, corsHeaders);
+      }
+
+      let stripeKey = await stripeKeyForBusiness(env, env.ORDERS, 'ecommerce');
+      if (!stripeKey) {
+        // No payment provider – undo the order and its holds.
+        await rollback();
+        return json({ error: 'checkout_not_configured' }, 503, corsHeaders);
+      }
+
+      const form = new URLSearchParams();
+      form.set('mode', 'payment');
+      form.set(
+        'success_url',
+        'https://northstars.my/ecommerce/order/?session_id={CHECKOUT_SESSION_ID}'
+      );
+      form.set('cancel_url', 'https://northstars.my/ecommerce/');
+      form.set('client_reference_id', ref);
+      if (email) form.set('customer_email', email);
+      form.set('phone_number_collection[enabled]', 'true');
+      form.set('metadata[order_ref]', ref);
+      form.set('metadata[business]', 'ecommerce');
+      form.set('expires_at', String(Math.floor(Date.now() / 1000) + 31 * 60));
+      const shipCountries = [
+        'MY', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'JO', 'EG', 'TR', 'SG', 'ID', 'TH', 'BN',
+        'PK', 'BD', 'IN', 'LK', 'CN', 'JP', 'KR', 'AU', 'NZ', 'GB', 'US', 'CA', 'DE', 'FR',
+        'NL', 'BE', 'IT', 'ES', 'SE', 'NO', 'DK', 'CH', 'AT', 'IE', 'PT', 'PL', 'ZA', 'BR',
+        'MX', 'PH', 'VN', 'HK', 'TW', 'KZ', 'UZ', 'MA', 'TN', 'DZ', 'LB', 'IQ', 'YE', 'SD',
+        'NG', 'KE', 'ET'
+      ];
+      shipCountries.forEach((code, i) => {
+        form.set(`shipping_address_collection[allowed_countries][${i}]`, code);
+      });
+      const shippingOptions =
+        subtotal >= shippingConfig.freeOver
+          ? [{ name: 'شحن مجاني / Free shipping', amount: 0 }]
+          : [
+              { name: 'توصيل ماليزيا / Malaysia delivery', amount: shippingConfig.my },
+              { name: 'شحن دولي / International shipping', amount: shippingConfig.intl }
+            ];
+      shippingOptions.forEach((option, i) => {
+        form.set(`shipping_options[${i}][shipping_rate_data][type]`, 'fixed_amount');
+        form.set(
+          `shipping_options[${i}][shipping_rate_data][fixed_amount][amount]`,
+          String(option.amount)
+        );
+        form.set(`shipping_options[${i}][shipping_rate_data][fixed_amount][currency]`, 'myr');
+        form.set(`shipping_options[${i}][shipping_rate_data][display_name]`, option.name);
+      });
+      picked.forEach((p, i) => {
+        form.set(`line_items[${i}][quantity]`, String(p.quantity));
+        form.set(`line_items[${i}][price_data][currency]`, 'myr');
+        form.set(`line_items[${i}][price_data][unit_amount]`, String(p.price_cents));
+        form.set(
+          `line_items[${i}][price_data][product_data][name]`,
+          ([p.product_name_ar, p.name_ar].filter(Boolean).join(' – ') || p.id).slice(0, 250)
+        );
+      });
+      if (taxAmount > 0) {
+        const taxIndex = picked.length;
+        form.set(`line_items[${taxIndex}][quantity]`, '1');
+        form.set(`line_items[${taxIndex}][price_data][currency]`, 'myr');
+        form.set(`line_items[${taxIndex}][price_data][unit_amount]`, String(taxAmount));
+        form.set(`line_items[${taxIndex}][price_data][product_data][name]`, 'SST (' + taxRate + '%)');
+      }
+
+      // A discount becomes a one-off Stripe coupon so the session total
+      // matches our payable amount exactly.
+      if (discountAmount > 0) {
+        const couponForm = new URLSearchParams();
+        couponForm.set('amount_off', String(discountAmount));
+        couponForm.set('currency', 'myr');
+        couponForm.set('duration', 'once');
+        couponForm.set('name', 'Discount ' + discountCode);
+        let couponData = {};
+        let couponOk = false;
+        try {
+          const couponRes = await fetch('https://api.stripe.com/v1/coupons', {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + stripeKey,
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: couponForm.toString()
+          });
+          couponData = await couponRes.json().catch(() => ({}));
+          couponOk = couponRes.ok;
+        } catch {
+          /* network error – couponOk stays false */
+        }
+        if (!couponOk || !couponData.id) {
+          await rollback();
+          return json({ error: 'stripe_error', detail: 'coupon_failed' }, 502, corsHeaders);
+        }
+        form.set('discounts[0][coupon]', couponData.id);
+      }
+
+      let data = {};
+      let ok = false;
+      try {
+        const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + stripeKey,
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: form.toString()
+        });
+        data = await res.json().catch(() => ({}));
+        ok = res.ok;
+      } catch {
+        /* network error – treated as an unsuccessful session */
+      }
+      if (!ok || !data.url) {
+        await rollback();
+        return json(
+          { error: 'stripe_error', detail: (data.error && data.error.message) || '' },
+          502,
+          corsHeaders
+        );
+      }
+      await env.ADMIN_DB.prepare(
+        "UPDATE orders SET stripe_session_id = ?, updated_at = datetime('now') WHERE id = ?"
+      )
+        .bind(data.id, orderId)
+        .run();
+      await env.ADMIN_DB.prepare(
+        "UPDATE stock_reservations SET stripe_session_id = ? WHERE order_ref = ? AND status = 'held'"
+      )
+        .bind(data.id, ref)
+        .run();
+      await env.ADMIN_DB.prepare(
+        "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'created', ?)"
+      )
+        .bind(makeId(), orderId, 'Checkout session ' + data.id)
+        .run();
+      await bump(env.ORDERS, 'stat:store_checkout');
+      return json(
+        {
+          url: data.url,
+          id: data.id,
+          ref,
+          subtotal,
+          discount: discountAmount,
+          total: payable,
+          currency: 'myr'
+        },
+        200,
+        corsHeaders
+      );
+    }
+
+    // Buyer order tracking: by Stripe session id (the post-payment redirect)
+    // or by order reference + email.
+    const storeSessionMatch = path.match(/^\/api\/store\/order\/session\/([A-Za-z0-9_-]+)$/);
+    const storeOrderMatch = path.match(/^\/api\/store\/order\/([A-Za-z0-9_-]+)$/);
+    if ((storeSessionMatch || storeOrderMatch) && method === 'GET') {
+      if (!env.ADMIN_DB) return json({ error: 'not_found' }, 404, corsHeaders);
+      let order;
+      if (storeSessionMatch) {
+        order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE stripe_session_id = ?')
+          .bind(storeSessionMatch[1])
+          .first();
+      } else {
+        const email = String(url.searchParams.get('email') || '')
+          .trim()
+          .toLowerCase();
+        order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+          .bind(storeOrderMatch[1])
+          .first();
+        if (order && (!email || email !== String(order.customer_email || '').toLowerCase())) {
+          return json({ error: 'email_mismatch' }, 403, corsHeaders);
+        }
+      }
+      if (!order) return json({ error: 'not_found' }, 404, corsHeaders);
+      const items = await env.ADMIN_DB.prepare(
+        'SELECT * FROM order_items WHERE order_id = ? ORDER BY rowid'
+      )
+        .bind(order.id)
+        .all();
+      const shipments = await env.ADMIN_DB.prepare(
+        'SELECT * FROM shipments WHERE order_id = ? ORDER BY created_at DESC'
+      )
+        .bind(order.id)
+        .all();
+      const returnRows = await env.ADMIN_DB.prepare(
+        `SELECT r.id, r.status, r.quantity, r.reason_code, r.created_at, oi.name_snapshot
+         FROM returns r LEFT JOIN order_items oi ON oi.id = r.order_item_id
+         WHERE r.order_id = ? ORDER BY r.created_at DESC`
+      )
+        .bind(order.id)
+        .all();
+      return json(
+        {
+          order: {
+            ...orderPayload(order, items.results, [], shipments.results),
+            returns: (returnRows.results || []).map((r) => ({
+              id: r.id,
+              status: r.status,
+              quantity: r.quantity,
+              reasonCode: r.reason_code,
+              itemName: r.name_snapshot || '',
+              at: isoTime(r.created_at)
+            }))
+          }
+        },
+        200,
+        corsHeaders
+      );
+    }
+
+    // Buyer-initiated return request (verified by order ref + email).
+    const storeReturnMatch = path.match(/^\/api\/store\/order\/([A-Za-z0-9_-]+)\/return$/);
+    if (storeReturnMatch && method === 'POST') {
+      if (!env.ADMIN_DB) return json({ error: 'not_found' }, 404, corsHeaders);
+      const body = await readBody(request);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase();
+      const order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+        .bind(storeReturnMatch[1])
+        .first();
+      if (!order) return json({ error: 'not_found' }, 404, corsHeaders);
+      if (!email || email !== String(order.customer_email || '').toLowerCase()) {
+        return json({ error: 'email_mismatch' }, 403, corsHeaders);
+      }
+      if (order.payment_status !== 'paid') return json({ error: 'order_not_paid' }, 409, corsHeaders);
+      const itemId = String(body.itemId || '').trim();
+      const item = await env.ADMIN_DB.prepare(
+        'SELECT * FROM order_items WHERE id = ? AND order_id = ?'
+      )
+        .bind(itemId, order.id)
+        .first();
+      if (!item) return json({ error: 'item_not_found' }, 404, corsHeaders);
+      const quantity = Math.min(Math.max(parseInt(body.quantity || '1', 10) || 1, 1), item.quantity);
+      const reasonCode = ['damaged', 'wrong_item', 'not_received', 'changed_mind', 'other'].includes(
+        String(body.reasonCode)
+      )
+        ? String(body.reasonCode)
+        : 'other';
+      const already = await env.ADMIN_DB.prepare(
+        "SELECT COALESCE(SUM(quantity), 0) AS q FROM returns WHERE order_item_id = ? AND status != 'rejected'"
+      )
+        .bind(itemId)
+        .first();
+      if (already && Number(already.q) + quantity > item.quantity) {
+        return json({ error: 'return_quantity_exceeded' }, 409, corsHeaders);
+      }
+      const returnId = makeId();
+      await env.ADMIN_DB.prepare(
+        `INSERT INTO returns (id, order_id, order_item_id, reason_code, reason, quantity, requested_by_email)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          returnId,
+          order.id,
+          itemId,
+          reasonCode,
+          String(body.reason || '').slice(0, 500),
+          quantity,
+          email
+        )
+        .run();
+      await env.ADMIN_DB.prepare(
+        "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'return_requested', ?)"
+      )
+        .bind(makeId(), order.id, quantity + ' × ' + item.name_snapshot + ' (' + reasonCode + ')')
+        .run();
+      await opsAlert(
+        env,
+        env.ORDERS,
+        'Return requested – ' + order.ref,
+        'Customer ' +
+          email +
+          ' requested a return: ' +
+          quantity +
+          ' × ' +
+          item.name_snapshot +
+          ' (' +
+          reasonCode +
+          ')'
+      );
+      return json({ ok: true, id: returnId }, 200, corsHeaders);
+    }
+
+    // Customer review – only for a paid order that contains the product.
+    const reviewMatch = path.match(/^\/api\/products\/([A-Za-z0-9_-]+)\/reviews$/);
+    if (reviewMatch && method === 'POST') {
+      if (!env.ADMIN_DB) return json({ error: 'not_found' }, 404, corsHeaders);
+      const body = await readBody(request);
+      const orderRef = String(body.orderRef || '')
+        .trim()
+        .slice(0, 40);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 160);
+      const rating = parseInt(body.rating, 10);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return json({ error: 'invalid_rating' }, 400, corsHeaders);
+      }
+      const product = await env.ADMIN_DB.prepare(
+        "SELECT id FROM products WHERE id = ? AND status = 'active'"
+      )
+        .bind(reviewMatch[1])
+        .first();
+      if (!product) return json({ error: 'product_not_found' }, 404, corsHeaders);
+      const order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+        .bind(orderRef)
+        .first();
+      if (!order || !email || String(order.customer_email || '').toLowerCase() !== email) {
+        return json({ error: 'order_not_found' }, 404, corsHeaders);
+      }
+      if (order.payment_status !== 'paid') return json({ error: 'order_not_paid' }, 409, corsHeaders);
+      const bought = await env.ADMIN_DB.prepare(
+        'SELECT id FROM order_items WHERE order_id = ? AND product_id = ?'
+      )
+        .bind(order.id, product.id)
+        .first();
+      if (!bought) return json({ error: 'not_purchased' }, 403, corsHeaders);
+      const existing = await env.ADMIN_DB.prepare(
+        'SELECT id FROM product_reviews WHERE order_id = ? AND product_id = ?'
+      )
+        .bind(order.id, product.id)
+        .first();
+      if (existing) return json({ error: 'already_reviewed' }, 409, corsHeaders);
+      await env.ADMIN_DB.prepare(
+        `INSERT INTO product_reviews (id, product_id, order_id, customer_email, rating, title, body)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          makeId(),
+          product.id,
+          order.id,
+          email,
+          rating,
+          String(body.title || '').slice(0, 120),
+          String(body.body || '').slice(0, 2000)
+        )
+        .run();
+      return json({ ok: true, pending: true }, 200, corsHeaders);
+    }
+
+    // Magic-link access to past orders: no passwords, no accounts. The answer
+    // never reveals whether the email has orders (no account enumeration).
+    if (path === '/api/store/account/magic-link' && method === 'POST') {
+      const body = await readBody(request);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 160);
+      if (env.ADMIN_DB && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        try {
+          const hasOrders = await env.ADMIN_DB.prepare(
+            'SELECT id FROM orders WHERE lower(customer_email) = ? LIMIT 1'
+          )
+            .bind(email)
+            .first();
+          if (hasOrders) {
+            const token = crypto.randomUUID() + crypto.randomUUID();
+            const tokenHash = await sha256Hex(token);
+            const expires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+            await env.ADMIN_DB.prepare(
+              'INSERT INTO account_tokens (id, email, token_hash, expires_at) VALUES (?, ?, ?, ?)'
+            )
+              .bind(makeId(), email, tokenHash, expires)
+              .run();
+            const link =
+              'https://northstars.my/ecommerce/account/?token=' + encodeURIComponent(token);
+            const NL = String.fromCharCode(10);
+            await sendEmail(
+              env,
+              env.ORDERS,
+              'رابط الدخول إلى طلباتكم – NorthStar / Sign-in link',
+              [
+                'مرحبًا،',
+                '',
+                'اضغطوا على الرابط لعرض طلباتكم (صالح ١٥ دقيقة، ولمرة واحدة):',
+                link,
+                '',
+                'Hello,',
+                '',
+                'Use this link to see your orders (valid 15 minutes, single use):',
+                link,
+                '',
+                'إن لم تطلبوا هذا الرابط، تجاهلوا هذه الرسالة.',
+                'If you did not request this link, ignore this email.'
+              ].join(NL),
+              [email],
+              {
+                business: 'ecommerce',
+                kind: 'info',
+                channel: 'resend',
+                replyTo: businessEmail('ecommerce', 'sales')
+              }
+            );
+          }
+        } catch {
+          /* the email is best effort – the answer stays identical */
+        }
+      }
+      return json({ ok: true }, 200, corsHeaders);
+    }
+
+    // Exchanges a magic-link token (single use, 15 min) for the order list.
+    if (path === '/api/store/account/orders' && method === 'GET') {
+      if (!env.ADMIN_DB) return json({ error: 'invalid_token' }, 401, corsHeaders);
+      const token = String(url.searchParams.get('token') || '')
+        .trim()
+        .slice(0, 200);
+      if (!token) return json({ error: 'invalid_token' }, 401, corsHeaders);
+      const tokenHash = await sha256Hex(token);
+      const row = await env.ADMIN_DB.prepare(
+        "SELECT * FROM account_tokens WHERE token_hash = ? AND used_at IS NULL AND datetime(expires_at) > datetime('now')"
+      )
+        .bind(tokenHash)
+        .first();
+      if (!row) return json({ error: 'invalid_token' }, 401, corsHeaders);
+      const claim = await env.ADMIN_DB.prepare(
+        'UPDATE account_tokens SET used_at = datetime(\'now\') WHERE id = ? AND used_at IS NULL'
+      )
+        .bind(row.id)
+        .run();
+      if (!claim.meta || claim.meta.changes === 0) {
+        return json({ error: 'invalid_token' }, 401, corsHeaders);
+      }
+      const orderList = await env.ADMIN_DB.prepare(
+        `SELECT ref, status, payment_status, fulfillment_status, total_cents, currency, created_at
+         FROM orders WHERE lower(customer_email) = ? ORDER BY created_at DESC LIMIT 50`
+      )
+        .bind(row.email)
+        .all();
+      return json({ email: row.email, orders: orderList.results }, 200, corsHeaders);
+    }
+
+    // "Notify me when it is back in stock" – stored here, emailed by the cron.
+    if (path === '/api/store/notify-me' && method === 'POST') {
+      const body = await readBody(request);
+      const variantId = String(body.variantId || '')
+        .trim()
+        .slice(0, 40);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 160);
+      if (env.ADMIN_DB && variantId && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        try {
+          await env.ADMIN_DB.prepare(
+            'INSERT OR IGNORE INTO stock_notifications (id, variant_id, email) VALUES (?, ?, ?)'
+          )
+            .bind(makeId(), variantId, email)
+            .run();
+        } catch {
+          /* the answer is the same either way */
+        }
+      }
+      return json({ ok: true }, 200, corsHeaders);
+    }
+
+    // Newsletter opt-in – stored once, an unsubscribed address stays out.
+    if (path === '/api/store/newsletter' && method === 'POST') {
+      const body = await readBody(request);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase()
+        .slice(0, 160);
+      const locale = ['ar', 'en', 'ms'].includes(body.locale) ? body.locale : '';
+      if (env.ADMIN_DB && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        try {
+          await env.ADMIN_DB.prepare(
+            'INSERT OR IGNORE INTO newsletter_subscribers (email, locale, source) VALUES (?, ?, ?)'
+          )
+            .bind(email, locale || null, 'store')
+            .run();
+        } catch {
+          /* the answer is the same either way */
+        }
+      }
+      return json({ ok: true }, 200, corsHeaders);
     }
 
     // Visitor counter
@@ -2855,45 +5002,1543 @@ export default {
         if (!sessionUser) return json({ error: 'unauthenticated' }, 401, corsHeaders);
       }
 
-      // ----- Orders endpoint -----
-      if (path === '/api/admin/orders' && method === 'GET') {
-        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
-        const orderList = await listAll(env.ORDERS, 'order:');
-        const orders = [];
-        for (const key of orderList.keys) {
-          const raw = await env.ORDERS.get(key.name);
-          if (raw) {
-            const r = JSON.parse(raw);
-            orders.push({
-              ref: r.ref,
-              sessionId: r.sessionId,
-              amount: r.amount,
-              total: r.total,
-              currency: r.currency,
-              email: r.email,
-              customerName: r.customerName,
-              phone: r.phone,
-              packageId: r.packageId,
-              mode: r.mode,
-              travelDate: r.travelDate,
-              addons: r.addons || [],
-              refund_id: r.refund_id,
-              refund_amount: r.refund_amount,
-              refunded_at: r.refunded_at,
-              at: r.at,
-              status: r.status || 'paid',
-              notes: r.notes || '',
-              updated_at: r.updated_at || '',
-              updated_by: r.updated_by || '',
-              type: 'order'
+      // ----- Store products (catalogue management) -----
+      // D1 is the source of truth for the store; the public /api/products route
+      // above serves the same rows to the storefront.
+      const productVariantMatch = path.match(
+        /^\/api\/admin\/products\/([^/]+)\/variants\/([^/]+)$/
+      );
+      const productVariantsMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/variants$/);
+      const productItemMatch = path.match(/^\/api\/admin\/products\/([^/]+)$/);
+
+      if (path === '/api/admin/products' && method === 'GET') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productRows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM products ORDER BY status, sort_order, name_en'
+        ).all();
+        const variantRows = await env.ADMIN_DB.prepare(
+          `SELECT pv.*, si.name AS stock_name, si.quantity AS stock_quantity,
+                  si.reserved AS stock_reserved, si.low_stock_threshold AS stock_threshold
+           FROM product_variants pv
+           LEFT JOIN stock_items si ON si.id = pv.stock_item_id
+           ORDER BY pv.sort_order, pv.price_cents`
+        ).all();
+        const imageRows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM product_images ORDER BY sort_order'
+        ).all();
+        const reviewRows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM product_reviews ORDER BY created_at DESC'
+        ).all();
+        return json(
+          {
+            products: productPayload(
+              productRows.results,
+              variantRows.results,
+              imageRows.results,
+              reviewRows.results
+            )
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (path === '/api/admin/products' && method === 'POST') {
+        if (!can(sessionUser, 'products.create')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const id = String(body.id || '')
+          .trim()
+          .toLowerCase()
+          .slice(0, 40);
+        const slug = String(body.slug || '')
+          .trim()
+          .toLowerCase()
+          .slice(0, 60);
+        const nameAr = String(body.nameAr || '')
+          .trim()
+          .slice(0, 200);
+        const nameEn = String(body.nameEn || '')
+          .trim()
+          .slice(0, 200);
+        if (
+          !/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) ||
+          !/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug) ||
+          !nameAr ||
+          !nameEn
+        ) {
+          return json({ error: 'invalid_product' }, 400, corsHeaders);
+        }
+        const status = ['draft', 'active', 'archived'].includes(body.status)
+          ? body.status
+          : 'draft';
+        const existing = await env.ADMIN_DB.prepare(
+          'SELECT id FROM products WHERE id = ? OR slug = ?'
+        )
+          .bind(id, slug)
+          .first();
+        if (existing) return json({ error: 'product_exists' }, 409, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO products (id, slug, name_ar, name_en, name_ms, description_ar, description_en, description_ms, tags, free_shipping, category, status, sort_order, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            slug,
+            nameAr,
+            nameEn,
+            String(body.nameMs || '').slice(0, 200),
+            String(body.descriptionAr || '').slice(0, 2000),
+            String(body.descriptionEn || '').slice(0, 2000),
+            String(body.descriptionMs || '').slice(0, 2000),
+            JSON.stringify(normalizeTags(body.tags)),
+            body.freeShipping ? 1 : 0,
+            String(body.category || '').slice(0, 40),
+            status,
+            parseInt(body.sortOrder ?? '0', 10) || 0,
+            sessionUser.id
+          )
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_product',
+          'product',
+          id,
+          'Created product: ' + nameEn,
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true, id }, 200, corsHeaders);
+      }
+
+      if (productItemMatch && method === 'PUT') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productId = decodeURIComponent(productItemMatch[1]);
+        const item = await env.ADMIN_DB.prepare('SELECT id FROM products WHERE id = ?')
+          .bind(productId)
+          .first();
+        if (!item) return json({ error: 'product_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        const set = (column, value) => {
+          fields.push(column + ' = ?');
+          values.push(value);
+        };
+        if (body.nameAr !== undefined)
+          set('name_ar', String(body.nameAr).trim().slice(0, 200));
+        if (body.nameEn !== undefined)
+          set('name_en', String(body.nameEn).trim().slice(0, 200));
+        if (body.nameMs !== undefined) set('name_ms', String(body.nameMs).slice(0, 200));
+        if (body.descriptionAr !== undefined)
+          set('description_ar', String(body.descriptionAr).slice(0, 2000));
+        if (body.descriptionEn !== undefined)
+          set('description_en', String(body.descriptionEn).slice(0, 2000));
+        if (body.descriptionMs !== undefined)
+          set('description_ms', String(body.descriptionMs).slice(0, 2000));
+        if (body.tags !== undefined) set('tags', JSON.stringify(normalizeTags(body.tags)));
+        if (body.freeShipping !== undefined) set('free_shipping', body.freeShipping ? 1 : 0);
+        if (body.category !== undefined) set('category', String(body.category).slice(0, 40));
+        if (body.seoTitle !== undefined) set('seo_title', String(body.seoTitle).slice(0, 200));
+        if (body.seoDescription !== undefined)
+          set('seo_description', String(body.seoDescription).slice(0, 300));
+        if (body.sortOrder !== undefined) set('sort_order', parseInt(body.sortOrder, 10) || 0);
+        if (body.status !== undefined) {
+          if (!['draft', 'active', 'archived'].includes(body.status))
+            return json({ error: 'invalid_status' }, 400, corsHeaders);
+          set('status', body.status);
+        }
+        if (body.slug !== undefined) {
+          const newSlug = String(body.slug).trim().toLowerCase().slice(0, 60);
+          if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(newSlug))
+            return json({ error: 'invalid_slug' }, 400, corsHeaders);
+          const taken = await env.ADMIN_DB.prepare(
+            'SELECT id FROM products WHERE slug = ? AND id != ?'
+          )
+            .bind(newSlug, productId)
+            .first();
+          if (taken) return json({ error: 'slug_taken' }, 409, corsHeaders);
+          set('slug', newSlug);
+        }
+        if (!fields.length && !Array.isArray(body.images)) {
+          return json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        }
+        if (fields.length) {
+          values.push(productId);
+          await env.ADMIN_DB.prepare(
+            `UPDATE products SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+          )
+            .bind(...values)
+            .run();
+        }
+        // Images are replaced as a whole list (simplest to reason about).
+        if (Array.isArray(body.images)) {
+          await env.ADMIN_DB.prepare('DELETE FROM product_images WHERE product_id = ?')
+            .bind(productId)
+            .run();
+          const images = body.images.slice(0, 8);
+          for (let i = 0; i < images.length; i++) {
+            const img = images[i];
+            const imgUrl = String(typeof img === 'string' ? img : (img && img.url) || '')
+              .trim()
+              .slice(0, 500);
+            if (!imgUrl) continue;
+            await env.ADMIN_DB.prepare(
+              'INSERT INTO product_images (id, product_id, url, alt_ar, alt_en, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
+            )
+              .bind(
+                makeId(),
+                productId,
+                imgUrl,
+                String((img && img.altAr) || ''),
+                String((img && img.altEn) || ''),
+                i
+              )
+              .run();
+          }
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_product',
+          'product',
+          productId,
+          'Updated product (' + fields.length + ' fields)',
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (productItemMatch && method === 'DELETE') {
+        if (!can(sessionUser, 'products.delete')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productId = decodeURIComponent(productItemMatch[1]);
+        const item = await env.ADMIN_DB.prepare('SELECT id FROM products WHERE id = ?')
+          .bind(productId)
+          .first();
+        if (!item) return json({ error: 'product_not_found' }, 404, corsHeaders);
+        // Archive, never delete: orders and stock history keep referring to it.
+        await env.ADMIN_DB.prepare(
+          "UPDATE products SET status = 'archived', updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(productId)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "UPDATE product_variants SET status = 'archived', updated_at = datetime('now') WHERE product_id = ?"
+        )
+          .bind(productId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'archive_product',
+          'product',
+          productId,
+          'Archived product and its variants',
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (productVariantsMatch && method === 'POST') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productId = decodeURIComponent(productVariantsMatch[1]);
+        const product = await env.ADMIN_DB.prepare('SELECT id FROM products WHERE id = ?')
+          .bind(productId)
+          .first();
+        if (!product) return json({ error: 'product_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const variantId = String(body.id || '')
+          .trim()
+          .toLowerCase()
+          .slice(0, 40);
+        if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(variantId))
+          return json({ error: 'invalid_variant' }, 400, corsHeaders);
+        const priceCents = parseInt(body.priceCents ?? '0', 10);
+        if (!Number.isInteger(priceCents) || priceCents < 0)
+          return json({ error: 'invalid_price' }, 400, corsHeaders);
+        const link = String(body.link || '')
+          .trim()
+          .slice(0, 500);
+        if (link && !/^https:\/\//.test(link))
+          return json({ error: 'invalid_link' }, 400, corsHeaders);
+        const stockItemId = String(body.stockItemId || '').trim() || null;
+        if (stockItemId) {
+          const stockRow = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+            .bind(stockItemId)
+            .first();
+          if (!stockRow) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
+        }
+        const existing = await env.ADMIN_DB.prepare('SELECT id FROM product_variants WHERE id = ?')
+          .bind(variantId)
+          .first();
+        if (existing) return json({ error: 'variant_exists' }, 409, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO product_variants
+             (id, product_id, name_ar, name_en, sku, price_cents, compare_at_price_cents,
+              stripe_payment_link, stock_item_id, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            variantId,
+            productId,
+            String(body.nameAr || '').slice(0, 120),
+            String(body.nameEn || '').slice(0, 120),
+            String(body.sku || variantId).slice(0, 60),
+            priceCents,
+            body.compareAtPriceCents == null ? null : parseInt(body.compareAtPriceCents, 10) || null,
+            link || null,
+            stockItemId,
+            parseInt(body.sortOrder ?? '0', 10) || 0
+          )
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_product_variant',
+          'product_variant',
+          variantId,
+          'Added variant to ' + productId,
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true, id: variantId }, 200, corsHeaders);
+      }
+
+      if (productVariantMatch && method === 'PUT') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productId = decodeURIComponent(productVariantMatch[1]);
+        const variantId = decodeURIComponent(productVariantMatch[2]);
+        const variant = await env.ADMIN_DB.prepare(
+          'SELECT id FROM product_variants WHERE id = ? AND product_id = ?'
+        )
+          .bind(variantId, productId)
+          .first();
+        if (!variant) return json({ error: 'variant_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        const set = (column, value) => {
+          fields.push(column + ' = ?');
+          values.push(value);
+        };
+        if (body.nameAr !== undefined) set('name_ar', String(body.nameAr).slice(0, 120));
+        if (body.nameEn !== undefined) set('name_en', String(body.nameEn).slice(0, 120));
+        if (body.priceCents !== undefined) {
+          const price = parseInt(body.priceCents, 10);
+          if (!Number.isInteger(price) || price < 0)
+            return json({ error: 'invalid_price' }, 400, corsHeaders);
+          set('price_cents', price);
+        }
+        if (body.compareAtPriceCents !== undefined)
+          set(
+            'compare_at_price_cents',
+            body.compareAtPriceCents == null ? null : parseInt(body.compareAtPriceCents, 10) || null
+          );
+        if (body.link !== undefined) {
+          const link = String(body.link || '')
+            .trim()
+            .slice(0, 500);
+          if (link && !/^https:\/\//.test(link))
+            return json({ error: 'invalid_link' }, 400, corsHeaders);
+          set('stripe_payment_link', link || null);
+        }
+        if (body.stockItemId !== undefined) {
+          const stockItemId = String(body.stockItemId || '').trim() || null;
+          if (stockItemId) {
+            const stockRow = await env.ADMIN_DB.prepare('SELECT id FROM stock_items WHERE id = ?')
+              .bind(stockItemId)
+              .first();
+            if (!stockRow) return json({ error: 'stock_item_not_found' }, 404, corsHeaders);
+          }
+          set('stock_item_id', stockItemId);
+        }
+        if (body.status !== undefined) {
+          if (!['active', 'archived'].includes(body.status))
+            return json({ error: 'invalid_status' }, 400, corsHeaders);
+          set('status', body.status);
+        }
+        if (body.sortOrder !== undefined) set('sort_order', parseInt(body.sortOrder, 10) || 0);
+        if (!fields.length) return json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        values.push(variantId);
+        await env.ADMIN_DB.prepare(
+          `UPDATE product_variants SET ${fields.join(', ')}, updated_at = datetime('now') WHERE id = ?`
+        )
+          .bind(...values)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_product_variant',
+          'product_variant',
+          variantId,
+          'Updated variant of ' + productId,
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (productVariantMatch && method === 'DELETE') {
+        if (!can(sessionUser, 'products.delete')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const variantId = decodeURIComponent(productVariantMatch[2]);
+        const variant = await env.ADMIN_DB.prepare('SELECT id FROM product_variants WHERE id = ?')
+          .bind(variantId)
+          .first();
+        if (!variant) return json({ error: 'variant_not_found' }, 404, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          "UPDATE product_variants SET status = 'archived', updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(variantId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'archive_product_variant',
+          'product_variant',
+          variantId,
+          'Archived variant',
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Product images (R2) -----
+      const productImageMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images$/);
+      const productImageItemMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images\/([^/]+)$/);
+
+      if (productImageMatch && method === 'POST') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!env.STORE_MEDIA) return json({ error: 'media_not_configured' }, 503, corsHeaders);
+        const productId = decodeURIComponent(productImageMatch[1]);
+        const product = await env.ADMIN_DB.prepare('SELECT id FROM products WHERE id = ?')
+          .bind(productId)
+          .first();
+        if (!product) return json({ error: 'product_not_found' }, 404, corsHeaders);
+        let form;
+        try {
+          form = await request.formData();
+        } catch {
+          return json({ error: 'invalid_upload' }, 400, corsHeaders);
+        }
+        const file = form.get('file');
+        if (!file || typeof file !== 'object' || typeof file.arrayBuffer !== 'function') {
+          return json({ error: 'invalid_upload' }, 400, corsHeaders);
+        }
+        const contentType = String(file.type || '');
+        const ext =
+          contentType === 'image/png'
+            ? 'png'
+            : contentType === 'image/webp'
+              ? 'webp'
+              : contentType === 'image/jpeg'
+                ? 'jpg'
+                : '';
+        if (!ext) return json({ error: 'invalid_image_type' }, 400, corsHeaders);
+        const buffer = await file.arrayBuffer();
+        if (!buffer || buffer.byteLength === 0 || buffer.byteLength > 2 * 1024 * 1024) {
+          return json({ error: 'invalid_image_size' }, 400, corsHeaders);
+        }
+        const key = 'products/' + productId + '-' + crypto.randomUUID().slice(0, 8) + '.' + ext;
+        await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
+        const mediaBase = (
+          (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
+        ).replace(/\/+$/, '');
+        const imageUrl = mediaBase + '/' + key;
+        const imageId = makeId();
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO product_images (id, product_id, url, storage_key, sort_order)
+           SELECT ?, ?, ?, ?, COALESCE(MAX(sort_order), -1) + 1 FROM product_images WHERE product_id = ?`
+        )
+          .bind(imageId, productId, imageUrl, key, productId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'upload_product_image',
+          'product_image',
+          imageId,
+          'Uploaded ' + key,
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true, id: imageId, url: imageUrl }, 200, corsHeaders);
+      }
+
+      if (productImageItemMatch && method === 'DELETE') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const productId = decodeURIComponent(productImageItemMatch[1]);
+        const imageId = decodeURIComponent(productImageItemMatch[2]);
+        const image = await env.ADMIN_DB.prepare(
+          'SELECT id, storage_key FROM product_images WHERE id = ? AND product_id = ?'
+        )
+          .bind(imageId, productId)
+          .first();
+        if (!image) return json({ error: 'image_not_found' }, 404, corsHeaders);
+        if (image.storage_key && env.STORE_MEDIA) {
+          try {
+            await env.STORE_MEDIA.delete(image.storage_key);
+          } catch {
+            /* R2 deletion is best effort – the row is removed anyway */
+          }
+        }
+        await env.ADMIN_DB.prepare('DELETE FROM product_images WHERE id = ?').bind(imageId).run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'delete_product_image',
+          'product_image',
+          imageId,
+          'Deleted image',
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Catalogue CSV export / import (also used for stocktake) -----
+      if (path === '/api/admin/products/export' && method === 'GET') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT pv.id AS variant_id, pv.product_id, pv.name_ar, pv.name_en, pv.price_cents,
+                  pv.status, pv.stock_item_id, pv.stripe_payment_link,
+                  si.quantity AS stock_quantity, si.low_stock_threshold
+           FROM product_variants pv
+           LEFT JOIN stock_items si ON si.id = pv.stock_item_id
+           ORDER BY pv.product_id, pv.sort_order, pv.price_cents`
+        ).all();
+        const esc = (value) => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+        const header = [
+          'variant_id',
+          'product_id',
+          'name_ar',
+          'name_en',
+          'price_myr',
+          'status',
+          'stock_item_id',
+          'stock_quantity',
+          'low_stock_threshold',
+          'stripe_payment_link'
+        ];
+        const lines = [header.join(',')];
+        for (const r of rows.results || []) {
+          lines.push(
+            [
+              r.variant_id,
+              r.product_id,
+              r.name_ar,
+              r.name_en,
+              ((Number(r.price_cents) || 0) / 100).toFixed(2),
+              r.status,
+              r.stock_item_id || '',
+              r.stock_quantity ?? '',
+              r.low_stock_threshold ?? '',
+              r.stripe_payment_link || ''
+            ]
+              .map(esc)
+              .join(',')
+          );
+        }
+        return json({ csv: lines.join('\r\n') }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/products/import' && method === 'POST') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const csv = String(body.csv || '');
+        if (!csv.trim()) return json({ error: 'empty_csv' }, 400, corsHeaders);
+        if (csv.length > 200000) return json({ error: 'csv_too_large' }, 400, corsHeaders);
+        const parsed = parseCsv(csv);
+        if (parsed.length < 2) return json({ error: 'empty_csv' }, 400, corsHeaders);
+        if (parsed.length > 501) return json({ error: 'csv_too_many_rows' }, 400, corsHeaders);
+        const header = parsed[0].map((h) => h.trim().toLowerCase());
+        const col = (name) => header.indexOf(name);
+        if (col('variant_id') === -1) return json({ error: 'missing_variant_id' }, 400, corsHeaders);
+        let updated = 0;
+        let skipped = 0;
+        const errors = [];
+        for (const row of parsed.slice(1)) {
+          const cell = (name) => {
+            const index = col(name);
+            return index === -1 ? '' : String(row[index] == null ? '' : row[index]).trim();
+          };
+          const variantId = cell('variant_id');
+          if (!variantId) {
+            skipped++;
+            continue;
+          }
+          const variant = await env.ADMIN_DB.prepare(
+            'SELECT id, stock_item_id FROM product_variants WHERE id = ?'
+          )
+            .bind(variantId)
+            .first();
+          if (!variant) {
+            skipped++;
+            errors.push(variantId + ': unknown');
+            continue;
+          }
+          if (cell('price_myr')) {
+            const price = Math.round(parseFloat(cell('price_myr')) * 100);
+            if (!Number.isFinite(price) || price < 0) {
+              errors.push(variantId + ': bad price');
+              continue;
+            }
+            await env.ADMIN_DB.prepare(
+              "UPDATE product_variants SET price_cents = ?, updated_at = datetime('now') WHERE id = ?"
+            )
+              .bind(price, variantId)
+              .run();
+          }
+          const status = cell('status');
+          if (['active', 'archived'].includes(status)) {
+            await env.ADMIN_DB.prepare(
+              "UPDATE product_variants SET status = ?, updated_at = datetime('now') WHERE id = ?"
+            )
+              .bind(status, variantId)
+              .run();
+          }
+          // Absolute counted stock (stocktake) → delta + adjustment trail.
+          if (cell('stock_quantity') !== '' && variant.stock_item_id) {
+            const target = Math.max(parseInt(cell('stock_quantity'), 10) || 0, 0);
+            const current = await env.ADMIN_DB.prepare(
+              'SELECT quantity FROM stock_items WHERE id = ?'
+            )
+              .bind(variant.stock_item_id)
+              .first();
+            const delta = target - (current ? Number(current.quantity) : 0);
+            if (delta !== 0) {
+              const upd = await env.ADMIN_DB.prepare(
+                "UPDATE stock_items SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ? AND quantity + ? >= 0"
+              )
+                .bind(delta, variant.stock_item_id, delta)
+                .run();
+              if (upd.meta && upd.meta.changes > 0) {
+                await env.ADMIN_DB.prepare(
+                  `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason, performed_by)
+                   VALUES (?, ?, 'adjustment', ?, 'CSV import / stocktake', ?)`
+                )
+                  .bind(makeId(), variant.stock_item_id, delta, sessionUser.id)
+                  .run();
+              }
+            }
+          }
+          updated++;
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'import_products_csv',
+          'products',
+          'csv',
+          'Updated ' + updated + ', skipped ' + skipped,
+          clientIP(request)
+        );
+        await notifyCatalogueChanged(env, _ctx);
+        return json({ updated, skipped, errors: errors.slice(0, 20) }, 200, corsHeaders);
+      }
+
+      // ----- Site settings (analytics ids, deploy hook, media base) -----
+      if (path === '/api/admin/settings' && method === 'GET') {
+        if (!can(sessionUser, 'settings.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        return json(
+          {
+            ga4: (await env.ORDERS.get('config:analytics_ga4')) || '',
+            metaPixel: (await env.ORDERS.get('config:analytics_meta_pixel')) || '',
+            deployHook: (await env.ORDERS.get('config:pages_deploy_hook')) || '',
+            mediaBase: (await env.ORDERS.get('config:media_base_url')) || '',
+            taxRate: (await env.ORDERS.get('config:store_tax_rate')) || ''
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (path === '/api/admin/settings' && method === 'PUT') {
+        if (!can(sessionUser, 'settings.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const changed = [];
+        const save = async (kvKey, value) => {
+          if (value) await env.ORDERS.put(kvKey, value);
+          else await env.ORDERS.delete(kvKey);
+          changed.push(kvKey);
+        };
+        // A pasted snippet or a bare id is accepted – the id is extracted.
+        if (body.ga4 !== undefined) {
+          const raw = String(body.ga4 || '').trim();
+          const match = raw.match(/G-[A-Z0-9]{4,}/i);
+          if (raw && !match) return json({ error: 'invalid_ga4_id' }, 400, corsHeaders);
+          await save('config:analytics_ga4', match ? match[0].toUpperCase() : '');
+        }
+        if (body.metaPixel !== undefined) {
+          const raw = String(body.metaPixel || '').trim();
+          const match = raw.match(/(\d{10,})/);
+          if (raw && !match) return json({ error: 'invalid_meta_pixel' }, 400, corsHeaders);
+          await save('config:analytics_meta_pixel', match ? match[1] : '');
+        }
+        if (body.deployHook !== undefined) {
+          const hook = String(body.deployHook || '').trim().slice(0, 500);
+          if (hook && !/^https:\/\//.test(hook)) {
+            return json({ error: 'invalid_deploy_hook' }, 400, corsHeaders);
+          }
+          await save('config:pages_deploy_hook', hook);
+        }
+        if (body.mediaBase !== undefined) {
+          const base = String(body.mediaBase || '').trim().slice(0, 300);
+          if (base && !/^https:\/\//.test(base)) {
+            return json({ error: 'invalid_media_base' }, 400, corsHeaders);
+          }
+          await save('config:media_base_url', base);
+        }
+        if (body.taxRate !== undefined) {
+          const rate = body.taxRate === '' || body.taxRate == null ? 0 : parseFloat(body.taxRate);
+          if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+            return json({ error: 'invalid_tax_rate' }, 400, corsHeaders);
+          }
+          await save('config:store_tax_rate', rate > 0 ? String(rate) : '');
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_site_settings',
+          'settings',
+          'site',
+          'Updated: ' + (changed.join(', ') || 'nothing'),
+          clientIP(request)
+        );
+        return json({ ok: true, changed }, 200, corsHeaders);
+      }
+
+      // Fire the deploy hook once on demand so the owner can verify it.
+      if (path === '/api/admin/settings/test-deploy' && method === 'POST') {
+        if (!can(sessionUser, 'settings.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const hook = await env.ORDERS.get('config:pages_deploy_hook');
+        if (!hook) return json({ error: 'deploy_hook_not_set' }, 400, corsHeaders);
+        try {
+          const res = await fetch(hook, { method: 'POST' });
+          return json({ ok: res.ok, status: res.status }, 200, corsHeaders);
+        } catch {
+          return json({ ok: false, status: 0 }, 200, corsHeaders);
+        }
+      }
+
+      // ----- Store discounts (Phase 3) -----
+      if (path === '/api/admin/discounts' && method === 'GET') {
+        if (!can(sessionUser, 'discounts.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const rows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM discounts ORDER BY created_at DESC LIMIT 200'
+        ).all();
+        return json({ discounts: rows.results }, 200, corsHeaders);
+      }
+
+      if (path === '/api/admin/discounts' && method === 'POST') {
+        if (!can(sessionUser, 'discounts.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const code = normalizeDiscountCode(body.code);
+        const kind = body.kind === 'fixed' ? 'fixed' : 'percent';
+        const value = parseInt(body.value, 10);
+        if (!/^[A-Z0-9_-]{3,40}$/.test(code)) return json({ error: 'invalid_code' }, 400, corsHeaders);
+        if (!Number.isInteger(value) || value <= 0 || (kind === 'percent' && value > 100)) {
+          return json({ error: 'invalid_value' }, 400, corsHeaders);
+        }
+        const minSubtotal = Math.max(parseInt(body.minSubtotalCents ?? '0', 10) || 0, 0);
+        const maxUses =
+          body.maxUses == null || body.maxUses === ''
+            ? null
+            : Math.max(parseInt(body.maxUses, 10) || 0, 1);
+        const startsAt = body.startsAt ? String(body.startsAt).slice(0, 30) : null;
+        const endsAt = body.endsAt ? String(body.endsAt).slice(0, 30) : null;
+        const existing = await env.ADMIN_DB.prepare(
+          'SELECT id FROM discounts WHERE code = ? COLLATE NOCASE'
+        )
+          .bind(code)
+          .first();
+        if (existing) return json({ error: 'code_exists' }, 409, corsHeaders);
+        const id = makeId();
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO discounts (id, code, kind, value, min_subtotal_cents, starts_at, ends_at, max_uses, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(id, code, kind, value, minSubtotal, startsAt, endsAt, maxUses, sessionUser.id)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'create_discount',
+          'discount',
+          code,
+          kind + ' ' + value,
+          clientIP(request)
+        );
+        return json({ ok: true, id, code }, 200, corsHeaders);
+      }
+
+      const discountMatch = path.match(/^\/api\/admin\/discounts\/([^/]+)$/);
+      if (discountMatch && method === 'PUT') {
+        if (!can(sessionUser, 'discounts.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const discountId = decodeURIComponent(discountMatch[1]);
+        const row = await env.ADMIN_DB.prepare('SELECT id FROM discounts WHERE id = ?')
+          .bind(discountId)
+          .first();
+        if (!row) return json({ error: 'discount_not_found' }, 404, corsHeaders);
+        const body = await readBody(request);
+        const fields = [];
+        const values = [];
+        if (body.active !== undefined) {
+          fields.push('active = ?');
+          values.push(body.active ? 1 : 0);
+        }
+        if (body.value !== undefined) {
+          const value = parseInt(body.value, 10);
+          if (!Number.isInteger(value) || value <= 0) {
+            return json({ error: 'invalid_value' }, 400, corsHeaders);
+          }
+          fields.push('value = ?');
+          values.push(value);
+        }
+        if (body.maxUses !== undefined) {
+          fields.push('max_uses = ?');
+          values.push(
+            body.maxUses == null || body.maxUses === ''
+              ? null
+              : Math.max(parseInt(body.maxUses, 10) || 0, 1)
+          );
+        }
+        if (body.endsAt !== undefined) {
+          fields.push('ends_at = ?');
+          values.push(body.endsAt ? String(body.endsAt).slice(0, 30) : null);
+        }
+        if (!fields.length) return json({ error: 'nothing_to_update' }, 400, corsHeaders);
+        values.push(discountId);
+        await env.ADMIN_DB.prepare(`UPDATE discounts SET ${fields.join(', ')} WHERE id = ?`)
+          .bind(...values)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_discount',
+          'discount',
+          discountId,
+          'Updated ' + fields.length + ' field(s)',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      if (discountMatch && method === 'DELETE') {
+        if (!can(sessionUser, 'discounts.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const discountId = decodeURIComponent(discountMatch[1]);
+        // Deactivate – past orders keep referring to the code.
+        const upd = await env.ADMIN_DB.prepare('UPDATE discounts SET active = 0 WHERE id = ?')
+          .bind(discountId)
+          .run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          return json({ error: 'discount_not_found' }, 404, corsHeaders);
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'deactivate_discount',
+          'discount',
+          discountId,
+          'Deactivated',
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Returns / RMA (Phase 3) -----
+      if (path === '/api/admin/returns' && method === 'GET') {
+        if (!can(sessionUser, 'returns.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const rows = await env.ADMIN_DB.prepare(
+          `SELECT r.*, o.ref AS order_ref, o.customer_email, oi.name_snapshot,
+                  oi.unit_price_cents
+           FROM returns r
+           LEFT JOIN orders o ON o.id = r.order_id
+           LEFT JOIN order_items oi ON oi.id = r.order_item_id
+           ORDER BY r.created_at DESC LIMIT 200`
+        ).all();
+        return json({ returns: rows.results }, 200, corsHeaders);
+      }
+
+      const returnMatch = path.match(/^\/api\/admin\/returns\/([^/]+)$/);
+      if (returnMatch && method === 'PUT') {
+        if (!can(sessionUser, 'returns.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const returnId = decodeURIComponent(returnMatch[1]);
+        const body = await readBody(request);
+        const action = String(body.action || '');
+        const row = await env.ADMIN_DB.prepare('SELECT * FROM returns WHERE id = ?')
+          .bind(returnId)
+          .first();
+        if (!row) return json({ error: 'return_not_found' }, 404, corsHeaders);
+        if (action === 'approve' || action === 'reject') {
+          const next = action === 'approve' ? 'approved' : 'rejected';
+          const upd = await env.ADMIN_DB.prepare(
+            "UPDATE returns SET status = ?, handled_by = ?, updated_at = datetime('now') WHERE id = ? AND status = 'requested'"
+          )
+            .bind(next, sessionUser.id, returnId)
+            .run();
+          if (!upd.meta || upd.meta.changes === 0) {
+            return json({ error: 'invalid_transition' }, 409, corsHeaders);
+          }
+        } else if (action === 'receive') {
+          // Restock exactly once: the guarded UPDATE is the lock.
+          const claim = await env.ADMIN_DB.prepare(
+            "UPDATE returns SET status = 'received', restocked = 1, handled_by = ?, updated_at = datetime('now') WHERE id = ? AND status IN ('requested', 'approved') AND restocked = 0"
+          )
+            .bind(sessionUser.id, returnId)
+            .run();
+          if (!claim.meta || claim.meta.changes === 0) {
+            return json({ error: 'invalid_transition' }, 409, corsHeaders);
+          }
+          const item = await env.ADMIN_DB.prepare(
+            'SELECT stock_item_id FROM order_items WHERE id = ?'
+          )
+            .bind(row.order_item_id)
+            .first();
+          if (item && item.stock_item_id) {
+            await env.ADMIN_DB.prepare(
+              "UPDATE stock_items SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?"
+            )
+              .bind(row.quantity, item.stock_item_id)
+              .run();
+            await env.ADMIN_DB.prepare(
+              `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+               VALUES (?, ?, 'refund', ?, ?)`
+            )
+              .bind(makeId(), item.stock_item_id, row.quantity, 'Return ' + returnId)
+              .run();
+          }
+        } else {
+          return json({ error: 'invalid_action' }, 400, corsHeaders);
+        }
+        await env.ADMIN_DB.prepare(
+          "INSERT INTO order_events (id, order_id, type, actor_id, detail) VALUES (?, ?, 'return', ?, ?)"
+        )
+          .bind(makeId(), row.order_id, sessionUser.id, action + ' · return ' + returnId)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'return_' + action,
+          'return',
+          returnId,
+          'Return ' + action,
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- Review moderation (Phase 3) -----
+      if (path === '/api/admin/reviews' && method === 'GET') {
+        if (!can(sessionUser, 'reviews.moderate')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const status = url.searchParams.get('status') || '';
+        const query = `SELECT r.*, p.name_en AS product_name FROM product_reviews r
+                       LEFT JOIN products p ON p.id = r.product_id`;
+        const rows = status
+          ? await env.ADMIN_DB.prepare(query + ' WHERE r.status = ? ORDER BY r.created_at DESC LIMIT 200')
+              .bind(status)
+              .all()
+          : await env.ADMIN_DB.prepare(query + ' ORDER BY r.created_at DESC LIMIT 200').all();
+        return json({ reviews: rows.results }, 200, corsHeaders);
+      }
+
+      const reviewModerateMatch = path.match(/^\/api\/admin\/reviews\/([^/]+)$/);
+      if (reviewModerateMatch && method === 'PUT') {
+        if (!can(sessionUser, 'reviews.moderate')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const body = await readBody(request);
+        const status = String(body.status || '');
+        if (!['approved', 'rejected', 'pending'].includes(status)) {
+          return json({ error: 'invalid_status' }, 400, corsHeaders);
+        }
+        const reviewId = decodeURIComponent(reviewModerateMatch[1]);
+        const upd = await env.ADMIN_DB.prepare(
+          "UPDATE product_reviews SET status = ?, moderated_by = ?, moderated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(status, sessionUser.id, reviewId)
+          .run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          return json({ error: 'review_not_found' }, 404, corsHeaders);
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'moderate_review',
+          'product_review',
+          reviewId,
+          'Review ' + status,
+          clientIP(request)
+        );
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- eCommerce analytics (Phase 3) -----
+      if (path === '/api/admin/analytics/ecommerce' && method === 'GET') {
+        if (!can(sessionUser, 'reports.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const days = Math.min(Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1), 365);
+        const since = '-' + days + ' days';
+        const paidFilter =
+          "o.business = 'ecommerce' AND o.payment_status IN ('paid', 'refunded', 'partially_refunded') AND o.created_at >= datetime('now', ?)";
+        const totals = await env.ADMIN_DB.prepare(
+          `SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue
+           FROM orders o WHERE ${paidFilter}`
+        )
+          .bind(since)
+          .first();
+        const refunds = await env.ADMIN_DB.prepare(
+          `SELECT COALESCE(SUM(refund_amount_cents), 0) AS refunded FROM orders
+           WHERE business = 'ecommerce' AND refund_id IS NOT NULL AND created_at >= datetime('now', ?)`
+        )
+          .bind(since)
+          .first();
+        const units = await env.ADMIN_DB.prepare(
+          `SELECT COALESCE(SUM(oi.quantity), 0) AS units FROM order_items oi
+           JOIN orders o ON o.id = oi.order_id WHERE ${paidFilter}`
+        )
+          .bind(since)
+          .first();
+        const top = await env.ADMIN_DB.prepare(
+          `SELECT oi.variant_id, oi.name_snapshot, SUM(oi.quantity) AS units,
+                  SUM(oi.line_total_cents) AS revenue
+           FROM order_items oi JOIN orders o ON o.id = oi.order_id
+           WHERE ${paidFilter}
+           GROUP BY oi.variant_id ORDER BY units DESC LIMIT 10`
+        )
+          .bind(since)
+          .all();
+        const series = await env.ADMIN_DB.prepare(
+          `SELECT substr(o.created_at, 1, 10) AS date, COUNT(*) AS orders,
+                  COALESCE(SUM(o.total_cents), 0) AS amount
+           FROM orders o WHERE ${paidFilter}
+           GROUP BY substr(o.created_at, 1, 10) ORDER BY date`
+        )
+          .bind(since)
+          .all();
+        const stock = await env.ADMIN_DB.prepare(
+          `SELECT COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) AS value,
+                  COALESCE(SUM(quantity), 0) AS units,
+                  COALESCE(SUM(CASE WHEN (quantity - reserved) <= low_stock_threshold THEN 1 ELSE 0 END), 0) AS low
+           FROM stock_items`
+        ).first();
+        const openReturns = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM returns WHERE status IN ('requested', 'approved', 'received')"
+        ).first();
+        const pendingReviews = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM product_reviews WHERE status = 'pending'"
+        ).first();
+        const unfulfilled = await env.ADMIN_DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE business = 'ecommerce' AND payment_status = 'paid' AND fulfillment_status IN ('unfulfilled', 'processing')"
+        ).first();
+        const searchList = await listAll(env.ORDERS, 'search:');
+        const topSearches = [];
+        for (const key of searchList.keys) {
+          topSearches.push({
+            query: key.name.slice('search:'.length),
+            count: parseInt((await env.ORDERS.get(key.name)) || '0', 10)
+          });
+        }
+        topSearches.sort((a, b) => b.count - a.count);
+        const subscribers = await env.ADMIN_DB.prepare(
+          'SELECT COUNT(*) AS c FROM newsletter_subscribers WHERE unsubscribed_at IS NULL'
+        ).first();
+        const paidOrders = Number(totals.orders) || 0;
+        const revenue = Number(totals.revenue) || 0;
+        return json(
+          {
+            days,
+            orders: paidOrders,
+            revenue,
+            averageOrderValue: paidOrders ? Math.round(revenue / paidOrders) : 0,
+            units: Number(units.units) || 0,
+            refunded: Number(refunds.refunded) || 0,
+            topProducts: top.results || [],
+            series: series.results || [],
+            stock: {
+              value: Number(stock.value) || 0,
+              units: Number(stock.units) || 0,
+              low: Number(stock.low) || 0
+            },
+            pending: {
+              returns: Number(openReturns.c) || 0,
+              reviews: Number(pendingReviews.c) || 0,
+              unfulfilled: Number(unfulfilled.c) || 0
+            },
+            subscribers: subscribers ? Number(subscribers.c) || 0 : 0,
+            funnel: {
+              productViews: parseInt((await env.ORDERS.get('stat:product_view')) || '0', 10),
+              checkouts: parseInt((await env.ORDERS.get('stat:store_checkout')) || '0', 10),
+              paid: paidOrders
+            },
+            topSearches: topSearches.slice(0, 10)
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      // Stripe vs D1 reconciliation: re-check every recent store order against
+      // its Stripe Checkout Session (paid status and amount).
+      if (path === '/api/admin/analytics/reconciliation' && method === 'GET') {
+        if (!can(sessionUser, 'reports.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const days = Math.min(Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1), 365);
+        const stripeKey = await stripeKeyForBusiness(env, env.ORDERS, 'ecommerce');
+        if (!stripeKey) return json({ configured: false, issues: [] }, 200, corsHeaders);
+        const localOrders = await env.ADMIN_DB.prepare(
+          `SELECT ref, stripe_session_id, total_cents, payment_status FROM orders
+           WHERE business = 'ecommerce' AND stripe_session_id IS NOT NULL
+             AND created_at >= datetime('now', ?)
+           ORDER BY created_at DESC LIMIT 50`
+        )
+          .bind('-' + days + ' days')
+          .all();
+        const issues = [];
+        let checked = 0;
+        for (const order of localOrders.results || []) {
+          const res = await fetch(
+            'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(order.stripe_session_id),
+            { headers: { Authorization: 'Bearer ' + stripeKey } }
+          );
+          if (!res.ok) {
+            issues.push({ ref: order.ref, issue: 'stripe_lookup_failed' });
+            continue;
+          }
+          checked++;
+          const sessionData = await res.json().catch(() => ({}));
+          const stripePaid = sessionData.payment_status === 'paid';
+          const stripeAmount = Number(sessionData.amount_total) || 0;
+          const localPaid = order.payment_status === 'paid';
+          if (stripePaid && !localPaid) {
+            issues.push({ ref: order.ref, issue: 'paid_in_stripe_not_locally' });
+          } else if (!stripePaid && localPaid) {
+            issues.push({ ref: order.ref, issue: 'paid_locally_not_in_stripe' });
+          } else if (stripePaid && stripeAmount !== Number(order.total_cents)) {
+            issues.push({
+              ref: order.ref,
+              issue: 'amount_mismatch',
+              stripe: stripeAmount,
+              local: Number(order.total_cents)
             });
           }
         }
-        const leadList = await listAll(env.ORDERS, 'lead:');
+        return json({ configured: true, checked, issues }, 200, corsHeaders);
+      }
+
+      // Day-by-day money comparison: Stripe balance transactions vs D1.
+      // Only meaningful when the store has its own Stripe account.
+      if (path === '/api/admin/analytics/payouts' && method === 'GET') {
+        if (!can(sessionUser, 'reports.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const days = Math.min(
+          Math.max(parseInt(url.searchParams.get('days') || '30', 10) || 30, 1),
+          90
+        );
+        const stripeKey = await stripeKeyForBusiness(env, env.ORDERS, 'ecommerce');
+        if (!stripeKey) return json({ configured: false, days: [] }, 200, corsHeaders);
+        const buckets = {};
+        const bucket = (date) => {
+          if (!buckets[date]) {
+            buckets[date] = {
+              date,
+              stripePaid: 0,
+              stripeRefunds: 0,
+              localPaid: 0,
+              localRefunds: 0,
+              orders: 0
+            };
+          }
+          return buckets[date];
+        };
+        const since = Math.floor(Date.now() / 1000) - days * 86400;
+        let startingAfter = '';
+        for (let page = 0; page < 5; page++) {
+          const stripeUrl =
+            'https://api.stripe.com/v1/balance_transactions?limit=100&created[gte]=' +
+            since +
+            (startingAfter ? '&starting_after=' + encodeURIComponent(startingAfter) : '');
+          const res = await fetch(stripeUrl, { headers: { Authorization: 'Bearer ' + stripeKey } });
+          if (!res.ok) return json({ error: 'stripe_error' }, 502, corsHeaders);
+          const data = await res.json().catch(() => ({}));
+          for (const tx of data.data || []) {
+            const date = new Date((Number(tx.created) || 0) * 1000).toISOString().slice(0, 10);
+            const entry = bucket(date);
+            if (tx.type === 'payment') entry.stripePaid += Number(tx.amount) || 0;
+            else if (tx.type === 'refund') entry.stripeRefunds += Math.abs(Number(tx.amount) || 0);
+          }
+          if (!data.has_more || !data.data || data.data.length === 0) break;
+          startingAfter = data.data[data.data.length - 1].id;
+        }
+        const local = await env.ADMIN_DB.prepare(
+          `SELECT substr(created_at, 1, 10) AS date, COUNT(*) AS orders,
+                  COALESCE(SUM(total_cents), 0) AS paid,
+                  COALESCE(SUM(refund_amount_cents), 0) AS refunded
+           FROM orders WHERE business = 'ecommerce' AND created_at >= datetime('now', ?)
+           GROUP BY substr(created_at, 1, 10)`
+        )
+          .bind('-' + days + ' days')
+          .all();
+        for (const row of local.results || []) {
+          const entry = bucket(row.date);
+          entry.localPaid += Number(row.paid) || 0;
+          entry.localRefunds += Number(row.refunded) || 0;
+          entry.orders += Number(row.orders) || 0;
+        }
+        const rows = Object.values(buckets)
+          .map((entry) => ({
+            ...entry,
+            diffPaid: entry.stripePaid - entry.localPaid,
+            diffRefunds: entry.stripeRefunds - entry.localRefunds
+          }))
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        return json({ configured: true, days, rows }, 200, corsHeaders);
+      }
+
+      // PDPA: everything stored about one customer, as JSON (super_admin).
+      if (path === '/api/admin/customers/export' && method === 'GET') {
+        if (sessionUser.role !== 'super_admin') {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const email = String(url.searchParams.get('email') || '')
+          .trim()
+          .toLowerCase();
+        if (!email) return json({ error: 'missing_email' }, 400, corsHeaders);
+        const orders = await env.ADMIN_DB.prepare(
+          'SELECT * FROM orders WHERE lower(customer_email) = ?'
+        )
+          .bind(email)
+          .all();
+        const orderIds = (orders.results || []).map((o) => o.id);
+        let items = [];
+        let returnsRows = [];
+        let events = [];
+        let shipments = [];
+        if (orderIds.length) {
+          const placeholders = orderIds.map(() => '?').join(', ');
+          const query = async (sql) =>
+            (await env.ADMIN_DB.prepare(sql).bind(...orderIds).all()).results || [];
+          items = await query(
+            'SELECT * FROM order_items WHERE order_id IN (' + placeholders + ')'
+          );
+          returnsRows = await query('SELECT * FROM returns WHERE order_id IN (' + placeholders + ')');
+          events = await query(
+            'SELECT * FROM order_events WHERE order_id IN (' + placeholders + ')'
+          );
+          shipments = await query(
+            'SELECT * FROM shipments WHERE order_id IN (' + placeholders + ')'
+          );
+        }
+        const reviews = await env.ADMIN_DB.prepare(
+          'SELECT id, product_id, rating, title, body, status, created_at FROM product_reviews WHERE lower(customer_email) = ?'
+        )
+          .bind(email)
+          .all();
+        const notifications = await env.ADMIN_DB.prepare(
+          'SELECT variant_id, created_at FROM stock_notifications WHERE lower(email) = ?'
+        )
+          .bind(email)
+          .all();
+        const tokens = await env.ADMIN_DB.prepare(
+          'SELECT id, expires_at, used_at, created_at FROM account_tokens WHERE lower(email) = ?'
+        )
+          .bind(email)
+          .all();
+        // Quote-form leads live in KV.
         const leads = [];
+        const leadList = await listAll(env.ORDERS, 'lead:');
         for (const key of leadList.keys) {
           const raw = await env.ORDERS.get(key.name);
-          if (raw) {
+          if (!raw) continue;
+          const lead = JSON.parse(raw);
+          if (String(lead.email || '').toLowerCase() === email) leads.push(lead);
+        }
+        const exported = {
+          email,
+          exportedAt: new Date().toISOString(),
+          orders: orders.results || [],
+          orderItems: items,
+          returns: returnsRows,
+          orderEvents: events,
+          shipments,
+          reviews: reviews.results || [],
+          stockNotifications: notifications.results || [],
+          accountTokens: tokens.results || [],
+          leads
+        };
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'export_customer_data',
+          'customer',
+          email,
+          'PDPA data export',
+          clientIP(request)
+        );
+        return json({ export: exported }, 200, corsHeaders);
+      }
+
+      // PDPA deletion: anonymise a customer while keeping the financial record.
+      if (path === '/api/admin/customers/anonymize' && method === 'POST') {
+        if (sessionUser.role !== 'super_admin') {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const body = await readBody(request);
+        const email = String(body.email || '')
+          .trim()
+          .toLowerCase();
+        const confirmEmail = String(body.confirmEmail || '')
+          .trim()
+          .toLowerCase();
+        if (!email || email !== confirmEmail) {
+          return json({ error: 'email_mismatch' }, 400, corsHeaders);
+        }
+        const placeholder = '[deleted]';
+        let scrubbed = 0;
+        const orderRows = await env.ADMIN_DB.prepare(
+          'SELECT id FROM orders WHERE lower(customer_email) = ?'
+        )
+          .bind(email)
+          .all();
+        for (const row of orderRows.results || []) {
+          await env.ADMIN_DB.prepare(
+            `UPDATE orders SET customer_email = ?, customer_name = ?, customer_phone = ?,
+               shipping_name = NULL, shipping_phone = NULL, shipping_address_1 = NULL, shipping_address_2 = NULL,
+               shipping_city = NULL, shipping_state = NULL, shipping_postcode = NULL, notes = NULL,
+               updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(placeholder, placeholder, placeholder, row.id)
+            .run();
+          await env.ADMIN_DB.prepare(
+            "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'anonymised', 'Personal data removed (PDPA)')"
+          )
+            .bind(makeId(), row.id)
+            .run();
+          scrubbed++;
+        }
+        await env.ADMIN_DB.prepare(
+          'UPDATE returns SET requested_by_email = ? WHERE lower(requested_by_email) = ?'
+        )
+          .bind(placeholder, email)
+          .run();
+        await env.ADMIN_DB.prepare(
+          'UPDATE product_reviews SET customer_email = ? WHERE lower(customer_email) = ?'
+        )
+          .bind(placeholder, email)
+          .run();
+        await env.ADMIN_DB.prepare('DELETE FROM stock_notifications WHERE lower(email) = ?')
+          .bind(email)
+          .run();
+        await env.ADMIN_DB.prepare('DELETE FROM account_tokens WHERE lower(email) = ?')
+          .bind(email)
+          .run();
+        // KV copies: the order mirror and the quote-form leads.
+        for (const prefix of ['order:', 'lead:']) {
+          const list = await listAll(env.ORDERS, prefix);
+          for (const key of list.keys) {
+            const raw = await env.ORDERS.get(key.name);
+            if (!raw) continue;
+            let record;
+            try {
+              record = JSON.parse(raw);
+            } catch {
+              continue;
+            }
+            if (String(record.email || '').toLowerCase() !== email) continue;
+            record.email = placeholder;
+            if ('customerName' in record) record.customerName = placeholder;
+            if ('name' in record) record.name = placeholder;
+            if ('phone' in record) record.phone = placeholder;
+            await env.ORDERS.put(key.name, JSON.stringify(record));
+            scrubbed++;
+          }
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'anonymise_customer',
+          'customer',
+          'sha:' + (await sha256Hex(email)).slice(0, 16),
+          'PDPA deletion request processed (' + scrubbed + ' records)',
+          clientIP(request)
+        );
+        return json({ ok: true, scrubbed }, 200, corsHeaders);
+      }
+
+      // Customer notes / block list (CRM-lite; a blocked email cannot check out).
+      if (path === '/api/admin/customer-flags' && method === 'GET') {
+        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const rows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM customer_flags ORDER BY updated_at DESC LIMIT 500'
+        ).all();
+        return json({ flags: rows.results }, 200, corsHeaders);
+      }
+
+      const customerFlagMatch = path.match(/^\/api\/admin\/customer-flags\/([^/]+)$/);
+      if (customerFlagMatch && method === 'PUT') {
+        if (!can(sessionUser, 'settings.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const flagEmail = decodeURIComponent(customerFlagMatch[1])
+          .trim()
+          .toLowerCase()
+          .slice(0, 160);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(flagEmail)) {
+          return json({ error: 'invalid_email' }, 400, corsHeaders);
+        }
+        const body = await readBody(request);
+        const existing = await env.ADMIN_DB.prepare(
+          'SELECT notes, blocked FROM customer_flags WHERE email = ?'
+        )
+          .bind(flagEmail)
+          .first();
+        const notes =
+          body.notes === undefined
+            ? existing
+              ? existing.notes
+              : null
+            : String(body.notes).slice(0, 2000);
+        const blocked =
+          body.blocked === undefined ? (existing ? existing.blocked : 0) : body.blocked ? 1 : 0;
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO customer_flags (email, notes, blocked, updated_by) VALUES (?, ?, ?, ?)
+           ON CONFLICT(email) DO UPDATE SET notes = excluded.notes, blocked = excluded.blocked,
+             updated_by = excluded.updated_by, updated_at = datetime('now')`
+        )
+          .bind(flagEmail, notes, blocked, sessionUser.id)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'update_customer_flag',
+          'customer',
+          flagEmail,
+          'Blocked: ' + blocked,
+          clientIP(request)
+        );
+        return json({ ok: true, blocked: Boolean(blocked) }, 200, corsHeaders);
+      }
+
+      // ----- Orders endpoint -----
+      // D1 store orders merged with legacy KV records and travel quote leads,
+      // scoped to the caller's business unit (leaders and group see all).
+      if (path === '/api/admin/orders' && method === 'GET') {
+        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const isLeader = sessionUser.role === 'super_admin';
+        const scope = sessionUser.business || 'group';
+        const seesAll = isLeader || scope === 'group';
+
+        const d1Rows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'
+        ).all();
+        const allD1 = d1Rows.results || [];
+        const d1Refs = new Set(allD1.map((o) => o.ref));
+        const itemRows = await env.ADMIN_DB.prepare('SELECT * FROM order_items ORDER BY rowid').all();
+        const shipmentRows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM shipments ORDER BY created_at DESC'
+        ).all();
+        const eventRows = await env.ADMIN_DB.prepare(
+          'SELECT * FROM order_events ORDER BY created_at DESC LIMIT 500'
+        ).all();
+        const itemsByOrder = {};
+        for (const item of itemRows.results || []) {
+          if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
+          itemsByOrder[item.order_id].push(item);
+        }
+        const shipmentsByOrder = {};
+        for (const shipment of shipmentRows.results || []) {
+          if (!shipmentsByOrder[shipment.order_id]) shipmentsByOrder[shipment.order_id] = [];
+          shipmentsByOrder[shipment.order_id].push(shipment);
+        }
+        const eventsByOrder = {};
+        for (const ev of eventRows.results || []) {
+          if (!eventsByOrder[ev.order_id]) eventsByOrder[ev.order_id] = [];
+          eventsByOrder[ev.order_id].push(ev);
+        }
+        // Unit costs for the internal margin (never part of the buyer API).
+        const stockCosts = await env.ADMIN_DB.prepare('SELECT id, unit_cost FROM stock_items').all();
+        const costByStock = {};
+        for (const stockRow of stockCosts.results || []) {
+          if (stockRow.unit_cost != null) costByStock[stockRow.id] = Number(stockRow.unit_cost);
+        }
+
+        const orders = [];
+        for (const o of allD1) {
+          if (!seesAll && o.business !== scope) continue;
+          const payload = orderPayload(
+            o,
+            itemsByOrder[o.id],
+            eventsByOrder[o.id],
+            shipmentsByOrder[o.id]
+          );
+          const rawItems = itemsByOrder[o.id] || [];
+          payload.items = payload.items.map((item, index) => {
+            const raw = rawItems[index];
+            const unitCost =
+              raw && raw.stock_item_id ? costByStock[raw.stock_item_id] : undefined;
+            return unitCost == null
+              ? item
+              : { ...item, costCents: Math.round(unitCost * 100) * item.quantity };
+          });
+          const costCents = payload.items.reduce((sum, item) => sum + (item.costCents || 0), 0);
+          orders.push({
+            ...payload,
+            type: 'order',
+            source: 'store',
+            amount: o.total_cents,
+            total: o.total_cents / 100,
+            at: o.created_at,
+            packageId: (itemsByOrder[o.id] || []).map((i) => i.name_snapshot).join(' · '),
+            shippingCost: o.shipping_cents,
+            costCents,
+            refund_id: o.refund_id,
+            refund_amount: o.refund_amount_cents,
+            updated_at: o.updated_at
+          });
+        }
+
+        const variants = await env.ADMIN_DB.prepare('SELECT id FROM product_variants').all();
+        const variantIds = new Set((variants.results || []).map((v) => v.id));
+        const orderList = await listAll(env.ORDERS, 'order:');
+        for (const key of orderList.keys) {
+          const raw = await env.ORDERS.get(key.name);
+          if (!raw) continue;
+          const r = JSON.parse(raw);
+          if (r.ref && d1Refs.has(r.ref)) continue;
+          const baseId = String(r.packageId || '').split(':')[0];
+          const business = r.business || (variantIds.has(baseId) ? 'ecommerce' : 'travel');
+          if (!seesAll && business !== scope) continue;
+          orders.push({
+            ref: r.ref,
+            sessionId: r.sessionId,
+            amount: r.amount,
+            total: r.total,
+            currency: r.currency,
+            email: r.email,
+            customerName: r.customerName,
+            phone: r.phone,
+            packageId: r.packageId,
+            mode: r.mode,
+            travelDate: r.travelDate,
+            addons: r.addons || [],
+            shipping: r.shipping || null,
+            shippingCost: r.shippingCost ?? null,
+            refund_id: r.refund_id,
+            refund_amount: r.refund_amount,
+            refunded_at: r.refunded_at,
+            at: r.at,
+            status: r.status || 'paid',
+            notes: r.notes || '',
+            updated_at: r.updated_at || '',
+            updated_by: r.updated_by || '',
+            business,
+            source: 'legacy',
+            type: 'order'
+          });
+        }
+
+        const leads = [];
+        if (seesAll || scope === 'travel') {
+          const leadList = await listAll(env.ORDERS, 'lead:');
+          for (const key of leadList.keys) {
+            const raw = await env.ORDERS.get(key.name);
+            if (!raw) continue;
             const r = JSON.parse(raw);
             leads.push({
               name: r.name,
@@ -2909,6 +6554,86 @@ export default {
         }
         orders.sort((a, b) => new Date(b.at) - new Date(a.at));
         leads.sort((a, b) => new Date(b.at) - new Date(a.at));
+
+        // ---- Server-side search / filter / sort / pagination ----
+        const q = String(url.searchParams.get('q') || '')
+          .trim()
+          .toLowerCase()
+          .slice(0, 80);
+        const typeFilter = ['order', 'lead'].includes(url.searchParams.get('type') || '')
+          ? url.searchParams.get('type')
+          : '';
+        const statusFilter = String(url.searchParams.get('status') || '')
+          .trim()
+          .slice(0, 20);
+        const from = String(url.searchParams.get('from') || '')
+          .trim()
+          .slice(0, 10);
+        const to = String(url.searchParams.get('to') || '')
+          .trim()
+          .slice(0, 10);
+        const sortKey = ['date', 'amount', 'status', 'type'].includes(
+          url.searchParams.get('sort') || ''
+        )
+          ? url.searchParams.get('sort')
+          : 'date';
+        const sortDir = url.searchParams.get('dir') === 'asc' ? 'asc' : 'desc';
+        const limit = Math.min(
+          Math.max(parseInt(url.searchParams.get('limit') || '20', 10) || 20, 1),
+          100
+        );
+        const offset = Math.max(parseInt(url.searchParams.get('offset') || '0', 10) || 0, 0);
+
+        const rows = [];
+        for (const order of orders) rows.push({ type: 'order', at: order.at, order });
+        for (const lead of leads) rows.push({ type: 'lead', at: lead.at, lead });
+        const timeOf = (value) => {
+          const parsed = new Date(String(value || '').replace(' ', 'T'));
+          return Number.isNaN(parsed.getTime()) ? 0 : parsed.getTime();
+        };
+        const filteredRows = rows.filter((row) => {
+          if (typeFilter && row.type !== typeFilter) return false;
+          if (statusFilter) {
+            if (row.type !== 'order') return false;
+            if ((row.order.status || 'paid') !== statusFilter) return false;
+          }
+          const at = timeOf(row.at);
+          if (from && at < new Date(from + 'T00:00:00').getTime()) return false;
+          if (to && at > new Date(to + 'T23:59:59').getTime()) return false;
+          if (!q) return true;
+          const haystack = [
+            row.order?.ref,
+            row.order?.email,
+            row.order?.phone,
+            row.order?.customerName,
+            row.order?.packageId,
+            row.lead?.email,
+            row.lead?.phone,
+            row.lead?.name
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+        const sortValue = (row) =>
+          sortKey === 'amount'
+            ? row.order?.amount ?? 0
+            : sortKey === 'status'
+              ? row.order?.status || (row.type === 'lead' ? 'new' : 'paid')
+              : sortKey === 'type'
+                ? row.type
+                : timeOf(row.at);
+        filteredRows.sort((a, b) => {
+          const av = sortValue(a);
+          const bv = sortValue(b);
+          const cmp =
+            typeof av === 'number' && typeof bv === 'number'
+              ? av - bv
+              : String(av).localeCompare(String(bv));
+          return sortDir === 'asc' ? cmp : -cmp;
+        });
+
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -2919,7 +6644,17 @@ export default {
           clientIP(request)
         );
         return json(
-          { orders, leads, counts: { orders: orders.length, leads: leads.length } },
+          {
+            // Paginated unified list (orders + leads) for the admin table.
+            rows: filteredRows.slice(offset, offset + limit),
+            total: filteredRows.length,
+            limit,
+            offset,
+            // Full lists stay for the existing exports / older clients.
+            orders,
+            leads,
+            counts: { orders: orders.length, leads: leads.length }
+          },
           200,
           corsHeaders
         );
@@ -3586,23 +7321,48 @@ export default {
       if (orderStatusMatch && method === 'PUT') {
         if (!can(sessionUser, 'orders.update_status')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderStatusMatch[1]);
-        const raw = await env.ORDERS.get('order:' + ref);
-        if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
         const body = await readBody(request);
         const status = String(body.status || '').trim();
         if (!['paid', 'fulfilled', 'cancelled', 'refunded'].includes(status)) {
           return json({ error: 'invalid_status' }, 400, corsHeaders);
         }
-        const record = JSON.parse(raw);
-        record.status = status;
-        if (body.notes !== undefined) record.notes = String(body.notes).slice(0, 1000);
-        record.updated_at = new Date().toISOString();
-        record.updated_by = sessionUser.email;
-        await env.ORDERS.put('order:' + ref, JSON.stringify(record));
-        // Keep the session copy (used by the public status endpoints) in sync.
-        if (record.sessionId) {
-          await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
+        const notes = body.notes === undefined ? null : String(body.notes).slice(0, 1000);
+        // D1 store order first (for those, the KV record is only the mirror).
+        const d1Order = await env.ADMIN_DB.prepare(
+          'SELECT id FROM orders WHERE ref = ?'
+        )
+          .bind(ref)
+          .first();
+        if (d1Order) {
+          await env.ADMIN_DB.prepare(
+            `UPDATE orders SET status = ?,
+               payment_status = CASE WHEN ? = 'refunded' THEN 'refunded' ELSE payment_status END,
+               notes = COALESCE(?, notes), updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(status, status, notes, d1Order.id)
+            .run();
+          await env.ADMIN_DB.prepare(
+            "INSERT INTO order_events (id, order_id, type, actor_id, detail) VALUES (?, ?, 'status', ?, ?)"
+          )
+            .bind(makeId(), d1Order.id, sessionUser.id, 'Set to ' + status)
+            .run();
         }
+        const raw = await env.ORDERS.get('order:' + ref);
+        let record = null;
+        if (raw) {
+          record = JSON.parse(raw);
+          record.status = status;
+          if (notes !== null) record.notes = notes;
+          record.updated_at = new Date().toISOString();
+          record.updated_by = sessionUser.email;
+          await env.ORDERS.put('order:' + ref, JSON.stringify(record));
+          // Keep the session copy (used by the public status endpoints) in sync.
+          if (record.sessionId) {
+            await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
+          }
+        }
+        if (!d1Order && !record) return json({ error: 'order_not_found' }, 404, corsHeaders);
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -3612,16 +7372,305 @@ export default {
           'Status set to ' + status,
           clientIP(request)
         );
-        return json({ ok: true, order: record }, 200, corsHeaders);
+        return json({ ok: true, order: record || { ref, status } }, 200, corsHeaders);
       }
 
       const orderDetailMatch = path.match(/^\/api\/admin\/orders\/([^/]+)$/);
       if (orderDetailMatch && method === 'GET') {
         if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
         const ref = decodeURIComponent(orderDetailMatch[1]);
+        const d1Order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+          .bind(ref)
+          .first();
+        if (d1Order) {
+          const items = await env.ADMIN_DB.prepare(
+            'SELECT * FROM order_items WHERE order_id = ? ORDER BY rowid'
+          )
+            .bind(d1Order.id)
+            .all();
+          const events = await env.ADMIN_DB.prepare(
+            'SELECT * FROM order_events WHERE order_id = ? ORDER BY created_at DESC'
+          )
+            .bind(d1Order.id)
+            .all();
+          const shipments = await env.ADMIN_DB.prepare(
+            'SELECT * FROM shipments WHERE order_id = ? ORDER BY created_at DESC'
+          )
+            .bind(d1Order.id)
+            .all();
+          return json(
+            {
+              order: orderPayload(d1Order, items.results, events.results, shipments.results),
+              source: 'store'
+            },
+            200,
+            corsHeaders
+          );
+        }
         const raw = await env.ORDERS.get('order:' + ref);
         if (!raw) return json({ error: 'order_not_found' }, 404, corsHeaders);
-        return json({ order: JSON.parse(raw) }, 200, corsHeaders);
+        return json({ order: JSON.parse(raw), source: 'legacy' }, 200, corsHeaders);
+      }
+
+      // ----- Fraud screening: Stripe Radar risk for this payment -----
+      const orderRiskMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/risk$/);
+      if (orderRiskMatch && method === 'GET') {
+        if (!can(sessionUser, 'orders.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderRiskMatch[1]);
+        const d1Order = await env.ADMIN_DB.prepare(
+          'SELECT business, stripe_payment_intent FROM orders WHERE ref = ?'
+        )
+          .bind(ref)
+          .first();
+        const kvRaw = await env.ORDERS.get('order:' + ref);
+        const kvRecord = kvRaw ? JSON.parse(kvRaw) : null;
+        const business = (d1Order && d1Order.business) || (kvRecord && kvRecord.business) || 'travel';
+        const stripeKey = await stripeKeyForBusiness(env, env.ORDERS, business);
+        if (!stripeKey) return json({ error: 'stripe_not_configured' }, 503, corsHeaders);
+        let paymentIntent = (d1Order && d1Order.stripe_payment_intent) || '';
+        if (!paymentIntent && kvRecord && kvRecord.sessionId) {
+          // Legacy records: the session knows its payment intent.
+          const sessionRes = await fetch(
+            'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(kvRecord.sessionId),
+            { headers: { Authorization: 'Bearer ' + stripeKey } }
+          );
+          const sessionData = await sessionRes.json().catch(() => ({}));
+          paymentIntent = sessionData.payment_intent || '';
+        }
+        if (!paymentIntent) return json({ error: 'no_payment_intent' }, 400, corsHeaders);
+        const res = await fetch(
+          'https://api.stripe.com/v1/payment_intents/' +
+            encodeURIComponent(paymentIntent) +
+            '?expand[]=latest_charge',
+          { headers: { Authorization: 'Bearer ' + stripeKey } }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return json({ error: 'stripe_error' }, 502, corsHeaders);
+        const charge = data.latest_charge || {};
+        const outcome = charge.outcome || {};
+        return json(
+          {
+            riskLevel: outcome.risk_level || '',
+            riskScore: outcome.risk_score == null ? null : outcome.risk_score,
+            networkStatus: outcome.network_status || '',
+            sellerMessage: outcome.seller_message || '',
+            paid: Boolean(charge.paid),
+            amount: charge.amount || 0,
+            currency: charge.currency || ''
+          },
+          200,
+          corsHeaders
+        );
+      }
+
+      // ----- Fulfillment: create a shipment and notify the buyer -----
+      const orderFulfillMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/fulfill$/);
+      if (orderFulfillMatch && method === 'POST') {
+        if (!can(sessionUser, 'fulfillment.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderFulfillMatch[1]);
+        const order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+          .bind(ref)
+          .first();
+        if (!order) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        if (order.payment_status !== 'paid') {
+          return json({ error: 'order_not_paid' }, 409, corsHeaders);
+        }
+        const body = await readBody(request);
+        const carrier = String(body.carrier || '').trim().slice(0, 60);
+        const trackingNumber = String(body.trackingNumber || '').trim().slice(0, 120);
+        const trackingUrl = String(body.trackingUrl || '').trim().slice(0, 500);
+        if (!carrier) return json({ error: 'invalid_shipment' }, 400, corsHeaders);
+        if (trackingUrl && !/^https:\/\//.test(trackingUrl)) {
+          return json({ error: 'invalid_tracking_url' }, 400, corsHeaders);
+        }
+        const shipmentId = makeId();
+        await env.ADMIN_DB.prepare(
+          `INSERT INTO shipments (id, order_id, carrier, tracking_number, tracking_url, status, shipped_at, created_by)
+           VALUES (?, ?, ?, ?, ?, 'shipped', datetime('now'), ?)`
+        )
+          .bind(shipmentId, order.id, carrier, trackingNumber || null, trackingUrl || null, sessionUser.id)
+          .run();
+        await env.ADMIN_DB.prepare(
+          `UPDATE orders SET fulfillment_status = 'shipped',
+             status = CASE WHEN status = 'paid' THEN 'fulfilled' ELSE status END,
+             updated_at = datetime('now')
+           WHERE id = ?`
+        )
+          .bind(order.id)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "INSERT INTO order_events (id, order_id, type, actor_id, detail) VALUES (?, ?, 'shipped', ?, ?)"
+        )
+          .bind(
+            makeId(),
+            order.id,
+            sessionUser.id,
+            carrier + (trackingNumber ? ' · ' + trackingNumber : '')
+          )
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'fulfill_order',
+          'order',
+          ref,
+          'Shipment ' + carrier + ' ' + (trackingNumber || ''),
+          clientIP(request)
+        );
+        try {
+          await sendShipmentEmail(env, env.ORDERS, order, {
+            carrier,
+            trackingNumber,
+            trackingUrl
+          });
+        } catch {
+          /* the buyer email is best effort – the shipment is recorded */
+        }
+        return json({ ok: true, shipmentId }, 200, corsHeaders);
+      }
+
+      // ----- Fulfillment: mark the latest shipment delivered -----
+      const orderDeliverMatch = path.match(/^\/api\/admin\/orders\/([^/]+)\/deliver$/);
+      if (orderDeliverMatch && method === 'POST') {
+        if (!can(sessionUser, 'fulfillment.manage')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const ref = decodeURIComponent(orderDeliverMatch[1]);
+        const order = await env.ADMIN_DB.prepare('SELECT * FROM orders WHERE ref = ?')
+          .bind(ref)
+          .first();
+        if (!order) return json({ error: 'order_not_found' }, 404, corsHeaders);
+        await env.ADMIN_DB.prepare(
+          "UPDATE shipments SET status = 'delivered', delivered_at = datetime('now'), updated_at = datetime('now') WHERE order_id = ? AND status = 'shipped'"
+        )
+          .bind(order.id)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "UPDATE orders SET fulfillment_status = 'delivered', updated_at = datetime('now') WHERE id = ?"
+        )
+          .bind(order.id)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "INSERT INTO order_events (id, order_id, type, actor_id, detail) VALUES (?, ?, 'delivered', ?, 'Marked delivered')"
+        )
+          .bind(makeId(), order.id, sessionUser.id)
+          .run();
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'deliver_order',
+          'order',
+          ref,
+          'Marked delivered',
+          clientIP(request)
+        );
+        try {
+          await sendDeliveredEmail(env, env.ORDERS, order);
+        } catch {
+          /* the buyer email is best effort */
+        }
+        return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- One-time import of the legacy KV orders into D1 -----
+      // Idempotent (skips refs already in D1). super_admin only.
+      if (path === '/api/admin/orders/backfill' && method === 'POST') {
+        if (sessionUser.role !== 'super_admin') {
+          return json({ error: 'forbidden' }, 403, corsHeaders);
+        }
+        const list = await listAll(env.ORDERS, 'order:');
+        let imported = 0;
+        let skipped = 0;
+        for (const key of list.keys) {
+          const raw = await env.ORDERS.get(key.name);
+          if (!raw) continue;
+          let r;
+          try {
+            r = JSON.parse(raw);
+          } catch {
+            skipped++;
+            continue;
+          }
+          if (!r.ref) {
+            skipped++;
+            continue;
+          }
+          const exists = await env.ADMIN_DB.prepare('SELECT id FROM orders WHERE ref = ?')
+            .bind(r.ref)
+            .first();
+          if (exists) {
+            skipped++;
+            continue;
+          }
+          const baseId = String(r.packageId || '').split(':')[0];
+          const variant = baseId
+            ? await env.ADMIN_DB.prepare(
+                'SELECT id, product_id, stock_item_id FROM product_variants WHERE id = ?'
+              )
+                .bind(baseId)
+                .first()
+            : null;
+          const business = r.business || (variant ? 'ecommerce' : 'travel');
+          const status = ['paid', 'fulfilled', 'cancelled', 'refunded'].includes(r.status)
+            ? r.status
+            : 'paid';
+          const totalCents = Math.round(Number(r.amount) || 0);
+          const orderId = makeId();
+          const createdAt = r.at ? String(r.at).replace('T', ' ').slice(0, 19) : null;
+          await env.ADMIN_DB.prepare(
+            `INSERT INTO orders (id, ref, business, status, payment_status, total_cents, subtotal_cents,
+               currency, customer_email, customer_name, customer_phone, stripe_session_id, notes, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`
+          )
+            .bind(
+              orderId,
+              r.ref,
+              business,
+              status,
+              status === 'refunded' ? 'refunded' : 'paid',
+              totalCents,
+              totalCents,
+              r.currency || 'myr',
+              r.email || null,
+              r.customerName || null,
+              r.phone || null,
+              r.sessionId || null,
+              r.notes || null,
+              createdAt
+            )
+            .run();
+          await env.ADMIN_DB.prepare(
+            `INSERT INTO order_items (id, order_id, product_id, variant_id, stock_item_id, name_snapshot,
+               sku_snapshot, unit_price_cents, quantity, line_total_cents)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+          )
+            .bind(
+              makeId(),
+              orderId,
+              variant ? variant.product_id : null,
+              variant ? variant.id : null,
+              variant ? variant.stock_item_id : null,
+              r.packageId || 'Legacy order',
+              baseId || null,
+              totalCents,
+              totalCents
+            )
+            .run();
+          await env.ADMIN_DB.prepare(
+            "INSERT INTO order_events (id, order_id, type, detail) VALUES (?, ?, 'imported', ?)"
+          )
+            .bind(makeId(), orderId, 'Backfilled from ' + key.name)
+            .run();
+          imported++;
+        }
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'backfill_orders',
+          'orders',
+          'kv',
+          'Imported ' + imported + ', skipped ' + skipped,
+          clientIP(request)
+        );
+        return json({ imported, skipped }, 200, corsHeaders);
       }
 
       // Resend the booking receipt to the customer by email.
@@ -3688,7 +7737,28 @@ export default {
           return json({ error: 'already_refunded', refund_id: record.refund_id }, 409, corsHeaders);
         }
         if (!record.sessionId) return json({ error: 'no_stripe_session' }, 400, corsHeaders);
-        const stripeKey = await stripeKeyFor(env, env.ORDERS, record.packageId);
+        // The refund must go through the same Stripe account that took the
+        // payment: prefer the D1 order's business, then the record, then the
+        // package/variant id.
+        let refundBusiness = record.business || '';
+        try {
+          const d1Business = await env.ADMIN_DB.prepare('SELECT business FROM orders WHERE ref = ?')
+            .bind(ref)
+            .first();
+          if (d1Business && d1Business.business) refundBusiness = d1Business.business;
+        } catch {
+          /* D1 optional */
+        }
+        if (!refundBusiness) {
+          const refundBase = String(record.packageId || '').split(':')[0];
+          const refundVariant = refundBase
+            ? await env.ADMIN_DB.prepare('SELECT id FROM product_variants WHERE id = ?')
+                .bind(refundBase)
+                .first()
+            : null;
+          refundBusiness = refundVariant ? 'ecommerce' : 'travel';
+        }
+        const stripeKey = await stripeKeyForBusiness(env, env.ORDERS, refundBusiness);
         if (!stripeKey) return json({ error: 'stripe_not_configured' }, 503, corsHeaders);
         const sessionRes = await fetch(
           'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(record.sessionId),
@@ -3767,6 +7837,70 @@ export default {
         await env.ORDERS.put('order:' + ref, JSON.stringify(record));
         if (record.sessionId) {
           await env.ORDERS.put('session:' + record.sessionId, JSON.stringify(record));
+        }
+        // Keep the D1 order in step and put committed items back on the shelf.
+        try {
+          const d1Order = await env.ADMIN_DB.prepare(
+            'SELECT id, stock_committed FROM orders WHERE ref = ?'
+          )
+            .bind(ref)
+            .first();
+          if (d1Order) {
+            await env.ADMIN_DB.prepare(
+              `UPDATE orders SET status = 'refunded', payment_status = 'refunded',
+                 refund_id = ?, refund_amount_cents = ?, updated_at = datetime('now')
+               WHERE id = ?`
+            )
+              .bind(refundData.id, refundData.amount, d1Order.id)
+              .run();
+            if (d1Order.stock_committed) {
+              const restock = await env.ADMIN_DB.prepare(
+                `SELECT stock_item_id, SUM(quantity) AS qty FROM order_items
+                 WHERE order_id = ? AND stock_item_id IS NOT NULL GROUP BY stock_item_id`
+              )
+                .bind(d1Order.id)
+                .all();
+              for (const row of restock.results || []) {
+                await env.ADMIN_DB.prepare(
+                  "UPDATE stock_items SET quantity = quantity + ?, updated_at = datetime('now') WHERE id = ?"
+                )
+                  .bind(row.qty, row.stock_item_id)
+                  .run();
+                await env.ADMIN_DB.prepare(
+                  `INSERT INTO stock_adjustments (id, stock_item_id, change_type, quantity_change, reason)
+                   VALUES (?, ?, 'refund', ?, ?)`
+                )
+                  .bind(makeId(), row.stock_item_id, row.qty, 'Refund ' + refundData.id)
+                  .run();
+              }
+              await env.ADMIN_DB.prepare('UPDATE orders SET stock_committed = 0 WHERE id = ?')
+                .bind(d1Order.id)
+                .run();
+            }
+            await env.ADMIN_DB.prepare(
+              "INSERT INTO order_events (id, order_id, type, actor_id, detail) VALUES (?, ?, 'refund', ?, ?)"
+            )
+              .bind(makeId(), d1Order.id, sessionUser.id, 'Stripe refund ' + refundData.id)
+              .run();
+            // A received return is closed by the refund (only that return when
+            // refunded from the returns queue, otherwise every received one).
+            const returnId = String(body.returnId || '').trim();
+            if (returnId) {
+              await env.ADMIN_DB.prepare(
+                "UPDATE returns SET status = 'refunded', refund_id = ?, refund_amount_cents = ?, updated_at = datetime('now') WHERE id = ? AND order_id = ? AND status = 'received'"
+              )
+                .bind(refundData.id, refundData.amount, returnId, d1Order.id)
+                .run();
+            } else {
+              await env.ADMIN_DB.prepare(
+                "UPDATE returns SET status = 'refunded', refund_id = ?, refund_amount_cents = ?, updated_at = datetime('now') WHERE order_id = ? AND status = 'received'"
+              )
+                .bind(refundData.id, refundData.amount, d1Order.id)
+                .run();
+            }
+          }
+        } catch {
+          /* D1 sync is best effort – the Stripe refund already happened */
         }
         await audit(
           env.ADMIN_DB,
@@ -4244,7 +8378,8 @@ export default {
         let integrations = {};
         try {
           integrations = {
-            stripe: Boolean(await configValue(env, env.ORDERS, 'STRIPE_KEY', 'config:stripe_key')),
+            stripe: Boolean(await stripeKeyForBusiness(env, env.ORDERS, 'travel')),
+            stripeStore: Boolean(await stripeKeyForBusiness(env, env.ORDERS, 'ecommerce')),
             stripeWebhook: Boolean(env.STRIPE_WEBHOOK_SECRET),
             email: Boolean(env.RESEND_KEY),
             whatsapp: Boolean(
@@ -5041,7 +9176,8 @@ export default {
 
       // Optional nightly low-stock digest (email + WhatsApp when configured).
       try {
-        if ((await env.ORDERS.get('config:low_stock_alerts')) === '1') {
+        // Release abandoned checkout holds (also done lazily at checkout).
+        await releaseExpiredReservations(env.ADMIN_DB);        if ((await env.ORDERS.get('config:low_stock_alerts')) === '1') {
           const low = await env.ADMIN_DB.prepare(
             `SELECT name, (quantity - reserved) AS available FROM stock_items
              WHERE (quantity - reserved) <= low_stock_threshold
@@ -5067,6 +9203,51 @@ export default {
         }
       } catch {
         /* alerts optional */
+      }
+
+      // Back-in-stock: email the waiters of variants that have stock again.
+      try {
+        const waiters = await env.ADMIN_DB.prepare(
+          `SELECT sn.id, sn.email, sn.variant_id, pv.name_ar, p.slug
+           FROM stock_notifications sn
+           JOIN product_variants pv ON pv.id = sn.variant_id
+           JOIN products p ON p.id = pv.product_id
+           LEFT JOIN stock_items si ON si.id = pv.stock_item_id
+           WHERE sn.notified_at IS NULL AND (si.id IS NULL OR si.quantity - si.reserved > 0)
+           LIMIT 20`
+        ).all();
+        for (const waiter of waiters.results || []) {
+          const claim = await env.ADMIN_DB.prepare(
+            "UPDATE stock_notifications SET notified_at = datetime('now') WHERE id = ? AND notified_at IS NULL"
+          )
+            .bind(waiter.id)
+            .run();
+          if (!claim.meta || claim.meta.changes === 0) continue;
+          const NL = String.fromCharCode(10);
+          const page = 'https://northstars.my/products/' + waiter.slug + '/';
+          await sendEmail(
+            env,
+            env.ORDERS,
+            'عاد للمخزون: ' + (waiter.name_ar || waiter.variant_id),
+            [
+              'المنتج متوفر الآن!',
+              waiter.name_ar || waiter.variant_id,
+              page,
+              '',
+              'It is back in stock – order it here:',
+              page
+            ].join(NL),
+            [waiter.email],
+            {
+              business: 'ecommerce',
+              kind: 'info',
+              channel: 'resend',
+              replyTo: businessEmail('ecommerce', 'info')
+            }
+          );
+        }
+      } catch {
+        /* notifications optional */
       }
     }
   }

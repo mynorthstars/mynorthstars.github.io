@@ -68,6 +68,34 @@ denies). The check is always `can(user, permission)`.
 | `stock.history` | ✅ | – |
 | `stock.alerts_manage` | ✅ | – |
 
+### Store products
+| Permission | admin | staff |
+| --- | --- | --- |
+| `products.view` | ✅ | ✅ |
+| `products.create` | ✅ | – |
+| `products.update` | ✅ | – |
+| `products.delete` | – | – |
+
+### Fulfillment
+| Permission | admin | staff |
+| --- | --- | --- |
+| `fulfillment.view` | ✅ | ✅ |
+| `fulfillment.manage` | ✅ | – |
+
+### Settings
+| Permission | admin | staff |
+| --- | --- | --- |
+| `settings.manage` | ✅ | – |
+
+### Discounts, returns & reviews
+| Permission | admin | staff |
+| --- | --- | --- |
+| `discounts.view` | ✅ | ✅ |
+| `discounts.manage` | ✅ | – |
+| `returns.view` | ✅ | ✅ |
+| `returns.manage` | ✅ | – |
+| `reviews.moderate` | ✅ | – |
+
 ### Users & security
 | Permission | admin | staff |
 | --- | --- | --- |
