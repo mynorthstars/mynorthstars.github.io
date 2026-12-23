@@ -61,6 +61,13 @@ export function storeProductsShort(locale: 'ar' | 'en' = 'ar'): string {
   ).join(separator);
 }
 
+/** One-line pitch for the store range (from the first product's summary). */
+export function storePitch(locale: 'ar' | 'en' = 'ar'): string {
+  const first = STORE_PRODUCTS[0];
+  if (!first) return '';
+  return locale === 'ar' ? first.summary : first.summaryEn;
+}
+
 /**
  * Store products mentioned in a text. "soya"/"صويا" matches the whole soy range
  * so a vague "buy soya" still offers every size.

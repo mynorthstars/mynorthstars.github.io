@@ -6,7 +6,7 @@
 // Arabic catalogue text, so the model has nothing Arabic to quote back.
 import { navigationPrompt } from './navigationTargets';
 import { packagesPrompt } from './packages';
-import { storeProductsPrompt, storeProductsShort } from './storeProducts';
+import { storePitch, storeProductsPrompt, storeProductsShort } from './storeProducts';
 
 const ARABIC_PROMPT = [
   'أنت «خادم زربيان» (Khadem Zurbian)، مساعد السفر والباقات في NorthStar Travel (نورث ستار للسياحة والسفر) في ماليزيا.',
@@ -44,8 +44,10 @@ const ARABIC_PROMPT = [
   '  المستخدم: "أريد فستان نسائي"',
   '  أنت:',
   '  الفستان غير متوفر حاليًا.',
-  `  لدينا حاليًا: ${storeProductsShort('ar')}.`,
+  `  ${storePitch('ar')}`,
+  `  المتوفر: ${storeProductsShort('ar')}.`,
   '  تواصل مع e.sales@northstars.my لاقتراحه. [GO:ecommerce]',
+  '- قبل عرض المنتجات أو رابط المتجر، أضف جملة ترويجية قصيرة عن المنتج.',
   '- في ردود المتجر، اجعل كل جملة في سطر منفصل (التوفر، الأسعار، التواصل).',
   '- إذا طلب منتجًا دون تحديد الحجم، اعرض الأحجام المتاحة وأسعارها في أسطر قصيرة.',
   '- اذكر اسم المنتج وسعره فقط؛ لا تكتب روابط الدفع الخام في النص، فأزرار الدفع تظهر تلقائيًا.',
@@ -95,8 +97,10 @@ const ENGLISH_PROMPT = [
   '  User: "I need a woman dress"',
   '  You:',
   '  Dresses are not available yet.',
-  `  We currently have: ${storeProductsShort('en')}.`,
+  `  ${storePitch('en')}`,
+  `  Available: ${storeProductsShort('en')}.`,
   '  Contact e.sales@northstars.my to suggest it. [GO:ecommerce]',
+  '- Before offering products or the store link, add a short pitch about the product.',
   '- In store replies, put each sentence on its own line (availability, prices, contact).',
   '- If a product is requested without a size, list the available sizes and prices in short lines.',
   '- Mention the product name and price only; never print raw payment URLs in the text – the payment buttons appear automatically.',
