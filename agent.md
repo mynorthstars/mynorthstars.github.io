@@ -98,10 +98,38 @@ Supreme Leader, no deleting or editing a Supreme Leader). The catalogue is
 - Server: `POST /api/chin-chao` in `workers/api/src/worker.mjs` using Workers AI
   `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 - Prompt and data: `apps/web/src/data/chinChaoPrompt.ts`, `packages.ts`,
-  `navigationTargets.ts`, `chatIntents.ts`.
+  `storeProducts.ts`, `navigationTargets.ts`, `company.ts`, `knowledgeVault.ts`.
 - Language-specific prompts (Arabic-only for `/`, English-only for `/en/` and `/ms/`),
-  local greeting fast-path, and Arabic stripping on non-Arabic pages.
+  local greeting fast-path and leader facts, typo-tolerant knowledge retrieval,
+  and Arabic stripping on non-Arabic pages.
 - Full record: `KHADEM_ZURBIAN_CHATBOT.md`.
+
+### Keeping the chatbot's knowledge current (required)
+
+The assistant's knowledge vault is generated from the website data, and
+`docs/knowledge/website.md` is its committed snapshot. Whenever you change
+something the vault covers, do it in the same change:
+
+| Change | Source |
+| --- | --- |
+| Package/service, price, summary | `apps/web/src/data/packages.ts` |
+| Store product, price, link | `apps/web/src/data/storeProducts.ts` |
+| Page or navigation target | `apps/web/src/data/navigationTargets.ts` |
+| Company, CEO, leaders, address | `apps/web/src/data/company.ts` |
+| Mailbox addresses | `packages/branding/src/index.ts` |
+| Policies or other prose facts | `apps/web/src/data/knowledgeVault.ts` |
+
+Then regenerate the snapshot and commit it:
+
+```powershell
+$env:UPDATE_KNOWLEDGE = '1'; pnpm exec vitest run knowledgeVault
+```
+
+Never edit `docs/knowledge/website.md` by hand. `pnpm test` fails when the
+snapshot is stale or when a package/product/page is missing from the vault, so a
+forgotten update cannot reach production silently. If you change the chatbot's
+behaviour or model, update `chinChaoPrompt.ts` and `KHADEM_ZURBIAN_CHATBOT.md`
+too.
 
 ## Credentials – LOCATIONS ONLY (never copy values into files or chat)
 
