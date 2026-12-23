@@ -328,6 +328,9 @@ export function retrieveKnowledge(
 ): KnowledgeSection[] {
   const words = tokens(query);
   if (!words.length) return [];
+  // Company and contact are small and always useful – include them even when
+  // the query has a typo or no matching keyword.
+  const always = sections.filter((section) => section.id === 'company' || section.id === 'contact');
   const scored = sections.map((section) => {
     const tags = normalizeKnowledgeText(section.tags.join(' '));
     const tagWords = new Set(tags.split(/\s+/));
@@ -344,11 +347,12 @@ export function retrieveKnowledge(
     }
     return { section, score };
   });
-  return scored
+  const ranked = scored
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((entry) => entry.section);
+    .map((entry) => entry.section)
+    .filter((section) => !always.includes(section));
+  return [...always, ...ranked].slice(0, limit);
 }
 
 // ---------- Markdown snapshot ----------
