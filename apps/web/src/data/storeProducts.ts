@@ -83,8 +83,7 @@ export function findStoreProductsInText(text: string): StoreProduct[] {
   if (!text) return [];
   const haystack = text.toLowerCase();
   const named = STORE_PRODUCTS.filter(
-    (p) =>
-      haystack.includes(p.name.toLowerCase()) || haystack.includes(p.nameEn.toLowerCase())
+    (p) => haystack.includes(p.name.toLowerCase()) || haystack.includes(p.nameEn.toLowerCase())
   );
   if (named.length) return named;
   return /(soya|soy|صويا)/i.test(text) ? [...STORE_PRODUCTS] : [];

@@ -28,6 +28,8 @@ Browser (Next.js static site)
     │    ├─ travel catalogue           data/packages.ts
     │    ├─ store catalogue            data/storeProducts.ts
     │    └─ navigation whitelist       data/navigationTargets.ts
+    ├─ retrieves website knowledge     data/knowledgeVault.ts
+    │    └─ company facts             data/company.ts
     ├─ local greeting fast-path        data/chatIntents.ts
     ├─ fuzzy package matching          data/packages.ts
     ├─ renders chips / payment links    data/packages.ts
@@ -67,7 +69,38 @@ cookie or tracking in the widget.
 | `qwen3.5` | – | Not available on Workers AI (it is only the browser ONNX model in the unused local worker) |
 | `llama-3.2-11b-vision-instruct` | – | Not available on this account (403) |
 
-## 4. Language behaviour
+## 4. Knowledge vault (hybrid RAG)
+
+The assistant does not rely on the prompt alone. `apps/web/src/data/knowledgeVault.ts`
+builds a set of knowledge sections from the same data the website uses:
+
+- company facts (CEO, Supreme Leaders, HQ) from `company.ts`
+- contact addresses, WhatsApp and office address (from `@northstars/branding`)
+- one section per business (Travel, eCommerce, Ventures)
+- one section per travel package/service (`packages.ts`)
+- one section per store product (`storeProducts.ts`)
+- the online store overview, payment rules, privacy/terms and the site navigation
+
+For each user message the client scores those sections lexically (tag hits weigh
+most, then title, then content; Arabic is normalized for diacritics and
+alef/ya/ta-marbuta variants) and appends the best 6 to the system prompt under
+"Current website information". This keeps a small model focused and lets it
+answer company, team, contact and page questions it would otherwise refuse.
+
+`docs/knowledge/website.md` is the generated snapshot of the whole vault
+(Arabic + English). It is **not edited by hand**:
+
+- add or change a package/product/page in the source data → the vault changes
+  automatically;
+- the test suite fails when the snapshot is stale or a catalogue item is
+  missing from the vault;
+- refresh it with `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault`.
+
+Upgrade path: the retrieval function is the only RAG-specific piece, so it can
+be swapped for Workers AI embeddings + Vectorize without touching the vault or
+the prompt.
+
+## 5. Language behaviour
 
 The prompt is built for one language at a time:
 
@@ -83,7 +116,7 @@ are rewritten to English (quoted bilingual pairs collapse to one English name)
 and any remaining Arabic-script run is removed, so the English UI never shows
 Arabic text. Package chips and matching capsules are localized too.
 
-## 5. Conversation behaviour
+## 6. Conversation behaviour
 
 ### Greetings and name questions
 
@@ -138,7 +171,7 @@ ids from `navigationTargets.ts` (never raw URLs or selectors), strips every tag
 from the text and auto-jumps only when the user explicitly asked to go/open/show
 something. Greetings must never carry a tag.
 
-## 6. API contract
+## 7. API contract
 
 `POST /api/chin-chao`
 
@@ -151,7 +184,7 @@ Success: `{ "ok": true, "reply": "…" }`
 Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 `429` from the rate limiter.
 
-## 7. Limits and known constraints
+## 8. Limits and known constraints
 
 - No streaming – the reply appears at once (typically 2–10 s).
 - No persistence – closing the page loses the conversation.
@@ -164,7 +197,7 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 - Prompt-injection resistance is best effort: the prompt tells the model not to
   repeat instructions, and the reply is rendered as text (never HTML).
 
-## 8. Files
+## 9. Files
 
 | File | Purpose |
 | --- | --- |
@@ -173,18 +206,25 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 | `apps/web/src/data/packages.ts` | Travel catalogue (20 packages + 16 services), fuzzy matching, payment links, prompt lines |
 | `apps/web/src/data/storeProducts.ts` | eCommerce product catalogue, prompt lines, product matching |
 | `apps/web/src/data/navigationTargets.ts` | `[GO:<id>]` whitelist and localized labels |
-| `apps/web/src/data/chatIntents.ts` | Greeting detection, Arabic stripping |
+| `apps/web/src/data/company.ts` | Company facts (CEO, leaders, HQ, contact) |
+| `apps/web/src/data/knowledgeVault.ts` | Knowledge vault builder, lexical retrieval and markdown snapshot |
+| `docs/knowledge/website.md` | Generated vault snapshot (never edited by hand) |
+| `apps/web/src/data/chatIntents.ts` | Greeting detection, Arabic stripping, email segments, off-topic lead cleanup |
 | `apps/web/src/data/chinChaoFallbackConfig.ts` | Static backup configuration (not used at runtime) |
 | `apps/web/src/workers/chinChao.worker.ts` | Unused local WebGPU worker |
 | `apps/web/src/workers/chinChao.protocol.ts` | Message types for the local worker |
 | `workers/api/src/worker.mjs` | `/api/chin-chao` server endpoint |
 
-## 9. Maintenance
+## 10. Maintenance
 
 - **Add/change a package:** edit `apps/web/src/data/packages.ts` (it also feeds
   the booking catalogue via `apps/web/src/catalogue/index.ts`).
 - **Add/change a store product:** edit `apps/web/src/data/storeProducts.ts`
   (it also feeds the eCommerce page).
+- **Knowledge vault:** it is derived from the data above, so it updates itself.
+  After changing catalogue data or prose facts, refresh the snapshot with
+  `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault` and commit
+  `docs/knowledge/website.md`.
 - **Change behaviour:** edit `apps/web/src/data/chinChaoPrompt.ts` (live
   prompt). Keep the Arabic and English variants aligned.
 - **Change the model:** edit the `env.AI.run(...)` call in

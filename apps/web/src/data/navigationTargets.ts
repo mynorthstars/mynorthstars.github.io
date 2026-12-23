@@ -157,9 +157,7 @@ export function isExplicitNavigationRequest(text: string): boolean {
 export function navigationPrompt(locale: 'ar' | 'en' = 'ar'): string {
   return Object.entries(NAVIGATION_TARGETS)
     .map(([id, target]) =>
-      locale === 'ar'
-        ? `- ${id}: ${target.label}`
-        : `- ${id}: ${target.labelEn || target.label}`
+      locale === 'ar' ? `- ${id}: ${target.label}` : `- ${id}: ${target.labelEn || target.label}`
     )
     .join('\n');
 }

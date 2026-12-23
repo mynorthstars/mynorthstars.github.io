@@ -8,6 +8,7 @@ import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
 import { dropOffTopicLead, isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
+import { retrieveKnowledge } from '@/data/knowledgeVault';
 import { findStoreProductsInText } from '@/data/storeProducts';
 import {
   isExplicitNavigationRequest,
@@ -209,6 +210,11 @@ export function ChinChaoChat() {
   /** Workers AI server fallback – same prompt and [GO:] parsing as the local model. */
   const requestServerReply = async (content: string, turns: ChatTurn[]) => {
     try {
+      // Hybrid RAG-lite: pull the most relevant vault sections for this message
+      // and hand them to the model next to the core instructions.
+      const knowledgeBlock = retrieveKnowledge(content, 6)
+        .map((section) => `### ${section.title}\n${uiLang === 'ar' ? section.ar : section.en}`)
+        .join('\n\n');
       // A stalled Worker must never leave the composer disabled forever.
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 60000);
@@ -224,6 +230,14 @@ export function ChinChaoChat() {
                 role: 'system',
                 content:
                   buildSystemPrompt(uiLang === 'ar' ? 'ar' : 'en') +
+                  (knowledgeBlock
+                    ? '\n\n' +
+                      (uiLang === 'ar'
+                        ? 'معلومات محدثة عن الموقع:'
+                        : 'Current website information:') +
+                      '\n' +
+                      knowledgeBlock
+                    : '') +
                   '\n\n' +
                   (uiLang === 'ar'
                     ? 'لغة الواجهة الحالية: العربية.'
@@ -243,10 +257,7 @@ export function ChinChaoChat() {
         routeLocale === 'ar'
           ? cleanText
           : stripArabic(localizePackageNames(cleanText, routeLocale));
-      const finalText = dropOffTopicLead(
-        replyText,
-        findStoreProductsInText(replyText).length > 0
-      );
+      const finalText = dropOffTopicLead(replyText, findStoreProductsInText(replyText).length > 0);
       if (!finalText && !target) {
         setError(t.replyFailed);
         return;

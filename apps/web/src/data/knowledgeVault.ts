@@ -1,0 +1,347 @@
+// Website knowledge vault for «خادم زربيان».
+//
+// One source of truth: every section is built from the same data the website
+// renders (packages, store products, navigation, company facts, emails). When a
+// product or page changes, the vault changes with it – there is no second list
+// to maintain. `vaultMarkdown()` exports the human-readable snapshot in
+// docs/knowledge/website.md, and the test suite fails if that snapshot is stale
+// or if any catalogue item is missing from the vault.
+import { EMAILS } from '@northstars/branding';
+
+import { COMPANY } from './company';
+import { NAVIGATION_TARGETS } from './navigationTargets';
+import { PACKAGES } from './packages';
+import { STORE_PRODUCTS } from './storeProducts';
+
+export interface KnowledgeSection {
+  id: string;
+  title: string;
+  tags: string[];
+  /** Arabic content. */
+  ar: string;
+  /** English content. */
+  en: string;
+}
+
+const COUNTRY_EN: Record<string, string> = {
+  ماليزيا: 'Malaysia',
+  تايلاند: 'Thailand',
+  إندونيسيا: 'Indonesia',
+  سنغافورة: 'Singapore',
+  تركيا: 'Turkey'
+};
+
+function businessEmails(key: keyof typeof EMAILS): string {
+  const m = EMAILS[key];
+  return `${m.info} · ${m.sales} · ${m.contact}`;
+}
+
+export function buildKnowledgeVault(): KnowledgeSection[] {
+  const sections: KnowledgeSection[] = [
+    {
+      id: 'company',
+      title: 'NorthStars Group',
+      tags: [
+        'company',
+        'about',
+        'yusof',
+        'maryam',
+        'ceo',
+        'leader',
+        'شركة',
+        'مجموعة',
+        'يوسف',
+        'مريم',
+        'الرئيس التنفيذي',
+        'المدير'
+      ],
+      ar: [
+        `${COMPANY.nameAr} هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.`,
+        `المؤسس والرئيس التنفيذي (CEO): ${COMPANY.ceo.name} – البريد: ${COMPANY.ceo.email}.`,
+        `القادة الأعلى (Super Admins): ${COMPANY.supremeLeaders.join(' و ')}.`,
+        `الموقع الرسمي: ${COMPANY.website}`
+      ].join('\n'),
+      en: [
+        `${COMPANY.name} is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.`,
+        `Founder & CEO: ${COMPANY.ceo.name} – ${COMPANY.ceo.email}.`,
+        `Supreme Leaders (super admins): ${COMPANY.supremeLeaders.join(' and ')}.`,
+        `Official website: ${COMPANY.website}`
+      ].join('\n')
+    },
+    {
+      id: 'contact',
+      title: 'Contact',
+      tags: [
+        'contact',
+        'email',
+        'mail',
+        'phone',
+        'whatsapp',
+        'support',
+        'تواصل',
+        'بريد',
+        'ايميل',
+        'إيميل',
+        'هاتف',
+        'واتساب',
+        'دعم'
+      ],
+      ar: [
+        `البريد العام للمجموعة: group@northstars.my`,
+        `بريد التواصل: contact@northstars.my`,
+        `بريد الرئيس التنفيذي: ${COMPANY.ceo.email}`,
+        `واتساب: ${COMPANY.whatsapp}`,
+        `العنوان: ${COMPANY.addressAr}`,
+        `Travel: ${businessEmails('travel')}`,
+        `eCommerce: ${businessEmails('ecommerce')}`,
+        `Ventures: ${businessEmails('ventures')}`
+      ].join('\n'),
+      en: [
+        'General group inbox: group@northstars.my',
+        'Contact address: contact@northstars.my',
+        `CEO email: ${COMPANY.ceo.email}`,
+        `WhatsApp: ${COMPANY.whatsapp}`,
+        `Address: ${COMPANY.address}`,
+        `Travel: ${businessEmails('travel')}`,
+        `eCommerce: ${businessEmails('ecommerce')}`,
+        `Ventures: ${businessEmails('ventures')}`
+      ].join('\n')
+    },
+    {
+      id: 'business-travel',
+      title: 'NorthStar Travel',
+      tags: ['travel', 'tourism', 'booking', 'سفر', 'سياحة', 'حجز', 'باقات'],
+      ar: `NorthStar Travel (${COMPANY.businesses.travel.nameAr}) – وكالة سفر في كوالالمبور: باقات سياحية، جولات، حجوزات، استقبال مطار. البريد: ${businessEmails('travel')}. الصفحة: /`,
+      en:
+        'NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookings, airport transfer. Email: ' +
+        businessEmails('travel') +
+        '. Page: /'
+    },
+    {
+      id: 'business-ecommerce',
+      title: 'NorthStar eCommerce',
+      tags: ['ecommerce', 'store', 'product', 'shipping', 'متجر', 'منتجات', 'شراء', 'توصيل'],
+      ar: `NorthStar eCommerce (Yusof Product) – متجر إلكتروني للمنتجات الحلال وحليب الصويا مع التوصيل داخل ماليزيا والدفع عبر Stripe. البريد: ${businessEmails('ecommerce')}. الصفحة: /ecommerce/`,
+      en:
+        'NorthStar eCommerce (Yusof Product) – online store for halal products and soy milk, shipping across Malaysia, Stripe payments. Email: ' +
+        businessEmails('ecommerce') +
+        '. Page: /ecommerce/'
+    },
+    {
+      id: 'business-ventures',
+      title: 'NorthStar Ventures',
+      tags: [
+        'ventures',
+        'business',
+        'partnership',
+        'consulting',
+        'company setup',
+        'استثمار',
+        'شراكات',
+        'تأسيس شركة',
+        'استشارات'
+      ],
+      ar: `NorthStar Ventures (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
+      en:
+        'NorthStar Ventures (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations. Email: ' +
+        businessEmails('ventures') +
+        '. Page: /ventures/'
+    },
+    {
+      id: 'store',
+      title: 'Online store',
+      tags: ['store', 'shop', 'buy', 'soy', 'soya', 'milk', 'متجر', 'شراء', 'صويا', 'حليب'],
+      ar: `المتجر الإلكتروني: /ecommerce/. نبيع حاليًا حليب الصويا بثلاثة أحجام (${STORE_PRODUCTS.map((p) => `${p.name}: ${p.priceMyr} RM`).join('، ')}). التوصيل عبر PosLaju وDHL وFedEx وUPS وEMS. الدفع عبر Stripe.`,
+      en: `Online store: /ecommerce/. We currently sell soy milk in three sizes (${STORE_PRODUCTS.map((p) => `${p.nameEn}: ${p.priceMyr} RM`).join(', ')}). Shipping with PosLaju, DHL, FedEx, UPS and EMS. Stripe payments.`
+    },
+    {
+      id: 'payments',
+      title: 'Payments',
+      tags: [
+        'payment',
+        'pay',
+        'stripe',
+        'deposit',
+        'card',
+        'fpx',
+        'دفع',
+        'الدفع',
+        'عربون',
+        'بطاقة',
+        'تقسيط'
+      ],
+      ar: 'الدفع الإلكتروني عبر Stripe (بطاقات، FPX، Apple Pay). للباقات: دفع كامل أو 20% دفعة حجز والباقي لاحقًا. يمكن أيضًا إتمام الحجز عبر واتساب. للاستفسار: group@northstars.my.',
+      en: 'Online payment via Stripe (cards, FPX, Apple Pay). Packages can be paid in full or with a 20% deposit, the rest later. Booking via WhatsApp is also available. Inquiries: group@northstars.my.'
+    },
+    {
+      id: 'legal',
+      title: 'Privacy and terms',
+      tags: ['privacy', 'terms', 'policy', 'gdpr', 'خصوصية', 'شروط', 'سياسة', 'بيانات'],
+      ar: 'سياسة الخصوصية: /privacy/ · الشروط والأحكام: /terms/. الموقع لا يستخدم كوكيز خاصة به ولا أدوات تتبع إعلانية. بيانات الاستفسارات تُحفظ في Cloudflare D1/KV ولا تُباع. بيانات البطاقة تُعالج عبر Stripe.',
+      en: 'Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookies or ad tracking. Inquiry data is stored in Cloudflare D1/KV and never sold. Card data is handled by Stripe.'
+    },
+    {
+      id: 'navigation',
+      title: 'Website pages',
+      tags: ['page', 'site', 'website', 'navigation', 'صفحة', 'موقع', 'صفحات'],
+      ar: Object.entries(NAVIGATION_TARGETS)
+        .map(([id, target]) => `- ${id}: ${target.label} (${target.href})`)
+        .join('\n'),
+      en: Object.entries(NAVIGATION_TARGETS)
+        .map(([id, target]) => `- ${id}: ${target.labelEn || target.label} (${target.href})`)
+        .join('\n')
+    }
+  ];
+
+  for (const pkg of PACKAGES) {
+    const countryEn = COUNTRY_EN[pkg.country] || 'Malaysia';
+    const countryKey = pkg.id.split('-')[0];
+    const isService = countryKey === 'services';
+    const anchor = (isService ? 'svc-' : 'pkg-') + pkg.id;
+    const page = isService ? `/#${anchor}` : `/?tab=${countryKey}#${anchor}`;
+    sections.push({
+      id: 'package-' + pkg.id,
+      title: pkg.nameEn || pkg.name,
+      tags: [pkg.name, pkg.nameEn, pkg.country, countryEn, pkg.summary, ...pkg.tags],
+      ar: `${pkg.name} (${pkg.nameEn}) | ${pkg.country} | ${pkg.priceMyr} RM ${pkg.unit} | ${pkg.summary}. الحجز والدفع: ${page} أو عبر واتساب ${COMPANY.whatsapp}.`,
+      en: `${pkg.nameEn} | ${countryEn} | ${pkg.priceMyr} RM | Pay in full or 20% deposit. Book: ${page} or WhatsApp ${COMPANY.whatsapp}.`
+    });
+  }
+
+  for (const product of STORE_PRODUCTS) {
+    sections.push({
+      id: 'store-' + product.id,
+      title: product.nameEn,
+      tags: [product.name, product.nameEn, 'soy', 'soya', 'milk', 'buy', 'صويا', 'حليب', 'شراء'],
+      ar: `${product.name} | ${product.priceMyr} RM | ${product.summary} | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.`,
+      en: `${product.nameEn} | ${product.priceMyr} RM | ${product.summaryEn} | Available in the online store /ecommerce/ with Stripe payment.`
+    });
+  }
+
+  return sections;
+}
+
+// ---------- Retrieval (RAG-lite) ----------
+
+const STOP_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'is',
+  'are',
+  'of',
+  'to',
+  'for',
+  'and',
+  'or',
+  'i',
+  'you',
+  'we',
+  'my',
+  'me',
+  'do',
+  'does',
+  'what',
+  'who',
+  'where',
+  'how',
+  'can',
+  'please',
+  'want',
+  'need',
+  'في',
+  'من',
+  'على',
+  'إلى',
+  'الى',
+  'عن',
+  'هل',
+  'ما',
+  'ماذا',
+  'من',
+  'هو',
+  'هي',
+  'أريد',
+  'اريد',
+  'عندكم',
+  'عندي',
+  'لو',
+  'سمحت'
+]);
+
+/** Lowercase, strip Arabic diacritics and unify alef/ya/ta-marbuta. */
+export function normalizeKnowledgeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+}
+
+function tokens(text: string): string[] {
+  return normalizeKnowledgeText(text)
+    .split(/\s+/)
+    .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+}
+
+/**
+ * Lexical retrieval over the vault: tag hits weigh most, then title, then
+ * content. Returns the best sections (or none when nothing matches).
+ */
+export function retrieveKnowledge(
+  query: string,
+  limit = 6,
+  sections: KnowledgeSection[] = buildKnowledgeVault()
+): KnowledgeSection[] {
+  const words = tokens(query);
+  if (!words.length) return [];
+  const scored = sections.map((section) => {
+    const tags = normalizeKnowledgeText(section.tags.join(' '));
+    const title = normalizeKnowledgeText(section.title);
+    const content = normalizeKnowledgeText(section.ar + ' ' + section.en);
+    let score = 0;
+    for (const word of words) {
+      if (tags.includes(word)) score += 4;
+      if (title.includes(word)) score += 3;
+      if (content.includes(word)) score += 1;
+    }
+    return { section, score };
+  });
+  return scored
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.section);
+}
+
+// ---------- Markdown snapshot ----------
+
+export function vaultMarkdown(): string {
+  const sections = buildKnowledgeVault();
+  return [
+    '# NorthStars website knowledge vault',
+    '',
+    '> Generated from the website data by `vaultMarkdown()`. Do not edit by hand –',
+    '> run `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault` to refresh.',
+    '',
+    ...sections.map((section) =>
+      [
+        `## ${section.title}`,
+        '',
+        `- id: \`${section.id}\``,
+        `- tags: ${section.tags.join(', ')}`,
+        '',
+        `**AR**`,
+        '',
+        section.ar,
+        '',
+        `**EN**`,
+        '',
+        section.en,
+        ''
+      ].join('\n')
+    )
+  ].join('\n');
+}

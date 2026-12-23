@@ -23,9 +23,7 @@ describe('splitEmails', () => {
       { kind: 'email', value: 'e.sales@northstars.my' },
       { kind: 'text', value: ' to suggest it.' }
     ]);
-    expect(splitEmails('no address here')).toEqual([
-      { kind: 'text', value: 'no address here' }
-    ]);
+    expect(splitEmails('no address here')).toEqual([{ kind: 'text', value: 'no address here' }]);
   });
 });
 
