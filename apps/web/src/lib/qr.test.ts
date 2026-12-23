@@ -15,6 +15,21 @@ describe('QR encoder', () => {
     expect(encodeQr('x'.repeat(300))).toBeNull();
   });
 
+  it('encodes the largest version (v10) with version information', () => {
+    const qr = encodeQr('c'.repeat(190));
+    expect(qr?.version).toBe(10);
+    expect(qr?.size).toBe(57);
+    // The version-information blocks are set near the top-right finder.
+    const size = qr?.size ?? 0;
+    let versionBitsSet = 0;
+    for (let i = 0; i < 18; i++) {
+      const a = size - 11 + (i % 3);
+      const b = Math.floor(i / 3);
+      if (qr?.modules[b]?.[a]) versionBitsSet++;
+    }
+    expect(versionBitsSet).toBeGreaterThan(0);
+  });
+
   it('draws the finder patterns, timing pattern and dark module', () => {
     const qr = encodeQr('https://northstars.my/');
     expect(qr).not.toBeNull();

@@ -2024,6 +2024,22 @@ async function sweepOrphanMedia(env) {
   return { removed, kept };
 }
 
+/** Counts a search term in one bounded KV entry (top 100 terms). */
+async function logSearchTerm(ORDERS, term) {
+  try {
+    const raw = await ORDERS.get('search:top');
+    const map = raw ? JSON.parse(raw) : {};
+    const key = String(term).slice(0, 40);
+    map[key] = (Number(map[key]) || 0) + 1;
+    const entries = Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 100);
+    await ORDERS.put('search:top', JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    /* analytics is best effort */
+  }
+}
+
 /** Posts one queued item through the unified social publisher. */async function publishSocialPost(env, post) {
   const endpoint = await env.ORDERS.get('config:social_api_endpoint');
   const apiKey = await env.ORDERS.get('config:social_api_key');
@@ -3662,10 +3678,22 @@ export default {
       return raw ? publicOrder(raw, corsHeaders) : json({ paid: false }, 404, corsHeaders);
     }
 
-    // Funnel events
+    // Funnel events – only the known names are counted (bounded KV keys).
+    const KNOWN_EVENTS = [
+      'visit',
+      'package_click',
+      'wizard_start',
+      'pay_click',
+      'order_whatsapp',
+      'product_view',
+      'store_checkout',
+      'js_error'
+    ];
     const eventMatch = path.match(/^\/api\/event\/([A-Za-z0-9_-]+)$/);
     if (eventMatch && method === 'POST') {
-      const key = 'stat:' + eventMatch[1];
+      const name = eventMatch[1];
+      if (!KNOWN_EVENTS.includes(name)) return json({ ok: false, ignored: true }, 200, corsHeaders);
+      const key = 'stat:' + name;
       const current = parseInt((await env.ORDERS.get(key)) || '0', 10);
       await env.ORDERS.put(key, String(current + 1));
       return json({ ok: true }, 200, corsHeaders);
@@ -3798,7 +3826,7 @@ export default {
         .trim()
         .toLowerCase()
         .slice(0, 80);
-      if (searchTerm.length >= 2) await bump(env.ORDERS, 'search:' + searchTerm);
+      if (searchTerm.length >= 2) await logSearchTerm(env.ORDERS, searchTerm);
       const payload = {
         ...queryProducts(catalogue, url),
         shipping: await storeShippingConfig(env.ORDERS)
@@ -4412,6 +4440,9 @@ export default {
             .bind(email)
             .first();
           if (hasOrders) {
+            // One magic link per address per two minutes (inbox flooding).
+            const cooldownKey = 'ml_cd:' + email;
+            if (await env.ORDERS.get(cooldownKey)) return json({ ok: true }, 200, corsHeaders);
             const token = crypto.randomUUID() + crypto.randomUUID();
             const tokenHash = await sha256Hex(token);
             const expires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
@@ -4449,6 +4480,7 @@ export default {
                 replyTo: businessEmail('ecommerce', 'sales')
               }
             );
+            await env.ORDERS.put(cooldownKey, '1', { expirationTtl: 120 });
           }
         } catch {
           /* the email is best effort – the answer stays identical */
@@ -6465,15 +6497,18 @@ export default {
         const unfulfilled = await env.ADMIN_DB.prepare(
           "SELECT COUNT(*) AS c FROM orders WHERE business = 'ecommerce' AND payment_status = 'paid' AND fulfillment_status IN ('unfulfilled', 'processing')"
         ).first();
-        const searchList = await listAll(env.ORDERS, 'search:');
-        const topSearches = [];
-        for (const key of searchList.keys) {
-          topSearches.push({
-            query: key.name.slice('search:'.length),
-            count: parseInt((await env.ORDERS.get(key.name)) || '0', 10)
-          });
+        // Top searches live in one bounded KV entry (see logSearchTerm).
+        let topSearches = [];
+        try {
+          const raw = await env.ORDERS.get('search:top');
+          const map = raw ? JSON.parse(raw) : {};
+          topSearches = Object.entries(map)
+            .map(([query, count]) => ({ query, count: Number(count) || 0 }))
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 10);
+        } catch {
+          /* malformed analytics – ignore */
         }
-        topSearches.sort((a, b) => b.count - a.count);
         const subscribers = await env.ADMIN_DB.prepare(
           'SELECT COUNT(*) AS c FROM newsletter_subscribers WHERE unsubscribed_at IS NULL'
         ).first();
@@ -6985,7 +7020,8 @@ export default {
         const seesAll = isLeader || scope === 'group';
 
         const d1Rows = await env.ADMIN_DB.prepare(
-          'SELECT * FROM orders ORDER BY created_at DESC LIMIT 500'
+          // Ceiling for one request; the list is paginated server-side below.
+          'SELECT * FROM orders ORDER BY created_at DESC LIMIT 2000'
         ).all();
         const allD1 = d1Rows.results || [];
         const d1Refs = new Set(allD1.map((o) => o.ref));
@@ -9854,6 +9890,16 @@ export default {
         )
           .bind(cutoff)
           .run();
+        // Technical tables that would otherwise grow forever.
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM webhook_events WHERE processed_at <= datetime('now', '-90 days')"
+        ).run();
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM account_tokens WHERE created_at <= datetime('now', '-7 days')"
+        ).run();
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM stock_notifications WHERE notified_at IS NOT NULL AND notified_at <= datetime('now', '-90 days')"
+        ).run();
       } catch {
         /* retention optional */
       }

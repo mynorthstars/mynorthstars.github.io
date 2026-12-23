@@ -116,7 +116,7 @@ export function findStoreProductsInText(text: string): StoreProduct[] {
     (p) =>
       haystack.includes(p.name.toLowerCase()) ||
       haystack.includes(p.nameEn.toLowerCase()) ||
-      haystack.includes(p.nameMs.toLowerCase())
+      (p.nameMs && haystack.includes(p.nameMs.toLowerCase()))
   );
   if (named.length) return named;
   return /(soya|soy|صويا|susu)/i.test(text) ? [...STORE_PRODUCTS] : [];

@@ -1679,7 +1679,11 @@ test('the ecommerce analytics endpoint summarises D1 orders', async () => {
     return undefined;
   });
   const { dispatch } = await setup({
-    kv: createMockKV({ 'stat:store_checkout': '12', 'stat:product_view': '120' }),
+    kv: createMockKV({
+      'stat:store_checkout': '12',
+      'stat:product_view': '120',
+      'search:top': JSON.stringify({ soya: 5 })
+    }),
     bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
   });
   const response = await dispatch(
@@ -1695,6 +1699,7 @@ test('the ecommerce analytics endpoint summarises D1 orders', async () => {
   assert.equal(data.funnel.productViews, 120);
   assert.equal(data.pending.returns, 2);
   assert.equal(data.subscribers, 4);
+  assert.equal(data.topSearches[0].query, 'soya');
 });
 
 test('reconciliation reports orders whose local state differs from Stripe', async () => {
@@ -1935,7 +1940,7 @@ test('the storefront query filters, sorts and paginates the catalogue', async ()
     }
     return undefined;
   });
-  const { dispatch } = await setup({
+  const { dispatch, kv } = await setup({
     bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
   });
   const list = async (query) => {
@@ -2003,6 +2008,11 @@ test('the storefront query filters, sorts and paginates the catalogue', async ()
     malay.products.map((p) => p.id),
     ['soya']
   );
+
+  // Search terms are logged in one bounded KV entry.
+  const loggedSearches = JSON.parse((await kv.get('search:top')) || '{}');
+  assert.equal(loggedSearches.soy, 1);
+  assert.equal(loggedSearches.susu, 1);
 
   // ETag: the second request is answered 304 without a body.
   const first = await dispatch(makeRequest('/api/products'));

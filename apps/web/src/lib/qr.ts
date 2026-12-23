@@ -167,13 +167,14 @@ function interleave(dataCodewords: number[], spec: VersionSpec): number[] {
   return out;
 }
 
-/** BCH remainder for the format/version information fields. */
-function bchRemainder(value: number, poly: number, polyBits: number): number {
+/** BCH remainder of value modulo a generator polynomial (e.g. 0x537, 0x1f25). */
+function bchRemainder(value: number, poly: number): number {
+  const polyDegree = 31 - Math.clz32(poly); // 10 for format info, 12 for version info
   let remainder = value;
-  for (let shift = polyBits - 1; shift >= 0; shift--) {
-    if ((remainder >> (shift + 10)) & 1) remainder ^= poly << shift;
+  for (let bit = 31 - Math.clz32(remainder); bit >= polyDegree; bit--) {
+    if ((remainder >> bit) & 1) remainder ^= poly << (bit - polyDegree);
   }
-  return remainder & 0x3ff;
+  return remainder;
 }
 
 function buildMatrix(version: number, codewords: number[]): boolean[][] {
@@ -285,7 +286,7 @@ function buildMatrix(version: number, codewords: number[]): boolean[][] {
 
   // Format information: level M (00) + mask 0, BCH(15,5), XOR 0x5412.
   const formatData = 0b00000;
-  const formatBits = ((formatData << 10) | bchRemainder(formatData << 10, 0x537, 15)) ^ 0x5412;
+  const formatBits = ((formatData << 10) | bchRemainder(formatData << 10, 0x537)) ^ 0x5412;
   const formatBit = (i: number) => ((formatBits >> i) & 1) === 1;
   for (let i = 0; i <= 5; i++) setDark(8, i, formatBit(i));
   setDark(8, 7, formatBit(6));
@@ -297,7 +298,7 @@ function buildMatrix(version: number, codewords: number[]): boolean[][] {
 
   // Version information (v7+): 6 data bits + BCH(18,6).
   if (version >= 7) {
-    const versionBits = (version << 12) | bchRemainder(version << 12, 0x1f25, 18);
+    const versionBits = (version << 12) | bchRemainder(version << 12, 0x1f25);
     for (let i = 0; i < 18; i++) {
       const bit = ((versionBits >> i) & 1) === 1;
       const a = size - 11 + (i % 3);
