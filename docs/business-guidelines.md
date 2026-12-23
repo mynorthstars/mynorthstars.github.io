@@ -50,10 +50,15 @@ that is not a real JPEG/PNG/WebP or is over 2 MB. No extra package is needed.
 3. **Admin → Products → Upload photos** (multiple files per product, 8 max).
 4. The storefront, share sheet and QR use the first photo.
 
-**Storage rules (free tier = 10 GB):** the bucket total is shown on the Store
-dashboard with a usage bar; an upload is refused (`storage_limit`) when it
-would cross the limit, and each product keeps at most 8 photos. The limit can
-be lowered with the KV key `config:r2_limit_bytes`.
+**Storage rules (free tier = 10 GB):** the hard limit is **9.99 GB** (1 % head
+room). The bucket total is shown on the Store dashboard with a usage bar; an
+upload is refused (`storage_limit`) when it would cross the limit, and each
+product keeps at most 8 photos. A nightly sweep deletes photos that no product
+row references any more, so removed images never linger. The limit can be
+lowered with the KV key `config:r2_limit_bytes`.
+
+**Video is never stored** – only linked: YouTube, Vimeo, Google Drive or a
+direct MP4/WebM URL. Uploading a video file is rejected (`videos_must_be_links`).
 
 ## 4. Pricing, stock and availability
 
@@ -93,6 +98,16 @@ Google Maps directions links – change the coordinates and it updates.
    add the shipment with the supplier's tracking number.
 5. Customs/duty: imported goods may face Malaysian duty – price it into the
    product and state the delivery estimate in the description.
+
+## 7. Privacy, retention and storage
+
+- **Chat history** is deleted after 30 days (`config:chat_retention_days`,
+  minimum 7) by the nightly job – messages, calls, call rooms and then empty
+  threads.
+- **Product photos** live in R2 under a 9.99 GB cap (see §3); orphaned files
+  are swept nightly. Videos are links only.
+- **Audit logs** are pruned after 90 days (`config:audit_retention_days`).
+- **Customer data**: export or anonymise from the admin Customers page (PDPA).
 
 ## 8. Payments, refunds and returns
 

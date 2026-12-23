@@ -2195,6 +2195,79 @@ test('media usage is tracked and uploads stop at the storage limit', async () =>
   assert.equal((await response.json()).error, 'storage_limit');
 });
 
+test('video uploads are refused – video is a link only', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    return undefined;
+  });
+  const formData = new FormData();
+  formData.append('file', new Blob([new Uint8Array([0, 1, 2])], { type: 'video/mp4' }), 'clip.mp4');
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, STORE_MEDIA: {} }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/products/soya/images', {
+      method: 'POST',
+      headers: AUTH_HEADER,
+      formData
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'videos_must_be_links');
+});
+
+test('the media cleanup removes photos no catalogue row references', async () => {
+  const objects = [
+    { key: 'products/used.webp', size: 100 },
+    { key: 'products/orphan.webp', size: 200 }
+  ];
+  const deleted = [];
+  const r2 = {
+    async list() {
+      return { objects: objects.filter((o) => !deleted.includes(o.key)), truncated: false };
+    },
+    async delete(key) {
+      deleted.push(key);
+    }
+  };
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT storage_key FROM product_images')) {
+      return { results: [{ storage_key: 'products/used.webp' }] };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, STORE_MEDIA: r2 }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/media/cleanup', { method: 'POST', headers: AUTH_HEADER })
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.removed, 1);
+  assert.equal(data.kept, 1);
+  assert.deepEqual(deleted, ['products/orphan.webp']);
+});
+
+test('the nightly job prunes chat history older than 30 days', async () => {
+  const deletions = [];
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('DELETE FROM staff_messages WHERE created_at')) {
+      deletions.push(args[0]);
+      return {};
+    }
+    return undefined;
+  });
+  const { handlers, env } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  await handlers.scheduled({}, env, { waitUntil() {} });
+  assert.deepEqual(deletions, ['-30 days']);
+});
+
 test('analytics ids are extracted from pasted snippets and published', async () => {
   const kv = createMockKV();
   const db = superAdminD1();

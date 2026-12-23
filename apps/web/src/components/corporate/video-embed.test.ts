@@ -16,6 +16,10 @@ describe('video urls', () => {
       kind: 'vimeo',
       id: '123456789'
     });
+    expect(parseVideoUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view')).toEqual({
+      kind: 'drive',
+      id: '1AbCdEfGhIjKlMn'
+    });
     expect(parseVideoUrl('https://cdn.example/clip.mp4')).toEqual({
       kind: 'file',
       url: 'https://cdn.example/clip.mp4'

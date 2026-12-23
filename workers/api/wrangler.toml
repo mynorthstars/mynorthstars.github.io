@@ -45,12 +45,16 @@ allowed_destination_addresses = [
   "v.contact@northstars.my"
 ]
 
-# Product media (product photos) is stored in R2 once the bucket exists.
-# Create it once, then uncomment (a binding to a missing bucket fails deploys):
-#   wrangler r2 bucket create northstar-media
-# [[r2_buckets]]
-# binding = "STORE_MEDIA"
-# bucket_name = "northstar-media"
+# Product media (product photos) is stored in R2. The bucket exists
+# (northstar-media, created 2026-12-23); videos are never stored, only links.
+[[r2_buckets]]
+binding = "STORE_MEDIA"
+bucket_name = "northstar-media"
+
+# The API is served on the main domain (the Pages site owns everything else).
+[[routes]]
+pattern = "northstars.my/api/*"
+zone_name = "northstars.my"
 
 # Daily jobs at 21:00 Malaysia time (13:00 UTC):
 #   - the existing operations report (WhatsApp/email)

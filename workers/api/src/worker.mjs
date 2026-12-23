@@ -1939,18 +1939,24 @@ async function notifyCatalogueChanged(env, ctx) {
 
 /** Cloudflare R2 free tier: 10 GB-month of storage. */
 const R2_FREE_BYTES = 10 * 1024 * 1024 * 1024;
+/** We stop at 9.99 GB so the free tier is never crossed. */
+const R2_DEFAULT_LIMIT_BYTES = Math.floor(9.99 * 1024 * 1024 * 1024);
 
 /**
  * Storage used by product media (R2). Summed from the bucket listing and
  * cached in KV for 10 minutes; the upload/delete paths invalidate the cache.
- * The limit can be lowered with KV config:r2_limit_bytes.
+ * The limit defaults to 9.99 GB and can be lowered with KV config:r2_limit_bytes.
+ * Only photos live in R2 – video is always an external link.
  */
 async function mediaUsage(env, { fresh = false } = {}) {
   if (!env.STORE_MEDIA) {
-    return { configured: false, usedBytes: 0, objects: 0, limitBytes: R2_FREE_BYTES };
+    return { configured: false, usedBytes: 0, objects: 0, limitBytes: R2_DEFAULT_LIMIT_BYTES };
   }
   const limitRaw = parseInt((await env.ORDERS.get('config:r2_limit_bytes')) || '', 10);
-  const limitBytes = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : R2_FREE_BYTES;
+  const limitBytes =
+    Number.isFinite(limitRaw) && limitRaw > 0 && limitRaw < R2_FREE_BYTES
+      ? limitRaw
+      : R2_DEFAULT_LIMIT_BYTES;
   if (!fresh) {
     try {
       const cached = JSON.parse((await env.ORDERS.get('media:usage')) || 'null');
@@ -1980,6 +1986,42 @@ async function mediaUsage(env, { fresh = false } = {}) {
   }
   await env.ORDERS.put('media:usage', JSON.stringify({ usedBytes, objects, at: Date.now() }));
   return { configured: true, usedBytes, objects, limitBytes };
+}
+
+/**
+ * Deletes media objects that no product image row references (a photo removed
+ * directly in D1, an upload that failed after storing). Only the products/
+ * prefix is touched. Runs nightly and from the admin.
+ */
+async function sweepOrphanMedia(env) {
+  if (!env.STORE_MEDIA || !env.ADMIN_DB) return { removed: 0, kept: 0 };
+  const referenced = new Set();
+  try {
+    const rows = await env.ADMIN_DB.prepare(
+      'SELECT storage_key FROM product_images WHERE storage_key IS NOT NULL'
+    ).all();
+    for (const row of rows.results || []) referenced.add(row.storage_key);
+  } catch {
+    return { removed: 0, kept: 0 };
+  }
+  let removed = 0;
+  let kept = 0;
+  let cursor;
+  for (let page = 0; page < 20; page++) {
+    const listed = await env.STORE_MEDIA.list({ cursor, limit: 1000, prefix: 'products/' });
+    for (const object of listed.objects || []) {
+      if (referenced.has(object.key)) {
+        kept++;
+        continue;
+      }
+      await env.STORE_MEDIA.delete(object.key);
+      removed++;
+    }
+    if (listed.truncated && listed.cursor) cursor = listed.cursor;
+    else break;
+  }
+  if (removed > 0) await env.ORDERS.delete('media:usage');
+  return { removed, kept };
 }
 
 /** Posts one queued item through the unified social publisher. */async function publishSocialPost(env, post) {
@@ -5594,6 +5636,23 @@ export default {
         );
       }
 
+      // Removes orphaned photos (no product image row references them).
+      if (path === '/api/admin/media/cleanup' && method === 'POST') {
+        if (!can(sessionUser, 'products.update')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        if (!env.STORE_MEDIA) return json({ error: 'media_not_configured' }, 503, corsHeaders);
+        const result = await sweepOrphanMedia(env);
+        await audit(
+          env.ADMIN_DB,
+          sessionUser,
+          'cleanup_media',
+          'product_image',
+          'orphans',
+          'Removed ' + result.removed + ', kept ' + result.kept,
+          clientIP(request)
+        );
+        return json({ ok: true, ...result }, 200, corsHeaders);
+      }
+
       const productImageMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images$/);
       const productImageItemMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images\/([^/]+)$/);
 
@@ -5616,6 +5675,10 @@ export default {
           return json({ error: 'invalid_upload' }, 400, corsHeaders);
         }
         const contentType = String(file.type || '');
+        // Video is never stored – only linked (YouTube, Drive, …).
+        if (contentType.startsWith('video/')) {
+          return json({ error: 'videos_must_be_links' }, 400, corsHeaders);
+        }
         const ext =
           contentType === 'image/png'
             ? 'png'
@@ -9764,6 +9827,42 @@ export default {
         }
       } catch {
         /* social queue optional */
+      }
+
+      // Retention: chat history older than the configured window (30 days by
+      // default) is deleted so the database does not grow forever.
+      try {
+        const retentionDays = Math.max(
+          parseInt((await env.ORDERS.get('config:chat_retention_days')) || '30', 10) || 30,
+          7
+        );
+        const cutoff = '-' + retentionDays + ' days';
+        await env.ADMIN_DB.prepare("DELETE FROM staff_messages WHERE created_at <= datetime('now', ?)")
+          .bind(cutoff)
+          .run();
+        await env.ADMIN_DB.prepare("DELETE FROM staff_calls WHERE created_at <= datetime('now', ?)")
+          .bind(cutoff)
+          .run();
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM staff_call_rooms WHERE created_at <= datetime('now', ?)"
+        )
+          .bind(cutoff)
+          .run();
+        await env.ADMIN_DB.prepare(
+          `DELETE FROM staff_threads WHERE created_at <= datetime('now', ?)
+             AND id NOT IN (SELECT DISTINCT thread_id FROM staff_messages)`
+        )
+          .bind(cutoff)
+          .run();
+      } catch {
+        /* retention optional */
+      }
+
+      // Media hygiene: delete photos that no catalogue row references.
+      try {
+        await sweepOrphanMedia(env);
+      } catch {
+        /* media cleanup optional */
       }
     }
   }

@@ -5,9 +5,12 @@ import { useState } from 'react';
 import { Play } from 'lucide-react';
 
 type ParsedVideo =
-  { kind: 'youtube'; id: string } | { kind: 'vimeo'; id: string } | { kind: 'file'; url: string };
+  | { kind: 'youtube'; id: string }
+  | { kind: 'vimeo'; id: string }
+  | { kind: 'drive'; id: string }
+  | { kind: 'file'; url: string };
 
-/** Recognises YouTube, Vimeo and direct video-file links. */
+/** Recognises YouTube, Vimeo, Google Drive and direct video-file links. */
 export function parseVideoUrl(value: string): ParsedVideo | null {
   const url = String(value || '').trim();
   if (!url) return null;
@@ -17,6 +20,8 @@ export function parseVideoUrl(value: string): ParsedVideo | null {
   if (youtube) return { kind: 'youtube', id: youtube[1] as string };
   const vimeo = url.match(/vimeo\.com\/(\d+)/);
   if (vimeo) return { kind: 'vimeo', id: vimeo[1] as string };
+  const drive = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]{10,})/);
+  if (drive) return { kind: 'drive', id: drive[1] as string };
   if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) return { kind: 'file', url };
   return null;
 }
@@ -52,7 +57,9 @@ export function VideoEmbed({
     const src =
       parsed.kind === 'youtube'
         ? 'https://www.youtube-nocookie.com/embed/' + parsed.id + '?autoplay=1&rel=0'
-        : 'https://player.vimeo.com/video/' + parsed.id + '?autoplay=1';
+        : parsed.kind === 'vimeo'
+          ? 'https://player.vimeo.com/video/' + parsed.id + '?autoplay=1'
+          : 'https://drive.google.com/file/d/' + parsed.id + '/preview';
     return (
       <div className="aspect-video overflow-hidden rounded-2xl bg-black">
         <iframe
