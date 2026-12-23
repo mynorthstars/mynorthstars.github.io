@@ -22,7 +22,7 @@ test.describe('Travel shell', () => {
     );
   });
 
-  test('renders the Travel header with the legacy navigation', async ({ page }) => {
+  test('renders the Travel header navigation', async ({ page }) => {
     await page.goto('/');
     const travelHeader = page.getByTestId('travel-header');
     await expect(travelHeader.getByText('NorthStar Travel')).toBeVisible();
@@ -78,7 +78,7 @@ test.describe('Travel shell', () => {
     await expect(footer.getByText('وجهات شهيرة')).toBeVisible();
     await expect(footer.getByText('تواصلوا معنا')).toBeVisible();
     await expect(footer.locator('a[href="tel:+601157829925"]')).toBeVisible();
-    await expect(footer.locator('a[href="mailto:info@northstars.my"]').first()).toBeVisible();
+    await expect(footer.locator('a[href="mailto:t.info@northstars.my"]').first()).toBeVisible();
     await expect(footer.locator('a[href="/privacy/"]')).toBeVisible();
     await expect(footer.locator('a[href="/terms/"]')).toBeVisible();
   });

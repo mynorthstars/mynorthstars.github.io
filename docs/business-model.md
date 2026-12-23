@@ -2,7 +2,7 @@
 
 A working model of who we serve, what we sell, how they pay, and how we measure it.
 Keep this file updated as the business evolves; the website reads its configuration from
-`assets/js/booking.js` (payment policy) and `assets/js/site.js` (currency).
+`@northstars/travel-core` (payment policy, seasons) and the booking wizard (currency).
 
 ## 1. Customer segments
 

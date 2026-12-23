@@ -86,7 +86,10 @@ Cloudflare Turnstile protects:
 | `RESEND_KEY` | OTP + report email delivery |
 | `TURNSTILE_SECRET_KEY` | Turnstile CAPTCHA server verification |
 | `ADMIN_SEED_EMAIL` | `maryam@northstars.my` (first super admin bootstrap) |
-| `EMAIL_FROM` | `Northstar Travel <reports@northstars.my>` |
+| `EMAIL_FROM` | Default group/system sender (see `docs/email-architecture.md`) |
+| `EMAIL_FROM_TRAVEL` | Optional: overrides the Travel sender |
+| `EMAIL_FROM_ECOMMERCE` | Optional: overrides the eCommerce sender |
+| `EMAIL_FROM_VENTURES` | Optional: overrides the Ventures sender |
 
 ### Rebuild Command (production)
 

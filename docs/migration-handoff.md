@@ -44,8 +44,7 @@ NorthStar eCommerce, NorthStar Ventures (siblings). Travel is the default busine
 3. Legal text review by the owner/lawyer before `/privacy/` and `/terms/` become canonical.
 4. Affiliate IDs (Booking.com, Klook, Agoda) when the accounts are active – the guide keeps
    the exact legacy URLs meanwhile.
-5. Admin panel (`admin.html`): do not migrate before the auth review (Cloudflare Access,
-   noindex, typed API client). Assessment in `docs/remaining-pages-assessment.md`.
+5. Admin panel: authentication review is complete (OTP + RBAC, no Cloudflare Access).
 6. Production cutover – only with explicit owner approval (`docs/cutover-plan.md`).
 
 ## Owner-dependent items (asked once, recorded here)
@@ -95,7 +94,7 @@ NorthStar eCommerce, NorthStar Ventures (siblings). Travel is the default busine
 
 `docs/architecture-recommendation.md` · `docs/travel-inventory.md` ·
 `docs/travel-wizard-spec.md` · `docs/travel-booking-boundary.md` ·
-`docs/design-system.md` · `docs/remaining-pages-assessment.md` · `docs/cutover-plan.md` ·
+`docs/design-system.md` · `docs/cutover-plan.md` ·
 `docs/migration-phase-1.md` · `agent.md` · `PENDING.md` · `USED_SERVICES.md`
 
 ## Suggested first message in the new chat

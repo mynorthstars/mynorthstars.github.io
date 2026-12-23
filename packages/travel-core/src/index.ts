@@ -1,6 +1,6 @@
-// Travel domain logic, extracted from the legacy booking module
-// (assets/js/booking.js) without changing its rules. Pure functions only,
-// so they can be tested in isolation and reused by the Worker later.
+// Travel domain logic for the booking flow.
+// Pure functions only, so they can be tested in isolation and reused by the
+// Worker later.
 
 export interface SeasonRule {
   label: string;
@@ -107,7 +107,7 @@ export interface PaymentSchemeConfig {
   packageSchemes: Record<string, { depositRate?: number; installments?: boolean }>;
 }
 
-/** Same defaults as PAYMENT in the legacy booking module. */
+/** Default payment scheme for a package. */
 export const DEFAULT_PAYMENT_SCHEME: PaymentSchemeConfig = Object.freeze({
   depositRate: 0.2,
   installments: Object.freeze({ enabled: true, months: 3, minTotal: 3000 }),

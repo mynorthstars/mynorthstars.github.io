@@ -6,8 +6,7 @@
 //   ├── NorthStar eCommerce
 //   └── NorthStar Ventures
 //
-// Colours come from the existing brand palette (see assets/js/tailwind-config.js
-// in the legacy site); `accent` is the per-business highlight colour.
+// Colours come from the brand palette; `accent` is the per-business highlight colour.
 
 export type BusinessKey = 'travel' | 'ecommerce' | 'ventures';
 export type BrandKey = 'group' | BusinessKey;
@@ -38,6 +37,60 @@ export const GROUP: Brand = {
   accent: '#f7941d'
 };
 
+// ---------- Email architecture ----------
+//
+// Each business owns its own mailboxes so staff only see mail for the
+// business they belong to. The parent (group) keeps the shared inbox:
+//
+//   NorthStars Group   group@
+//   NorthStar Travel   t.info@  t.sales@  t.contact@
+//   NorthStar eCommerce e.info@ e.sales@  e.contact@
+//   NorthStar Ventures v.info@  v.sales@  v.contact@
+//
+// The old generic addresses (info@, sales@, contact@, travel@, ecommerce@,
+// venture@) are retired.
+
+export type EmailKind = 'info' | 'sales' | 'contact';
+
+export interface BrandEmails {
+  readonly info: string;
+  readonly sales: string;
+  readonly contact: string;
+}
+
+export const EMAIL_DOMAIN = 'northstars.my';
+
+/** Shared inbox for group-level mail and automated reports. */
+export const GROUP_EMAIL = 'group@northstars.my';
+
+export const EMAILS: Record<BrandKey, BrandEmails> = {
+  group: {
+    info: GROUP_EMAIL,
+    sales: GROUP_EMAIL,
+    contact: GROUP_EMAIL
+  },
+  travel: {
+    info: 't.info@northstars.my',
+    sales: 't.sales@northstars.my',
+    contact: 't.contact@northstars.my'
+  },
+  ecommerce: {
+    info: 'e.info@northstars.my',
+    sales: 'e.sales@northstars.my',
+    contact: 'e.contact@northstars.my'
+  },
+  ventures: {
+    info: 'v.info@northstars.my',
+    sales: 'v.sales@northstars.my',
+    contact: 'v.contact@northstars.my'
+  }
+};
+
+/** The mailbox for a brand and purpose, e.g. emailFor('travel', 'sales'). */
+export function emailFor(key: BrandKey, kind: EmailKind): string {
+  return EMAILS[key][kind];
+}
+
 export const BUSINESSES: Record<BusinessKey, Brand> = {
   travel: {
     key: 'travel',
@@ -64,7 +117,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     tagline: 'Yusof Business Partnership',
     href: '/ventures/',
     icon: 'briefcase',
-    // AA-contrast adjusted (matches --color-gold-600); the legacy #b86408 fails.
+    // AA-contrast adjusted (matches --color-gold-600); the original #b86408 fails.
     accent: '#a85a07'
   }
 };

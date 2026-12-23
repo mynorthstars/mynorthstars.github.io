@@ -1,3 +1,4 @@
+import { GROUP_EMAIL } from '@northstars/branding';
 import { translate, type Locale } from '@northstars/i18n';
 
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
@@ -14,7 +15,7 @@ interface LegalPageData {
   sections: readonly LegalSection[];
 }
 
-const CONTACT = 'info@northstars.my';
+const CONTACT = GROUP_EMAIL;
 const WHATSAPP_DISPLAY = '+60 11-5782 9925';
 
 export const PRIVACY: LegalPageData = {

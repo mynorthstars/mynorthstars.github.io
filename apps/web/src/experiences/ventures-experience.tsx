@@ -9,10 +9,13 @@ import {
   UserRound
 } from 'lucide-react';
 
+import { EMAILS } from '@northstars/branding';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
+
+const VENTURES_EMAILS = EMAILS.ventures;
 
 const SERVICES = [
   {
@@ -117,13 +120,22 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   <p className="font-display text-xl font-bold">Yusof Nasir Al-Bangurama, BBA</p>
                   <p className="text-sm text-sand-100/70">Chief Executive Officer (CEO)</p>
                   <p className="mb-3 text-sm text-sand-100/70">North Star Services</p>
-                  <a
-                    href="mailto:yusof@northstars.my"
-                    className="inline-flex items-center gap-2 text-sm font-bold text-gold-300 transition-colors hover:text-gold-400"
-                    dir="ltr"
-                  >
-                    <Mail className="h-4 w-4" aria-hidden="true" /> yusof@northstars.my
-                  </a>
+                  <div className="flex flex-col items-center gap-1.5 text-sm font-bold text-gold-300 sm:items-start">
+                    <a
+                      href={`mailto:${VENTURES_EMAILS.contact}`}
+                      className="inline-flex items-center gap-2 transition-colors hover:text-gold-400"
+                      dir="ltr"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" /> {VENTURES_EMAILS.contact}
+                    </a>
+                    <a
+                      href={`mailto:${VENTURES_EMAILS.sales}`}
+                      className="inline-flex items-center gap-2 transition-colors hover:text-gold-400"
+                      dir="ltr"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" /> {VENTURES_EMAILS.sales}
+                    </a>
+                  </div>
                 </div>
                 <a
                   href={whatsappPartner}

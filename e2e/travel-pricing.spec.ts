@@ -1,51 +1,8 @@
-// Phase 4.5 – pricing engine, package selection and quotation logic.
-import { expect, test, type Page } from '@playwright/test';
+// Travel pricing engine, package selection and quotation logic.
+import { expect, test } from '@playwright/test';
 
-const LEGACY_URL = 'http://127.0.0.1:4322/';
 const PEAK_DATE = '2027-12-24'; // Christmas/New Year +30%
 const OFF_SEASON_DATE = '2027-02-10';
-
-async function openLegacy(page: Page) {
-  const legacy = await page.context().newPage();
-  await legacy.goto(LEGACY_URL);
-  await legacy.evaluate(() => window.setLocale?.('ar'));
-  return legacy;
-}
-
-async function selectCountry(page: Page, country: string) {
-  await page.locator(`#country-tab-${country}`).click();
-}
-
-test('inclusion icons match the legacy ones for every package', async ({ page }) => {
-  await page.goto('/');
-  const legacy = await openLegacy(page);
-
-  for (const country of ['malaysia', 'thailand', 'indonesia', 'singapore', 'turkey']) {
-    await selectCountry(page, country);
-
-    const migrated = await page
-      .getByTestId('package-card')
-      .evaluateAll((cards) =>
-        cards.map((card) =>
-          Array.from(card.querySelectorAll('ul li')).map((li) => li.getAttribute('data-icon'))
-        )
-      );
-    const reference = await legacy
-      .locator(`#panel-${country} .currency-value`)
-      .evaluateAll((prices) =>
-        prices.map((price) => {
-          const card = price.closest('[class*="rounded-2xl"]');
-          return Array.from(card?.querySelectorAll('ul li') ?? []).map((li) =>
-            li.querySelector('[data-lucide]')?.getAttribute('data-lucide')
-          );
-        })
-      );
-
-    expect(migrated, country).toEqual(reference);
-  }
-
-  await legacy.close();
-});
 
 test('seasonal pricing follows the selected date exactly', async ({ page }) => {
   async function summaryFor(date: string) {
@@ -105,7 +62,7 @@ test('package selection and date survive a refresh', async ({ page }) => {
 });
 
 test.describe('quote form', () => {
-  test('validates name, phone and email like the legacy form', async ({ page }) => {
+  test('validates name, phone and email', async ({ page }) => {
     await page.goto('/');
     await page.locator('#qName').fill('A');
     await page.locator('#qSubmit').click();

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { Locale } from '@northstars/i18n';
 
+import { EMAILS, GROUP_EMAIL } from '@northstars/branding';
 import { localizePath, translate } from '@northstars/i18n';
 
 export interface PageDefinition {
@@ -137,6 +138,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       '@type': ['WebPage', 'TravelAgency'],
       legalName: 'Northstar Travel',
       name: 'NorthStar Travel',
+      email: EMAILS.travel.contact,
       telephone: '+601157829925',
       priceRange: 'RM 10 - RM 9,599',
       address: {
@@ -153,12 +155,21 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
     Object.assign(node, {
       '@type': ['WebPage', 'Store'],
       name: 'NorthStar eCommerce',
+      email: EMAILS.ecommerce.contact,
       telephone: '+601157829925'
     });
   } else if (key === 'ventures') {
-    Object.assign(node, { '@type': ['WebPage', 'Organization'], name: 'NorthStar Ventures' });
+    Object.assign(node, {
+      '@type': ['WebPage', 'Organization'],
+      name: 'NorthStar Ventures',
+      email: EMAILS.ventures.contact
+    });
   } else if (key === 'group') {
-    Object.assign(node, { '@type': ['WebPage', 'Organization'], name: 'NorthStars Group' });
+    Object.assign(node, {
+      '@type': ['WebPage', 'Organization'],
+      name: 'NorthStars Group',
+      email: EMAILS.group.info
+    });
   }
 
   // Every referenced @id is defined in the same graph.
@@ -169,6 +180,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         '@type': 'Organization',
         '@id': orgId,
         name: 'NorthStars Group',
+        email: GROUP_EMAIL,
         url: 'https://northstars.my',
         logo: 'https://northstars.my/brand/logo.png',
         address: {

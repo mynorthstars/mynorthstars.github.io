@@ -1,10 +1,12 @@
 import { Instagram, Mail, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
 import Link from 'next/link';
 
+import { EMAILS } from '@northstars/branding';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 const WHATSAPP = 'https://wa.me/601157829925';
 const INSTAGRAM = 'https://instagram.com/northstar1_travel';
+const TRAVEL_EMAILS = EMAILS.travel;
 
 const QUICK_LINKS = [
   { label: 'الرئيسية', href: '#top' },
@@ -156,31 +158,31 @@ export function TravelFooter({ locale }: { locale: Locale }) {
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
                 <a
-                  href="mailto:info@northstars.my"
+                  href={`mailto:${TRAVEL_EMAILS.info}`}
                   dir="ltr"
                   className="transition-colors hover:text-gold-300"
                 >
-                  info@northstars.my
+                  {TRAVEL_EMAILS.info}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
                 <a
-                  href="mailto:sales@northstars.my"
+                  href={`mailto:${TRAVEL_EMAILS.sales}`}
                   dir="ltr"
                   className="transition-colors hover:text-gold-300"
                 >
-                  sales@northstars.my
+                  {TRAVEL_EMAILS.sales}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
                 <a
-                  href="mailto:contact@northstars.my"
+                  href={`mailto:${TRAVEL_EMAILS.contact}`}
                   dir="ltr"
                   className="transition-colors hover:text-gold-300"
                 >
-                  contact@northstars.my
+                  {TRAVEL_EMAILS.contact}
                 </a>
               </li>
             </ul>
@@ -195,7 +197,7 @@ export function TravelFooter({ locale }: { locale: Locale }) {
                 <MessageCircle className="h-4 w-4" aria-hidden="true" /> {t('واتساب')}
               </a>
               <a
-                href="mailto:info@northstars.my"
+                href={`mailto:${TRAVEL_EMAILS.info}`}
                 className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-2.5 font-display text-sm font-bold text-sand-100 transition-colors hover:bg-white/10"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" /> {t('راسلونا')}

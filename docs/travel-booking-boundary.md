@@ -72,7 +72,7 @@ Currency comes from `CurrencyProvider` and never changes the MYR commercial pric
 
 ## Verification plan for 4.6
 
-- Reuse `e2e/legacy/travel-baseline.spec.ts` as the functional reference.
+- The retired static baseline is the functional reference.
 - Add wizard parity tests (same inputs → same totals, payment URL, WhatsApp
   message, reference format) before replacing the legacy section.
 - Real Stripe payment completion stays untested unless test-mode credentials

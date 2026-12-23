@@ -7,7 +7,6 @@ import { baseConfig } from '@northstars/config/eslint';
 const workerGlobals = {
   ORDERS: 'readonly',
   ALLOWED_ORIGIN: 'readonly',
-  ADMIN_TOKEN: 'readonly',
   STRIPE_WEBHOOK_SECRET: 'readonly',
   STRIPE_KEY: 'readonly',
   WHATSAPP_TOKEN: 'readonly',
@@ -16,7 +15,6 @@ const workerGlobals = {
   WHATSAPP_TEMPLATE: 'readonly',
   CALLMEBOT_KEY: 'readonly',
   RESEND_KEY: 'readonly',
-  REPORT_EMAIL: 'readonly',
   EMAIL_FROM: 'readonly'
 };
 
@@ -28,10 +26,7 @@ export default [
       '**/node_modules/**',
       '**/.wrangler/**',
       '**/*.d.ts',
-      // Legacy static site – untouched during the migration
-      'assets/**',
-      'docs/**',
-      'tailwind.config.js'
+      'docs/**'
     ]
   },
   ...baseConfig(),

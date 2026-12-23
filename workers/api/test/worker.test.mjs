@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 
 import { loadWorker, createMockKV, makeRequest, stripeSignature } from './helpers/harness.mjs';
 
-const ADMIN_TOKEN = 'test-admin-token';
 const WEBHOOK_SECRET = 'whsec_test_secret';
 
 // Minimal D1 stand-in: routes SQL to a handler and records every statement.
@@ -59,7 +58,7 @@ function superAdminD1(extra = () => undefined) {
 
 function setup(overrides = {}) {
   return loadWorker({
-    bindings: { ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET },
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET },
     ...overrides
   });
 }
@@ -76,7 +75,6 @@ test('OPTIONS preflight returns the CORS policy', async () => {
 test('the allowed origin is a deployment setting (preview can differ)', async () => {
   const { dispatch } = await setup({
     bindings: {
-      ADMIN_TOKEN,
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       ALLOWED_ORIGIN: 'https://northstars-preview.northstars-my.workers.dev'
     }
@@ -135,29 +133,28 @@ test('quote leads are stored in KV and counted', async () => {
   assert.equal(stored.marketing, true);
 });
 
-test('admin orders endpoint requires the admin token', async () => {
-  const kv = createMockKV({
-    'order:NS-1': jsonBody({
-      ref: 'NS-1',
-      sessionId: 'cs_1',
-      amount: 490000,
-      currency: 'myr',
-      email: 'a@b.co',
-      at: '2026-01-01T00:00:00.000Z'
-    }),
-    'lead:1': jsonBody({ name: 'L', phone: '1', email: 'l@b.co', at: '2026-01-02T00:00:00.000Z' })
+test('travel quote leads notify t.sales@ from the Travel mailbox', async () => {
+  const sent = [];
+  const EMAIL = {
+    async send(message) {
+      sent.push(message);
+    }
+  };
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, EMAIL }
   });
-  const { dispatch } = await setup({ kv });
-
-  const unauthorized = await dispatch(makeRequest('/api/admin/orders'));
-  assert.equal(unauthorized.status, 401);
-
-  const authorized = await dispatch(makeRequest('/api/admin/orders?token=' + ADMIN_TOKEN));
-  assert.equal(authorized.status, 200);
-  const data = await authorized.json();
-  assert.equal(data.counts.orders, 1);
-  assert.equal(data.counts.leads, 1);
-  assert.equal(data.orders[0].ref, 'NS-1');
+  const response = await dispatch(
+    makeRequest('/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({ name: 'Test Customer', phone: '+60123456789', dest: 'كوالالمبور' })
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to.length, 1);
+  assert.equal(sent[0].to[0], 't.sales@northstars.my');
+  assert.equal(sent[0].from, 'NorthStar Travel <t.sales@northstars.my>');
 });
 
 test('Stripe webhook rejects an invalid signature', async () => {
@@ -265,7 +262,7 @@ async function checkout({ body, stock = null } = {}) {
     }
     throw new Error('unexpected fetch: ' + url);
   };
-  const bindings = { ADMIN_TOKEN, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET };
+  const bindings = { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET };
   if (stock) {
     bindings.ADMIN_DB = superAdminD1((sql) => {
       if (sql.includes('FROM stock_items WHERE id = ?')) return stock;
@@ -343,7 +340,6 @@ test('admin IP allowlist blocks requests from unknown IPs', async () => {
   const { dispatch } = await setup({
     kv,
     bindings: {
-      ADMIN_TOKEN,
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       ADMIN_DB: superAdminD1()
     }
@@ -364,7 +360,6 @@ test('admin IP allowlist accepts a matching CIDR', async () => {
   const { dispatch } = await setup({
     kv,
     bindings: {
-      ADMIN_TOKEN,
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       ADMIN_DB: superAdminD1()
     }
@@ -384,7 +379,6 @@ test('IP allowlist settings validate entries and persist to KV', async () => {
   const { dispatch } = await setup({
     kv,
     bindings: {
-      ADMIN_TOKEN,
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       ADMIN_DB: superAdminD1()
     }
@@ -423,7 +417,6 @@ test('backup codes are generated once and stored hashed', async () => {
   });
   const { dispatch } = await setup({
     bindings: {
-      ADMIN_TOKEN,
       STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
       ADMIN_DB: db
     }

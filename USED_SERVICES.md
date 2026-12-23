@@ -12,7 +12,7 @@ Last updated: 2026-12-23
 
 | Service | What it does | Credentials stored in | Status | Cost |
 | --- | --- | --- | --- | --- |
-| **GitHub** (`mynorthstars/mynorthstars.github.io`) | Code repository (GitHub Pages still serves the legacy static site as a rollback) | Windows Credential Manager `git:https://github.com` | ✅ Active | Free |
+| **GitHub** (`mynorthstars/mynorthstars.github.io`) | Code repository | Windows Credential Manager `git:https://github.com` | ✅ Active | Free |
 | **Cloudflare** (account `northstars.my`) | DNS for northstars.my, proxy/CDN, security headers, **Pages** (`northstars-my` – hosts the Next.js site at northstars.my), **Workers** (`northstar-api`: orders, leads, tracking, reports, admin, staff chat/calls), **Workers KV** (`northstar-orders`), **D1** (`northstar-admin`), **Cron Trigger** (`0 13 * * *` = 21:00 MYT daily report), **Realtime TURN** (staff calls), workers.dev subdomain `northstars-my` | Windows Credential Manager `git:https://api.cloudflare.com` (email + Global API Key) | ✅ Active | Free tier |
 | **Namecheap** | Domain registrar for northstars.my | Owner's account | ✅ Active | Yearly domain fee |
 | **Zoho Mail** | Email hosting/receiving for @northstars.my (MX, SPF, DKIM, DMARC in Cloudflare DNS) | Owner's account | ✅ Active | Free plan |
@@ -28,7 +28,7 @@ Last updated: 2026-12-23
 
 | Service | What it does | Credentials stored in | Status | Cost |
 | --- | --- | --- | --- | --- |
-| **Resend** (resend.com) | Transactional email: daily reports + instant lead notifications from reports@northstars.my to 9 recipients | Windows Credential Manager `resend_api` + KV `config:resend_key` | ✅ Active (domain verified) | Free tier 3,000/month |
+| **Resend** (resend.com) | Transactional email: reports to `group@northstars.my` and business mail from the `t.`/`e.`/`v.` mailboxes (see `docs/email-architecture.md`) | Windows Credential Manager `resend_api` + KV `config:resend_key` | ✅ Active (domain verified) | Free tier 3,000/month |
 | **CallMeBot** | Personal WhatsApp gateway for the daily report (no Meta approval needed) | KV `config:callmebot_key` (pending) | ⏳ Pending key | Free |
 | **WhatsApp Cloud API** (Meta) | Official WhatsApp sending from the business number (reports + future customer notifications) | KV `config:whatsapp_token`, `config:phone_number_id`, `config:admin_phone`, `config:whatsapp_template` (pending) | ⏳ Pending credentials | Free tier |
 | **WhatsApp Business** (+60 11-5782 9925) | Main customer conversation channel, shown on the website | Owner's device | ✅ Active | Free |
@@ -46,9 +46,9 @@ Last updated: 2026-12-23
 | Service | What it does | Credentials stored in | Status |
 | --- | --- | --- | --- |
 | **Google Business Profile** | Maps listing + reviews | Owner's Google account | ⏳ To create |
-| **Meta Pixel / Google Tag** | Ad tracking + retargeting | `index.html` `NorthstarAnalytics` (IDs empty) | ⏳ To configure |
+| **Meta Pixel / Google Tag** | Ad tracking + retargeting | Not installed in the Next.js app | ⏳ To configure |
 | **Instagram** (@northstar1_travel) | Social presence | Owner's account | ✅ Active |
-| **Booking.com / Klook / Agoda affiliates** | Commission links in `travel-guide.html` | Not yet registered | ⏳ Pending IDs |
+| **Booking.com / Klook / Agoda affiliates** | Commission links on `/travel-guide/` | Not yet registered | ⏳ Pending IDs |
 
 ## Internal tooling (no account needed)
 

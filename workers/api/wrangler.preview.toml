@@ -17,6 +17,5 @@ id = "57f51f5a5d574f2ab4c75ec1444129cb"
 
 # No routes: reachable only via https://northstar-api-preview.<account>.workers.dev
 # Secrets (set with `wrangler secret put --config wrangler.preview.toml`):
-#   ADMIN_TOKEN          test-only admin token
 #   STRIPE_WEBHOOK_SECRET test-only placeholder
 #   STRIPE_KEY           test-only placeholder (live key is never used here)

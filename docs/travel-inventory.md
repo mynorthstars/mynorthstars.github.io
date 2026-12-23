@@ -1,11 +1,10 @@
-# NorthStar Travel – Legacy Functionality Inventory (Phase 4 baseline)
+# NorthStar Travel – Functionality Inventory (migration record)
 
-Reference implementation: the live static Travel site in this repository
+Reference implementation: the static Travel site that has since been retired
 (`index.html`, `assets/js/*`, `assets/i18n/*`, `workers/northstar-api`).
-Recorded before any Travel migration work. Nothing here is changed yet.
+Recorded before the Travel migration work.
 
-Baseline regression suite: `e2e/legacy/travel-baseline.spec.ts` (Playwright,
-project `legacy`, served locally from the repository root).
+Baseline regression suite: retired with the static site; current coverage lives in `e2e/`.
 
 ## 1. Pages and URLs
 
@@ -122,11 +121,11 @@ cron `0 13 * * *` (daily report).
 
 ## 11. Baseline regression coverage
 
-Covered by `e2e/legacy/travel-baseline.spec.ts`:
-catalogue count + exact prices, country tabs, currency conversion, wizard step
-validation, seasonal total, deposit + add-ons, fixed Stripe link + reference
-format, WhatsApp fallback message, quote-form validation, language switching +
-persistence, SEO metadata, all public URLs + redirects.
+The retired static site was covered by its Playwright baseline (catalogue count +
+exact prices, country tabs, currency conversion, wizard step validation, seasonal
+total, deposit + add-ons, fixed Stripe link + reference format, WhatsApp fallback
+message, quote-form validation, language switching + persistence, SEO metadata,
+all public URLs + redirects). Current tests live in `e2e/`.
 
 Not covered automatically (documented, verified manually or by mocks):
 real Stripe payment completion, webhook delivery from Stripe, WhatsApp/email

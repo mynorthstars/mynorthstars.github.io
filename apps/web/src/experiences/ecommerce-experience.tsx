@@ -1,5 +1,16 @@
-import { BookOpen, Coffee, Gift, Hotel, Milk, Package, ShoppingBag, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  Coffee,
+  Gift,
+  Hotel,
+  Mail,
+  Milk,
+  Package,
+  ShoppingBag,
+  Sparkles
+} from 'lucide-react';
 
+import { EMAILS } from '@northstars/branding';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
@@ -8,6 +19,7 @@ import { CorporateFooter } from '@/components/corporate/corporate-footer';
 import { BuyButton } from './buy-button';
 
 const WHATSAPP = 'https://wa.me/601157829925';
+const ECOMMERCE_EMAILS = EMAILS.ecommerce;
 
 const PRODUCTS = [
   {
@@ -136,6 +148,33 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                   </span>
                 ))}
               </div>
+            </section>
+
+            {/* Contact */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+                {t('تواصلوا معنا')}
+              </h2>
+              <ul className="mt-4 space-y-3 text-sm">
+                {(
+                  [
+                    ['معلومات', ECOMMERCE_EMAILS.info],
+                    ['مبيعات', ECOMMERCE_EMAILS.sales],
+                    ['تواصل', ECOMMERCE_EMAILS.contact]
+                  ] as const
+                ).map(([label, address]) => (
+                  <li key={address} className="flex flex-wrap items-center gap-2">
+                    <span className="w-16 text-ocean-400">{t(label)}</span>
+                    <a
+                      href={`mailto:${address}`}
+                      dir="ltr"
+                      className="inline-flex items-center gap-1.5 font-bold text-emerald-700 underline-offset-2 hover:underline"
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" /> {address}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </section>
 
             {/* Planned products */}

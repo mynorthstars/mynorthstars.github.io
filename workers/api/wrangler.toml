@@ -21,12 +21,28 @@ database_id = "84cba5ae-b107-43fa-96fb-13e6416e86d6"
 binding = "AI"
 
 # Cloudflare Email Service binding (no API key). On the Workers free plan
-# outbound mail only reaches verified destination addresses.
-# NOTE: Email Routing must be enabled on the zone – on northstars.my the MX
-# records point at Zoho, so enabling it would take over inbound mail.
+# outbound mail only reaches verified destination addresses, so every address
+# below must be verified under Email Service → Destination addresses.
+# NOTE: Email Routing inbound stays with Zoho (MX records); this binding is for
+# outbound sending only.
 [[send_email]]
 name = "EMAIL"
-destination_address = "group@northstars.my"
+allowed_destination_addresses = [
+  # Group / automated reports
+  "group@northstars.my",
+  # Travel
+  "t.info@northstars.my",
+  "t.sales@northstars.my",
+  "t.contact@northstars.my",
+  # eCommerce
+  "e.info@northstars.my",
+  "e.sales@northstars.my",
+  "e.contact@northstars.my",
+  # Ventures
+  "v.info@northstars.my",
+  "v.sales@northstars.my",
+  "v.contact@northstars.my"
+]
 
 # Daily jobs at 21:00 Malaysia time (13:00 UTC):
 #   - the existing operations report (WhatsApp/email)
@@ -41,7 +57,7 @@ crons = ["0 13 * * *"]
 #        Account→ Account Analytics             → Read   (for Core Web Vitals/RUM)
 #        (restrict it to the northstars.my zone – never reuse the Global API Key)
 #   wrangler secret put ANALYTICS_REPORT_EMAIL   # optional, default group@northstars.my
-# The destination address must be verified under Email Routing → Destination addresses.
+# The destination address must be verified under Email Service → Destination addresses.
 
 # Zero Trust Access (optional edge RBAC). The Worker only trusts
 # Cf-Access-* headers when the signed JWT validates against these values:
@@ -52,7 +68,8 @@ crons = ["0 13 * * *"]
 
 # Routes and secrets are managed at deploy time:
 #   route:   northstars.my/api/*   (Cloudflare dashboard / wrangler)
-#   secrets: STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN, STRIPE_KEY, RESEND_KEY,
-#            REPORT_EMAIL, EMAIL_FROM, ADMIN_SEED_EMAIL,
+#   secrets: STRIPE_WEBHOOK_SECRET, STRIPE_KEY, RESEND_KEY,
+#            EMAIL_FROM, EMAIL_FROM_TRAVEL, EMAIL_FROM_ECOMMERCE,
+#            EMAIL_FROM_VENTURES, ADMIN_SEED_EMAIL,
 #            TURN_KEY_ID, TURN_KEY_API_TOKEN (Cloudflare Realtime TURN)
 #            via `wrangler secret put <NAME>` – never in this file.

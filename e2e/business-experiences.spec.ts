@@ -20,7 +20,8 @@ test('eCommerce keeps its Stripe links and WhatsApp interest links', async ({ pa
 test('Ventures keeps its contact channels', async ({ page }) => {
   await page.goto('/ventures/');
   await expect(page.locator('h1')).toContainText('بوابتكم للأعمال');
-  await expect(page.locator('a[href="mailto:yusof@northstars.my"]')).toBeVisible();
+  await expect(page.locator('a[href="mailto:v.contact@northstars.my"]')).toBeVisible();
+  await expect(page.locator('a[href="mailto:v.sales@northstars.my"]')).toBeVisible();
   await expect(page.getByRole('link', { name: /تواصل عبر واتساب/ })).toBeVisible();
 });
 

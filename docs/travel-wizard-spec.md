@@ -1,6 +1,6 @@
 # NorthStar Travel – Booking Wizard Specification (legacy reference)
 
-Status: Phase 4.6 baseline · Source of truth: `index.html` (#book) + `assets/js/booking.js` (910 lines) + `assets/js/site.js` (currency) as they exist today. The legacy implementation is authoritative; this document records its behaviour before the React port.
+Status: migration record · The implementation described here has been ported to React; the static site it came from has been retired. This document records its behaviour for reference.
 
 ## 1. Steps and stepper
 
@@ -102,6 +102,6 @@ On submit (step 4, consent checked):
 - The legacy always opens WhatsApp after the quote form, whatever the API result.
 - The dynamic checkout path opens `about:blank` first to survive popup blockers.
 
-## 11. Parity test matrix (legacy baseline, e2e/legacy)
+## 11. Parity test matrix (retired baseline)
 
 Covered before the port: empty/invalid/valid submissions per step, conditional fields, back/forward, stepper limits, add-ons, plan, channel, pricing (base/season/deposit), draft persistence, reference format, review summary, Stripe/WhatsApp handoff (intercepted), consent, package preselection from a card.

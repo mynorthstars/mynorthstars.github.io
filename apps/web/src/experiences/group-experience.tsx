@@ -1,6 +1,7 @@
 import {
   Briefcase,
   Landmark,
+  Mail,
   Plane,
   Quote,
   ShoppingBag,
@@ -9,7 +10,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-import { BUSINESSES, BUSINESS_ORDER, type BusinessKey } from '@northstars/branding';
+import { BUSINESSES, BUSINESS_ORDER, GROUP_EMAIL, type BusinessKey } from '@northstars/branding';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
@@ -58,6 +59,13 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           <p className="mb-2 text-sm text-sand-100/70">{t('المالكة لجميع الشركات التابعة')}</p>
           <p className="font-display font-bold text-gold-300">Yusof Nasir Al-Bangurama</p>
           <p className="text-xs text-sand-100/70">{t('المؤسس والرئيس التنفيذي (CEO)')}</p>
+          <a
+            href={`mailto:${GROUP_EMAIL}`}
+            dir="ltr"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-gold-300 transition-colors hover:text-gold-400"
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" /> {GROUP_EMAIL}
+          </a>
         </div>
 
         {/* Connector */}

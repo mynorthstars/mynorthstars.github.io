@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,7 +13,7 @@ import {
   productById
 } from './index';
 
-const LEGACY_PRICE_ARRAY = [
+const EXPECTED_PRICE_ARRAY = [
   4900, 5900, 7900, 180, 150, 1200, 10, 5199, 5999, 9599, 2200, 5299, 6199, 8599, 2400, 5699, 1800,
   4799, 4799, 3200
 ];
@@ -50,15 +47,6 @@ const EXPECTED_BOOKABLE_IDS = [
   'services-5'
 ];
 
-// The legacy booking module is the reference for the commercial Stripe links
-// until the old site is retired.
-function legacyPaymentLinks(): Record<string, string> {
-  const source = readFileSync(resolve(process.cwd(), 'assets/js/booking.js'), 'utf8');
-  const match = /byPackage:\s*(\{[\s\S]*?\n {6}\})/.exec(source);
-  if (!match?.[1]) throw new Error('byPackage not found in booking.js');
-  return new Function('return ' + match[1])() as Record<string, string>;
-}
-
 describe('catalogue structure', () => {
   it('has 20 packages, 16 services and 26 bookable products', () => {
     expect(PACKAGES).toHaveLength(20);
@@ -68,16 +56,16 @@ describe('catalogue structure', () => {
     expect(COUNTRIES).toHaveLength(5);
   });
 
-  it('keeps unique ids and the legacy bookable id set', () => {
+  it('keeps unique ids and the expected bookable id set', () => {
     expect(new Set(CATALOGUE.map((p) => p.id)).size).toBe(CATALOGUE.length);
     expect(BOOKABLE_PRODUCTS.map((p) => p.id)).toEqual(EXPECTED_BOOKABLE_IDS);
   });
 
-  it('matches the legacy price array exactly', () => {
-    expect(PACKAGES.map((p) => p.myr)).toEqual(LEGACY_PRICE_ARRAY);
+  it('matches the expected price array exactly', () => {
+    expect(PACKAGES.map((p) => p.myr)).toEqual(EXPECTED_PRICE_ARRAY);
   });
 
-  it('keeps the legacy country associations', () => {
+  it('keeps the expected country associations', () => {
     expect(packagesByCountry('malaysia')).toHaveLength(7);
     expect(packagesByCountry('thailand')).toHaveLength(4);
     expect(packagesByCountry('indonesia')).toHaveLength(4);
@@ -93,10 +81,6 @@ describe('catalogue structure', () => {
 });
 
 describe('payments', () => {
-  it('keeps the exact legacy Stripe Payment Links', () => {
-    expect(PAYMENT_LINKS.byPackage).toEqual(legacyPaymentLinks());
-  });
-
   it('only references catalogue products', () => {
     for (const key of Object.keys(PAYMENT_LINKS.byPackage)) {
       expect(productById(key.split(':')[0] ?? ''), key).toBeDefined();
@@ -115,7 +99,7 @@ describe('search integration data', () => {
     }
   });
 
-  it('maps every legacy destination option', () => {
+  it('maps every destination option', () => {
     for (const destination of [
       'كوالالمبور',
       'لنكاوي',

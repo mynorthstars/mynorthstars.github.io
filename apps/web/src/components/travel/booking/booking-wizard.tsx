@@ -2,6 +2,7 @@
 
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 
+import { EMAILS } from '@northstars/branding';
 import { useLanguage } from '@northstars/i18n/react';
 
 import { useBooking } from '@/booking/use-booking';
@@ -24,8 +25,8 @@ const CHANNELS = [
   {
     icon: Mail,
     label: 'بريد إلكتروني',
-    detail: 'contact@northstars.my',
-    href: 'mailto:contact@northstars.my'
+    detail: EMAILS.travel.contact,
+    href: `mailto:${EMAILS.travel.contact}`
   },
   {
     icon: MapPin,

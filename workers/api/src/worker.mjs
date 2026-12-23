@@ -58,21 +58,18 @@
 //     GET/POST /api/admin/staff/threads/:id/messages list/send messages
 //     PUT  /api/admin/staff/threads/:id/archive      archive a thread (members)
 //     POST /api/admin/staff/inquiries/reply          reply to an inquiry by email (admin+)
-//   ADMIN LEGACY (token-based, kept for backwards compat):
-//     GET  /api/admin/orders?token=xxx
-//     GET  /api/reports?token=xxx
-//     POST /api/reports/run?token=xxx
 //
 // Bindings (wrangler.toml):
 //   ORDERS                 Workers KV namespace
 //   ADMIN_DB               D1 database (admin users, sessions, stock, audit)
 //   STRIPE_WEBHOOK_SECRET  secret text (whsec_...)
-//   ADMIN_TOKEN            legacy admin token (fallback, deprecated)
 //   STRIPE_KEY             Stripe secret key (or KV config:stripe_key)
 //   RESEND_KEY             Resend email API key (for OTP delivery)
-//   EMAIL_FROM             verified Resend sender
+//   EMAIL_FROM             default verified sender for group/system mail
+//   EMAIL_FROM_TRAVEL      optional per-business sender overrides
+//   EMAIL_FROM_ECOMMERCE   (fallback: <business name> <{t,e,v}.info@northstars.my>)
+//   EMAIL_FROM_VENTURES
 //   ADMIN_SEED_EMAIL       email of the first super_admin (auto-created on init)
-//   REPORT_EMAIL           where reports/leads are emailed
 //   WHATSAPP_TOKEN, PHONE_NUMBER_ID, ADMIN_PHONE, WHATSAPP_TEMPLATE
 //   CALLMEBOT_KEY          optional CallMeBot API key
 //   ALLOWED_ORIGIN         CORS origin (default https://northstars.my)
@@ -90,6 +87,41 @@ const ROLE_HIERARCHY = {
   admin: 2,
   staff: 1
 };
+
+// ---------- Email architecture ----------
+// Each business owns its own info/sales/contact mailbox so staff only see mail
+// for the business they belong to. group@ is the parent inbox for shared mail
+// and automated reports. Mirrors @northstars/branding on the website side.
+const EMAIL_DOMAIN = 'northstars.my';
+const BUSINESS_EMAILS = {
+  group: { info: 'group', sales: 'group', contact: 'group' },
+  travel: { info: 't.info', sales: 't.sales', contact: 't.contact' },
+  ecommerce: { info: 'e.info', sales: 'e.sales', contact: 'e.contact' },
+  ventures: { info: 'v.info', sales: 'v.sales', contact: 'v.contact' }
+};
+const GROUP_EMAIL = BUSINESS_EMAILS.group.info + '@' + EMAIL_DOMAIN;
+
+function businessEmail(business, kind = 'info') {
+  const mailboxes = BUSINESS_EMAILS[business] || BUSINESS_EMAILS.group;
+  return (mailboxes[kind] || mailboxes.info) + '@' + EMAIL_DOMAIN;
+}
+
+const SENDER_NAMES = {
+  group: 'NorthStars Group',
+  travel: 'NorthStar Travel',
+  ecommerce: 'NorthStar eCommerce',
+  ventures: 'NorthStar Ventures'
+};
+
+/** From header for a business mailbox, e.g. "NorthStar Travel <t.info@northstars.my>". */
+async function senderFor(env, ORDERS, business = 'group', kind = 'info') {
+  const envOverride = env['EMAIL_FROM_' + business.toUpperCase()];
+  if (envOverride) return envOverride;
+  const kvOverride = await ORDERS.get('config:email_from_' + business);
+  if (kvOverride) return kvOverride;
+  if (business === 'group' && env.EMAIL_FROM) return env.EMAIL_FROM;
+  return SENDER_NAMES[business] + ' <' + businessEmail(business, kind) + '>';
+}
 
 function roleLevel(role) {
   return ROLE_HIERARCHY[role] ?? 0;
@@ -744,7 +776,7 @@ function otpEmailHtml(otp) {
 
 async function sendOtpEmail(env, email, otp, purpose = 'login') {
   const apiKey = env.RESEND_KEY || '';
-  const from = env.EMAIL_FROM || 'Northstar Admin <onboarding@resend.dev>';
+  const from = env.EMAIL_FROM || 'NorthStars Group <' + GROUP_EMAIL + '>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
     purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
@@ -812,26 +844,6 @@ function publicOrder(raw, corsHeaders) {
   );
 }
 
-/**
- * Shared auth for the legacy admin routes (/api/reports*): the IP allowlist
- * applies first, then the legacy token or a Bearer admin session.
- * Returns an error code, or null when the request may proceed.
- */
-async function legacyAdminAuth(request, env, url) {
-  const allowRaw = await env.ORDERS.get('config:admin_ip_allowlist');
-  if (allowRaw && allowRaw.trim() && !ipAllowed(clientIP(request), allowRaw)) {
-    return 'ip_not_allowed';
-  }
-  const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-  const urlToken = url.searchParams.get('token') || request.headers.get('x-admin-token');
-  if (urlToken && legacyToken && urlToken === legacyToken) return null;
-  if (!env.ADMIN_DB) return 'unauthorized';
-  const auth = request.headers.get('authorization') || '';
-  const token = auth.replace(/^Bearer\s/i, '').trim();
-  const sessionUser = await getSessionUser(env.ADMIN_DB, token);
-  return sessionUser ? null : 'unauthorized';
-}
-
 async function verifyStripeSignature(payload, header, secret) {
   if (!header || !secret) return false;
   const parts = {};
@@ -874,20 +886,15 @@ async function stripeKeyFor(env, ORDERS, pkgId) {
   return await configValue(env, ORDERS, 'STRIPE_KEY', 'config:stripe_key');
 }
 
-async function sendEmail(env, ORDERS, subject, text, recipients) {
-  const toRaw =
-    recipients ||
-    env.REPORT_EMAIL ||
-    (await ORDERS.get('config:report_email')) ||
-    'sales@northstars.my';
+async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
+  const business = options.business || 'group';
+  const kind = options.kind || 'info';
+  const toRaw = recipients || GROUP_EMAIL;
   const to = (Array.isArray(toRaw) ? toRaw : [toRaw])
     .flatMap((s) => String(s).split(','))
     .map((s) => s.trim())
     .filter(Boolean);
-  const from =
-    env.EMAIL_FROM ||
-    (await ORDERS.get('config:email_from')) ||
-    'Northstar Travel <onboarding@resend.dev>';
+  const from = await senderFor(env, ORDERS, business, kind);
 
   // Preferred: Cloudflare Email Service binding – no API key. On the Workers
   // free plan it only delivers to verified destination addresses.
@@ -1075,7 +1082,7 @@ async function runDailyReport(env, ORDERS) {
   const results = [];
   results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(env, ORDERS, text)));
   results.push(await sendCallMeBot(env, ORDERS, text));
-  results.push(await sendEmail(env, ORDERS, 'تقرير نورث ستار اليومي – ' + day, text));
+  results.push(await sendEmail(env, ORDERS, 'تقرير نورث ستار اليومي – ' + day, text, GROUP_EMAIL));
   report.channels = results;
   report.sent = results.some((r) => r.sent);
   report.sendNote = results
@@ -1677,15 +1684,12 @@ async function buildAnalyticsReport(env) {
 async function sendAnalyticsReportEmail(env) {
   if (!env.CF_ANALYTICS_TOKEN) return { sent: false, reason: 'analytics_not_configured' };
   const report = await buildAnalyticsReport(env);
-  const toRaw = env.ANALYTICS_REPORT_EMAIL || 'group@northstars.my';
+  const toRaw = env.ANALYTICS_REPORT_EMAIL || GROUP_EMAIL;
   const to = toRaw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const from =
-    env.EMAIL_FROM ||
-    (await env.ORDERS.get('config:email_from')) ||
-    'NorthStar Travel <onboarding@resend.dev>';
+  const from = await senderFor(env, env.ORDERS, 'group');
   let result = { sent: false, reason: 'email_not_configured' };
   if (env.EMAIL && typeof env.EMAIL.send === 'function') {
     try {
@@ -1927,7 +1931,9 @@ export default {
             'موافق على العروض: ' + (record.marketing ? 'نعم' : 'لا')
           ]
             .filter(Boolean)
-            .join(NL)
+            .join(NL),
+          [businessEmail('travel', 'sales')],
+          { business: 'travel', kind: 'sales' }
         );
         return json({ ok: true, email: mail.sent }, 200, corsHeaders);
       } catch {
@@ -2054,8 +2060,8 @@ export default {
       }
 
       let mult = 1;
-      // Standalone services are never seasonal (same rule as the client and the
-      // legacy site); only travel packages get the seasonal multiplier.
+      // Standalone services are never seasonal (same rule as the client);
+      // only travel packages get the seasonal multiplier.
       if (base >= 50 && !pkgId.startsWith('services-')) {
         const season = (map.seasons || []).find(function (s) {
           const from = s.from;
@@ -2574,7 +2580,7 @@ export default {
       }
 
       // ----- RBAC middleware -----
-      // Priority: Cloudflare Zero Trust Access headers > Bearer token > legacy URL token
+      // Priority: Cloudflare Zero Trust Access headers > Bearer session token
       let sessionUser;
       const accessUser = await getAccessUser(request, env);
       if (accessUser) {
@@ -3292,7 +3298,8 @@ export default {
           env.ORDERS,
           'تأكيد الحجز ' + record.ref + ' – نورث ستار',
           lines.join('\n'),
-          [record.email]
+          [record.email],
+          { business: 'travel', kind: 'info' }
         );
         await audit(
           env.ADMIN_DB,
@@ -4076,7 +4083,13 @@ export default {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject || !text) {
           return json({ error: 'invalid_reply' }, 400, corsHeaders);
         }
-        const mail = await sendEmail(env, env.ORDERS, subject, text, to);
+        const business = ['travel', 'ecommerce', 'ventures', 'group'].includes(body.business)
+          ? body.business
+          : 'travel';
+        const mail = await sendEmail(env, env.ORDERS, subject, text, to, {
+          business,
+          kind: 'contact'
+        });
         await audit(
           env.ADMIN_DB,
           sessionUser,
@@ -4509,104 +4522,6 @@ export default {
       return json({ error: 'not found' }, 404, corsHeaders);
     }
 
-    // ---------- LEGACY ADMIN (token-based, no D1) ----------
-
-    if (path === '/api/admin/orders' && method === 'GET' && !env.ADMIN_DB) {
-      const legacyToken = typeof env.ADMIN_TOKEN !== 'undefined' ? env.ADMIN_TOKEN : '';
-      const urlToken = url.searchParams.get('token') || request.headers.get('x-admin-token');
-      if (!(urlToken && legacyToken && urlToken === legacyToken)) {
-        return json({ error: 'unauthorized' }, 401, corsHeaders);
-      }
-      const orderList = await listAll(env.ORDERS, 'order:');
-      const orders = [];
-      for (const key of orderList.keys) {
-        const raw = await env.ORDERS.get(key.name);
-        if (raw) {
-          const r = JSON.parse(raw);
-          orders.push({
-            ref: r.ref,
-            sessionId: r.sessionId,
-            amount: r.amount,
-            currency: r.currency,
-            email: r.email,
-            at: r.at,
-            type: 'order'
-          });
-        }
-      }
-      const leadList = await listAll(env.ORDERS, 'lead:');
-      const leads = [];
-      for (const key of leadList.keys) {
-        const raw = await env.ORDERS.get(key.name);
-        if (raw) {
-          const r = JSON.parse(raw);
-          leads.push({
-            name: r.name,
-            phone: r.phone,
-            email: r.email,
-            dest: r.dest,
-            notes: r.notes,
-            marketing: r.marketing,
-            at: r.at,
-            type: 'lead'
-          });
-        }
-      }
-      orders.sort((a, b) => new Date(b.at) - new Date(a.at));
-      leads.sort((a, b) => new Date(b.at) - new Date(a.at));
-      return json(
-        { orders, leads, counts: { orders: orders.length, leads: leads.length } },
-        200,
-        corsHeaders
-      );
-    }
-
-    // Admin: daily reports (protected)
-    if (path === '/api/reports' && method === 'GET') {
-      const authError = await legacyAdminAuth(request, env, url);
-      if (authError) {
-        return json(
-          { error: authError },
-          authError === 'ip_not_allowed' ? 403 : 401,
-          corsHeaders
-        );
-      }
-      const today = malaysiaDate();
-      const list = await listAll(env.ORDERS, 'report:');
-      const dates = list.keys
-        .map((k) => k.name.replace('report:', ''))
-        .sort()
-        .reverse()
-        .slice(0, 30);
-      const reports = [];
-      // Live view of today, read-only: sending stays in the cron and the
-      // explicit POST /api/reports/run action.
-      if (!dates.includes(today)) {
-        const live = await buildReport(env.ORDERS, today);
-        live.live = true;
-        reports.push(live);
-      }
-      for (const d of dates) {
-        const raw = await env.ORDERS.get('report:' + d);
-        if (raw) reports.push(JSON.parse(raw));
-      }
-      return json({ reports }, 200, corsHeaders);
-    }
-
-    // Admin: generate today's report on demand (protected)
-    if (path === '/api/reports/run' && method === 'POST') {
-      const authError = await legacyAdminAuth(request, env, url);
-      if (authError) {
-        return json(
-          { error: authError },
-          authError === 'ip_not_allowed' ? 403 : 401,
-          corsHeaders
-        );
-      }
-      const report = await runDailyReport(env, env.ORDERS);
-      return json(report, 200, corsHeaders);
-    }
-
     if (path === '/api/visitors' && method === 'GET') {
       const list = await listAll(env.ORDERS, 'visit:');
       let total = 0;
@@ -4679,7 +4594,14 @@ export default {
               NL +
               items.map((i) => '• ' + i.name + ': ' + i.available).join(NL);
             await sendWhatsApp(env, env.ORDERS, text);
-            await sendEmail(env, env.ORDERS, 'تنبيه المخزون المنخفض – نورث ستار', text);
+            await sendEmail(
+              env,
+              env.ORDERS,
+              'تنبيه المخزون المنخفض – نورث ستار',
+              text,
+              [businessEmail('ecommerce', 'sales')],
+              { business: 'ecommerce', kind: 'sales' }
+            );
           }
         }
       } catch {

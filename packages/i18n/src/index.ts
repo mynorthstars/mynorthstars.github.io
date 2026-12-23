@@ -1,8 +1,8 @@
 // Shared internationalisation infrastructure.
 //
 // This keeps the existing Travel i18n model intact: Arabic is the source
-// language and dictionary keys ARE the Arabic source strings, so the current
-// translation content (assets/i18n/en.js, ms.js) transfers 1:1.
+// language and dictionary keys ARE the Arabic source strings, so the
+// translation content transfers 1:1.
 // No new i18n library is introduced.
 import en from '../dictionaries/en.json';
 import ms from '../dictionaries/ms.json';

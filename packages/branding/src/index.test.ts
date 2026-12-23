@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUSINESS_ORDER, BUSINESSES, GROUP, brandFor, businessForPath } from './index';
+import {
+  BUSINESS_ORDER,
+  BUSINESSES,
+  EMAILS,
+  GROUP,
+  GROUP_EMAIL,
+  brandFor,
+  businessForPath,
+  emailFor
+} from './index';
 
 describe('businessForPath', () => {
   it('returns Travel only for the home page', () => {
@@ -46,5 +55,36 @@ describe('brands', () => {
   it('resolves every brand key', () => {
     expect(brandFor('group')).toBe(GROUP);
     expect(brandFor('travel')).toBe(BUSINESSES.travel);
+  });
+});
+
+describe('email architecture', () => {
+  it('gives every business its own info, sales and contact mailbox', () => {
+    expect(EMAILS.travel).toEqual({
+      info: 't.info@northstars.my',
+      sales: 't.sales@northstars.my',
+      contact: 't.contact@northstars.my'
+    });
+    expect(EMAILS.ecommerce).toEqual({
+      info: 'e.info@northstars.my',
+      sales: 'e.sales@northstars.my',
+      contact: 'e.contact@northstars.my'
+    });
+    expect(EMAILS.ventures).toEqual({
+      info: 'v.info@northstars.my',
+      sales: 'v.sales@northstars.my',
+      contact: 'v.contact@northstars.my'
+    });
+  });
+
+  it('keeps group@ as the parent inbox', () => {
+    expect(GROUP_EMAIL).toBe('group@northstars.my');
+    expect(EMAILS.group.info).toBe(GROUP_EMAIL);
+    expect(emailFor('group', 'info')).toBe(GROUP_EMAIL);
+  });
+
+  it('does not share a mailbox between businesses', () => {
+    const businessEmails = BUSINESS_ORDER.flatMap((key) => Object.values(EMAILS[key]));
+    expect(new Set(businessEmails).size).toBe(businessEmails.length);
   });
 });
