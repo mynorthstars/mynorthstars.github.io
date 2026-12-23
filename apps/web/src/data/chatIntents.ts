@@ -3,9 +3,32 @@
 const GREETING =
   /^(hi|hello|hey|good morning|good evening|مرحبا|مرحبًا|هلا|أهلا|اهلا|السلام عليكم|سلام|صباح الخير|مساء الخير)[\s!.,?؟]*$/i;
 
+function normalizeIntent(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
+}
+
 /** A bare greeting – answered locally so it is instant and never navigates. */
 export function isGreeting(text: string): boolean {
   return GREETING.test(text.trim());
+}
+
+const YUSOF = /(\byu[sz][ou]?[fs]\b|يوسف|الرئيس التنفيذي|المدير التنفيذي|\bceo\b)/;
+const MARYAM = /(\bmarya?m\b|\bmeriem\b|مريم)/;
+
+/**
+ * Detect a question about a leader so the answer comes from the company facts
+ * (never from the model's imagination about their title).
+ */
+export function detectLeaderQuestion(text: string): 'yusof' | 'maryam' | null {
+  const value = normalizeIntent(text);
+  if (YUSOF.test(value)) return 'yusof';
+  if (MARYAM.test(value)) return 'maryam';
+  return null;
 }
 
 const OFF_TOPIC_LEADS = [

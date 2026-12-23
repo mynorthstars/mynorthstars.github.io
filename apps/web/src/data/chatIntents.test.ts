@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { dropOffTopicLead, isGreeting, splitEmails, stripArabic } from './chatIntents';
+import {
+  detectLeaderQuestion,
+  dropOffTopicLead,
+  isGreeting,
+  splitEmails,
+  stripArabic
+} from './chatIntents';
 
 describe('isGreeting', () => {
   it('matches bare greetings in Arabic and English', () => {
@@ -24,6 +30,16 @@ describe('splitEmails', () => {
       { kind: 'text', value: ' to suggest it.' }
     ]);
     expect(splitEmails('no address here')).toEqual([{ kind: 'text', value: 'no address here' }]);
+  });
+});
+
+describe('detectLeaderQuestion', () => {
+  it('recognises leader questions with typos and in Arabic', () => {
+    expect(detectLeaderQuestion('whi is yusf')).toBe('yusof');
+    expect(detectLeaderQuestion('who is the ceo')).toBe('yusof');
+    expect(detectLeaderQuestion('من هو يوسف')).toBe('yusof');
+    expect(detectLeaderQuestion('maryam email')).toBe('maryam');
+    expect(detectLeaderQuestion('need woman dress')).toBeNull();
   });
 });
 

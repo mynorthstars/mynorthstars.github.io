@@ -7,7 +7,7 @@ import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-rea
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
-import { dropOffTopicLead, isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
+import { detectLeaderQuestion, dropOffTopicLead, isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
 import { retrieveKnowledge } from '@/data/knowledgeVault';
 import { findStoreProductsInText } from '@/data/storeProducts';
 import {
@@ -152,6 +152,21 @@ const TR = {
 const GREETING_REPLY = {
   ar: 'أهلاً بك! كيف أساعدك في رحلتك؟ أخبرني بالوجهة أو الباقة التي تبحث عنها.',
   en: 'Welcome! How can I help with your trip? Tell me the destination or package you are looking for.'
+};
+
+const LEADER_REPLY = {
+  ar: {
+    yusof:
+      'Yusof Nasir Al-Bangurama هو المؤسس والرئيس التنفيذي (CEO) لمجموعة نورث ستار. البريد: yusof@northstars.my',
+    maryam:
+      'Maryam Nasir هي قائدة أعلى (Super Admin) في مجموعة نورث ستار. البريد: maryam@northstars.my'
+  },
+  en: {
+    yusof:
+      'Yusof Nasir Al-Bangurama is the Founder & CEO of NorthStars Group. Email: yusof@northstars.my',
+    maryam:
+      'Maryam Nasir is a Supreme Leader (Super Admin) at NorthStars Group. Email: maryam@northstars.my'
+  }
 };
 
 export function ChinChaoChat() {
@@ -335,6 +350,13 @@ export function ChinChaoChat() {
     if (isGreeting(content)) {
       setSuggestedPackages([]);
       setMessages([...next, { role: 'assistant', content: GREETING_REPLY[uiLang] }]);
+      return;
+    }
+    // Leader questions come from the company facts, never from the model.
+    const leader = detectLeaderQuestion(content);
+    if (leader) {
+      setSuggestedPackages([]);
+      setMessages([...next, { role: 'assistant', content: LEADER_REPLY[uiLang][leader] }]);
       return;
     }
     setGenerating(true);
