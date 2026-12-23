@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isGreeting, stripArabic } from './chatIntents';
+import { isGreeting, splitEmails, stripArabic } from './chatIntents';
 
 describe('isGreeting', () => {
   it('matches bare greetings in Arabic and English', () => {
@@ -13,6 +13,19 @@ describe('isGreeting', () => {
     for (const text of ['hi, I want a package to Turkey', 'مرحبا عندكم باقة تركيا؟', 'lankw', '']) {
       expect(isGreeting(text), text).toBe(false);
     }
+  });
+});
+
+describe('splitEmails', () => {
+  it('separates email addresses from the surrounding text', () => {
+    expect(splitEmails('Contact e.sales@northstars.my to suggest it.')).toEqual([
+      { kind: 'text', value: 'Contact ' },
+      { kind: 'email', value: 'e.sales@northstars.my' },
+      { kind: 'text', value: ' to suggest it.' }
+    ]);
+    expect(splitEmails('no address here')).toEqual([
+      { kind: 'text', value: 'no address here' }
+    ]);
   });
 });
 

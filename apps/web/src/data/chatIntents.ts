@@ -8,6 +8,27 @@ export function isGreeting(text: string): boolean {
   return GREETING.test(text.trim());
 }
 
+export interface TextSegment {
+  kind: 'text' | 'email';
+  value: string;
+}
+
+const EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+
+/** Split text into plain segments and email addresses (for mailto links). */
+export function splitEmails(text: string): TextSegment[] {
+  const segments: TextSegment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(EMAIL_PATTERN)) {
+    const index = match.index ?? 0;
+    if (index > last) segments.push({ kind: 'text', value: text.slice(last, index) });
+    segments.push({ kind: 'email', value: match[0] });
+    last = index + match[0].length;
+  }
+  if (last < text.length) segments.push({ kind: 'text', value: text.slice(last) });
+  return segments;
+}
+
 /**
  * Remove Arabic-script leftovers from an English reply and tidy the
  * punctuation they leave behind. A safety net on top of the English prompt.

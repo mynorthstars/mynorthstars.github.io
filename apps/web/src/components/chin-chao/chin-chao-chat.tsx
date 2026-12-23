@@ -7,7 +7,7 @@ import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-rea
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
-import { isGreeting, stripArabic } from '@/data/chatIntents';
+import { isGreeting, splitEmails, stripArabic } from '@/data/chatIntents';
 import { findStoreProductsInText } from '@/data/storeProducts';
 import {
   isExplicitNavigationRequest,
@@ -331,6 +331,23 @@ export function ChinChaoChat() {
     void requestServerReply(content, turns);
   };
 
+  /** Assistant text with email addresses turned into mailto links. */
+  const renderText = (text: string) =>
+    splitEmails(text).map((segment, index) =>
+      segment.kind === 'email' ? (
+        <a
+          key={index}
+          href={'mailto:' + segment.value}
+          dir="ltr"
+          className="font-bold text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800"
+        >
+          {segment.value}
+        </a>
+      ) : (
+        <span key={index}>{segment.value}</span>
+      )
+    );
+
   const renderChips = (text: string, key: string) => {
     const matches = findPackagesInText(text);
     if (!matches.length) return null;
@@ -537,7 +554,7 @@ export function ChinChaoChat() {
                             : 'border border-emerald-100 bg-white text-ocean-800'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap">{m.content}</p>
+                        <p className="whitespace-pre-wrap">{renderText(m.content)}</p>
                         {m.role === 'assistant' && renderStoreChips(m.content, 'store-' + i)}
                         {m.role === 'assistant' && renderChips(m.content, 'chips-' + i)}
                         {m.role === 'assistant' && target && (
