@@ -521,7 +521,7 @@ Status: **implemented 2026-12-23** except the deferred items listed below.
 - [x] eCommerce dashboard: revenue, AOV, units, top products, stock value, refunds, conversion funnel (product view → checkout → paid)
 - [x] Stripe reconciliation (per-order session check; a payout-level report remains open)
 - [x] Alerting: failed webhook and failed order-confirmation email → email to `e.sales@`/`group@`; stock mismatches already alert; refund pending is visible in the dashboard and daily report (email only, no WhatsApp)
-- [ ] Customer entity + magic-link order access (`/ecommerce/account/`) – deferred; buyers track orders by reference + email today
+- [x] Customer entity + magic-link order access (`/ecommerce/account/`) – implemented in §10 (single-use 15-minute token, order history per address)
 - [x] PDPA consent capture and marketing opt-in on the store (marketing consent stored on the order)
 - [x] Store returns/shipping policy on the store page (full legal pages still need owner/counsel review)
 - [ ] Full e2e suite against the Stripe sandbox – the worker tests cover the logic with mocks; a real sandbox run needs a Stripe TEST key (owner item in `PENDING.md`)
@@ -705,3 +705,28 @@ Remaining (not implementable here or P2):
 - P2 depth: multi-currency, gift cards, product Q&A, review photos, compare,
   wishlist sync across devices, KV-mirror retirement, FTS5, load testing,
   Lighthouse budget, full Stripe sandbox e2e
+
+---
+
+## 13. Admin tools, sharing and the local assistant (2026-12-23)
+
+- [x] **QR codes** – self-contained encoder (`lib/qr.ts`, byte mode, ECC-M, v1–10,
+      verified module-for-module against the Nayuki reference implementation), SVG
+      component, tool on the Store dashboard (any URL, SVG download), on the packing
+      slip and on the buyer order page
+- [x] **Product sharing** – share sheet per product (platform picker + select all,
+      WhatsApp/Facebook/Telegram/X/LinkedIn intent links, copy, QR) and
+      `POST /api/admin/share` publishing through the unified social API when configured
+- [x] **Social queue** – compose, schedule, publish now or cancel; the nightly job
+      publishes due posts through the unified API (`social_posts` table)
+- [x] **Local management assistant** (`/admin/assistant/`) – Qwen3.5 via WebGPU in the
+      existing worker, reply languages Arabic/English/Malay, speech-to-text input with
+      optional auto-send, spoken replies, model id and mirror in settings
+- [x] **Model fallback** – if huggingface.co is unreachable, the load retries once on
+      the configured mirror host (same repo layout)
+- [x] **Ventures page** – video section fed from Site settings, lead form routed to
+      `v.sales@`, process/why-us/FAQ sections
+
+Owner inputs to activate: a real video link, the social publisher endpoint/key, the
+exact local model id (default `onnx-community/Qwen3.5-4B-ONNX`), an optional mirror,
+and the R2 bucket for photos.
