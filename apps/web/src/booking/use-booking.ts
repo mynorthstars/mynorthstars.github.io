@@ -80,10 +80,11 @@ export function useBooking(): UseBooking {
   const interactedRef = useRef(false);
 
   const minDate = useMemo(() => {
-    // Local calendar date – toISOString() is UTC and can be yesterday/tomorrow.
+    // The travel agency runs on Malaysia time (UTC+8): the earliest bookable
+    // day is "today in Kuala Lumpur", independent of the device timezone.
     const now = new Date();
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    return local.toISOString().split('T')[0] ?? '';
+    const kl = new Date(now.getTime() + 8 * 3600 * 1000);
+    return kl.toISOString().split('T')[0] ?? '';
   }, []);
 
   const formatMoney = useCallback(

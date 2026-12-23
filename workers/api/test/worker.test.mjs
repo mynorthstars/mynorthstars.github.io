@@ -677,7 +677,7 @@ test('a denied permission wins over the role default', async () => {
 
 test('a Supreme Leader cannot have permissions edited', async () => {
   const db = sessionD1({ role: 'super_admin', business: 'group' }, (sql) => {
-    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
       return { id: 'admin_leader', email: 'leader@northstars.my', role: 'super_admin' };
     }
     return undefined;
@@ -700,7 +700,7 @@ test('permission overrides are validated and saved', async () => {
   let deleted = false;
   const inserted = [];
   const db = sessionD1({ role: 'super_admin', business: 'group' }, (sql, args, kind) => {
-    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
       return { id: 'user_staff', email: 'staff@northstars.my', role: 'staff' };
     }
     if (sql.includes('DELETE FROM user_permissions') && kind === 'run') {
@@ -741,7 +741,7 @@ test('a delegated admin cannot delete a Supreme Leader', async () => {
     if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
       return { results: [{ permission: 'users.delete', allowed: 1 }] };
     }
-    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
       return { id: args[0], email: 'leader@northstars.my', role: 'super_admin' };
     }
     return undefined;
@@ -785,7 +785,7 @@ test('a delegated manager cannot grant a permission they do not hold', async () 
     if (sql.includes('SELECT permission, allowed FROM user_permissions')) {
       return { results: [{ permission: 'users.permissions', allowed: 1 }] };
     }
-    if (sql.includes('SELECT id, email, role FROM admin_users WHERE id = ?')) {
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
       return { id: args[0], email: 'staff@northstars.my', role: 'staff' };
     }
     return undefined;
@@ -2228,9 +2228,13 @@ test('video uploads are refused – video is a link only', async () => {
 });
 
 test('the media cleanup removes photos no catalogue row references', async () => {
+  // Older than the one-hour grace window: freshly uploaded photos are kept
+  // because their catalogue row may not exist yet.
+  const old = new Date(Date.now() - 3 * 3600 * 1000);
   const objects = [
-    { key: 'products/used.webp', size: 100 },
-    { key: 'products/orphan.webp', size: 200 }
+    { key: 'products/used.webp', size: 100, uploaded: old },
+    { key: 'products/orphan.webp', size: 200, uploaded: old },
+    { key: 'products/brand-new.webp', size: 300, uploaded: new Date() }
   ];
   const deleted = [];
   const r2 = {
@@ -2257,7 +2261,7 @@ test('the media cleanup removes photos no catalogue row references', async () =>
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.removed, 1);
-  assert.equal(data.kept, 1);
+  assert.equal(data.kept, 2);
   assert.deepEqual(deleted, ['products/orphan.webp']);
 });
 
@@ -2354,6 +2358,9 @@ test('a back-in-stock request is stored for the variant', async () => {
   let inserted = null;
   const db = createMockD1((sql, args) => {
     const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM product_variants WHERE id = ? AND status')) {
+      return { id: args[0] };
+    }
     if (s.startsWith('INSERT OR IGNORE INTO stock_notifications')) {
       inserted = args.slice();
       return {};
@@ -2756,4 +2763,244 @@ test('a ventures inquiry is routed to the ventures inbox', async () => {
   const leads = await kv.list({ prefix: 'lead:' });
   const stored = JSON.parse(await kv.get(leads.keys[0].name));
   assert.equal(stored.business, 'ventures');
+});
+
+// ---- Security regressions (2026-12-23 audit round) ----
+
+test('a webhook session cannot overwrite another session’s order under the same ref', async () => {
+  const { dispatch, kv } = await setup();
+  const original = {
+    ref: 'NS-TAKEN-1',
+    sessionId: 'cs_first',
+    amount: 490000,
+    currency: 'myr',
+    packageId: 'malaysia-0:full',
+    status: 'paid'
+  };
+  await kv.put('order:NS-TAKEN-1', JSON.stringify(original));
+
+  const payload = jsonBody({
+    id: 'evt_hijack_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_second',
+        payment_status: 'paid',
+        client_reference_id: 'NS-TAKEN-1',
+        amount_total: 100,
+        currency: 'myr'
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  const response = await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  assert.equal(response.status, 200);
+
+  // The original booking is untouched and the forged one got its own ref.
+  const kept = JSON.parse(await kv.get('order:NS-TAKEN-1'));
+  assert.equal(kept.sessionId, 'cs_first');
+  assert.equal(kept.amount, 490000);
+  assert.ok(await kv.get('session:cs_second'));
+});
+
+test('a non-MYR payment is flagged as a mismatch', async () => {
+  const { dispatch, kv } = await setup();
+  await kv.put('config:price_map', JSON.stringify({ packages: { 'malaysia-0': 4900 } }));
+  const payload = jsonBody({
+    id: 'evt_currency_1',
+    type: 'checkout.session.completed',
+    data: {
+      object: {
+        object: 'checkout.session',
+        id: 'cs_currency',
+        payment_status: 'paid',
+        client_reference_id: 'NS-CURRENCY',
+        amount_total: 490000,
+        currency: 'usd',
+        metadata: { package_id: 'malaysia-0:full' }
+      }
+    }
+  });
+  const signature = await stripeSignature(payload, WEBHOOK_SECRET);
+  await dispatch(
+    makeRequest('/api/stripe-webhook', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Stripe-Signature': signature }
+    })
+  );
+  const stored = JSON.parse(await kv.get('order:NS-CURRENCY'));
+  assert.equal(stored.status, 'mismatch');
+});
+
+test('the per-variant quantity cap cannot be bypassed by repeating a line', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    if (kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/store/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({
+        items: [
+          { variantId: 'soya-250', quantity: 6 },
+          { variantId: 'soya-250', quantity: 6 }
+        ]
+      })
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'invalid_item' });
+});
+
+test('the buyer order payload hides staff notes', async () => {
+  const order = {
+    id: 'ord_1',
+    ref: 'NS-BUYER-1',
+    business: 'ecommerce',
+    status: 'paid',
+    payment_status: 'paid',
+    currency: 'myr',
+    customer_email: 'buyer@example.com',
+    stripe_session_id: 'cs_buyer',
+    notes: 'internal only'
+  };
+  const db = createMockD1((sql, _args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM orders WHERE stripe_session_id')) return order;
+    if (kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/store/order/session/cs_buyer'));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.order.notes, undefined);
+  assert.equal(data.order.refundId, undefined);
+  assert.equal(data.order.ref, 'NS-BUYER-1');
+});
+
+test('a manager cannot create an account with a higher role than their own', async () => {
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, _args, kind) => {
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?'))
+      return undefined;
+    if (sql.includes('SELECT id FROM admin_users WHERE email')) return null;
+    if (kind === 'all') return { results: [{ permission: 'users.create', allowed: 1 }] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ email: 'new-admin@northstars.my', role: 'admin', business: 'travel' })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_create_higher_role');
+});
+
+test('a delegated manager cannot change a peer admin’s role', async () => {
+  const db = sessionD1({ role: 'admin', business: 'travel' }, (sql, _args, kind) => {
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (sql.includes('SELECT id, email, role, business FROM admin_users WHERE id = ?')) {
+      return { id: 'peer_admin', email: 'peer@northstars.my', role: 'admin', business: 'travel' };
+    }
+    if (kind === 'all') return { results: [{ permission: 'users.role', allowed: 1 }] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/users/peer_admin/role', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ role: 'staff' })
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'cannot_change_higher_role');
+});
+
+test('an order of another business unit is not readable by unit staff', async () => {
+  const order = {
+    id: 'ord_ec',
+    ref: 'NS-EC-1',
+    business: 'ecommerce',
+    status: 'paid',
+    payment_status: 'paid',
+    total_cents: 900
+  };
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql, _args, kind) => {
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (sql.startsWith('SELECT * FROM orders WHERE ref')) return order;
+    if (kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders/NS-EC-1', { headers: AUTH_HEADER })
+  );
+  assert.equal(response.status, 403);
+});
+
+test('the order status route refuses to mark an order refunded without Stripe', async () => {
+  const db = sessionD1({ role: 'super_admin', business: 'group' });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/orders/NS-ANY/status', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ status: 'refunded' })
+    })
+  );
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, 'use_refund_endpoint');
+});
+
+test('dashboard stats require a reporting permission', async () => {
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql) => {
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (sql.includes('FROM user_permissions')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/admin/stats', { headers: AUTH_HEADER }));
+  // A staff account has reports.view by default, so the route answers.
+  assert.equal(response.status, 200);
+  const noReportDb = sessionD1({ role: 'staff', business: 'travel' }, (sql) => {
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (sql.includes('FROM user_permissions')) {
+      return { results: [{ permission: 'reports.view', allowed: 0 }] };
+    }
+    return undefined;
+  });
+  const second = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: noReportDb }
+  });
+  const denied = await second.dispatch(makeRequest('/api/admin/stats', { headers: AUTH_HEADER }));
+  assert.equal(denied.status, 403);
 });

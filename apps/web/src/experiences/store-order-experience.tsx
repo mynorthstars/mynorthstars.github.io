@@ -148,7 +148,11 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 }
     : null;
 
-  const money = (cents: number) => ((cents || 0) / 100).toLocaleString('en-US');
+  const money = (cents: number) =>
+    ((cents || 0) / 100).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   const paid = order ? order.paymentStatus === 'paid' : false;
   const trackingUrl = order
     ? 'https://northstars.my/ecommerce/order/?ref=' +

@@ -131,9 +131,18 @@ denies). The check is always `can(user, permission)`.
   permissions or business unit edited.
 - Nobody can change their own role, business unit or permissions.
 - A delegated manager cannot grant a permission they do not hold, and cannot
-  edit a user whose role is equal or higher.
-- Only a Supreme Leader can create/assign `super_admin` or move a user between
-  business units.
+  edit, delete or demote a user whose role is equal or higher, nor a user in
+  another business unit.
+- A delegated manager cannot create an account with a role equal or higher than
+  their own (creating an `admin` would otherwise hand out permissions the
+  creator does not hold).
+- Changing a role is a separate capability (`users.role`) from editing a user
+  (`users.update`); editing permissions needs `users.permissions`.
+- Only a Supreme Leader can create/assign `super_admin`, move a user between
+  business units, or send mail as another unit's mailbox.
+- Order sub-resources (`/admin/orders/:ref/*`) are scoped to the caller's
+  business unit, and an order can only be marked `refunded` through
+  `POST /admin/orders/:ref/refund` (which calls Stripe and needs `orders.refund`).
 - Permission changes, role changes and unit changes are written to `audit_logs`.
 - Permissions are evaluated on every request, so changes apply immediately.
 

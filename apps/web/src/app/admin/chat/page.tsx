@@ -44,6 +44,7 @@ const TR = {
     you: 'أنت',
     unread: 'غير مقروء',
     archive: 'أرشفة',
+    archiveConfirm: 'هل تريد أرشفة هذه المحادثة؟',
     pickThread: 'اختر محادثة من القائمة',
     systemNote: 'الرسائل تُحفظ في قاعدة بيانات نورث ستار ولا تُرسل لأي خدمة خارجية.'
   },
@@ -72,6 +73,7 @@ const TR = {
     you: 'You',
     unread: 'unread',
     archive: 'Archive',
+    archiveConfirm: 'Archive this conversation?',
     pickThread: 'Pick a conversation',
     systemNote: 'Messages are stored in NorthStar’s database and never sent to third parties.'
   }
@@ -169,6 +171,9 @@ export default function AdminChat() {
 
   const archiveThread = async () => {
     if (!activeId) return;
+    // Archiving hides the conversation for this member with no "archived" view
+    // to restore it from, so it asks first.
+    if (!window.confirm(t('archiveConfirm'))) return;
     try {
       const res = await adminFetch('/staff/threads/' + encodeURIComponent(activeId) + '/archive', {
         method: 'PUT',

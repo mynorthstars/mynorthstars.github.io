@@ -15,6 +15,7 @@ import {
   type Availability,
   type StoreApiProduct
 } from '@/lib/store-api';
+import { jsonLdHtml } from '@/lib/json-ld';
 import { useStoreCart } from '@/lib/store-cart';
 import { getLocalizedProductText, getProductHref } from '@/lib/store-display';
 import { recordRecentlyViewed } from '@/lib/store-recently-viewed';
@@ -23,6 +24,7 @@ interface VariantView {
   id: string;
   nameAr: string;
   nameEn: string;
+  nameMs?: string;
   priceMyr: number;
   link: string;
   availability: Availability;
@@ -163,7 +165,10 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
     );
   }
 
-  const minPrice = Math.min(...product.variants.map((variant) => variant.priceMyr));
+  const prices = product.variants
+    .map((variant) => Number(variant.priceMyr))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  const minPrice = prices.length ? Math.min(...prices) : null;
   const inStock = product.variants.some((variant) => variant.availability !== 'out_of_stock');
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -173,13 +178,19 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
     brand: { '@type': 'Brand', name: 'NorthStar eCommerce' },
     sku: product.variants[0]?.id || product.slug,
     url: 'https://northstars.my' + getProductHref(product),
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'MYR',
-      price: minPrice,
-      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      seller: { '@type': 'Organization', name: 'NorthStar eCommerce' }
-    },
+    // No offers block when there is no sellable variant: price must be a real
+    // number (JSON.stringify(Infinity) would emit null and break the snippet).
+    ...(minPrice === null
+      ? {}
+      : {
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'MYR',
+            price: minPrice,
+            availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            seller: { '@type': 'Organization', name: 'NorthStar eCommerce' }
+          }
+        }),
     ...(product.ratingAverage
       ? {
           aggregateRating: {
@@ -193,10 +204,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <div className="mx-auto max-w-5xl">
         <nav
           className="mb-4 flex items-center gap-1 text-xs text-ocean-400"
@@ -258,7 +266,19 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
             <div className="mb-4 space-y-2">
               {product.variants.map((variant) => {
                 const soldOut = variant.availability === 'out_of_stock';
-                const label = variant.nameAr || variant.nameEn || variant.id;
+                // Variant labels follow the page language like the rest of the
+                // product text (Arabic is the dictionary source).
+                const variantLabel =
+                  locale === 'en'
+                    ? variant.nameEn || variant.nameAr
+                    : locale === 'ms'
+                      ? variant.nameMs || variant.nameEn || variant.nameAr
+                      : variant.nameAr || variant.nameEn;
+                const label = variantLabel || variant.id;
+                const cartLabel =
+                  variant.nameAr && locale === 'ar'
+                    ? text.name + ' – ' + variant.nameAr
+                    : text.name + (variantLabel ? ' – ' + variantLabel : '');
                 return (
                   <div
                     key={variant.id}
@@ -282,7 +302,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
                         onClick={() =>
                           cart.add({
                             variantId: variant.id,
-                            name: text.name + (variant.nameAr ? ' – ' + variant.nameAr : ''),
+                            name: cartLabel,
                             priceMyr: variant.priceMyr
                           })
                         }

@@ -20,7 +20,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   discount_invalid: 'رمز الخصم غير صالح.',
   discount_expired: 'انتهت صلاحية رمز الخصم.',
   discount_exhausted: 'تم استخدام رمز الخصم بالكامل.',
-  discount_min_subtotal: 'الحد الأدنى للطلب لاستخدام الخصم لم يتحقق.'
+  discount_min_subtotal: 'الحد الأدنى للطلب لاستخدام الخصم لم يتحقق.',
+  invalid_email: 'يرجى إدخال بريد إلكتروني صحيح.',
+  customer_blocked: 'تعذّر إتمام الطلب، يرجى التواصل مع خدمة العملاء.',
+  item_unavailable: 'أحد المنتجات لم يعد متوفرًا، عدّلوا السلة.',
+  invalid_amount: 'تعذّر حساب المبلغ، حاولوا مرة أخرى.'
 };
 const DEFAULT_ERROR = 'تعذّر بدء الدفع، حاولوا مرة أخرى.';
 
@@ -58,7 +62,14 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
       marketing
     );
     if (result.ok) {
-      window.location.href = result.url;
+      // Only ever redirect to Stripe: a unexpected URL must not become an
+      // open redirect out of the storefront.
+      if (/^https:\/\/(checkout\.)?stripe\.com\//.test(result.url || '')) {
+        window.location.href = result.url;
+        return;
+      }
+      setError(t(DEFAULT_ERROR));
+      setBusy(false);
       return;
     }
     setError(t(ERROR_MESSAGES[result.error] || DEFAULT_ERROR));
@@ -120,7 +131,8 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
         </span>
       </div>
       <p className="mt-1 text-xs text-ocean-400">
-        {t('الشحن يُحسب عند الدفع: ١٠ ر.م داخل ماليزيا، ٣٠ ر.م دوليًا.')}
+        {t('الشحن يُحسب عند الدفع: ١٠ ر.م داخل ماليزيا، ٣٠ ر.م دوليًا.')}{' '}
+        {t('المجموع تقديري ويُحتسب نهائيًا عند الدفع.')}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <input
@@ -128,6 +140,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t('البريد الإلكتروني (لتتبع الطلب)')}
+          aria-label={t('البريد الإلكتروني (لتتبع الطلب)')}
           autoComplete="email"
           dir="ltr"
           className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
@@ -137,6 +150,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder={t('الجوال (اختياري)')}
+          aria-label={t('الجوال (اختياري)')}
           autoComplete="tel"
           dir="ltr"
           className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
@@ -146,6 +160,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
         value={discountCode}
         onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
         placeholder={t('رمز الخصم')}
+        aria-label={t('رمز الخصم')}
         dir="ltr"
         className="mt-3 w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
       />

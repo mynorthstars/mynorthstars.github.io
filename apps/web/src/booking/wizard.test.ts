@@ -460,6 +460,20 @@ describe('orders and drafts', () => {
     expect(restored?.reference).toBeNull();
   });
 
+  it('drops a draft whose date is missing or malformed', () => {
+    const noDate = parseDraft(
+      JSON.stringify({ packageId: 'malaysia-0', step: 3, date: '31/02/2027' })
+    );
+    expect(noDate?.step).toBe(1);
+    expect(noDate?.date).toBe('');
+
+    const good = parseDraft(
+      JSON.stringify({ packageId: 'malaysia-0', step: 3, date: '2027-05-01' })
+    );
+    expect(good?.step).toBe(3);
+    expect(good?.date).toBe('2027-05-01');
+  });
+
   it('uses the legacy storage keys', () => {
     expect(BOOKING_DRAFT_KEY).toBe('northstar-booking-draft');
     expect(BOOKING_ORDERS_KEY).toBe('northstar-orders');

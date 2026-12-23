@@ -251,7 +251,11 @@ export function SocialQueue({ lang }: { lang: 'ar' | 'en' }) {
               </span>
               <span className="text-xs text-ocean-400" dir="ltr">
                 {post.scheduled_at
-                  ? new Date(post.scheduled_at.replace(' ', 'T') + 'Z').toLocaleString('en-GB')
+                  ? new Date(
+                      /[TZ]/.test(post.scheduled_at)
+                        ? post.scheduled_at
+                        : post.scheduled_at.replace(' ', 'T') + 'Z'
+                    ).toLocaleString('en-GB')
                   : ''}
               </span>
               {post.status === 'pending' && (

@@ -9,6 +9,7 @@ import { Heart, Milk, Plus } from 'lucide-react';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { STORE_PRODUCTS } from '@/data/storeProducts';
+import { jsonLdHtml } from '@/lib/json-ld';
 import {
   STORE_API,
   fetchStoreProducts,
@@ -81,6 +82,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
   const [facets, setFacets] = useState<Array<{ key: string; count: number }>>([]);
   const [tagFacets, setTagFacets] = useState<Array<{ key: string; count: number }>>([]);
   const [total, setTotal] = useState<number | null>(null);
+  const [shownProducts, setShownProducts] = useState(0);
   const [shipping, setShipping] = useState<ShippingConfig | null>(null);
   const [live, setLive] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -125,6 +127,10 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
           setFacets(result.facets?.categories || []);
           setTagFacets(result.facets?.tags || []);
           setTotal(result.total ?? null);
+          // "Load more" compares loaded *products* with the total – the cards
+          // are variants, so a multi-variant product would hide the button too
+          // early if cards.length were used.
+          setShownProducts(result.products.length);
           setShipping(result.shipping || null);
           const next: Card[] = [];
           for (const product of result.products) {
@@ -175,11 +181,21 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
   const visible = savedOnly ? cards.filter((card) => wishlist.has(card.key)) : cards;
 
   const submitNotify = async (variantId: string) => {
-    if (!notifyEmail) return;
-    await requestStockNotification(variantId, notifyEmail);
-    setNotifyFlash(t('سنراسلكم عند عودة المنتج.'));
-    setNotifyFor(null);
-    setNotifyEmail('');
+    const email = notifyEmail.trim();
+    // Client-side check first: an empty/invalid address used to be dropped
+    // silently while the UI still claimed success.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setNotifyFlash(t('يرجى إدخال بريد إلكتروني صحيح.'));
+      return;
+    }
+    const ok = await requestStockNotification(variantId, email);
+    setNotifyFlash(
+      ok ? t('سنراسلكم عند عودة المنتج.') : t('تعذّر حفظ الطلب، يرجى المحاولة مرة أخرى.')
+    );
+    if (ok) {
+      setNotifyFor(null);
+      setNotifyEmail('');
+    }
   };
 
   const rated = cards.filter((card) => card.ratingAverage && card.ratingCount);
@@ -217,7 +233,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
       {jsonLd ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
         />
       ) : null}
 
@@ -239,7 +255,11 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
       </div>
 
       {notifyFlash && (
-        <p className="mb-3 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mb-3 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700"
+        >
           {notifyFlash}
         </p>
       )}
@@ -386,6 +406,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                           value={notifyEmail}
                           onChange={(e) => setNotifyEmail(e.target.value)}
                           placeholder={t('بريدكم الإلكتروني')}
+                          aria-label={t('بريدكم الإلكتروني')}
                           dir="ltr"
                           className="min-w-40 flex-1 rounded-lg border border-emerald-200 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
                         />
@@ -447,7 +468,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
           })}
         </div>
       )}
-      {!savedOnly && total !== null && cards.length < total && (
+      {!savedOnly && total !== null && shownProducts < total && (
         <div className="mt-5 text-center">
           <button
             type="button"

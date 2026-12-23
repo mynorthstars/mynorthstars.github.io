@@ -15,7 +15,7 @@ import {
   Users
 } from 'lucide-react';
 
-const API_BASE = 'https://northstars.my/api/admin/auth';
+const API_BASE = (process.env.NEXT_PUBLIC_ADMIN_API || 'https://northstars.my/api/admin') + '/auth';
 
 // Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY.
 // Turnstile keys are strings starting with "0x"; anything else disables the
@@ -260,7 +260,12 @@ export default function AdminLogin() {
       const res = await fetch(`${API_BASE}/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp, turnstile_token: turnstileToken })
+        // Empty OTP boxes are stored as spaces so positions stay fixed.
+        body: JSON.stringify({
+          email,
+          otp: otp.replace(/\s/g, ''),
+          turnstile_token: turnstileToken
+        })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -447,7 +452,7 @@ export default function AdminLogin() {
                   {lockedUntil ? <LockCountdown until={lockedUntil} lang={lang} /> : null}
                   <button
                     type="submit"
-                    disabled={loading || otp.length !== 6}
+                    disabled={loading || otp.replace(/\s/g, '').length !== 6}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {loading ? t('loggingIn') : t('verifyOtp')}
@@ -567,9 +572,12 @@ function OtpBoxes({
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   const setDigit = (index: number, digit: string) => {
-    const digits = value.padEnd(6, ' ').split('');
+    // Spaces keep empty slots in place, so correcting an earlier digit never
+    // shifts the digits after it. The caller strips them before sending.
+    const digits = value.slice(0, 6).split('');
+    while (digits.length < 6) digits.push(' ');
     digits[index] = digit || ' ';
-    onChange(digits.join('').replace(/\s/g, '').slice(0, 6));
+    onChange(digits.join(''));
   };
 
   const handleChange = (index: number, raw: string) => {

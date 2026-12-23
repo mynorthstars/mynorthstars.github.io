@@ -222,14 +222,18 @@ export default function AdminUsers() {
     setError('');
     adminFetch('/users')
       .then((res) => {
-        if (res.status === 401 || res.status === 403) {
-          router.replace('/admin/login/');
+        // A 401 is handled globally (session expired → login). A 403 means the
+        // session is valid but lacks users.view – never log the user out.
+        if (res.status === 401) return null;
+        if (res.status === 403) {
+          setError(t('forbidden'));
           return null;
         }
         return res.json();
       })
       .then((data) => {
-        if (data) setUsers(data.users || []);
+        if (!data) return;
+        setUsers(data.users || []);
       })
       .catch(() => setError(t('error')))
       .finally(() => setLoading(false));
@@ -363,14 +367,16 @@ export default function AdminUsers() {
   };
 
   const saveEditUser = async (u: AdminUser) => {
+    // The API refuses a business change on your own row and for anyone who is
+    // not a Supreme Leader, so the field is only sent when it actually changes.
+    const body: Record<string, unknown> = { name: editName, alias_email: editAlias };
+    if (isSupreme && editBusiness !== (u.business || 'group')) {
+      body.business = editBusiness;
+    }
     const ok = await runAction(u.id, () =>
       adminFetch('/users/' + encodeURIComponent(u.id), {
         method: 'PUT',
-        body: JSON.stringify({
-          name: editName,
-          alias_email: editAlias,
-          business: editBusiness
-        })
+        body: JSON.stringify(body)
       })
     );
     if (!ok) return;

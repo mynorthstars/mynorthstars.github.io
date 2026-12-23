@@ -69,8 +69,8 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 | POST | `/admin/share` | `products.view` (intent links; publishes when configured) |
 | GET / POST | `/admin/discounts` | `discounts.view` / `discounts.manage` |
 | PUT / DELETE | `/admin/discounts/:id` | `discounts.manage` (delete = deactivate) |
-| GET / POST | `/admin/social/posts` | `products.view` (queue) |
-| POST / DELETE | `/admin/social/posts/:id(/publish)` | `products.view` (publish now / cancel) |
+| GET / POST | `/admin/social/posts` | `products.view` (queue) / `settings.manage` (compose) |
+| POST / DELETE | `/admin/social/posts/:id(/publish)` | `settings.manage` (publish now / cancel) |
 | GET / PUT | `/admin/settings` | `settings.manage` |
 | POST | `/admin/settings/test-deploy` | `settings.manage` |
 
@@ -119,13 +119,13 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 | GET | `/admin/analytics/reconciliation` | `reports.view` |
 | GET | `/admin/analytics/payouts` | `reports.view` |
 | POST | `/admin/analytics/report` | `analytics.report` |
-| GET | `/admin/stats` | session |
-| GET | `/admin/stats/revenue` | session |
+| GET | `/admin/stats` | `reports.view` (business-unit scoped) |
+| GET | `/admin/stats/revenue` | `reports.view` |
 | GET | `/admin/reports` | `reports.view` |
 | POST | `/admin/reports/run` | `reports.run` |
-| GET / PUT | `/admin/reports/settings` | `reports.settings` |
+| GET / PUT | `/admin/reports/settings` | `reports.view` / `reports.settings` |
 | DELETE | `/admin/reports/:date` | `reports.delete` |
-| GET | `/admin/health` | session |
+| GET | `/admin/health` | `settings.manage` |
 
 ## Admin – users, permissions, sessions & audit
 
@@ -165,6 +165,12 @@ permission, call management `chat.calls_manage`.
 | POST | `/admin/staff/call-rooms/:id/peers` | Join the mesh |
 | PUT | `/admin/staff/call-rooms/:id/peers/:peerId` | Answer a peer offer |
 | POST | `/admin/staff/call-rooms/:id/peers/:peerId/ice` | Peer ICE candidates |
+| GET | `/admin/rtc/ice` | `chat.use` (STUN + short-lived TURN credentials) |
+
+> Every `/admin/staff/*` route requires `chat.use` on top of the permission
+> listed above; creating a thread additionally needs `chat.create_direct`,
+> `chat.create_department`, `chat.create_guidance` or `chat.reply_inquiry`
+> depending on its type.
 
 ## Auth levels
 

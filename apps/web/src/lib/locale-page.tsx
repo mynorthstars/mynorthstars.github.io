@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
+import { jsonLdHtml } from './json-ld';
 import { PAGES, isPageKey, pageJsonLd, pageMetadata } from './pages';
 import { PAGE_COMPONENTS } from './page-experiences';
 
@@ -33,7 +34,7 @@ export function createLocalePage(locale: 'en' | 'ms') {
       <>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
         />
         <Component locale={locale} />
       </>

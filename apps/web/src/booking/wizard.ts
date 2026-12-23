@@ -473,12 +473,19 @@ export function parseDraft(
   const step = Number(data.step);
   const guestsIndex = Number(data.guestsIndex);
   const addons = (data.addons ?? {}) as Partial<Record<AddonId, boolean>>;
+  const date = typeof data.date === 'string' && isIsoDate(data.date) ? data.date : '';
+  // A draft without a valid date cannot be on a later step: a foreign/stale
+  // draft (the key is shared with the legacy site) must not open step 3/4 with
+  // an impossible date and a price computed from it.
+  const restoredStep = ([1, 2, 3, 4] as const).includes(step as WizardStep)
+    ? (step as WizardStep)
+    : 1;
 
   return {
     ...base,
     packageId,
-    step: ([1, 2, 3, 4] as const).includes(step as WizardStep) ? (step as WizardStep) : 1,
-    date: typeof data.date === 'string' ? data.date : '',
+    step: date ? restoredStep : 1,
+    date,
     guestsIndex: Number.isInteger(guestsIndex) && GUEST_OPTIONS[guestsIndex] ? guestsIndex : 0,
     notes: typeof data.notes === 'string' ? data.notes : '',
     name: typeof data.name === 'string' ? data.name : '',

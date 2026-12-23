@@ -47,6 +47,7 @@ const TR = {
     paid: 'طلبات مدفوعة',
     stockValue: 'قيمة المخزون',
     stockUnits: 'وحدات في المخزون',
+    refresh: 'تحديث',
     lowStock: 'مخزون منخفض',
     pending: 'المعلّق',
     pendingReturns: 'مرتجعات مفتوحة',
@@ -129,6 +130,7 @@ const TR = {
     paid: 'Paid orders',
     stockValue: 'Stock value',
     stockUnits: 'Units in stock',
+    refresh: 'Refresh',
     lowStock: 'Low stock',
     pending: 'Pending',
     pendingReturns: 'Open returns',
@@ -486,6 +488,7 @@ export default function AdminEcommerce() {
             </select>
             <button
               onClick={() => load(days)}
+              aria-label={t('refresh')}
               className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -640,7 +643,8 @@ export default function AdminEcommerce() {
                   {t('stockValue')}
                 </h3>
                 <p className="font-display text-2xl font-black text-ocean-800" dir="ltr">
-                  {(data.stock.value / 100).toLocaleString()} {t('currency')}
+                  {/* unit_cost is stored in ringgit, so this sum is already MYR. */}
+                  {Number(data.stock.value || 0).toLocaleString()} {t('currency')}
                 </p>
                 <p className="mt-1 text-xs text-ocean-500">
                   {t('stockUnits')}: <span dir="ltr">{data.stock.units}</span>

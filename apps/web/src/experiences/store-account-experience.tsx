@@ -20,6 +20,7 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [accountEmail, setAccountEmail] = useState('');
   const [orders, setOrders] = useState<AccountOrder[]>([]);
@@ -41,9 +42,15 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || !email) return;
     setSent(false);
-    const ok = await requestMagicLink(email);
-    setSent(ok);
+    setBusy(true);
+    try {
+      const ok = await requestMagicLink(email);
+      setSent(ok);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const statusLabel = (order: AccountOrder) =>
@@ -85,10 +92,16 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
             />
             <button
               type="submit"
-              className="w-full rounded-full bg-emerald-600 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700"
+              disabled={busy}
+              className="w-full rounded-full bg-emerald-600 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               {t('إرسال الرابط')}
             </button>
+            {sent && (
+              <p role="status" className="text-sm font-bold text-emerald-700">
+                {t('تم إرسال الرابط إذا كان البريد مسجلًا.')}
+              </p>
+            )}
           </form>
         </div>
       ) : null}
@@ -114,12 +127,13 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
             />
             <button
               type="submit"
-              className="w-full rounded-full bg-emerald-600 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700"
+              disabled={busy}
+              className="w-full rounded-full bg-emerald-600 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               {t('إرسال الرابط')}
             </button>
             {sent && (
-              <p className="text-sm font-bold text-emerald-700">
+              <p role="status" className="text-sm font-bold text-emerald-700">
                 {t('تم إرسال الرابط إذا كان البريد مسجلًا.')}
               </p>
             )}

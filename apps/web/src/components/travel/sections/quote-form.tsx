@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { translate, type Locale } from '@northstars/i18n';
 
 import { WHATSAPP } from '@/catalogue';
+import { STORE_API } from '@/lib/store-api';
 
 const DESTINATIONS = [
   'كوالالمبور',
@@ -81,7 +82,6 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       dest: destination,
       notes: notes.trim(),
       marketing,
-      at: new Date().toISOString(),
       source: 'quote-form'
     };
     const ar = locale === 'ar';
@@ -114,7 +114,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
     const waWindow = window.open('about:blank', '_blank');
     try {
       // Best effort – the legacy behaviour always continues to WhatsApp
-      await fetch('/api/lead', {
+      await fetch(STORE_API + '/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

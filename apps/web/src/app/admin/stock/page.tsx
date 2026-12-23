@@ -173,6 +173,7 @@ export default function AdminStock() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const canWrite = can(user, 'stock.create') || can(user, 'stock.update');
+  const canAdjust = can(user, 'stock.adjust');
   const canDelete = can(user, 'stock.delete');
 
   const loadAll = () => {
@@ -355,7 +356,12 @@ export default function AdminStock() {
   };
 
   const handleExport = () => {
-    const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    // Neutralise spreadsheet formulas in exported text cells.
+    const esc = (v: unknown) => {
+      const text = String(v == null ? '' : v);
+      const safe = /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
     const rows = [
       [
         'id',
@@ -758,12 +764,14 @@ export default function AdminStock() {
                             </div>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                onClick={() => startAdjust(item.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
-                              >
-                                <Edit className="h-3.5 w-3.5" aria-hidden="true" /> {t('adjust')}
-                              </button>
+                              {canAdjust && (
+                                <button
+                                  onClick={() => startAdjust(item.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                >
+                                  <Edit className="h-3.5 w-3.5" aria-hidden="true" /> {t('adjust')}
+                                </button>
+                              )}
                               {canWrite && (
                                 <button
                                   onClick={() => startEdit(item)}

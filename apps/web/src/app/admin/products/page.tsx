@@ -610,12 +610,17 @@ export default function AdminProducts() {
     setDiscountBusy(true);
     setError('');
     try {
+      // The API stores a fixed discount in cents and a percent as 1–100.
+      const valueCents =
+        newKind === 'fixed'
+          ? Math.round((parseFloat(newValue) || 0) * 100)
+          : parseInt(newValue, 10);
       const res = await adminFetch('/discounts', {
         method: 'POST',
         body: JSON.stringify({
           code: newCode,
           kind: newKind,
-          value: parseInt(newValue, 10),
+          value: valueCents,
           maxUses: newMaxUses === '' ? null : parseInt(newMaxUses, 10)
         })
       });
@@ -1398,6 +1403,7 @@ export default function AdminProducts() {
                                 {canUpdate && (
                                   <button
                                     onClick={() => startVariant(p.id, v)}
+                                    aria-label={t('edit') + ' ' + v.id}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                                   >
                                     <Edit className="h-3.5 w-3.5" aria-hidden="true" />

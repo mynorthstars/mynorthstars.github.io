@@ -13,22 +13,29 @@ export function StoreNewsletter({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const [email, setEmail] = useState('');
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || !email) return;
     setBusy(true);
+    setFailed(false);
     try {
-      await fetch(STORE_API + '/api/store/newsletter', {
+      const res = await fetch(STORE_API + '/api/store/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, locale })
       });
+      // fetch resolves on 4xx/5xx too – only a real 2xx means it was stored.
+      if (!res.ok) {
+        setFailed(true);
+        return;
+      }
       setDone(true);
       setEmail('');
     } catch {
-      /* the store page stays usable offline */
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -50,6 +57,8 @@ export function StoreNewsletter({ locale }: { locale: Locale }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('بريدكم الإلكتروني')}
+            aria-label={t('بريدكم الإلكتروني')}
+            aria-invalid={failed || undefined}
             dir="ltr"
             className="flex-1 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
           />
@@ -62,6 +71,11 @@ export function StoreNewsletter({ locale }: { locale: Locale }) {
           </button>
         </form>
       )}
+      {failed ? (
+        <p role="alert" className="mt-2 text-sm font-bold text-red-600">
+          {t('تعذّر إتمام الاشتراك، يرجى المحاولة مرة أخرى.')}
+        </p>
+      ) : null}
     </section>
   );
 }

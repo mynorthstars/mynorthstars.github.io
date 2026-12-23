@@ -105,6 +105,8 @@ const TR = {
     refundStripe: 'استرداد عبر Stripe',
     refunding: 'جاري الاسترداد...',
     refundConfirm: 'سيتم استرداد المبلغ المدفوع لهذا الطلب عبر Stripe. لا يمكن التراجع. متابعة؟',
+    bulkStatusConfirm: 'هل تريد تغيير حالة الطلبات المحددة؟',
+    cancelSelectedConfirm: 'سيتم إلغاء الطلبات المحددة. متابعة؟',
     refundDone: 'تم الاسترداد',
     refundFailed: 'تعذّر الاسترداد',
     refundId: 'معرّف الاسترداد',
@@ -225,6 +227,8 @@ const TR = {
     refunding: 'Refunding...',
     refundConfirm:
       'The paid amount for this order will be refunded via Stripe. This cannot be undone. Continue?',
+    bulkStatusConfirm: 'Change the status of the selected orders?',
+    cancelSelectedConfirm: 'The selected orders will be cancelled. Continue?',
     refundDone: 'Refund issued',
     refundFailed: 'Refund failed',
     refundId: 'Refund ID',
@@ -336,6 +340,23 @@ interface Shipment {
   status: string;
   shippedAt?: string | null;
   deliveredAt?: string | null;
+}
+
+/**
+ * D1 returns 'YYYY-MM-DD HH:MM:SS' in UTC with no zone marker; JS would read
+ * that as local time. Anything that already has a T/zone is left alone.
+ */
+function parseAdminDate(value?: string | null): Date | null {
+  if (!value) return null;
+  const text = String(value);
+  const iso = text.includes('T') ? text : text.replace(' ', 'T') + 'Z';
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatAdminDate(value?: string | null, locale = 'en-US'): string {
+  const date = parseAdminDate(value);
+  return date ? date.toLocaleString(locale) : '-';
 }
 
 interface ReturnRecord {
@@ -531,9 +552,24 @@ export default function AdminOrders() {
 
   const applyBulkStatus = async () => {
     if (!selectedRefs.size) return;
+    const refs = Array.from(selectedRefs);
+    const statusLabel =
+      bulkStatus === 'cancelled'
+        ? t('cancelled')
+        : bulkStatus === 'fulfilled'
+          ? t('fulfilled')
+          : t('paid');
+    const confirmed = window.confirm(
+      (bulkStatus === 'cancelled' ? t('cancelSelectedConfirm') : t('bulkStatusConfirm')) +
+        ' (' +
+        refs.length +
+        ' · ' +
+        statusLabel +
+        ')'
+    );
+    if (!confirmed) return;
     setBulkBusy(true);
     setError('');
-    const refs = Array.from(selectedRefs);
     const results = await Promise.all(
       refs.map((ref) =>
         adminFetch('/orders/' + encodeURIComponent(ref) + '/status', {
@@ -543,9 +579,11 @@ export default function AdminOrders() {
       )
     );
     if (results.some((ok) => !ok)) setError(t('error'));
+    // Only the rows whose request succeeded may show the new status.
+    const updated = new Set(refs.filter((_, index) => results[index]));
     setRows((prev) =>
       prev.map((r) =>
-        r.type === 'order' && r.order && selectedRefs.has(r.order.ref)
+        r.type === 'order' && r.order && updated.has(r.order.ref)
           ? { ...r, order: { ...r.order, status: bulkStatus } }
           : r
       )
@@ -592,10 +630,14 @@ export default function AdminOrders() {
         setError(data.error || t('error'));
         return;
       }
-      setSelected(data.order);
+      // The status endpoint returns only the summary record: merge it so the
+      // dialog keeps its items, shipments and store-source panel.
+      setSelected((current) => (current ? { ...current, ...data.order } : current));
       setRows((prev) =>
         prev.map((r) =>
-          r.type === 'order' && r.order?.ref === data.order.ref ? { ...r, order: data.order } : r
+          r.type === 'order' && r.order?.ref === data.order.ref
+            ? { ...r, order: { ...r.order, ...data.order } }
+            : r
         )
       );
       setSavedFlash(true);
@@ -643,13 +685,10 @@ export default function AdminOrders() {
         setRefundFlash(data.error === 'already_refunded' ? t('refundDone') : t('refundFailed'));
         return;
       }
-      setSelected(data.order);
+      // Re-read the full order (items/shipments/source) instead of replacing the
+      // dialog state with the refund summary.
+      await refreshOrder(selected.ref);
       setDraftStatus('refunded');
-      setRows((prev) =>
-        prev.map((r) =>
-          r.type === 'order' && r.order?.ref === data.order.ref ? { ...r, order: data.order } : r
-        )
-      );
       setRefundFlash(t('refundDone') + ' · ' + (data.refund?.id || ''));
     } catch {
       setRefundFlash(t('refundFailed'));
@@ -881,16 +920,24 @@ export default function AdminOrders() {
         if (source.length >= (Number(data.total) || 0)) break;
       }
     }
-    const esc = (v: unknown) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    // Spreadsheet formula injection: a lead/user value starting with = + - @
+    // (or a control char) is prefixed with an apostrophe so Excel/Sheets keep
+    // it as text instead of executing it.
+    const esc = (v: unknown) => {
+      const text = String(v == null ? '' : v);
+      const safe = /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
     const rowsCsv = [
-      ['type', 'ref_or_name', 'amount_or_phone', 'email', 'detail', 'status', 'date']
+      ['type', 'ref_or_name', 'amount_myr', 'phone', 'email', 'detail', 'status', 'date']
     ];
     source.forEach((r) => {
       if (r.type === 'order') {
         rowsCsv.push([
           'order',
           r.order?.ref || '',
-          String(r.order?.amount ?? 0),
+          ((Number(r.order?.amount) || 0) / 100).toFixed(2),
+          '',
           r.order?.email || '',
           r.order?.currency || '',
           r.order?.status || 'paid',
@@ -900,6 +947,7 @@ export default function AdminOrders() {
         rowsCsv.push([
           'lead',
           r.lead?.name || '',
+          '',
           r.lead?.phone || '',
           r.lead?.email || '',
           r.lead?.dest || '',
@@ -1108,7 +1156,6 @@ export default function AdminOrders() {
               <option value="paid">{t('paid')}</option>
               <option value="fulfilled">{t('fulfilled')}</option>
               <option value="cancelled">{t('cancelled')}</option>
-              <option value="refunded">{t('refunded')}</option>
             </select>
             <button
               onClick={applyBulkStatus}
@@ -1231,9 +1278,7 @@ export default function AdminOrders() {
                         {r.order?.email || r.lead?.email || '-'}
                       </td>
                       <td className="px-4 py-3 text-ocean-700" dir="ltr">
-                        {r.at
-                          ? new Date(r.at).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-US')
-                          : '-'}
+                        {r.at ? formatAdminDate(r.at, lang === 'ar' ? 'ar-SA' : 'en-US') : '-'}
                       </td>
                       <td className="px-4 py-3">
                         <AdminBadge tone={r.type === 'order' ? 'emerald' : 'gold'}>
@@ -1454,7 +1499,7 @@ export default function AdminOrders() {
                   <p className="text-xs font-bold text-ocean-400">{t('date')}</p>
                   <p className="text-ocean-700" dir="ltr">
                     {selected.at
-                      ? new Date(selected.at).toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-US')
+                      ? formatAdminDate(selected.at, lang === 'ar' ? 'ar-SA' : 'en-US')
                       : '-'}
                   </p>
                 </div>
@@ -1542,9 +1587,7 @@ export default function AdminOrders() {
                       {t('updatedAt')} – {t('updatedBy')} {selected.updated_by || '-'}
                     </p>
                     <p className="text-ocean-700 text-xs" dir="ltr">
-                      {new Date(selected.updated_at).toLocaleString(
-                        lang === 'ar' ? 'ar-SA' : 'en-US'
-                      )}
+                      {formatAdminDate(selected.updated_at, lang === 'ar' ? 'ar-SA' : 'en-US')}
                     </p>
                   </div>
                 )}
@@ -1557,9 +1600,7 @@ export default function AdminOrders() {
                       <p className="text-xs text-gold-700" dir="ltr">
                         {(selected.refund_amount / 100).toLocaleString()}{' '}
                         {(selected.currency || 'myr').toUpperCase()}
-                        {selected.refunded_at
-                          ? ' · ' + new Date(selected.refunded_at).toLocaleString()
-                          : ''}
+                        {selected.refunded_at ? ' · ' + formatAdminDate(selected.refunded_at) : ''}
                       </p>
                     ) : null}
                   </div>
@@ -1670,7 +1711,6 @@ export default function AdminOrders() {
                   <option value="paid">{t('paid')}</option>
                   <option value="fulfilled">{t('fulfilled')}</option>
                   <option value="cancelled">{t('cancelled')}</option>
-                  <option value="refunded">{t('refunded')}</option>
                   <option value="mismatch" disabled>
                     {t('mismatch')}
                   </option>
@@ -1945,7 +1985,7 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
       <h1>NorthStar eCommerce</h1>
       <p class="muted">northstars.my · e.sales@northstars.my</p>
       <h2 style="font-size:16px;margin-top:18px">${lang === 'ar' ? 'بوليصة تجهيز / تعبئة' : 'Packing slip'} · ${esc(order.ref)}</h2>
-      <p class="muted">${esc(order.at ? new Date(order.at).toLocaleString('en-GB') : '')}</p>
+      <p class="muted">${esc(order.at ? (parseAdminDate(order.at)?.toLocaleString('en-GB') ?? '') : '')}</p>
     </div>
     <div class="qr">${qrMarkup}</div>
   </div>

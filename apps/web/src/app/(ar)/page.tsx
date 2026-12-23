@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { jsonLdHtml } from '@/lib/json-ld';
 import { pageJsonLd, pageMetadata } from '@/lib/pages';
 import { TravelExperience } from '@/experiences/travel-experience';
 
@@ -10,10 +11,7 @@ export default function HomePage() {
   const jsonLd = pageJsonLd('', 'ar');
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <Component locale="ar" />
     </>
   );

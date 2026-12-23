@@ -19,8 +19,15 @@ const EVENT = 'ns-store-cart';
 const MAX_LINES = 20;
 const MAX_QUANTITY = 10;
 
+// When localStorage is unavailable (Safari private mode, quota, policy) the
+// cart keeps working from memory for the rest of the visit instead of losing
+// the item the buyer just added.
+let storageBroken = false;
+let memoryCart: CartLine[] = [];
+
 function read(): CartLine[] {
   if (typeof window === 'undefined') return [];
+  if (storageBroken) return memoryCart;
   try {
     const raw = window.localStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : [];
@@ -35,12 +42,22 @@ function read(): CartLine[] {
         quantity: Math.min(Math.max(parseInt(line.quantity, 10) || 1, 1), MAX_QUANTITY)
       }));
   } catch {
-    return [];
+    storageBroken = true;
+    return memoryCart;
   }
 }
 
 function write(lines: CartLine[]) {
-  window.localStorage.setItem(KEY, JSON.stringify(lines));
+  // Storage can throw (quota, Safari private mode, policy). The cart must keep
+  // working in memory instead of crashing the click handler.
+  memoryCart = lines;
+  if (!storageBroken) {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(lines));
+    } catch {
+      storageBroken = true;
+    }
+  }
   window.dispatchEvent(new Event(EVENT));
 }
 
