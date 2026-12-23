@@ -355,6 +355,13 @@ confirmation links keep working.
 
 ## 4. API surface
 
+> The tables below are the **design plan** from the build. The canonical map of
+> what is actually deployed is `docs/api-map.md` (audited from the source,
+> 2026-12-23). Known deviations from the plan: discount validation happens at
+> checkout (no separate `/api/store/discount/validate`), manual stock reserve /
+> release endpoints were not needed (reservations are created by the checkout),
+> and the buyer account is the magic-link page rather than a customer entity.
+
 All admin routes live under `/api/admin/*`, require a session and a named RBAC
 permission (the existing `can()` gate). Public routes keep the CORS + CSRF rules.
 
@@ -730,3 +737,23 @@ Remaining (not implementable here or P2):
 Owner inputs to activate: a real video link, the social publisher endpoint/key, the
 exact local model id (default `onnx-community/Qwen3.5-4B-ONNX`), an optional mirror,
 and the R2 bucket for photos.
+
+---
+
+## 14. Re-audit (2026-12-23)
+
+Full pass over the Worker API, the frontend and the docs:
+
+- **API map**: 108 route entries extracted from the source and documented in
+  `docs/api-map.md` (methods + permissions).
+- **RBAC**: all 47 permission keys exist in the Worker, `docs/access-control.md`
+  and the admin permission editor – no drift.
+- **Schema**: 36 tables in `ensureSchema()`; every table is mirrored in a
+  migration file (`social_posts` was missing and is now in `007_social.sql`).
+- **Dead code**: no unreferenced components or experiences remain
+  (`buy-button.tsx` and `venturesMedia.ts` were removed when superseded;
+  `chinChaoFallbackConfig.ts` stays intentionally as the documented local-model
+  fallback config).
+- **Docs**: `agent.md` (business description, admin pages, route pointer),
+  `api-map.md`, `access-control.md`, `business-guidelines.md` and this roadmap
+  reflect the deployed state.

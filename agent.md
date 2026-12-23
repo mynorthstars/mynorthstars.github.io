@@ -21,7 +21,7 @@ Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
 independent revenue:
 
 - **NorthStar Travel** – `/` (travel agency: packages, guide, booking)
-- **NorthStar eCommerce** – `/ecommerce/` (store: soy milk and halal products)
+- **NorthStar eCommerce** – `/ecommerce/` (online store + physical storeroom: Arab grocery, the Al-Bangurama restaurant at `/restaurant/`, dropshipping) – see `docs/business-guidelines.md`
 - **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting)
 
 The group overview is `/group/`. Staff of one company do not expect revenue from the others.
@@ -195,10 +195,13 @@ OTP email login and RBAC (super_admin / admin / staff).
 | Page | Path | Description |
 |------|------|-------------|
 | Dashboard | `/admin/dashboard/` | KPI stats, recent orders, API health |
+| Assistant | `/admin/assistant/` | On-device WebGPU assistant (AR/EN/MS, voice) |
 | Login | `/admin/login/` | OTP email login with rate limiting and lockout |
 | Orders | `/admin/orders/` | Orders + leads, detail, status lifecycle, notes, search, export |
 | Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print, delete (super_admin) |
 | Stock | `/admin/stock/` | Stock CRUD, history, low-stock alerts |
+| Products | `/admin/products/` | Store catalogue, variants, photos, discounts, review moderation |
+| Store | `/admin/ecommerce/` | KPIs, funnel, reconciliation, QR, social queue, site settings |
 | Users | `/admin/users/` | Users, roles, activation, alias |
 | Audit Log | `/admin/audit/` | Admin actions with filters and pagination |
 | Sessions | `/admin/sessions/` | Active sessions, revoke |
@@ -212,12 +215,15 @@ Auth: OTP email login (Resend), 5 wrong codes → 15-minute lockout, sliding
 
 ## Worker routes
 
+> **Full route map: `docs/api-map.md`** – every endpoint (public, admin,
+> staff) with its method and permission. The list below is the short version.
+
 ### Public
 - `POST /api/stripe-webhook` – Stripe webhook, stores paid orders by booking reference + checkout session
 - `GET /api/order/:ref` / `GET /api/order/session/:id` – public payment status (paid/ref/amount/currency only)
 - `POST /api/event/:name` – anonymous funnel counter
 - `GET /api/stats` – funnel counters
-- `POST /api/lead` – quote lead (stored in KV, emailed to Travel sales)
+- `POST /api/lead` – quote lead (stored in KV, emailed to the selected business inbox)
 - `POST /api/visit` / `GET /api/visitors` – country visitor counter (no IP stored)
 - `POST /api/track` – daily funnel aggregates
 
@@ -233,8 +239,7 @@ Auth: OTP email login (Resend), 5 wrong codes → 15-minute lockout, sliding
   `PUT/DELETE /api/admin/stock/:id`, `GET /api/admin/stock/history`,
   `POST /api/admin/stock/adjust`, `GET/PUT /api/admin/alerts/low-stock`
 - Users: `GET/POST /api/admin/users`, `PUT/DELETE /api/admin/users/:id`,
-  `POST /api/admin/users/:id/send-otp`
-- Auth/sessions: `GET/PUT /api/admin/auth/me`, `POST /api/admin/auth/refresh`,
+  `POST /api/admin/users/:id/send-otp`- Auth/sessions: `GET/PUT /api/admin/auth/me`, `POST /api/admin/auth/refresh`,
   `GET/POST /api/admin/auth/backup-codes`,
   `GET /api/admin/sessions`, `DELETE /api/admin/sessions/:id`
 - Audit/security: `GET /api/admin/audit`,
