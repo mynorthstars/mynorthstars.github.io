@@ -125,8 +125,11 @@ country). Up to 4 matches become clickable capsules; clicking one sends
 
 ### Out-of-topic
 
-Unrelated questions get "علمي محدود في ذلك." (Arabic) or
-"My knowledge is limited on that." (English).
+Unrelated questions get a boundary reply: "أساعدك فقط في الباقات والسفر
+والحجوزات والمتجر الإلكتروني." (Arabic) or "I can only help with travel,
+packages, bookings and our store." (English). Store requests never get this –
+an unavailable product is answered with what is available and the store team's
+contact (see the eCommerce section).
 
 ### Navigation tags
 

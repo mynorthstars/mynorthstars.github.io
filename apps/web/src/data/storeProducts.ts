@@ -53,6 +53,14 @@ export function storeProductsPrompt(locale: 'ar' | 'en' = 'ar'): string {
   ).join('\n');
 }
 
+/** "Soy milk – 250 ml (3 RM), …" for prompt examples. */
+export function storeProductsShort(locale: 'ar' | 'en' = 'ar'): string {
+  const separator = locale === 'ar' ? '، ' : ', ';
+  return STORE_PRODUCTS.map((p) =>
+    locale === 'ar' ? `${p.name} (${p.priceMyr} RM)` : `${p.nameEn} (${p.priceMyr} RM)`
+  ).join(separator);
+}
+
 /**
  * Store products mentioned in a text. "soya"/"صويا" matches the whole soy range
  * so a vague "buy soya" still offers every size.

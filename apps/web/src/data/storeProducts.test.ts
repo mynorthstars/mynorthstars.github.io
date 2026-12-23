@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { STORE_PRODUCTS, findStoreProductsInText, storeProductsPrompt } from './storeProducts';
+import {
+  STORE_PRODUCTS,
+  findStoreProductsInText,
+  storeProductsPrompt,
+  storeProductsShort
+} from './storeProducts';
 
 describe('store products', () => {
   it('has unique ids, positive prices and Stripe links', () => {
@@ -27,5 +32,6 @@ describe('store products', () => {
     expect(storeProductsPrompt('ar')).toContain('حليب الصويا – 250 مل');
     expect(storeProductsPrompt('en')).toContain('Soy milk – 250 ml');
     expect(storeProductsPrompt('en')).not.toContain('حليب');
+    expect(storeProductsShort('en')).toContain('Soy milk – 250 ml (3 RM)');
   });
 });
