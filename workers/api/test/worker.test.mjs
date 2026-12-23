@@ -2081,6 +2081,15 @@ test('a product photo is uploaded to R2 and served from /api/media', async () =>
     },
     async delete(key) {
       stored.delete(key);
+    },
+    async list() {
+      return {
+        objects: [...stored.entries()].map(([key, hit]) => ({
+          key,
+          size: hit.value.byteLength || 0
+        })),
+        truncated: false
+      };
     }
   };
   const db = superAdminD1((sql) => {
@@ -2140,6 +2149,50 @@ test('an upload with fake image bytes is rejected', async () => {
   );
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, 'invalid_image_content');
+});
+
+test('media usage is tracked and uploads stop at the storage limit', async () => {
+  const r2 = {
+    async put() {
+      throw new Error('must not store');
+    },
+    async list() {
+      return {
+        objects: [{ key: 'big.bin', size: 10 * 1024 * 1024 * 1024 }],
+        truncated: false
+      };
+    }
+  };
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM products WHERE id = ?')) return { id: 'soya' };
+    if (s.startsWith('SELECT COUNT(*) AS c FROM product_images')) return { c: 0 };
+    return undefined;
+  });
+  const formData = new FormData();
+  formData.append(
+    'file',
+    new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {
+      type: 'image/png'
+    }),
+    'photo.png'
+  );
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db, STORE_MEDIA: r2 }
+  });
+  const usage = await dispatch(makeRequest('/api/admin/media/usage', { headers: AUTH_HEADER }));
+  const usageData = await usage.json();
+  assert.equal(usageData.configured, true);
+  assert.ok(usageData.percent > 99);
+  const response = await dispatch(
+    makeRequest('/api/admin/products/soya/images', {
+      method: 'POST',
+      headers: AUTH_HEADER,
+      formData
+    })
+  );
+  assert.equal(response.status, 507);
+  assert.equal((await response.json()).error, 'storage_limit');
 });
 
 test('analytics ids are extracted from pasted snippets and published', async () => {

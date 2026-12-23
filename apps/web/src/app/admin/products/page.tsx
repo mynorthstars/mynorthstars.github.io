@@ -91,6 +91,8 @@ const TR = {
     deleteImageConfirm: 'حذف هذه الصورة؟',
     imageCompressFailed: 'تعذّر ضغط الصورة – جرّبوا صورة أخرى.',
     imageTooLarge: 'الصورة كبيرة جدًا حتى بعد الضغط.',
+    storageFull: 'امتلأت مساحة الصور – احذفوا صورًا قديمة.',
+    tooManyImages: 'الحد ٨ صور لكل منتج.',
     exportCsv: 'تصدير CSV',
     importCsv: 'استيراد CSV',
     importHint:
@@ -183,6 +185,8 @@ const TR = {
     deleteImageConfirm: 'Delete this image?',
     imageCompressFailed: 'The image could not be compressed – try another one.',
     imageTooLarge: 'The image is too large even after compression.',
+    storageFull: 'Image storage is full – delete some old photos.',
+    tooManyImages: 'At most 8 images per product.',
     exportCsv: 'Export CSV',
     importCsv: 'Import CSV',
     importHint:
@@ -705,7 +709,11 @@ export default function AdminProducts() {
           setError(
             data.error === 'media_not_configured'
               ? t('mediaNotConfigured')
-              : data.error || t('error')
+              : data.error === 'storage_limit'
+                ? t('storageFull')
+                : data.error === 'too_many_images'
+                  ? t('tooManyImages')
+                  : data.error || t('error')
           );
           break;
         }

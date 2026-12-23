@@ -73,6 +73,11 @@ const TR = {
     qrTitle: 'رمز QR',
     qrHint: 'الصقوا أي رابط (صفحة، منتج، فيديو) لتوليد رمز QR للطباعة أو وسائل التواصل.',
     qrDownload: 'تنزيل SVG',
+    mediaTitle: 'مساحة الصور (R2)',
+    mediaObjects: 'الصور',
+    mediaNotConfigured: 'لم تُفعّل مساحة R2 بعد.',
+    mediaWarning: 'اقتربتم من الحد – احذفوا صورًا قديمة أو اضبطوا الحد من الإعدادات.',
+    mediaLimit: 'الحد',
     settingsTitle: 'إعدادات الموقع',
     settingsHint:
       'الصقوا كود GA4 أو معرّفه، وكود بكسل ميتا أو معرّفه، ورابط Deploy Hook لإعادة نشر المتجر تلقائيًا بعد تعديل المنتجات. تُقبل الشيفرة الكاملة أو المعرّف فقط.',
@@ -150,6 +155,12 @@ const TR = {
     qrTitle: 'QR code',
     qrHint: 'Paste any URL (page, product, video) to get a printable QR code for social media.',
     qrDownload: 'Download SVG',
+    mediaTitle: 'Image storage (R2)',
+    mediaObjects: 'Images',
+    mediaNotConfigured: 'R2 storage is not enabled yet.',
+    mediaWarning:
+      'You are close to the limit – delete old photos or adjust the limit in the settings.',
+    mediaLimit: 'Limit',
     settingsTitle: 'Site settings',
     settingsHint:
       'Paste the GA4 snippet or id, the Meta pixel snippet or id, and the deploy hook that rebuilds the store after product edits. The full snippet or just the id is accepted.',
@@ -223,6 +234,14 @@ interface Payouts {
   rows?: PayoutRow[];
 }
 
+interface MediaUsage {
+  configured: boolean;
+  usedBytes: number;
+  objects: number;
+  limitBytes: number;
+  percent: number;
+}
+
 const ISSUE_LABELS: Record<string, { ar: string; en: string }> = {
   paid_in_stripe_not_locally: {
     ar: 'مدفوع في Stripe غير مسجل محليًا',
@@ -248,6 +267,7 @@ export default function AdminEcommerce() {
   const [reconBusy, setReconBusy] = useState(false);
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutsBusy, setPayoutsBusy] = useState(false);
+  const [mediaUsage, setMediaUsage] = useState<MediaUsage | null>(null);
   const [qrUrl, setQrUrl] = useState('https://northstars.my/ecommerce/');
   const [ga4Input, setGa4Input] = useState('');
   const [metaInput, setMetaInput] = useState('');
@@ -288,6 +308,17 @@ export default function AdminEcommerce() {
     if (!user) return;
     load(days);
   }, [user, days]);
+
+  // R2 storage usage (kept well under the 10 GB free tier).
+  useEffect(() => {
+    if (!user || !can(user, 'products.view')) return;
+    adminFetch('/media/usage')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setMediaUsage(data);
+      })
+      .catch(() => {});
+  }, [user]);
 
   // Site settings (analytics ids, deploy hook, media base) – only for holders.
   const canSettings = can(user, 'settings.manage');
@@ -928,6 +959,42 @@ export default function AdminEcommerce() {
                 </div>
               </div>
             )}
+
+            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
+                {t('mediaTitle')}
+              </h3>
+              {mediaUsage && mediaUsage.configured ? (
+                <>
+                  <div className="mb-2 h-3 overflow-hidden rounded-full bg-sand-100">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        mediaUsage.percent >= 90
+                          ? 'bg-red-500'
+                          : mediaUsage.percent >= 70
+                            ? 'bg-gold-500'
+                            : 'bg-emerald-500'
+                      }`}
+                      style={{ width: Math.min(mediaUsage.percent, 100) + '%' }}
+                    />
+                  </div>
+                  <p className="text-sm font-bold text-ocean-700" dir="ltr">
+                    {(mediaUsage.usedBytes / (1024 * 1024 * 1024)).toFixed(2)} GB /{' '}
+                    {(mediaUsage.limitBytes / (1024 * 1024 * 1024)).toFixed(0)} GB ·{' '}
+                    {mediaUsage.percent}%
+                  </p>
+                  <p className="mt-1 text-xs text-ocean-400">
+                    {t('mediaObjects')}: <span dir="ltr">{mediaUsage.objects}</span> ·{' '}
+                    {t('mediaLimit')}: <span dir="ltr">10 GB</span>
+                  </p>
+                  {mediaUsage.percent >= 80 && (
+                    <p className="mt-2 text-xs font-bold text-gold-600">{t('mediaWarning')}</p>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-ocean-400">{t('mediaNotConfigured')}</p>
+              )}
+            </div>
 
             <SocialQueue lang={lang} />
           </>

@@ -41,10 +41,19 @@ camera file never leaves the device: longest side ≤ 1600 px, WebP (JPEG when
 the browser cannot encode WebP), quality 0.82, and the Worker rejects anything
 that is not a real JPEG/PNG/WebP or is over 2 MB. No extra package is needed.
 
-1. Create the media bucket once: `wrangler r2 bucket create northstar-media`,
-   then uncomment the `STORE_MEDIA` binding in `workers/api/wrangler.toml`.
-2. **Admin → Products → Upload photos** (multiple files per product).
-3. The storefront, share sheet and QR use the first photo.
+1. Enable R2 once in the Cloudflare dashboard (R2 menu → accept the terms).
+   Until then the API answers *"Please enable R2 through the Cloudflare
+   Dashboard"* and no bucket can be created.
+2. Create the media bucket: `wrangler r2 bucket create northstar-media`,
+   then uncomment the `STORE_MEDIA` binding in `workers/api/wrangler.toml` and
+   deploy the Worker.
+3. **Admin → Products → Upload photos** (multiple files per product, 8 max).
+4. The storefront, share sheet and QR use the first photo.
+
+**Storage rules (free tier = 10 GB):** the bucket total is shown on the Store
+dashboard with a usage bar; an upload is refused (`storage_limit`) when it
+would cross the limit, and each product keeps at most 8 photos. The limit can
+be lowered with the KV key `config:r2_limit_bytes`.
 
 ## 4. Pricing, stock and availability
 

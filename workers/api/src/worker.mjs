@@ -1937,8 +1937,52 @@ async function notifyCatalogueChanged(env, ctx) {
   }
 }
 
-/** Posts one queued item through the unified social publisher. */
-async function publishSocialPost(env, post) {
+/** Cloudflare R2 free tier: 10 GB-month of storage. */
+const R2_FREE_BYTES = 10 * 1024 * 1024 * 1024;
+
+/**
+ * Storage used by product media (R2). Summed from the bucket listing and
+ * cached in KV for 10 minutes; the upload/delete paths invalidate the cache.
+ * The limit can be lowered with KV config:r2_limit_bytes.
+ */
+async function mediaUsage(env, { fresh = false } = {}) {
+  if (!env.STORE_MEDIA) {
+    return { configured: false, usedBytes: 0, objects: 0, limitBytes: R2_FREE_BYTES };
+  }
+  const limitRaw = parseInt((await env.ORDERS.get('config:r2_limit_bytes')) || '', 10);
+  const limitBytes = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : R2_FREE_BYTES;
+  if (!fresh) {
+    try {
+      const cached = JSON.parse((await env.ORDERS.get('media:usage')) || 'null');
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+        return {
+          configured: true,
+          usedBytes: cached.usedBytes,
+          objects: cached.objects,
+          limitBytes
+        };
+      }
+    } catch {
+      /* recompute below */
+    }
+  }
+  let cursor;
+  let usedBytes = 0;
+  let objects = 0;
+  for (let page = 0; page < 20; page++) {
+    const listed = await env.STORE_MEDIA.list({ cursor, limit: 1000 });
+    for (const object of listed.objects || []) {
+      usedBytes += Number(object.size) || 0;
+      objects++;
+    }
+    if (listed.truncated && listed.cursor) cursor = listed.cursor;
+    else break;
+  }
+  await env.ORDERS.put('media:usage', JSON.stringify({ usedBytes, objects, at: Date.now() }));
+  return { configured: true, usedBytes, objects, limitBytes };
+}
+
+/** Posts one queued item through the unified social publisher. */async function publishSocialPost(env, post) {
   const endpoint = await env.ORDERS.get('config:social_api_endpoint');
   const apiKey = await env.ORDERS.get('config:social_api_key');
   if (!endpoint || !apiKey) return { ok: false, reason: 'social_not_configured' };
@@ -5534,6 +5578,22 @@ export default {
       }
 
       // ----- Product images (R2) -----
+      // Storage usage for the dashboard (cached 10 minutes, ?fresh=1 forces).
+      if (path === '/api/admin/media/usage' && method === 'GET') {
+        if (!can(sessionUser, 'products.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const usage = await mediaUsage(env, { fresh: url.searchParams.get('fresh') === '1' });
+        return json(
+          {
+            ...usage,
+            percent: usage.limitBytes
+              ? Math.round((usage.usedBytes / usage.limitBytes) * 1000) / 10
+              : 0
+          },
+          200,
+          corsHeaders
+        );
+      }
+
       const productImageMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images$/);
       const productImageItemMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/images\/([^/]+)$/);
 
@@ -5585,8 +5645,27 @@ export default {
         const magicOk =
           (ext === 'jpg' && isJpeg) || (ext === 'png' && isPng) || (ext === 'webp' && isWebp);
         if (!magicOk) return json({ error: 'invalid_image_content' }, 400, corsHeaders);
+
+        // Storage rules – keep the bucket well under the R2 free tier (10 GB).
+        const existingImages = await env.ADMIN_DB.prepare(
+          'SELECT COUNT(*) AS c FROM product_images WHERE product_id = ?'
+        )
+          .bind(productId)
+          .first();
+        if (existingImages && Number(existingImages.c) >= 8) {
+          return json({ error: 'too_many_images' }, 400, corsHeaders);
+        }
+        const usage = await mediaUsage(env);
+        if (usage.configured && usage.usedBytes + buffer.byteLength > usage.limitBytes) {
+          return json(
+            { error: 'storage_limit', usedBytes: usage.usedBytes, limitBytes: usage.limitBytes },
+            507,
+            corsHeaders
+          );
+        }
         const key = 'products/' + productId + '-' + crypto.randomUUID().slice(0, 8) + '.' + ext;
         await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
+        await env.ORDERS.delete('media:usage'); // the cached total changed
         const mediaBase = (
           (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
         ).replace(/\/+$/, '');
@@ -5624,6 +5703,7 @@ export default {
         if (image.storage_key && env.STORE_MEDIA) {
           try {
             await env.STORE_MEDIA.delete(image.storage_key);
+            await env.ORDERS.delete('media:usage');
           } catch {
             /* R2 deletion is best effort – the row is removed anyway */
           }

@@ -200,6 +200,7 @@ Last updated: 2026-12-23
 ## 🔴 Critical path (next steps for owner)
 
 1. ~~Verify the destination addresses for email delivery~~ – done 2026-12-23.
-2. Create scoped API token: Zone → Analytics → Read, Account → Analytics → Read; then run `wrangler secret put CF_ANALYTICS_TOKEN`.
-3. When ready, buy the RM 10 test product (`malaysia-6:full`) via `buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p` to verify Stripe LIVE.
-4. Test Stripe SANDBOX at `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200` (Tour Package RM 4,500, card `4242 4242 4242 4242`).
+2. Enable R2 once in the Cloudflare dashboard (R2 → accept the terms), then create the `northstar-media` bucket and deploy the Worker with the `STORE_MEDIA` binding (the API refuses bucket creation until R2 is enabled – verified 2026-12-23).
+3. Create scoped API token: Zone → Analytics → Read, Account → Analytics → Read; then run `wrangler secret put CF_ANALYTICS_TOKEN`.
+4. When ready, buy the RM 10 test product (`malaysia-6:full`) via `buy.stripe.com/cNicN7eDf43H5O0gqQcjS0p` to verify Stripe LIVE.
+5. Test Stripe SANDBOX at `https://buy.stripe.com/test_28E14oaGj4IM4iH4cH0x200` (Tour Package RM 4,500, card `4242 4242 4242 4242`).
