@@ -371,6 +371,27 @@ export function depositUrlFor(pkgId: string): string | undefined {
 }
 
 /**
+ * Replace Arabic package names with their English counterparts – used when the
+ * assistant replies on a non-Arabic page so the text stays in one language.
+ */
+export function localizePackageNames(text: string, locale: string): string {
+  if (!text || locale === 'ar') return text;
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let out = text;
+  for (const pkg of PACKAGES) {
+    if (!pkg.name || !pkg.nameEn) continue;
+    // Collapse `"arabic name" (English name)` into the English name once.
+    const paired = new RegExp(
+      '"?\\s*' + escape(pkg.name) + '\\s*"?\\s*\\(\\s*' + escape(pkg.nameEn) + '\\s*\\)',
+      'g'
+    );
+    out = out.replace(paired, pkg.nameEn);
+    out = out.split(pkg.name).join(pkg.nameEn);
+  }
+  return out;
+}
+
+/**
  * Package names mentioned in a text – used to render recommendation chips.
  * Matches the Arabic name, the English name, or a distinctive part of them.
  */

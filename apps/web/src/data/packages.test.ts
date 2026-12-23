@@ -4,6 +4,7 @@ import {
   PACKAGES,
   depositFor,
   findPackagesInText,
+  localizePackageNames,
   packageById,
   packagesPrompt,
   priceLabel
@@ -31,6 +32,15 @@ describe('Chin-Chao package catalogue', () => {
     expect(depositFor(4900)).toBe(980);
     expect(depositFor(180)).toBe(40); // 36 → 40
     expect(depositFor(10)).toBe(0); // 2 → 0
+  });
+
+  it('rewrites Arabic package names on non-Arabic pages', () => {
+    const pkg = PACKAGES[0]!;
+    expect(localizePackageNames('جرب ' + pkg.name, 'en')).toBe('جرب ' + pkg.nameEn);
+    // A quoted pair collapses to the English name once.
+    expect(localizePackageNames(`"${pkg.name}" (${pkg.nameEn})`, 'en')).toBe(pkg.nameEn);
+    // Arabic pages keep the source text.
+    expect(localizePackageNames(pkg.name, 'ar')).toBe(pkg.name);
   });
 
   it('includes every package in the prompt block', () => {

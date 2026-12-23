@@ -18,6 +18,7 @@ import {
 import {
   depositUrlFor,
   findPackagesInText,
+  localizePackageNames,
   packageById,
   PACKAGES,
   paymentUrlFor,
@@ -228,14 +229,15 @@ export function ChinChaoChat() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'server_error');
       const { text: cleanText, target } = splitGoTag(data.reply || '');
+      const replyText = localizePackageNames(cleanText, routeLocale);
       // No blocking — basic conversation always works; system prompt constrains
       // the model to catalog-only packages.
-      if (cleanText || target) {
+      if (replyText || target) {
         setMessages((prev) => [
           ...prev,
           {
             role: 'assistant',
-            content: cleanText || (target ? targetLabel(target, routeLocale) : ''),
+            content: replyText || (target ? targetLabel(target, routeLocale) : ''),
             target
           }
         ]);
@@ -336,7 +338,7 @@ export function ChinChaoChat() {
             className="inline-flex items-center gap-1 rounded-full border border-gold-300 bg-gold-50 px-2.5 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
           >
             <Send className="h-3 w-3" aria-hidden="true" />
-            {pkg.name}
+            {routeLocale === 'ar' ? pkg.name : pkg.nameEn}
           </button>
         ))}
       </div>
@@ -582,7 +584,7 @@ export function ChinChaoChat() {
                         className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
                       >
                         <MessageCircle className="h-3 w-3" aria-hidden="true" />
-                        {pkg.name}
+                        {routeLocale === 'ar' ? pkg.name : pkg.nameEn}
                       </button>
                     ))}
                   </div>
