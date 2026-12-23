@@ -14,8 +14,10 @@ how to maintain it.
 - **Server:** `POST /api/chin-chao` on the Cloudflare Worker
   (`workers/api/src/worker.mjs`), using the Workers AI binding.
 
-It is a package assistant, not a general chatbot: it may only recommend
-packages and services from the catalogue in `apps/web/src/data/packages.ts`.
+It is a package and store assistant, not a general chatbot: it may only
+recommend packages and services from the catalogue in
+`apps/web/src/data/packages.ts`, and products from the store catalogue in
+`apps/web/src/data/storeProducts.ts`.
 
 ## 2. Architecture
 
@@ -23,7 +25,8 @@ packages and services from the catalogue in `apps/web/src/data/packages.ts`.
 Browser (Next.js static site)
   chin-chao-chat.tsx
     ├─ builds the system prompt        data/chinChaoPrompt.ts
-    │    ├─ catalogue                  data/packages.ts
+    │    ├─ travel catalogue           data/packages.ts
+    │    ├─ store catalogue            data/storeProducts.ts
     │    └─ navigation whitelist       data/navigationTargets.ts
     ├─ local greeting fast-path        data/chatIntents.ts
     ├─ fuzzy package matching          data/packages.ts
@@ -100,6 +103,15 @@ Arabic text. Package chips and matching capsules are localized too.
    exists.
 5. Keep it to 2–4 lines / at most 60 words.
 
+### eCommerce / store requests
+
+The store catalogue (`storeProducts.ts`) is part of the prompt: soy milk
+250 ml (3 RM), 500 ml (6 RM) and 1 litre (12 RM), each with its Stripe link.
+The bot may show a product, its price and its payment link, and tags
+`[GO:ecommerce]` when discussing the store. When the reply mentions a product,
+the UI also renders direct **Buy** chips, so the payment link stays clickable
+even if the model writes it as plain text.
+
 ### Fuzzy matching (client-side)
 
 Package mentions are matched by:
@@ -155,7 +167,8 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 | --- | --- |
 | `apps/web/src/components/chin-chao/chin-chao-chat.tsx` | Chat UI, API call, chips, capsules, payment buttons, post-processing |
 | `apps/web/src/data/chinChaoPrompt.ts` | Live system prompt, built per language |
-| `apps/web/src/data/packages.ts` | Catalogue (20 packages + 16 services), fuzzy matching, payment links, prompt lines |
+| `apps/web/src/data/packages.ts` | Travel catalogue (20 packages + 16 services), fuzzy matching, payment links, prompt lines |
+| `apps/web/src/data/storeProducts.ts` | eCommerce product catalogue, prompt lines, product matching |
 | `apps/web/src/data/navigationTargets.ts` | `[GO:<id>]` whitelist and localized labels |
 | `apps/web/src/data/chatIntents.ts` | Greeting detection, Arabic stripping |
 | `apps/web/src/data/chinChaoFallbackConfig.ts` | Static backup configuration (not used at runtime) |
@@ -167,6 +180,8 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 
 - **Add/change a package:** edit `apps/web/src/data/packages.ts` (it also feeds
   the booking catalogue via `apps/web/src/catalogue/index.ts`).
+- **Add/change a store product:** edit `apps/web/src/data/storeProducts.ts`
+  (it also feeds the eCommerce page).
 - **Change behaviour:** edit `apps/web/src/data/chinChaoPrompt.ts` (live
   prompt). Keep the Arabic and English variants aligned.
 - **Change the model:** edit the `env.AI.run(...)` call in

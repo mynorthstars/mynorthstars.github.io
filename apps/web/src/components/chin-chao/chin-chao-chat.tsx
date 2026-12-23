@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, MapPin, MessageCircle, Send, X } from 'lucide-react';
+import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-react';
 
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
 import { isGreeting, stripArabic } from '@/data/chatIntents';
+import { findStoreProductsInText } from '@/data/storeProducts';
 import {
   isExplicitNavigationRequest,
   splitGoTag,
@@ -357,6 +358,29 @@ export function ChinChaoChat() {
     );
   };
 
+  /** Direct buy buttons for store products mentioned in a reply. */
+  const renderStoreChips = (text: string, key: string) => {
+    const matches = findStoreProductsInText(text);
+    if (!matches.length) return null;
+    return (
+      <div key={key} className="mt-2 flex flex-wrap gap-1.5">
+        {matches.map((product) => (
+          <a
+            key={product.id}
+            href={product.link}
+            target="_blank"
+            rel="noopener"
+            data-testid="store-buy"
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+          >
+            <ShoppingBag className="h-3 w-3" aria-hidden="true" />
+            {routeLocale === 'ar' ? product.name : product.nameEn} · {product.priceMyr} RM
+          </a>
+        ))}
+      </div>
+    );
+  };
+
   const renderPaymentButtons = (target: NavigationTarget) => {
     // Target sectionIds for packages look like "pkg-malaysia-5"; services like "svc-services-0".
     const sectionId = target.sectionId;
@@ -514,6 +538,7 @@ export function ChinChaoChat() {
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.content}</p>
+                        {m.role === 'assistant' && renderStoreChips(m.content, 'store-' + i)}
                         {m.role === 'assistant' && renderChips(m.content, 'chips-' + i)}
                         {m.role === 'assistant' && target && (
                           <>

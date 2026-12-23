@@ -1,0 +1,69 @@
+// NorthStar eCommerce product catalogue – the single source of truth for the
+// store page and for «خادم زربيان»'s knowledge of it.
+
+export interface StoreProduct {
+  id: string;
+  /** Arabic display name. */
+  name: string;
+  /** English display name. */
+  nameEn: string;
+  priceMyr: number;
+  /** Stripe payment link. */
+  link: string;
+  summary: string;
+  summaryEn: string;
+}
+
+export const STORE_PRODUCTS: readonly StoreProduct[] = [
+  {
+    id: 'soya-250',
+    name: 'حليب الصويا – 250 مل',
+    nameEn: 'Soy milk – 250 ml',
+    priceMyr: 3,
+    link: 'https://buy.stripe.com/6oU4gBcv70RvfoAb6wcjS0K',
+    summary: 'حليب صويا طازج 100% نباتي، بدون مواد حافظة.',
+    summaryEn: 'Fresh 100% plant-based soy milk, no preservatives.'
+  },
+  {
+    id: 'soya-500',
+    name: 'حليب الصويا – 500 مل',
+    nameEn: 'Soy milk – 500 ml',
+    priceMyr: 6,
+    link: 'https://buy.stripe.com/4gM00ldzbdEhfoA2A0cjS0L',
+    summary: 'حليب صويا طازج 100% نباتي، بدون مواد حافظة.',
+    summaryEn: 'Fresh 100% plant-based soy milk, no preservatives.'
+  },
+  {
+    id: 'soya-1l',
+    name: 'حليب الصويا – 1 لتر',
+    nameEn: 'Soy milk – 1 litre',
+    priceMyr: 12,
+    link: 'https://buy.stripe.com/6oU00l7aNbw94JW8YocjS0M',
+    summary: 'حليب صويا طازج 100% نباتي، بدون مواد حافظة.',
+    summaryEn: 'Fresh 100% plant-based soy milk, no preservatives.'
+  }
+];
+
+/** One line per product for the assistant's system prompt. */
+export function storeProductsPrompt(locale: 'ar' | 'en' = 'ar'): string {
+  return STORE_PRODUCTS.map((p) =>
+    locale === 'ar'
+      ? `- ${p.name} | ${p.priceMyr} RM | ${p.link}`
+      : `- ${p.nameEn} | ${p.priceMyr} RM | ${p.link}`
+  ).join('\n');
+}
+
+/**
+ * Store products mentioned in a text. "soya"/"صويا" matches the whole soy range
+ * so a vague "buy soya" still offers every size.
+ */
+export function findStoreProductsInText(text: string): StoreProduct[] {
+  if (!text) return [];
+  const haystack = text.toLowerCase();
+  const named = STORE_PRODUCTS.filter(
+    (p) =>
+      haystack.includes(p.name.toLowerCase()) || haystack.includes(p.nameEn.toLowerCase())
+  );
+  if (named.length) return named;
+  return /(soya|soy|صويا)/i.test(text) ? [...STORE_PRODUCTS] : [];
+}

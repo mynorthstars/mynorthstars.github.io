@@ -15,29 +15,12 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
+import { STORE_PRODUCTS } from '@/data/storeProducts';
 
 import { BuyButton } from './buy-button';
 
 const WHATSAPP = 'https://wa.me/601157829925';
 const ECOMMERCE_EMAILS = EMAILS.ecommerce;
-
-const PRODUCTS = [
-  {
-    name: 'حليب الصويا – 250 مل',
-    price: '3',
-    link: 'https://buy.stripe.com/6oU4gBcv70RvfoAb6wcjS0K'
-  },
-  {
-    name: 'حليب الصويا – 500 مل',
-    price: '6',
-    link: 'https://buy.stripe.com/4gM00ldzbdEhfoA2A0cjS0L'
-  },
-  {
-    name: 'حليب الصويا – 1 لتر',
-    price: '12',
-    link: 'https://buy.stripe.com/6oU00l7aNbw94JW8YocjS0M'
-  }
-];
 
 const IDEAS = [
   { name: 'حليب الصويا بالنكهات', note: 'شوكولاتة · تمر · ماتشا', icon: Milk },
@@ -93,7 +76,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 {t('منتجاتنا')}
               </h2>
               <div className="grid gap-5 md:grid-cols-3">
-                {PRODUCTS.map((product) => (
+                {STORE_PRODUCTS.map((product) => (
                   <div
                     key={product.name}
                     className="flex flex-col rounded-2xl border border-emerald-100 p-6"
@@ -107,11 +90,11 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                       </h3>
                     </div>
                     <p className="mb-4 text-sm leading-relaxed text-ocean-500">
-                      {t('حليب صويا طازج 100% نباتي، بدون مواد حافظة.')}
+                      {t(product.summary)}
                     </p>
                     <div className="mt-auto flex items-center justify-between gap-3">
                       <div className="font-display text-2xl font-black text-emerald-600">
-                        {product.price} <span className="text-sm font-bold">{t('ر.م')}</span>
+                        {product.priceMyr} <span className="text-sm font-bold">{t('ر.م')}</span>
                       </div>
                       <BuyButton link={product.link} label={t('اشتر الآن')} />
                     </div>
