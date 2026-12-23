@@ -1,5 +1,9 @@
 # NorthStars Group – Architecture Audit & Migration Recommendation
 
+> **Historical record.** This was the pre-migration proposal; it has been
+> implemented and superseded. The legacy static site is retired. Current state:
+> `README.md`, `agent.md`, `docs/access-control.md`.
+
 Status: **Proposal – for owner approval before implementation**
 Date: 2025-12-21 · Author: Lead Software Architect (AI-assisted)
 Scope: entire `northstars.my` repository, Cloudflare/GitHub infrastructure, and the

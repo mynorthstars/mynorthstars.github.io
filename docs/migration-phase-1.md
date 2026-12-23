@@ -1,5 +1,8 @@
 # Migration Phase 1 – Monorepo foundation & Worker baseline
 
+> **Historical record.** The migration is complete and the legacy static site is
+> retired. Current state: `README.md`, `agent.md`, `docs/access-control.md`.
+
 Status: **Completed on `migration/nextjs`** (local branch, not pushed)
 Date: 2025-12-21
 

@@ -1,5 +1,9 @@
 # Migration Handoff – read this first in a new session
 
+> **Historical record.** This document captures the migration session. The legacy
+> static site has since been retired. For current state read `README.md`,
+> `agent.md` and `docs/access-control.md`.
+
 Last updated: end of the long migration session · Repository: `mynorthstars/mynorthstars.github.io`
 Working folder: `C:\Users\fucha\Desktop\Maryam\NorthStars_Website`
 

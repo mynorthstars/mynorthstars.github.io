@@ -1,5 +1,9 @@
 # NorthStars System Audit – Issues, Bugs, Gaps & Vulnerabilities
 
+> **Historical record.** Several findings below have since been fixed (see
+> `PENDING.md`). The legacy static site is retired. Current state: `README.md`,
+> `agent.md`, `docs/access-control.md`.
+
 **Date:** 2026-12-22  
 **Scope:** `migration/nextjs` branch (Next.js + Worker API + Cloudflare Pages)  
 **Auditor:** AI migration assistant  

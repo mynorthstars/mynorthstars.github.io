@@ -35,6 +35,7 @@ Related brand names:
 
 ## Where this is reflected
 
-- `group.html` – public page with the hierarchy and the CEO's note ("كلمة الرئيس التنفيذي").
+- `/group/` – public page with the hierarchy and the CEO's note ("كلمة الرئيس التنفيذي").
 - Header of the site: "NorthStars Group" apex brand with the three threads beneath it.
+- `docs/access-control.md` – staff units, roles and permissions.
 - `agent.md`, `PENDING.md`, `USED_SERVICES.md` – internal records for future work.

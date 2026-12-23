@@ -286,6 +286,7 @@ Today all revenue goes to one Stripe account (NORTH STAR SERVICES). The owner ha
 | `company-structure.md` | Team/org structure |
 | `cutover-plan.md` | Cutover record |
 | `design-system.md` | Design tokens and component standards |
+| `access-control.md` | Business units, roles, permission catalog and chat scoping |
 | `email-architecture.md` | Per-business mailboxes (website, Worker, Cloudflare, Zoho) |
 | `gap-analysis-architecture.md` | Architecture gaps |
 | `migration-handoff.md` | Migration handoff notes |

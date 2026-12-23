@@ -346,6 +346,7 @@ Requires Cloudflare authentication (`wrangler login`).
 | `company-structure.md` | Team/org structure |
 | `cutover-plan.md` | Cutover record |
 | `design-system.md` | Design tokens and component standards |
+| `access-control.md` | Business units, roles, permission catalog and chat scoping |
 | `email-architecture.md` | Per-business mailboxes |
 | `gap-analysis-architecture.md` | Architecture gaps |
 | `migration-handoff.md` | Migration handoff notes |

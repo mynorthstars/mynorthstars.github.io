@@ -1,6 +1,6 @@
 # Production Cutover Plan – northstars.my
 
-Status: **executed.** Production cutover completed on 2026-12-22. Next.js static export is live on Cloudflare Pages at northstars.my. Custom domain attached and verified. Legacy GitHub Pages on main retained for rollback.
+Status: **executed.** Production cutover completed on 2026-12-22. Next.js static export is live on Cloudflare Pages at northstars.my. The legacy static site and the GitHub Pages rollback were retired on 2026-12-23. This document is kept as the migration record; see `README.md` and `agent.md` for the current state.
 
 ## 1. Current production architecture
 
