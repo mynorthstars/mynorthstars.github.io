@@ -5,6 +5,7 @@ const localeRoutes = [
   '/en/ecommerce/',
   '/en/ventures/',
   '/en/group/',
+  '/en/restaurant/',
   '/en/privacy/',
   '/en/terms/',
   '/en/travel-guide/',
@@ -12,6 +13,7 @@ const localeRoutes = [
   '/ms/ecommerce/',
   '/ms/ventures/',
   '/ms/group/',
+  '/ms/restaurant/',
   '/ms/privacy/',
   '/ms/terms/',
   '/ms/travel-guide/'

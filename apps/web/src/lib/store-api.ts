@@ -33,6 +33,9 @@ export interface StoreApiProduct {
   descriptionMs: string;
   tags: string[];
   freeShipping: boolean;
+  storefront: string;
+  sample: boolean;
+  originCountry: string;
   category: string;
   status: string;
   sortOrder: number;

@@ -48,6 +48,9 @@ const TR = {
     nameMs: 'الاسم (ماليزي)',
     tags: 'الوسوم (مفصولة بفاصلة)',
     freeShipping: 'شحن مجاني',
+    storefront: 'المتجر الفرعي',
+    originCountry: 'بلد المنشأ',
+    sampleItem: 'عنصر نموذجي (غير قابل للبيع)',
     category: 'الفئة',
     status: 'الحالة',
     active: 'منشور',
@@ -135,6 +138,9 @@ const TR = {
     nameMs: 'Name (Malay)',
     tags: 'Tags (comma separated)',
     freeShipping: 'Free shipping',
+    storefront: 'Sub-store',
+    originCountry: 'Origin country',
+    sampleItem: 'Sample item (not sellable)',
     category: 'Category',
     status: 'Status',
     active: 'Active',
@@ -239,6 +245,9 @@ interface Product {
   descriptionMs?: string;
   tags?: string[];
   freeShipping?: boolean;
+  storefront?: string;
+  sample?: boolean;
+  originCountry?: string;
   category?: string;
   status: string;
   sortOrder?: number;
@@ -318,6 +327,9 @@ export default function AdminProducts() {
   const [editNameMs, setEditNameMs] = useState('');
   const [editTags, setEditTags] = useState('');
   const [editFreeShipping, setEditFreeShipping] = useState(false);
+  const [editStorefront, setEditStorefront] = useState('northstar');
+  const [editSample, setEditSample] = useState(false);
+  const [editOrigin, setEditOrigin] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editStatus, setEditStatus] = useState('draft');
 
@@ -441,6 +453,9 @@ export default function AdminProducts() {
     setEditNameMs(p.nameMs || '');
     setEditTags((p.tags || []).join(', '));
     setEditFreeShipping(Boolean(p.freeShipping));
+    setEditStorefront(p.storefront || 'northstar');
+    setEditSample(Boolean(p.sample));
+    setEditOrigin(p.originCountry || '');
     setEditCategory(p.category || '');
     setEditStatus(p.status);
   };
@@ -459,6 +474,9 @@ export default function AdminProducts() {
           nameMs: editNameMs,
           tags: editTags,
           freeShipping: editFreeShipping,
+          storefront: editStorefront,
+          sample: editSample,
+          originCountry: editOrigin,
           category: editCategory,
           status: editStatus
         })
@@ -1114,6 +1132,42 @@ export default function AdminProducts() {
                         className="h-4 w-4 accent-emerald-600"
                       />
                       {t('freeShipping')}
+                    </label>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                        {t('storefront')}
+                      </label>
+                      <select
+                        value={editStorefront}
+                        onChange={(e) => setEditStorefront(e.target.value)}
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm"
+                      >
+                        <option value="northstar">northstar</option>
+                        <option value="grocery">grocery</option>
+                        <option value="restaurant">restaurant</option>
+                        <option value="dropship">dropship</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                        {t('originCountry')}
+                      </label>
+                      <input
+                        value={editOrigin}
+                        onChange={(e) => setEditOrigin(e.target.value.toUpperCase().slice(0, 2))}
+                        placeholder="SA"
+                        dir="ltr"
+                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 pb-2 text-sm font-bold text-red-600">
+                      <input
+                        type="checkbox"
+                        checked={editSample}
+                        onChange={(e) => setEditSample(e.target.checked)}
+                        className="h-4 w-4 accent-red-600"
+                      />
+                      {t('sampleItem')}
                     </label>
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-ocean-500">

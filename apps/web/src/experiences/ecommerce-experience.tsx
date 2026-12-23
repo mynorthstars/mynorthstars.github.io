@@ -7,7 +7,9 @@ import {
   Milk,
   Package,
   ShoppingBag,
-  Sparkles
+  Sparkles,
+  Truck,
+  UtensilsCrossed
 } from 'lucide-react';
 
 import { EMAILS } from '@northstars/branding';
@@ -88,6 +90,64 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
 
             {/* Cart – only rendered once something is in it */}
             <StoreCartPanel locale={locale} />
+
+            {/* Business hub – grocery, restaurant, dropshipping */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+                {t('أنشطتنا التجارية')}
+              </h2>
+              <p className="mb-5 text-sm leading-relaxed text-ocean-500">
+                {t(
+                  'متجر إلكتروني ومخزن فعلي في كوالالمبور: بقالة عربية مستوردة، مطعم عربي، ودروبشيبينغ من الدول العربية.'
+                )}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-emerald-50 p-4">
+                  <div className="mb-1 flex items-center gap-2 font-bold text-ocean-700">
+                    <ShoppingBag className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {t('البقالة العربية')}
+                  </div>
+                  <p className="text-sm leading-relaxed text-ocean-500">
+                    {t(
+                      'منتجات عربية مستوردة، مع مخزن فعلي يمكنكم الشراء منه مباشرة. توصيل فوري بدراجة نارية داخل المدينة للطلبات المؤهلة.'
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-50 p-4">
+                  <div className="mb-1 flex items-center gap-2 font-bold text-ocean-700">
+                    <UtensilsCrossed className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {t('المطعم العربي')}
+                  </div>
+                  <p className="mb-2 text-sm leading-relaxed text-ocean-500">
+                    {t('مطعم البنجرامة العربي: أكل في المطعم وتوصيل لبعض المناطق.')}
+                  </p>
+                  <a
+                    href={localizePath('/restaurant/', locale)}
+                    className="text-xs font-bold text-emerald-700 underline-offset-2 hover:underline"
+                  >
+                    {t('صفحة المطعم')}
+                  </a>
+                </div>
+                <div className="rounded-xl border border-emerald-50 p-4">
+                  <div className="mb-1 flex items-center gap-2 font-bold text-ocean-700">
+                    <Package className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {t('الدروبشيبينغ')}
+                  </div>
+                  <p className="text-sm leading-relaxed text-ocean-500">
+                    {t('نطلب لكم من الدول العربية (طعام، ملابس، منتجات) ونوصلها إليكم في ماليزيا.')}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-50 p-4">
+                  <div className="mb-1 flex items-center gap-2 font-bold text-ocean-700">
+                    <Truck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {t('توصيل سريع')}
+                  </div>
+                  <p className="text-sm leading-relaxed text-ocean-500">
+                    {t('توصيل بدراجة نارية داخل المدينة، وشحن وطني للمدن الأخرى عبر شركائنا.')}
+                  </p>
+                </div>
+              </div>
+            </section>
 
             {/* Payment & shipping */}
             <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">

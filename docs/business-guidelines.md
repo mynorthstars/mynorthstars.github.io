@@ -1,0 +1,124 @@
+# Business guidelines – Al-Bangurama grocery, restaurant & dropshipping
+
+> Practical launch guide for the eCommerce sub-brands. It describes what the
+> system already does and exactly what to replace so the business can start
+> selling. Technical details: `docs/ecommerce-roadmap.md`.
+
+## 1. The four storefronts
+
+| Sub-brand | Where | How it sells |
+|---|---|---|
+| NorthStar store | `/ecommerce/` | Online cart + checkout (Stripe), shipped |
+| **Al-Bangurama Arab Food & Grocery** | `/ecommerce/` (category `grocery`) | Online + walk-in at the storeroom; same-city motorbike delivery |
+| **Al-Bangurama Arab Restaurant** | `/restaurant/` | Dine-in, WhatsApp/phone orders, delivery in selected areas |
+| **Dropshipping** | `/ecommerce/` (category `dropship`) | We order from Arab suppliers and deliver in Malaysia |
+
+All three eCommerce activities share one system: products, stock, orders,
+fulfilment, returns, refunds, reviews and reporting.
+
+## 2. Replacing the demo catalogue
+
+The catalogue ships with **12 demo items** (6 grocery, 3 restaurant dishes,
+3 dropship) so the design is complete:
+
+- Every demo item is `sample = 1`: it is visible in the store with the badge
+  **«نموذج – غير متوفر للبيع»**, the buy button is disabled, and the checkout
+  refuses it (`item_unavailable`) **before any payment page** is created.
+- To replace them: add the real products in **Admin → Products** (or edit the
+  demo rows), then archive the demo rows.
+- To stop the demo rows from ever being re-seeded, set the KV key
+  `config:mock_catalogue` to `off` (Cloudflare dashboard → KV).
+
+## 3. Product photos
+
+1. Create the media bucket once: `wrangler r2 bucket create northstar-media`,
+   then uncomment the `STORE_MEDIA` binding in `workers/api/wrangler.toml`.
+2. **Admin → Products → Upload photos** (JPEG/PNG/WebP, max 2 MB).
+3. The storefront, share sheet and QR use the first photo.
+
+## 4. Pricing, stock and availability
+
+- Prices are entered in RM (the admin converts to cents).
+- Every variant has a stock row: reservations at checkout prevent overselling.
+- Low-stock alerts (threshold per item) go to `e.sales@northstars.my` nightly.
+- When stock is 0 the product shows **نفد المخزون** and buying is disabled.
+
+## 5. Physical shops, delivery and the map
+
+Edit `apps/web/src/data/businessLocations.ts`:
+
+- `GROCERY_STORE` / `RESTAURANT`: address (AR/EN), **latitude/longitude**,
+  phone, WhatsApp, hours.
+- `RESTAURANT_DELIVERY_AREAS`: the areas the restaurant delivers to.
+- `INSTANT_DELIVERY_RADIUS_KM`: same-city motorbike delivery radius.
+
+The map is an OpenStreetMap embed (free, no API key) with "open map" and
+Google Maps directions links – change the coordinates and it updates.
+
+## 6. Restaurant operations
+
+- The menu is the store catalogue filtered by category `restaurant` – add/edit
+  dishes exactly like products (price, photo, stock).
+- Customers order by WhatsApp/phone; the restaurant page has a per-dish button.
+- Dine-in and delivery are both offered; delivery only in the listed areas.
+- Owner actions: premises licence (local council), halal certification, food
+  handling training, and a POS/receipt process for walk-ins.
+
+## 7. Dropshipping workflow
+
+1. Find the supplier in an Arab country and agree price, lead time and returns.
+2. Add the product with sub-store `dropship` and the real **origin country**.
+3. Keep stock at a small number (it represents your ability to order) or 0 with
+   back-order by arrangement – the customer sees the availability state.
+4. On a paid order: place the supplier order, then use the admin order dialog to
+   add the shipment with the supplier's tracking number.
+5. Customs/duty: imported goods may face Malaysian duty – price it into the
+   product and state the delivery estimate in the description.
+
+## 8. Payments, refunds and returns
+
+- Stripe Checkout (cards / FPX / Apple Pay). Separate Stripe accounts per
+  business are supported (see roadmap §9).
+- Refunds are issued from the admin (full or partial) and restock returned
+  items exactly once. Return policy: 7 days, refund after receipt.
+
+## 9. Marketing
+
+- **Share** on any product: platform picker, intent links, copy, **QR code**.
+- **Store → Social publishing**: queue captions with a schedule; the nightly job
+  posts them when a unified social API is configured.
+- **Site settings**: GA4 id, Meta pixel, deploy hook (rebuilds product pages
+  after catalogue edits), model mirror.
+- QR codes are also on the packing slip and the order page.
+
+## 10. Daily operations checklist
+
+1. **Orders** – open a paid order, pack it, add the carrier + tracking number
+   (the customer is emailed), later mark it delivered.
+2. **Returns** – approve, receive (restocks), then refund from the row.
+3. **Stock** – receive deliveries, correct counts via CSV (export → count →
+   import: every change is written to the stock history).
+4. **Store dashboard** – check pending queues, top searches, unpaid orders and
+   the Stripe reconciliation.
+
+## 11. Compliance (owner actions)
+
+- SSM registration and the correct company/licence details on the site.
+- SST: confirm registration with the accountant, then set the rate in
+  **Site settings** (the checkout adds the tax line automatically).
+- PDPA: the cookie notice gates analytics; customer data export/anonymise is
+  in the admin Customers page.
+- Restaurant: premises licence + halal certification.
+- Imports: customs declaration and duty for dropshipped goods.
+
+## 12. Go-live checklist
+
+- [ ] R2 bucket created and binding enabled
+- [ ] Real photos uploaded, demo items archived, `config:mock_catalogue = off`
+- [ ] Real stock counts and low-stock thresholds
+- [ ] Real prices and Stripe payment links / keys
+- [ ] Restaurant coordinates, delivery areas and hours set
+- [ ] GA4 / Meta ids and the deploy hook pasted
+- [ ] SST rate confirmed (or 0)
+- [ ] Return/shipping policy reviewed
+- [ ] One test order placed and refunded end-to-end

@@ -6,6 +6,7 @@ import { BookingConfirmedExperience } from '@/experiences/booking-confirmed-expe
 import { EcommerceExperience } from '@/experiences/ecommerce-experience';
 import { GroupExperience } from '@/experiences/group-experience';
 import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
+import { RestaurantExperience } from '@/experiences/restaurant-experience';
 import { StoreAccountExperience } from '@/experiences/store-account-experience';
 import { StoreOrderExperience } from '@/experiences/store-order-experience';
 import { TravelGuideExperience } from '@/experiences/travel-guide-experience';
@@ -28,5 +29,6 @@ export const PAGE_COMPONENTS: Record<PageKey, ComponentType<{ locale: Locale }>>
   terms: TermsExperience,
   'travel-guide': TravelGuideExperience,
   'ecommerce/order': StoreOrderExperience,
-  'ecommerce/account': StoreAccountExperience
+  'ecommerce/account': StoreAccountExperience,
+  restaurant: RestaurantExperience
 };

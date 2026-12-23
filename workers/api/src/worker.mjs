@@ -552,6 +552,9 @@ CREATE TABLE IF NOT EXISTS products (
   tags TEXT NOT NULL DEFAULT '[]',
   free_shipping INTEGER NOT NULL DEFAULT 0,
   category TEXT,
+  storefront TEXT NOT NULL DEFAULT 'northstar',
+  sample INTEGER NOT NULL DEFAULT 0,
+  origin_country TEXT,
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'archived')),
   business TEXT NOT NULL DEFAULT 'ecommerce',
   weight_g INTEGER,
@@ -908,7 +911,10 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
     'ALTER TABLE products ADD COLUMN free_shipping INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE products ADD COLUMN name_ms TEXT',
     'ALTER TABLE products ADD COLUMN description_ms TEXT',
-    'ALTER TABLE product_images ADD COLUMN storage_key TEXT'
+    'ALTER TABLE product_images ADD COLUMN storage_key TEXT',
+    "ALTER TABLE products ADD COLUMN storefront TEXT NOT NULL DEFAULT 'northstar'",
+    'ALTER TABLE products ADD COLUMN sample INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE products ADD COLUMN origin_country TEXT'
   ]) {
     try {
       await DB.prepare(migration).run();
@@ -1052,6 +1058,62 @@ CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_i
           .run();
       }
     }
+  }
+
+  // Demo catalogue for the grocery / restaurant / dropshipping storefronts.
+  // Every demo item is sample = 1: it renders in the store but can never be
+  // paid for (the checkout refuses it). Replace them with real products and
+  // set config:mock_catalogue = 'off' to stop re-seeding.
+  try {
+    if ((await env.ORDERS.get('config:mock_catalogue')) !== 'off') {
+      // [id, storefront, arabic name, english name, arabic description, price cents, origin]
+      const mockCatalogue = [
+        ['mock-olive-oil', 'grocery', 'زيت زيتون عربي', 'Arab olive oil', 'زيت زيتون بكر ممتاز مستورد', 4500, 'JO'],
+        ['mock-ghee', 'grocery', 'سمن بلدي', 'Traditional ghee', 'سمن عربي للتسالي والطبخ', 2800, 'SA'],
+        ['mock-spices', 'grocery', 'بهارات مشكلة', 'Mixed spices', 'خلطة بهارات عربية', 1800, 'AE'],
+        ['mock-rose-water', 'grocery', 'ماء ورد ومسك', 'Rose water & musk', 'ماء ورد أصلي للحلويات', 1500, 'EG'],
+        ['mock-coffee-dates', 'grocery', 'قهوة عربية مع التمر', 'Arab coffee with dates', 'قهوة عربية محمصة مع تمر مختار', 3200, 'SA'],
+        ['mock-pomegranate', 'grocery', 'دبس رمان', 'Pomegranate molasses', 'دبس رمان طبيعي', 2200, 'SY'],
+        ['mock-rest-mandi', 'restaurant', 'مندي لحم', 'Lamb mandi', 'أرز مندي مع لحم طازج (حصة كبيرة)', 3500, 'MY'],
+        ['mock-rest-shawarma', 'restaurant', 'شاورما دجاج', 'Chicken shawarma', 'شاورما دجاج مع خبز طازج', 1200, 'MY'],
+        ['mock-rest-hummus', 'restaurant', 'حمص بالطحينة', 'Hummus with tahini', 'حمص كريمي مع زيت زيتون', 1000, 'MY'],
+        ['mock-drop-abaya', 'dropship', 'عباية مشغولة', 'Embroidered abaya', 'عباية نسائية مستوردة', 18000, 'AE'],
+        ['mock-drop-oud', 'dropship', 'بخور عود', 'Oud incense', 'بخور عود فاخر', 9500, 'SA'],
+        ['mock-drop-bag', 'dropship', 'حقيبة جلدية', 'Leather bag', 'حقيبة يد جلدية مصنوعة يدويًا', 22000, 'MA']
+      ];
+      for (const [
+        id,
+        storefront,
+        nameAr,
+        nameEn,
+        descAr,
+        priceCents,
+        origin
+      ] of mockCatalogue) {
+        await DB.prepare(
+          `INSERT OR IGNORE INTO products (id, slug, name_ar, name_en, description_ar, category, storefront, sample, origin_country, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 'active')`
+        )
+          .bind(id, id, nameAr, nameEn, descAr, storefront, storefront, origin)
+          .run();
+        const variantId = id + '-1';
+        await DB.prepare(
+          `INSERT OR IGNORE INTO stock_items (id, name, type, quantity, low_stock_threshold)
+           VALUES (?, ?, 'product', 0, 2)`
+        )
+          .bind(variantId, nameAr)
+          .run();
+        await DB.prepare(
+          `INSERT OR IGNORE INTO product_variants
+             (id, product_id, name_ar, name_en, sku, price_cents, stock_item_id)
+           VALUES (?, ?, '', '', ?, ?, ?)`
+        )
+          .bind(variantId, id, variantId, priceCents, variantId)
+          .run();
+      }
+    }
+  } catch {
+    /* demo catalogue is best effort */
   }
 }
 
@@ -1484,6 +1546,9 @@ function productPayload(products, variants, images, reviews) {
     descriptionMs: p.description_ms || '',
     tags: parseTags(p.tags),
     freeShipping: Boolean(p.free_shipping),
+    storefront: p.storefront || 'northstar',
+    sample: Boolean(p.sample),
+    originCountry: p.origin_country || '',
     category: p.category || '',
     status: p.status,
     sortOrder: p.sort_order ?? 0,
@@ -3752,13 +3817,15 @@ export default {
       for (const [variantId, quantity] of merged) {
         const row = await env.ADMIN_DB.prepare(
           `SELECT pv.id, pv.product_id, pv.name_ar, pv.name_en, pv.price_cents, pv.stock_item_id,
-                  p.name_ar AS product_name_ar, p.name_en AS product_name_en
+                  p.name_ar AS product_name_ar, p.name_en AS product_name_en, p.sample
            FROM product_variants pv JOIN products p ON p.id = pv.product_id
            WHERE pv.id = ? AND pv.status = 'active' AND p.status = 'active'`
         )
           .bind(variantId)
           .first();
         if (!row) return json({ error: 'unknown_item', item: variantId }, 400, corsHeaders);
+        // Demo items (and anything flagged unavailable) never reach payment.
+        if (row.sample) return json({ error: 'item_unavailable', item: variantId }, 409, corsHeaders);
         picked.push({ ...row, quantity });
       }
       const subtotal = picked.reduce((sum, p) => sum + p.price_cents * p.quantity, 0);
@@ -5189,6 +5256,16 @@ export default {
           set('description_ms', String(body.descriptionMs).slice(0, 2000));
         if (body.tags !== undefined) set('tags', JSON.stringify(normalizeTags(body.tags)));
         if (body.freeShipping !== undefined) set('free_shipping', body.freeShipping ? 1 : 0);
+        if (body.storefront !== undefined)
+          set(
+            'storefront',
+            ['northstar', 'grocery', 'restaurant', 'dropship'].includes(body.storefront)
+              ? body.storefront
+              : 'northstar'
+          );
+        if (body.sample !== undefined) set('sample', body.sample ? 1 : 0);
+        if (body.originCountry !== undefined)
+          set('origin_country', String(body.originCountry || '').slice(0, 2).toUpperCase() || null);
         if (body.category !== undefined) set('category', String(body.category).slice(0, 40));
         if (body.seoTitle !== undefined) set('seo_title', String(body.seoTitle).slice(0, 200));
         if (body.seoDescription !== undefined)

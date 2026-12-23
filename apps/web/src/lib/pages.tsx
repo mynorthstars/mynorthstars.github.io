@@ -61,6 +61,10 @@ export const PAGES = {
     title: 'طلباتي',
     description: 'عرض طلبات المتجر السابقة عبر رابط دخول يُرسل إلى بريدكم.',
     noindex: true
+  },
+  restaurant: {
+    title: 'مطعم البنجرامة العربي',
+    description: 'مأكولات عربية طازجة في كوالالمبور مع توصيل لبعض المناطق وطلب عبر واتساب.'
   }
 } satisfies Record<string, PageDefinition>;
 

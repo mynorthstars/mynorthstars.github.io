@@ -41,6 +41,7 @@ interface Card {
   ratingCount?: number;
   reviewBody?: string;
   freeShipping: boolean;
+  sample: boolean;
 }
 
 interface ShippingConfig {
@@ -62,7 +63,8 @@ function fallbackCards(): Card[] {
     descriptionMs: p.summaryMs,
     priceMyr: p.priceMyr,
     availability: 'untracked',
-    freeShipping: p.freeShipping
+    freeShipping: p.freeShipping,
+    sample: false
   }));
 }
 
@@ -146,7 +148,8 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                 ratingCount: product.ratingCount,
                 reviewBody:
                   product.reviews && product.reviews[0] ? product.reviews[0].body : undefined,
-                freeShipping: Boolean(product.freeShipping)
+                freeShipping: Boolean(product.freeShipping),
+                sample: Boolean(product.sample)
               });
             }
           }
@@ -282,6 +285,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
             const text = getLocalizedProductText(card, locale);
             const soldOut = card.availability === 'out_of_stock';
             const low = card.availability === 'low_stock';
+            const sample = card.sample;
             const saved = wishlist.has(card.key);
             const inCart = cart.lines.find((line) => line.variantId === card.key);
             return (
@@ -346,8 +350,13 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                     «{card.reviewBody}»
                   </p>
                 ) : null}
-                {(soldOut || low || card.freeShipping) && (
+                {(soldOut || low || card.freeShipping || sample) && (
                   <p className="mb-3 flex flex-wrap gap-1.5">
+                    {sample && (
+                      <span className="inline-flex rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-bold text-gold-700">
+                        {t('نموذج – غير متوفر للبيع')}
+                      </span>
+                    )}
                     {card.freeShipping && (
                       <span
                         data-testid="free-shipping-badge"
@@ -367,7 +376,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                     ) : null}
                   </p>
                 )}
-                {soldOut && (
+                {soldOut && !sample && (
                   <div className="mb-3">
                     {notifyFor === card.key ? (
                       <div className="flex flex-wrap items-center gap-2">
@@ -407,7 +416,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                     {card.priceMyr} <span className="text-sm font-bold">{t('ر.م')}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {!soldOut && (
+                    {!soldOut && !sample && (
                       <button
                         type="button"
                         onClick={() =>
@@ -424,6 +433,11 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {inCart ? <span dir="ltr">{inCart.quantity}</span> : null}
                       </button>
+                    )}
+                    {sample && (
+                      <span className="rounded-full bg-sand-200 px-3 py-2.5 font-display text-sm font-bold text-ocean-400">
+                        {t('غير متوفر')}
+                      </span>
                     )}
                   </div>
                 </div>
