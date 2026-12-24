@@ -42,6 +42,12 @@ They carry the legacy palette unchanged:
 Typography is Arabic-first: Cairo for display, Tajawal for body, loaded with
 `next/font/google` (self-hosted at build, no runtime Google Fonts request).
 
+The **admin panel only** swaps to **Sora** (display/headings) and **Manrope**
+(UI/body), loaded in `apps/web/src/app/admin/layout.tsx`. The `.admin-fonts`
+class on the admin root layout overrides `--font-display` / `--font-body`; both
+faces are Latin-only, so Arabic glyphs fall back to the shared Cairo / Tajawal
+fonts.
+
 ## 3. Brand definitions
 
 `@northstars/branding` is the single source of the hierarchy:
@@ -135,6 +141,24 @@ the static HTML stays Arabic-first.
   (upstream Next.js bug #85374). `scripts/fix-rsc-segments.mjs` runs after every
   build to create the flat aliases the client requests; it is a no-op on
   Linux/macOS.
+
+## 7a. Admin shell
+
+`apps/web/src/components/admin/admin-shell.tsx` renders the shared admin
+chrome for every `/admin/*` page:
+
+- **Sidebar** (268px, collapsible to 76px, persisted in `ns_admin_sidebar`,
+  groups: Overview, Sales & customers, Team & reports, Administration). Entries
+  with a `permission` are hidden when the cached admin user lacks it.
+- **Top bar** – breadcrumb + page title, command-palette trigger (`⌘K` /
+  `Ctrl+K` / `/`), AR/EN segmented control, light/dark toggle and account menu.
+- **Command palette** – filters every visible admin page in AR or EN, keyboard
+  navigation (↑ ↓ ↵ Esc) and jump-to-page.
+- **Mobile** – slide-over drawer under `lg` with a backdrop.
+- **Theme** – `.admin-dark` on the shell root remaps the shared surface classes
+  (plus `.admin-sidebar`, `.admin-topbar`, `.admin-menu`, `.admin-palette`).
+- **Typography** – Sora (display) + Manrope (body) via `.admin-fonts` on the
+  admin root layout; Arabic glyphs fall back to Cairo / Tajawal.
 
 ## 8. Conventions
 

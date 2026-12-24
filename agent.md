@@ -219,6 +219,13 @@ Never commit or print the Global API Key.
 Next.js app at `apps/web/src/app/admin/`, live at `https://northstars.my/admin/`.
 OTP email login and RBAC (super_admin / admin / staff).
 
+UI: shared `AdminShell` (`apps/web/src/components/admin/admin-shell.tsx`) with a
+grouped collapsible sidebar, sticky top bar, account menu, AR/EN + dark-mode
+toggles, command palette (`Ctrl/⌘+K` or `/`), mobile drawer and permission-aware
+navigation. Typography is **Sora** (display) + **Manrope** (body) loaded in
+`apps/web/src/app/admin/layout.tsx`; Arabic glyphs fall back to Cairo / Tajawal.
+See `docs/design-system.md` §7a.
+
 | Page | Path | Description |
 |------|------|-------------|
 | Dashboard | `/admin/dashboard/` | KPI stats, recent orders, API health |

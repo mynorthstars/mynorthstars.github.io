@@ -142,6 +142,115 @@
   color: #0d1230 !important;
 }
 
+/* ---- Admin typography: Sora (display) + Manrope (UI/body) ----
+   Applied on the admin root layout only. Both fonts are Latin-only, so
+   Arabic glyphs fall back to the shared Cairo / Tajawal fonts. */
+.admin-fonts {
+  --font-display: var(--font-sora), var(--font-cairo), 'Cairo', sans-serif;
+  --font-body: var(--font-manrope), var(--font-tajawal), 'Tajawal', sans-serif;
+}
+
+/* ---- Admin shell (sidebar + top bar) ---- */
+.admin-sidebar {
+  background-color: #ffffff;
+}
+.admin-topbar {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.admin-menu,
+.admin-palette {
+  animation: admin-pop-in 0.14s ease-out;
+}
+.admin-drawer {
+  animation: admin-drawer-in 0.2s ease-out;
+}
+@keyframes admin-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes admin-drawer-in {
+  from {
+    transform: translateX(-12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+[dir='rtl'] .admin-drawer {
+  animation-name: admin-drawer-in-rtl;
+}
+@keyframes admin-drawer-in-rtl {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.admin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 106, 142, 0.25) transparent;
+}
+.admin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.admin-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: rgba(20, 106, 142, 0.25);
+}
+.admin-dark .admin-sidebar {
+  background-color: #101a30;
+}
+.admin-dark .admin-topbar {
+  background-color: rgba(13, 21, 38, 0.88);
+}
+.admin-dark .admin-menu,
+.admin-dark .admin-palette {
+  background-color: #131c33 !important;
+}
+.admin-dark .bg-sand-50\/70 {
+  background-color: #16223b !important;
+}
+.admin-dark .hover\:bg-emerald-50:hover {
+  background-color: #16233d !important;
+}
+.admin-dark .hover\:bg-sand-50:hover {
+  background-color: #1a2742 !important;
+}
+.admin-dark .border-emerald-50 {
+  border-color: #1d2a44 !important;
+}
+.admin-dark .ring-emerald-100,
+.admin-dark .ring-ocean-100 {
+  --tw-ring-color: #24334f !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-menu,
+  .admin-palette,
+  .admin-drawer {
+    animation: none;
+  }
+}
+@media print {
+  .admin-sidebar,
+  .admin-topbar {
+    display: none !important;
+  }
+}
+
 /* Brief ring after Chin-Chao navigates to a package/section. */
 @keyframes chin-chao-highlight {
   0% {

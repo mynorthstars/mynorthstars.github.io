@@ -6,11 +6,13 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Box,
+  ChevronRight,
   FileText,
   LayoutDashboard,
   Mail,
   ScrollText,
   ShoppingCart,
+  TrendingUp,
   Users,
   Wallet
 } from 'lucide-react';
@@ -25,8 +27,9 @@ import {
 
 const TR = {
   ar: {
-    title: 'لوحة الإدارة',
+    title: 'لوحة التحكم',
     welcome: 'مرحباً،',
+    overview: 'نظرة عامة',
     quickStats: 'إحصائيات سريعة',
     paidOrders: 'الطلبات المدفوعة',
     quoteRequests: 'طلبات العروض',
@@ -56,11 +59,16 @@ const TR = {
     payClicks: 'نقرات الدفع',
     waOrders: 'طلبات واتساب',
     apiOnline: 'الخدمة متصلة',
-    apiOffline: 'الخدمة غير متصلة'
+    apiOffline: 'الخدمة غير متصلة',
+    today: 'إيرادات اليوم',
+    avgOrder: 'متوسط قيمة الطلب',
+    integrations: 'التكاملات',
+    perOrder: 'لكل طلب'
   },
   en: {
     title: 'Admin Dashboard',
     welcome: 'Welcome,',
+    overview: 'Overview',
     quickStats: 'Quick Stats',
     paidOrders: 'Paid Orders',
     quoteRequests: 'Quote Requests',
@@ -90,7 +98,11 @@ const TR = {
     payClicks: 'Payment clicks',
     waOrders: 'WhatsApp orders',
     apiOnline: 'API online',
-    apiOffline: 'API offline'
+    apiOffline: 'API offline',
+    today: "Today's revenue",
+    avgOrder: 'Average order value',
+    integrations: 'Integrations',
+    perOrder: 'per order'
   }
 };
 
@@ -139,6 +151,8 @@ export default function AdminDashboard() {
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const maxRevenue = Math.max(...revenueSeries.map((d) => d.amount), 1);
+  const todayRevenue = Number(revenueSeries[revenueSeries.length - 1]?.amount) || 0;
+  const avgOrder = stats.orders > 0 ? Math.round(stats.revenue / stats.orders / 100) : 0;
   const funnelStages = funnel
     ? [
         { key: 'visits', label: t('visits'), value: funnel.visits },
@@ -235,33 +249,39 @@ export default function AdminDashboard() {
       onLangChange={setLang}
       onLogout={handleLogout}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h2 className="font-display font-bold text-xl text-ocean-900 mb-1">
-            {t('welcome')} <span dir="ltr">{user?.email || ''}</span>
-          </h2>
-          <p className="text-sm text-ocean-500 flex items-center gap-2">
-            {t('quickStats')}
-            <span
-              className={`inline-flex items-center gap-1 text-xs font-bold ${
-                health ? 'text-emerald-600' : health === false ? 'text-red-600' : 'text-ocean-400'
-              }`}
-            >
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-600">
+              {t('overview')}
+            </p>
+            <h2 className="font-display text-2xl font-black text-ocean-900">
+              {t('welcome')} <span dir="ltr">{user?.email || ''}</span>
+            </h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
-                className={`h-2 w-2 rounded-full ${
-                  health ? 'bg-emerald-500' : health === false ? 'bg-red-500' : 'bg-ocean-300'
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                  health
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : health === false
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : 'border-emerald-100 bg-white text-ocean-400'
                 }`}
-              />
-              {health === null ? '…' : health ? t('apiOnline') : t('apiOffline')}
-            </span>
-          </p>
-          {Object.keys(integrations).length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    health ? 'bg-emerald-500' : health === false ? 'bg-red-500' : 'bg-ocean-300'
+                  }`}
+                />
+                {health === null ? '…' : health ? t('apiOnline') : t('apiOffline')}
+              </span>
               {Object.entries(integrations).map(([name, on]) => (
                 <span
                   key={name}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
-                    on ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                    on
+                      ? 'border-emerald-100 bg-white text-ocean-600'
+                      : 'border-red-200 bg-red-50 text-red-700'
                   }`}
                 >
                   <span
@@ -271,44 +291,79 @@ export default function AdminDashboard() {
                 </span>
               ))}
             </div>
-          )}
+          </div>
+          <Link
+            href="/admin/orders/"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700"
+          >
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+            {t('viewAllOrders')}
+          </Link>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-bold">
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="text-center text-ocean-400 py-12">{t('loading')}</div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-32 animate-pulse rounded-2xl border border-emerald-100 bg-white"
+              />
+            ))}
+          </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 icon={ShoppingCart}
                 label={t('paidOrders')}
-                value={stats.orders}
-                color="emerald"
+                value={stats.orders.toLocaleString()}
+                hint={
+                  stats.orders > 0
+                    ? `${t('perOrder')} · ${avgOrder.toLocaleString()} ${t('currency')}`
+                    : undefined
+                }
+                tone="emerald"
               />
-              <StatCard icon={Mail} label={t('quoteRequests')} value={stats.leads} color="gold" />
+              <StatCard
+                icon={Mail}
+                label={t('quoteRequests')}
+                value={stats.leads.toLocaleString()}
+                tone="gold"
+              />
               <StatCard
                 icon={Wallet}
                 label={t('revenue')}
                 value={`${(stats.revenue / 100).toLocaleString()} ${t('currency')}`}
-                color="ocean"
+                hint={`${t('today')}: ${(todayRevenue / 100).toLocaleString()} ${t('currency')}`}
+                tone="ocean"
               />
-              <StatCard icon={Box} label={t('lowStock')} value={stats.lowStock} color="red" />
+              <StatCard
+                icon={Box}
+                label={t('lowStock')}
+                value={stats.lowStock.toLocaleString()}
+                tone={stats.lowStock > 0 ? 'red' : 'emerald'}
+              />
             </div>
 
-            <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
               {revenueSeries.length > 0 && (
-                <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
-                  <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
-                    {t('revenue30')}
-                  </h3>
+                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="font-display text-base font-black text-ocean-900">
+                      {t('revenue30')}
+                    </h3>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                      <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
                   <div
-                    className="flex h-28 items-end gap-0.5"
+                    className="flex h-36 items-end gap-1 rounded-xl bg-sand-50/70 p-3"
                     role="img"
                     aria-label={t('revenue30')}
                   >
@@ -316,19 +371,19 @@ export default function AdminDashboard() {
                       <div
                         key={day.date}
                         title={`${day.date} · ${(day.amount / 100).toLocaleString()} ${t('currency')} · ${day.orders}`}
-                        className="flex-1 rounded-t bg-emerald-500/80 transition-colors hover:bg-emerald-600"
+                        className="flex-1 rounded-t-md bg-gradient-to-t from-emerald-600 to-emerald-400 transition-all hover:from-emerald-700 hover:to-emerald-500"
                         style={{
-                          height: `${Math.max(2, Math.round((day.amount / maxRevenue) * 100))}%`
+                          height: `${Math.max(3, Math.round((day.amount / maxRevenue) * 100))}%`
                         }}
                       />
                     ))}
                   </div>
                   {monthlyRevenue.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
+                    <div className="mt-4 flex flex-wrap gap-1.5">
                       {monthlyRevenue.map(([month, amount]) => (
                         <span
                           key={month}
-                          className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700"
+                          className="rounded-lg bg-sand-50 px-2.5 py-1 text-[11px] font-bold text-ocean-600 ring-1 ring-inset ring-emerald-100"
                           dir="ltr"
                         >
                           {month} · {(amount / 100).toLocaleString()} {t('currency')}
@@ -336,131 +391,167 @@ export default function AdminDashboard() {
                       ))}
                     </div>
                   )}
-                </div>
+                </section>
               )}
 
               {funnelStages.length > 0 && (
-                <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
-                  <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
+                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                  <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                     {t('funnel7')}
                   </h3>
-                  <div className="space-y-2.5">
-                    {funnelStages.map((s) => (
+                  <div className="space-y-3">
+                    {funnelStages.map((s, index) => (
                       <div key={s.key} className="flex items-center gap-3">
                         <span className="w-24 shrink-0 text-xs font-bold text-ocean-600">
                           {s.label}
                         </span>
-                        <div className="h-5 flex-1 overflow-hidden rounded-lg bg-sand-100">
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand-100">
                           <div
-                            className="h-full rounded-lg bg-gold-500 transition-all"
+                            className="h-full rounded-full bg-gradient-to-r from-gold-500 to-gold-300 transition-all"
                             style={{
                               width:
                                 Math.max(
                                   Math.round((s.value / funnelMax) * 100),
-                                  s.value > 0 ? 2 : 0
-                                ) + '%'
+                                  s.value > 0 ? 4 : 0
+                                ) + '%',
+                              opacity: 1 - index * 0.1
                             }}
                           />
                         </div>
-                        <span className="w-12 text-end text-xs font-bold text-ocean-800" dir="ltr">
+                        <span className="w-12 text-end text-xs font-black text-ocean-800" dir="ltr">
                           {s.value.toLocaleString()}
                         </span>
                       </div>
                     ))}
                   </div>
-                </div>
+                </section>
               )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-                <div className="p-6 border-b border-emerald-50 flex items-center justify-between">
-                  <h3 className="font-display font-bold text-lg text-ocean-700">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm lg:col-span-2">
+                <div className="flex items-center justify-between border-b border-emerald-50 px-5 py-4 sm:px-6">
+                  <h3 className="font-display text-base font-black text-ocean-900">
                     {t('ordersTitle')}
                   </h3>
                   <Link
                     href="/admin/orders/"
-                    className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                    className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
                   >
-                    {t('viewAllOrders')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    {t('viewAllOrders')}
+                    <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </div>
                 <div className="divide-y divide-emerald-50">
                   {recentOrders.length === 0 ? (
-                    <div className="p-6 text-center text-ocean-400 text-sm">{t('noOrders')}</div>
+                    <div className="p-8 text-center text-sm text-ocean-400">{t('noOrders')}</div>
                   ) : (
                     recentOrders.map((o) => (
-                      <div key={o.ref} className="p-4 flex items-center justify-between">
-                        <div className="flex-1">
-                          <p className="font-bold text-ocean-800" dir="ltr">
+                      <Link
+                        key={o.ref}
+                        href="/admin/orders/"
+                        className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-sand-50/70 sm:px-6"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                          <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-ocean-800" dir="ltr">
                             {o.ref}
                           </p>
-                          <p className="text-xs text-ocean-400" dir="ltr">
+                          <p className="truncate text-xs text-ocean-400" dir="ltr">
                             {o.email || '-'}
                           </p>
                         </div>
-                        <div className="text-end" dir="ltr">
-                          <p className="font-bold text-ocean-800">
+                        <div className="shrink-0 text-end" dir="ltr">
+                          <p className="text-sm font-black text-ocean-900">
                             {(o.amount / 100).toLocaleString()}{' '}
                             {(o.currency || 'myr').toUpperCase()}
                           </p>
-                          <p className="text-xs text-emerald-600 font-bold">
+                          <p
+                            className={`text-[11px] font-bold ${
+                              (o.status || 'paid') === 'paid' ? 'text-emerald-600' : 'text-gold-600'
+                            }`}
+                          >
                             {o.status || t('paid')}
                           </p>
                         </div>
-                      </div>
+                      </Link>
                     ))
                   )}
                 </div>
-              </div>
+              </section>
 
-              <div className="space-y-8">
-                <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
-                  <h3 className="font-display font-bold text-lg text-ocean-700 mb-6">
+              <div className="space-y-6">
+                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                  <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                     {t('quickActions')}
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <QuickAction icon={FileText} label={t('reportsTitle')} href="/admin/reports/" />
-                    <QuickAction icon={Box} label={t('stockTitle')} href="/admin/stock/" />
-                    <QuickAction icon={Users} label={t('usersTitle')} href="/admin/users/" />
-                    <QuickAction icon={ScrollText} label={t('auditTitle')} href="/admin/audit/" />
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <QuickAction
+                      icon={FileText}
+                      label={t('reportsTitle')}
+                      href="/admin/reports/"
+                      tone="emerald"
+                    />
+                    <QuickAction
+                      icon={Box}
+                      label={t('stockTitle')}
+                      href="/admin/stock/"
+                      tone="gold"
+                    />
+                    <QuickAction
+                      icon={Users}
+                      label={t('usersTitle')}
+                      href="/admin/users/"
+                      tone="ocean"
+                    />
+                    <QuickAction
+                      icon={ScrollText}
+                      label={t('auditTitle')}
+                      href="/admin/audit/"
+                      tone="emerald"
+                    />
                   </div>
-                </div>
+                </section>
 
-                <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-                  <div className="p-6 border-b border-emerald-50 flex items-center justify-between">
-                    <h3 className="font-display font-bold text-lg text-ocean-700">
+                <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-emerald-50 px-5 py-4">
+                    <h3 className="font-display text-base font-black text-ocean-900">
                       {t('leadsTitle')}
                     </h3>
                     <Link
                       href="/admin/inquiries/"
-                      className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                      className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
                     >
-                      {t('viewAllLeads')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      {t('viewAllLeads')}
+                      <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                   </div>
                   <div className="divide-y divide-emerald-50">
                     {recentLeads.length === 0 ? (
-                      <div className="p-6 text-center text-ocean-400 text-sm">{t('noLeads')}</div>
+                      <div className="p-8 text-center text-sm text-ocean-400">{t('noLeads')}</div>
                     ) : (
                       recentLeads.map((l, i) => (
-                        <div key={`${l.at || ''}-${i}`} className="p-4">
+                        <div key={`${l.at || ''}-${i}`} className="px-5 py-3.5">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="font-bold text-ocean-800">{l.name || '-'}</p>
+                            <p className="truncate text-sm font-bold text-ocean-800">
+                              {l.name || '-'}
+                            </p>
                             {l.dest && (
-                              <span className="rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-bold text-gold-600">
+                              <span className="shrink-0 rounded-full bg-gold-50 px-2.5 py-0.5 text-[11px] font-bold text-gold-600">
                                 {l.dest}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-ocean-400" dir="ltr">
+                          <p className="truncate text-xs text-ocean-400" dir="ltr">
                             {l.phone || l.email || '-'}
                           </p>
                         </div>
                       ))
                     )}
                   </div>
-                </div>
+                </section>
               </div>
             </div>
           </>
@@ -474,28 +565,45 @@ function StatCard({
   icon: Icon,
   label,
   value,
-  color
+  hint,
+  tone
 }: {
   icon: React.ElementType;
   label: string;
   value: number | string;
-  color: 'emerald' | 'gold' | 'ocean' | 'red';
+  hint?: string;
+  tone: 'emerald' | 'gold' | 'ocean' | 'red';
 }) {
-  const colors: Record<string, string> = {
-    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    gold: 'bg-gold-50 text-gold-600 border-gold-100',
-    ocean: 'bg-ocean-50 text-ocean-600 border-ocean-100',
-    red: 'bg-red-50 text-red-600 border-red-100'
-  };
+  const TONES = {
+    emerald: { chip: 'bg-emerald-50 text-emerald-600', bar: 'from-emerald-500 to-emerald-400' },
+    gold: { chip: 'bg-gold-50 text-gold-600', bar: 'from-gold-500 to-gold-300' },
+    ocean: { chip: 'bg-ocean-50 text-ocean-600', bar: 'from-ocean-600 to-ocean-400' },
+    red: { chip: 'bg-red-50 text-red-600', bar: 'from-red-500 to-red-400' }
+  } as const;
+  const palette = TONES[tone];
   return (
-    <div className={`bg-white rounded-2xl p-6 shadow-sm border ${colors[color]}`}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white mb-4 shadow-sm">
-        <Icon className="h-6 w-6" aria-hidden="true" />
+    <div className="group relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ocean-900/5">
+      <div
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${palette.bar} opacity-80`}
+        aria-hidden="true"
+      />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-ocean-400">{label}</p>
+          <p
+            className="mt-2 font-display text-2xl font-black tracking-tight text-ocean-900"
+            dir="ltr"
+          >
+            {value}
+          </p>
+          {hint && <p className="mt-1 truncate text-[11px] font-semibold text-ocean-400">{hint}</p>}
+        </div>
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${palette.chip}`}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
       </div>
-      <p className="text-xs font-bold text-ocean-400 mb-1">{label}</p>
-      <p className="font-display font-black text-2xl" dir="ltr">
-        {value}
-      </p>
     </div>
   );
 }
@@ -503,21 +611,34 @@ function StatCard({
 function QuickAction({
   icon: Icon,
   label,
-  href
+  href,
+  tone
 }: {
   icon: React.ElementType;
   label: string;
   href: string;
+  tone: 'emerald' | 'gold' | 'ocean';
 }) {
+  const TONES = {
+    emerald: 'bg-emerald-50 text-emerald-600',
+    gold: 'bg-gold-50 text-gold-600',
+    ocean: 'bg-ocean-50 text-ocean-600'
+  } as const;
   return (
     <Link
       href={href}
-      className="w-full flex items-center gap-3 rounded-xl border border-emerald-100 bg-white p-4 text-start hover:bg-emerald-50 transition-colors"
+      className="group flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white p-2.5 text-start transition-all hover:border-emerald-200 hover:bg-sand-50/70"
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </div>
-      <span className="font-bold text-ocean-700">{label}</span>
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1 text-xs font-bold leading-snug text-ocean-700">{label}</span>
+      <ChevronRight
+        className="h-3.5 w-3.5 shrink-0 text-ocean-300 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100"
+        aria-hidden="true"
+      />
     </Link>
   );
 }
