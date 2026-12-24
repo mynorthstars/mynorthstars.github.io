@@ -810,8 +810,8 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   unsubscribed_at TEXT
 );
-// ---------- Customer accounts (email + password, optional) ----------
-// Timestamps are Unix milliseconds (Date.now()).
+-- ---------- Customer accounts (email + password, optional) ----------
+-- Timestamps are Unix milliseconds (Date.now()).
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
