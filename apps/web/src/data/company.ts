@@ -17,6 +17,10 @@ export const COMPANY = {
   addressAr: 'الطابق 12، برج KLCC، جالان أمبانج، 50450 كوالالمبور، ماليزيا',
   businesses: {
     travel: { name: 'NorthStar Travel', nameAr: 'نورث ستار للسياحة والسفر' },
+    medical: {
+      name: 'Al-Gharamah Medical Tourism',
+      nameAr: 'الغرامة للسياحة العلاجية'
+    },
     ecommerce: { name: 'NorthStar eCommerce', nameAr: 'المتجر الإلكتروني' },
     ventures: { name: 'NorthStar Ventures', nameAr: 'الاستثمار والأعمال' }
   }

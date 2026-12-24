@@ -419,7 +419,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
             {t('خدمات إضافية نصممها لكم')}
           </h2>
           <p className="mt-4 leading-relaxed text-ocean-500">
-            {t('من الجولات اليومية والسياحة العلاجية إلى خدمات الطلاب والاستقرار في ماليزيا.')}
+            {t('من الجولات اليومية إلى خدمات الطلاب والاستقرار في ماليزيا.')}
           </p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

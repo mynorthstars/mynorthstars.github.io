@@ -3,7 +3,7 @@
 // =========================================================
 // Every bookable product of the Travel business lives here once:
 // 20 package products across 5 countries + 6 standalone services
-// (plus the 10 on-request services shown in the legacy grid).
+// (plus the 9 on-request services shown in the legacy grid).
 // The homepage search, the package listings, the service cards and
 // (later) the booking wizard all consume this module.
 //
@@ -481,17 +481,6 @@ export const SERVICES: readonly ServiceProduct[] = [
     myr: null,
     stock: 1000,
     icon: 'building-2',
-    includes: []
-  },
-  {
-    id: 'services-9',
-    kind: 'service',
-    category: 'quote',
-    title: 'السياحة العلاجية',
-    description: 'تنسيق مع المستشفيات، مرافق عربي، وإقامة مريحة.',
-    myr: null,
-    stock: 100,
-    icon: 'stethoscope',
     includes: []
   },
   {

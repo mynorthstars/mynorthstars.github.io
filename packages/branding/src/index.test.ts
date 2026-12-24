@@ -25,6 +25,9 @@ describe('businessForPath', () => {
   });
 
   it('returns the matching sibling for its route', () => {
+    expect(businessForPath('/medical/')).toBe('medical');
+    expect(businessForPath('/medical')).toBe('medical');
+    expect(businessForPath('/medical/consultation/')).toBe('medical');
     expect(businessForPath('/ecommerce/')).toBe('ecommerce');
     expect(businessForPath('/ecommerce')).toBe('ecommerce');
     expect(businessForPath('/ecommerce/checkout/')).toBe('ecommerce');
@@ -43,10 +46,11 @@ describe('businessForPath', () => {
 });
 
 describe('brands', () => {
-  it('exposes the parent and the three siblings exactly once', () => {
+  it('exposes the parent and the four siblings exactly once', () => {
     expect(GROUP.name).toBe('NorthStars by Alyafie Group');
     expect(BUSINESS_ORDER.map((key) => BUSINESSES[key].name)).toEqual([
       'NorthStar Travel',
+      'Al-Gharamah Medical Tourism',
       'NorthStar eCommerce',
       'NorthStar Ventures'
     ]);
@@ -74,6 +78,11 @@ describe('email architecture', () => {
       info: 'v.info@northstars.my',
       sales: 'v.sales@northstars.my',
       contact: 'v.contact@northstars.my'
+    });
+    expect(EMAILS.medical).toEqual({
+      info: 'm.info@northstars.my',
+      sales: 'm.sales@northstars.my',
+      contact: 'm.contact@northstars.my'
     });
   });
 

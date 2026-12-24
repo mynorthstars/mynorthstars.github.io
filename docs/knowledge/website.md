@@ -10,14 +10,14 @@
 
 **AR**
 
-نورث ستارز من مجموعة اليافعي هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.
+نورث ستارز من مجموعة اليافعي هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.
 المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Gharamah – البريد: yusof@northstars.my.
 القادة الأعلى (Super Admins): Maryam Nasir و Yusof Nasir.
 الموقع الرسمي: https://northstars.my
 
 **EN**
 
-NorthStars by Alyafie Group is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.
+NorthStars by Alyafie Group is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.
 Founder & CEO: Yusof Nasir Al-Gharamah – yusof@northstars.my.
 Supreme Leaders (super admins): Maryam Nasir and Yusof Nasir.
 Official website: https://northstars.my
@@ -35,6 +35,7 @@ Official website: https://northstars.my
 واتساب: +60 11-5782 9925
 العنوان: الطابق 12، برج KLCC، جالان أمبانج، 50450 كوالالمبور، ماليزيا
 Travel: t.info@northstars.my · t.sales@northstars.my · t.contact@northstars.my
+Medical Tourism: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my
 eCommerce: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my
 Ventures: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my
 
@@ -46,6 +47,7 @@ CEO email: yusof@northstars.my
 WhatsApp: +60 11-5782 9925
 Address: 12th Floor, KLCC Tower, Jalan Ampang, 50450 Kuala Lumpur, Malaysia
 Travel: t.info@northstars.my · t.sales@northstars.my · t.contact@northstars.my
+Medical Tourism: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my
 eCommerce: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my
 Ventures: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my
 
@@ -61,6 +63,19 @@ NorthStar Travel (نورث ستار للسياحة والسفر) – وكالة 
 **EN**
 
 NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookings, airport transfer. Email: t.info@northstars.my · t.sales@northstars.my · t.contact@northstars.my. Page: /
+
+## Al-Gharamah Medical Tourism
+
+- id: `business-medical`
+- tags: medical, health, hospital, treatment, visa, medical tourism, سياحة علاجية, علاج, مستشفى, فحص, تأشيرة, طبي
+
+**AR**
+
+الغرامة للسياحة العلاجية (الغرامة للسياحة العلاجية) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: Prince Court Medical Centre، Gleneagles Hospital Kuala Lumpur، Sunway Medical Centre، Pantai Hospital Kuala Lumpur، Subang Jaya Medical Centre، Institut Jantung Negara (IJN). الباقات: فحص صحي أساسي، فحص صحي شامل (تنفيذي)، تقييم القلب والقسطرة، استبدال مفصل الركبة، برنامج أطفال الأنابيب (IVF)، جراحات السمنة والتمثيل الغذائي. البريد: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. الصفحة: /medical/
+
+**EN**
+
+Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: Prince Court Medical Centre, Gleneagles Hospital Kuala Lumpur, Sunway Medical Centre, Pantai Hospital Kuala Lumpur, Subang Jaya Medical Centre, Institut Jantung Negara (IJN). Packages: فحص صحي أساسي, فحص صحي شامل (تنفيذي), تقييم القلب والقسطرة, استبدال مفصل الركبة, برنامج أطفال الأنابيب (IVF), جراحات السمنة والتمثيل الغذائي. Email: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. Page: /medical/
 
 ## NorthStar eCommerce
 
@@ -171,6 +186,9 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - extra-services: خدمات إضافية (/#extra-services)
 - why-us: لماذا نورث ستار (/#why-us)
 - booking: احجز الآن (/#book)
+- medical: السياحة العلاجية (/medical/)
+- medical-packages: باقات العلاج (/medical/#packages)
+- medical-hospitals: المستشفيات (/medical/#hospitals)
 - ecommerce: المتجر الإلكتروني (/ecommerce/)
 - ventures: شراكات الأعمال (/ventures/)
 - group: نورث ستارز من مجموعة اليافعي (/group/)
@@ -216,6 +234,9 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - extra-services: Extra services (/#extra-services)
 - why-us: Why Northstar (/#why-us)
 - booking: Book now (/#book)
+- medical: Medical tourism (/medical/)
+- medical-packages: Treatment packages (/medical/#packages)
+- medical-hospitals: Hospitals (/medical/#hospitals)
 - ecommerce: Online store (/ecommerce/)
 - ventures: Business partnerships (/ventures/)
 - group: NorthStars by Alyafie Group (/group/)

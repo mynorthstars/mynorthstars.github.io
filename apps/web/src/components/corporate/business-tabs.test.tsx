@@ -47,9 +47,20 @@ describe('BusinessTabs', () => {
     expect(screen.getByRole('link', { name: /NorthStar Ventures/ })).not.toHaveAttribute(
       'aria-current'
     );
+    expect(screen.getByRole('link', { name: /Al-Gharamah Medical Tourism/ })).not.toHaveAttribute(
+      'aria-current'
+    );
   });
 
-  it('follows the route for eCommerce and Ventures', () => {
+  it('follows the route for eCommerce, Medical Tourism and Ventures', () => {
+    route.pathname = '/medical/';
+    const { unmount: unmountMedical } = renderTabs();
+    expect(screen.getByRole('link', { name: /Al-Gharamah Medical Tourism/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    unmountMedical();
+
     route.pathname = '/ecommerce/';
     const { unmount } = renderTabs();
     expect(screen.getByRole('link', { name: /NorthStar eCommerce/ })).toHaveAttribute(

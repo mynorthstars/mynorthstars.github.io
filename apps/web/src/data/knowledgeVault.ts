@@ -10,6 +10,7 @@ import { EMAILS } from '@northstars/branding';
 
 import { COMPANY } from './company';
 import { HERITAGE_PRODUCTS } from './heritageCatalogue';
+import { MEDICAL_HOSPITALS, MEDICAL_PACKAGES } from './medicalCatalogue';
 import { NAVIGATION_TARGETS } from './navigationTargets';
 import { PACKAGES } from './packages';
 import { STORE_PRODUCTS } from './storeProducts';
@@ -58,13 +59,13 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'المدير'
       ],
       ar: [
-        `${COMPANY.nameAr} هي الشركة الأم لثلاث شركات: NorthStar Travel، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.`,
+        `${COMPANY.nameAr} هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.`,
         `المؤسس والرئيس التنفيذي (CEO): ${COMPANY.ceo.name} – البريد: ${COMPANY.ceo.email}.`,
         `القادة الأعلى (Super Admins): ${COMPANY.supremeLeaders.join(' و ')}.`,
         `الموقع الرسمي: ${COMPANY.website}`
       ].join('\n'),
       en: [
-        `${COMPANY.name} is the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.`,
+        `${COMPANY.name} is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.`,
         `Founder & CEO: ${COMPANY.ceo.name} – ${COMPANY.ceo.email}.`,
         `Supreme Leaders (super admins): ${COMPANY.supremeLeaders.join(' and ')}.`,
         `Official website: ${COMPANY.website}`
@@ -95,6 +96,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         `واتساب: ${COMPANY.whatsapp}`,
         `العنوان: ${COMPANY.addressAr}`,
         `Travel: ${businessEmails('travel')}`,
+        `Medical Tourism: ${businessEmails('medical')}`,
         `eCommerce: ${businessEmails('ecommerce')}`,
         `Ventures: ${businessEmails('ventures')}`
       ].join('\n'),
@@ -105,6 +107,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         `WhatsApp: ${COMPANY.whatsapp}`,
         `Address: ${COMPANY.address}`,
         `Travel: ${businessEmails('travel')}`,
+        `Medical Tourism: ${businessEmails('medical')}`,
         `eCommerce: ${businessEmails('ecommerce')}`,
         `Ventures: ${businessEmails('ventures')}`
       ].join('\n')
@@ -118,6 +121,33 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookings, airport transfer. Email: ' +
         businessEmails('travel') +
         '. Page: /'
+    },
+    {
+      id: 'business-medical',
+      title: 'Al-Gharamah Medical Tourism',
+      tags: [
+        'medical',
+        'health',
+        'hospital',
+        'treatment',
+        'visa',
+        'medical tourism',
+        'سياحة علاجية',
+        'علاج',
+        'مستشفى',
+        'فحص',
+        'تأشيرة',
+        'طبي'
+      ],
+      ar: `الغرامة للسياحة العلاجية (${COMPANY.businesses.medical.nameAr}) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: ${MEDICAL_HOSPITALS.map((h) => h.name).join('، ')}. الباقات: ${MEDICAL_PACKAGES.map((p) => p.title).join('، ')}. البريد: ${businessEmails('medical')}. الصفحة: /medical/`,
+      en:
+        'Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: ' +
+        MEDICAL_HOSPITALS.map((h) => h.name).join(', ') +
+        '. Packages: ' +
+        MEDICAL_PACKAGES.map((p) => p.title).join(', ') +
+        '. Email: ' +
+        businessEmails('medical') +
+        '. Page: /medical/'
     },
     {
       id: 'business-ecommerce',

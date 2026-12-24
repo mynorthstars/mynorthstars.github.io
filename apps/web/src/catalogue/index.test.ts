@@ -48,10 +48,10 @@ const EXPECTED_BOOKABLE_IDS = [
 ];
 
 describe('catalogue structure', () => {
-  it('has 20 packages, 16 services and 26 bookable products', () => {
+  it('has 20 packages, 15 services and 26 bookable products', () => {
     expect(PACKAGES).toHaveLength(20);
-    expect(SERVICES).toHaveLength(16);
-    expect(CATALOGUE).toHaveLength(36);
+    expect(SERVICES).toHaveLength(15);
+    expect(CATALOGUE).toHaveLength(35);
     expect(BOOKABLE_PRODUCTS).toHaveLength(26);
     expect(COUNTRIES).toHaveLength(5);
   });

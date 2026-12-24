@@ -116,7 +116,7 @@ wrangler pages deploy apps/web/out/ --project-name=northstars-my --branch=main
 PUBLIC SITE (Cloudflare Pages)
 GET  /                        → Travel home page (AR default)
 GET  /en/*, /ms/*             → Localized pages
-GET  /ecommerce/, /ventures/   → Business pages
+GET  /medical/, /ecommerce/, /ventures/ → Business pages
 GET  /group/                  → Group hierarchy
 GET  /admin/login             → Admin OTP login
 

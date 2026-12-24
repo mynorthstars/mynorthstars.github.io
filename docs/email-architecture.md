@@ -11,6 +11,7 @@ parent inbox for shared/company mail and automated reports.
 | ------------------- | ---------------------- | ---------------------- | ------------------------ |
 | NorthStars by Alyafie Group    | `group@northstars.my`  | `group@northstars.my`  | `contact@northstars.my`  |
 | NorthStar Travel    | `t.info@northstars.my` | `t.sales@northstars.my` | `t.contact@northstars.my` |
+| Al-Gharamah Medical Tourism | `m.info@northstars.my` | `m.sales@northstars.my` | `m.contact@northstars.my` |
 | NorthStar eCommerce | `e.info@northstars.my` | `e.sales@northstars.my` | `e.contact@northstars.my` |
 | NorthStar Ventures  | `v.info@northstars.my` | `v.sales@northstars.my` | `v.contact@northstars.my` |
 
@@ -109,7 +110,7 @@ Two different flows:
 - A **Zoho group** delivers to MANY members – use groups for team addresses so
   each business stays isolated.
 - Never host `t.`/`e.`/`v.` addresses as aliases on one shared mailbox: that
-  would merge the three businesses' mail.
+  would merge the businesses' mail.
 - `contact@northstars.my` is the Group contact alias (NorthStar Contact). It
   receives mail through Zoho and is registered as a Cloudflare destination
   address; the owner must click its verification email before automated

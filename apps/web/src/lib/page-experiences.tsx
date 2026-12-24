@@ -7,6 +7,7 @@ import { EcommerceExperience } from '@/experiences/ecommerce-experience';
 import { GroupExperience } from '@/experiences/group-experience';
 import { HeritageExperience } from '@/experiences/heritage-experience';
 import { PrivacyExperience, TermsExperience } from '@/experiences/legal-experience';
+import { MedicalExperience } from '@/experiences/medical-experience';
 import { RestaurantExperience } from '@/experiences/restaurant-experience';
 import { StoreAccountExperience } from '@/experiences/store-account-experience';
 import { StoreOrderExperience } from '@/experiences/store-order-experience';
@@ -22,6 +23,7 @@ import type { PageKey } from './pages';
  */
 export const PAGE_COMPONENTS: Record<PageKey, ComponentType<{ locale: Locale }>> = {
   '': TravelExperience,
+  medical: MedicalExperience,
   ecommerce: EcommerceExperience,
   ventures: VenturesExperience,
   group: GroupExperience,

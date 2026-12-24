@@ -117,6 +117,7 @@ const EMAIL_DOMAIN = 'northstars.my';
 const BUSINESS_EMAILS = {
   group: { info: 'group', sales: 'group', contact: 'contact' },
   travel: { info: 't.info', sales: 't.sales', contact: 't.contact' },
+  medical: { info: 'm.info', sales: 'm.sales', contact: 'm.contact' },
   ecommerce: { info: 'e.info', sales: 'e.sales', contact: 'e.contact' },
   ventures: { info: 'v.info', sales: 'v.sales', contact: 'v.contact' }
 };
@@ -130,6 +131,7 @@ function businessEmail(business, kind = 'info') {
 const SENDER_NAMES = {
   group: 'NorthStars by Alyafie Group',
   travel: 'NorthStar Travel',
+  medical: 'Al-Gharamah Medical Tourism',
   ecommerce: 'NorthStar eCommerce',
   ventures: 'NorthStar Ventures'
 };
@@ -151,7 +153,7 @@ function roleLevel(role) {
 // ---------- Business units ----------
 // Staff belong to one business unit. Chat threads, calls and mailboxes are
 // scoped to it; super admins (the two Supreme Leaders) can reach every unit.
-const BUSINESS_UNITS = ['group', 'travel', 'ecommerce', 'ventures'];
+const BUSINESS_UNITS = ['group', 'travel', 'medical', 'ecommerce', 'ventures'];
 
 function normalizeBusiness(value, fallback = 'group') {
   const key = String(value || '')

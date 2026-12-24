@@ -10,13 +10,14 @@ This is the authoritative description of the group hierarchy.
 - There is no ambiguity about who is in charge: Yusof is the boss of the group.
 - The group has no "Book now" button – that is a Travel property, not a group property.
 
-## Three sub-groups (threads)
+## Four sub-groups (threads)
 
-Under NorthStars by Alyafie Group, three companies, each on its own path:
+Under NorthStars by Alyafie Group, four companies, each on its own path:
 
 | Sub-group | Path | What it does |
 | --- | --- | --- |
 | **NorthStar Travel** (default) | `northstars.my/` | Tourism: packages, guides, bookings, travel services |
+| **Al-Gharamah Medical Tourism** | `northstars.my/medical/` | Medical tourism: Malaysian hospitals, health screening and treatment packages, visa, stay, Arabic companion |
 | **NorthStar eCommerce** | `northstars.my/ecommerce/` | Product store (soya milk etc.), shipping via PosLaju/DHL/FedEx/UPS/EMS |
 | **NorthStar Ventures** | `northstars.my/ventures/` | Business partnerships, company establishment, consulting, restaurants |
 
@@ -36,6 +37,6 @@ Related brand names:
 ## Where this is reflected
 
 - `/group/` – public page with the hierarchy and the CEO's note ("كلمة الرئيس التنفيذي").
-- Header of the site: "NorthStars by Alyafie Group" apex brand with the three threads beneath it.
+- Header of the site: "NorthStars by Alyafie Group" apex brand with the four threads beneath it.
 - `docs/access-control.md` – staff units, roles and permissions.
 - `agent.md`, `PENDING.md`, `USED_SERVICES.md` – internal records for future work.

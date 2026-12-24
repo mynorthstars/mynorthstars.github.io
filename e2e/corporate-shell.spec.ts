@@ -93,9 +93,14 @@ test.describe('business tabs', () => {
     await expect(page).toHaveURL(/\/ventures\/$/);
   });
 
-  test('all three tabs stay visible at this viewport', async ({ page }) => {
+  test('all business tabs stay visible at this viewport', async ({ page }) => {
     await page.goto('/');
-    for (const name of [/NorthStar Travel/, /NorthStar eCommerce/, /NorthStar Ventures/]) {
+    for (const name of [
+      /NorthStar Travel/,
+      /Al-Gharamah Medical Tourism/,
+      /NorthStar eCommerce/,
+      /NorthStar Ventures/
+    ]) {
       await expect(page.getByRole('link', { name }).first()).toBeVisible();
     }
   });

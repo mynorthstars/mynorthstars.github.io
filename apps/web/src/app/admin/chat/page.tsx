@@ -110,11 +110,12 @@ interface Colleague {
   business?: string;
 }
 
-const UNIT_KEYS = ['group', 'travel', 'ecommerce', 'ventures'] as const;
+const UNIT_KEYS = ['group', 'travel', 'medical', 'ecommerce', 'ventures'] as const;
 
 const UNIT_LABELS: Record<string, string> = {
   group: 'NorthStars by Alyafie Group',
   travel: BUSINESSES.travel.name,
+  medical: BUSINESSES.medical.name,
   ecommerce: BUSINESSES.ecommerce.name,
   ventures: BUSINESSES.ventures.name
 };

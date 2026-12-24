@@ -17,10 +17,11 @@ Kuala Lumpur, Malaysia. Live: https://northstars.my (Cloudflare Pages).
 Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
 
 **Group structure:** the mother company **NorthStars by Alyafie Group** is owned and led by
-**Yusof Nasir Al-Gharamah** (founder & CEO) and owns three businesses with
+**Yusof Nasir Al-Gharamah** (founder & CEO) and owns four businesses with
 independent revenue:
 
 - **NorthStar Travel** – `/` (travel agency: packages, guide, booking)
+- **Al-Gharamah Medical Tourism** – `/medical/` (medical tourism: Malaysian hospitals, health screening & treatment packages, visa, stay, Arabic companion)
 - **NorthStar eCommerce** – `/ecommerce/` (umbrella: **Alyafie Online Store** plus the Al-Gharamah grocery with its physical storeroom and dropshipping; the Al-Gharamah restaurant is at `/restaurant/`) – see `docs/business-guidelines.md`
 - **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting)
 

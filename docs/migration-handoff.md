@@ -25,15 +25,16 @@ apps/web/                 Next 16 (App Router) + React 19 + TS strict, static ex
   src/booking/            Booking domain (types, wizard logic, use-booking)
   src/components/travel/  Travel shell, sections, booking wizard UI
   src/components/corporate/ Corporate shell (parent header + business tabs)
-  src/experiences/        One experience per page (travel, ecommerce, ventures, group, legal, guide…)
+  src/experiences/        One experience per page (travel, medical, ecommerce, ventures, group, legal, guide…)
 packages/                 branding · i18n · travel-core · ui · config
 workers/api/              The existing Cloudflare Worker (unchanged logic) + wrangler configs
 e2e/                      Playwright: new app, legacy baseline, parity suites
 docs/                     Architecture, inventory, specs, cutover plan (see below)
 ```
 
-Corporate hierarchy (do not change): **NorthStars by Alyafie Group** (parent) → NorthStar Travel,
-NorthStar eCommerce, NorthStar Ventures (siblings). Travel is the default business.
+Corporate hierarchy: **NorthStars by Alyafie Group** (parent) → NorthStar Travel,
+Al-Gharamah Medical Tourism, NorthStar eCommerce, NorthStar Ventures (siblings).
+Travel is the default business.
 
 ## Immediate outstanding work (in priority order)
 

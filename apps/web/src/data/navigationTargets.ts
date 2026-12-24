@@ -61,6 +61,24 @@ const targets: Record<string, NavigationTarget> = {
     sectionId: 'why-us'
   },
   booking: { label: 'احجز الآن', labelEn: 'Book now', href: '/#book', sectionId: 'book' },
+  medical: {
+    label: 'السياحة العلاجية',
+    labelEn: 'Medical tourism',
+    href: '/medical/',
+    sectionId: 'top'
+  },
+  'medical-packages': {
+    label: 'باقات العلاج',
+    labelEn: 'Treatment packages',
+    href: '/medical/#packages',
+    sectionId: 'packages'
+  },
+  'medical-hospitals': {
+    label: 'المستشفيات',
+    labelEn: 'Hospitals',
+    href: '/medical/#hospitals',
+    sectionId: 'hospitals'
+  },
   ecommerce: {
     label: 'المتجر الإلكتروني',
     labelEn: 'Online store',

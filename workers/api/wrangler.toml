@@ -35,6 +35,10 @@ allowed_destination_addresses = [
   "t.info@northstars.my",
   "t.sales@northstars.my",
   "t.contact@northstars.my",
+  # Medical tourism
+  "m.info@northstars.my",
+  "m.sales@northstars.my",
+  "m.contact@northstars.my",
   # eCommerce
   "e.info@northstars.my",
   "e.sales@northstars.my",

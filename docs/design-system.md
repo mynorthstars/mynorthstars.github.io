@@ -7,16 +7,17 @@ The design system encodes the corporate hierarchy once and reuses it everywhere:
 
 ```
 NorthStars by Alyafie Group            ← parent identity (never a tab)
-├── NorthStar Travel        ← sibling business
-├── NorthStar eCommerce     ← sibling business
-└── NorthStar Ventures      ← sibling business
+├── NorthStar Travel              ← sibling business
+├── Al-Gharamah Medical Tourism   ← sibling business
+├── NorthStar eCommerce           ← sibling business
+└── NorthStar Ventures            ← sibling business
 ```
 
 ## 1. Packages
 
 | Package | Responsibility |
 | --- | --- |
-| `@northstars/branding` | Parent + three business brand definitions, sibling order, URL→business resolution |
+| `@northstars/branding` | Parent + four business brand definitions, sibling order, URL→business resolution |
 | `@northstars/ui` | Reusable interface primitives (`Container`, `Button`, `ButtonLink`, `BrandMark`, `LanguageSwitcher`) |
 | `@northstars/i18n` | Locale registry, dictionaries, `translate()`, `detectLocale()` and the React `LanguageProvider` / `useLanguage()` |
 | `@northstars/travel-core` | Pure Travel domain logic (seasons, quotes, deposits, currency, references, package ids, payment-link resolution) |
@@ -50,7 +51,7 @@ import { GROUP, BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/
 
 GROUP.name                       // 'NorthStars by Alyafie Group'
 BUSINESSES.travel.name           // 'NorthStar Travel'
-BUSINESS_ORDER                  // ['travel', 'ecommerce', 'ventures'] – Travel first
+BUSINESS_ORDER                  // ['travel', 'medical', 'ecommerce', 'ventures'] – Travel first
 businessForPath('/ecommerce/')   // 'ecommerce'
 businessForPath('/group/')       // null – the parent is not a business
 ```

@@ -3,12 +3,13 @@
 // The corporate hierarchy lives here, once:
 //   NorthStars by Alyafie Group (parent)
 //   ├── NorthStar Travel
+//   ├── Al-Gharamah Medical Tourism
 //   ├── NorthStar eCommerce
 //   └── NorthStar Ventures
 //
 // Colours come from the brand palette; `accent` is the per-business highlight colour.
 
-export type BusinessKey = 'travel' | 'ecommerce' | 'ventures';
+export type BusinessKey = 'travel' | 'medical' | 'ecommerce' | 'ventures';
 export type BrandKey = 'group' | BusinessKey;
 
 export interface Brand {
@@ -33,7 +34,7 @@ export const GROUP: Brand = {
   key: 'group',
   name: 'NorthStars by Alyafie Group',
   descriptor: 'الشركة الأم',
-  tagline: 'TRAVEL · ECOMMERCE · VENTURES',
+  tagline: 'TRAVEL · MEDICAL · ECOMMERCE · VENTURES',
   href: '/group/',
   icon: 'landmark',
   accent: '#f7941d',
@@ -47,6 +48,7 @@ export const GROUP: Brand = {
 //
 //   NorthStars by Alyafie Group   group@
 //   NorthStar Travel   t.info@  t.sales@  t.contact@
+//   Al-Gharamah Medical Tourism   m.info@  m.sales@  m.contact@
 //   NorthStar eCommerce e.info@ e.sales@  e.contact@
 //   NorthStar Ventures v.info@  v.sales@  v.contact@
 //
@@ -77,6 +79,11 @@ export const EMAILS: Record<BrandKey, BrandEmails> = {
     sales: 't.sales@northstars.my',
     contact: 't.contact@northstars.my'
   },
+  medical: {
+    info: 'm.info@northstars.my',
+    sales: 'm.sales@northstars.my',
+    contact: 'm.contact@northstars.my'
+  },
   ecommerce: {
     info: 'e.info@northstars.my',
     sales: 'e.sales@northstars.my',
@@ -105,6 +112,16 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     accent: '#29abe2',
     logo: '/brand/travel-icon.png'
   },
+  medical: {
+    key: 'medical',
+    name: 'Al-Gharamah Medical Tourism',
+    descriptor: 'السياحة العلاجية',
+    tagline: 'علاج موثوق في ماليزيا',
+    href: '/medical/',
+    icon: 'stethoscope',
+    accent: '#0f766e',
+    logo: '/brand/medical-icon.svg'
+  },
   ecommerce: {
     key: 'ecommerce',
     name: 'NorthStar eCommerce',
@@ -129,7 +146,12 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
 };
 
 /** Sibling order – NorthStar Travel is the default business. */
-export const BUSINESS_ORDER: readonly BusinessKey[] = ['travel', 'ecommerce', 'ventures'];
+export const BUSINESS_ORDER: readonly BusinessKey[] = [
+  'travel',
+  'medical',
+  'ecommerce',
+  'ventures'
+];
 
 export const DEFAULT_BUSINESS: BusinessKey = 'travel';
 
@@ -144,7 +166,7 @@ export function brandFor(key: BrandKey): Brand {
 export function businessForPath(pathname: string): BusinessKey | null {
   const path = pathname.replace(/\/index\.html$/, '/');
   if (/^\/group(\.html)?(\/|$)/.test(path)) return null;
-  const match = (['ecommerce', 'ventures'] as const).find(
+  const match = (['medical', 'ecommerce', 'ventures'] as const).find(
     (key) => path === `/${key}` || path.startsWith(`/${key}/`)
   );
   if (match) return match;

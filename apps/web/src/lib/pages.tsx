@@ -22,6 +22,11 @@ export const PAGES = {
     title: 'NorthStar Travel',
     description: 'السياحة والسفر: باقات، مرشدون ناطقون بالعربية، وحجز مباشر.'
   },
+  medical: {
+    title: 'Al-Gharamah Medical Tourism',
+    description:
+      'السياحة العلاجية في ماليزيا: تنسيق كامل من التأشيرة والاستقبال إلى المستشفى والإقامة والمتابعة مع مرافق ناطق بالعربية.'
+  },
   ecommerce: {
     title: 'متجر اليافعي الإلكتروني',
     description:
@@ -34,7 +39,7 @@ export const PAGES = {
   group: {
     title: 'نورث ستارز من مجموعة اليافعي',
     description:
-      'NorthStars by Alyafie Group – الشركة الأم التي تضم NorthStar Travel و eCommerce و Ventures.'
+      'NorthStars by Alyafie Group – الشركة الأم التي تضم NorthStar Travel و Al-Gharamah Medical Tourism و eCommerce و Ventures.'
   },
   'booking-confirmed': {
     title: 'تم الاستلام',
@@ -171,6 +176,25 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         addressCountry: 'MY'
       },
       areaServed: ['MY', 'TH', 'ID', 'SG', 'TR']
+    });
+  } else if (key === 'medical') {
+    Object.assign(node, {
+      '@type': ['WebPage', 'MedicalBusiness'],
+      name: 'Al-Gharamah Medical Tourism',
+      alternateName: 'الغرامة للسياحة العلاجية',
+      serviceType: 'Medical tourism coordination',
+      email: EMAILS.medical.contact,
+      telephone: '+601157829925',
+      priceRange: 'RM 600 - RM 55,000',
+      areaServed: ['MY'],
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
+        addressLocality: 'Kuala Lumpur',
+        addressRegion: 'Kuala Lumpur',
+        postalCode: '50450',
+        addressCountry: 'MY'
+      }
     });
   } else if (key === 'ecommerce') {
     Object.assign(node, {

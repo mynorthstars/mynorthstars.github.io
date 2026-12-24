@@ -5,6 +5,7 @@ import {
   Plane,
   Quote,
   ShoppingBag,
+  Stethoscope,
   Wallet,
   type LucideIcon
 } from 'lucide-react';
@@ -17,12 +18,15 @@ import { CorporateFooter } from '@/components/corporate/corporate-footer';
 
 const BUSINESS_ICONS: Record<BusinessKey, LucideIcon> = {
   travel: Plane,
+  medical: Stethoscope,
   ecommerce: ShoppingBag,
   ventures: Briefcase
 };
 
 const BUSINESS_SUMMARY: Record<BusinessKey, string> = {
   travel: 'السياحة والسفر: الباقات، المرشدون، الحجوزات والخدمات المرتبطة بالمسافر.',
+  medical:
+    'السياحة العلاجية: تنسيق كامل للعلاج في مستشفيات ماليزيا من التأشيرة والاستقبال إلى الإقامة والمتابعة.',
   ecommerce:
     'التجارة الإلكترونية: متجر اليافعي الإلكتروني، ومتجر التراث والحياة العربية، والمطعم والبقالة مع الشحن والتوصيل.',
   ventures: 'الاستثمار والمشاريع: شراكات الأعمال، تأسيس الشركات، الاستشارات والمطاعم.'
@@ -50,7 +54,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
             {t('نورث ستارز من مجموعة اليافعي — الشركة الأم المملوكة لـ')}{' '}
             <strong className="text-ocean-700">Yusof Nasir Al-Gharamah</strong>
             {t(
-              '، الرئيس التنفيذي (CEO) للمجموعة، وتضم تحتها ثلاث شركات لكل منها مجالها وإيراداتها المستقلة.'
+              '، الرئيس التنفيذي (CEO) للمجموعة، وتضم تحتها أربع شركات لكل منها مجالها وإيراداتها المستقلة.'
             )}
           </p>
         </div>
@@ -80,7 +84,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
         <div className="mx-auto h-10 w-px bg-emerald-200" aria-hidden="true" />
 
         {/* Subsidiaries */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BUSINESS_ORDER.map((key) => {
             const brand = BUSINESSES[key];
             const Icon = BUSINESS_ICONS[key] ?? Landmark;
