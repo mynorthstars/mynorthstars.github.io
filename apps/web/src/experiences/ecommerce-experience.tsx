@@ -107,6 +107,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               label: 'متجر التراث',
               href: '/ecommerce/heritage/',
               icon: 'heritage',
+              image: '/ecommerce/heritage/abaya-jubbah.webp',
               featured: true,
               tone: 'rose'
             },
@@ -114,6 +115,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               label: 'المطعم',
               href: '/restaurant/',
               icon: 'restaurant',
+              image: '/ecommerce/food.webp',
               featured: true,
               tone: 'azure'
             },

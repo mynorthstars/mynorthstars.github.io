@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 
 import {
@@ -52,6 +53,7 @@ export interface BusinessNavItem {
   label: string;
   href: string;
   icon?: keyof typeof NAV_ICONS;
+  image?: string;
   featured?: boolean;
   tone?: FeaturedTone;
 }
@@ -100,7 +102,13 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
                     aria-hidden="true"
                   />
                 )}
-                {Icon && (
+                {featured && item.image ? (
+                  <span
+                    className={`relative h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-white/80 transition-transform duration-300 group-hover:scale-110 ${tone.icon}`}
+                  >
+                    <Image src={item.image} alt="" fill sizes="36px" className="object-cover" />
+                  </span>
+                ) : Icon ? (
                   <span
                     className={
                       featured
@@ -114,7 +122,7 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
                       aria-hidden="true"
                     />
                   </span>
-                )}
+                ) : null}
                 <span className="relative whitespace-nowrap">{t(item.label)}</span>
                 <span
                   className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${

@@ -74,11 +74,12 @@ Corporate composition lives in the app (`apps/web/src/components/corporate`):
 - `BusinessTabs` – Level 2, three horizontal siblings; the active tab follows
   `usePathname()` via `businessForPath()` (URL is the source of truth).
 - `BusinessPageHeader` – business brand, navigation and CTA inside the workspace.
-  Nav items support an optional icon, `featured` flag and `tone` (`rose` / `azure`).
-  Featured destinations render as fully rounded translucent pink-glass capsules with a
-  circular red or blue icon medallion, a circular arrow button, sheen and hover lift;
-  regular links use lighter white/gold pills. eCommerce marks **Arabian Heritage Store**
-  (rose) and **Arabian Restaurant** (azure) as featured.
+  Nav items support an optional icon or photo, `featured` flag and `tone` (`rose` /
+  `azure`). Featured destinations render as fully rounded translucent pink-glass
+  capsules with a circular medallion, circular arrow button, sheen and hover lift;
+  medallions use a photo when `image` is provided (abaya/jubbah for **Arabian Heritage
+  Store**, food for **Arabian Restaurant**) and fall back to the tone-coloured icon.
+  Regular links use lighter white/gold pills.
 
 ### Storefront pattern (`apps/web/src/experiences`)
 
