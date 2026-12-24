@@ -188,6 +188,26 @@ Caveats:
 - The Stripe webhook endpoint is configured for `checkout.session.completed` and
   `checkout.session.async_payment_succeeded`.
 
+## Cloudflare – you HAVE API access in this project
+
+A Cloudflare Global API Key is stored in Windows Credential Manager under
+`git:https://api.cloudflare.com` (see the credentials table above: username =
+Cloudflare account email, password = Global API Key). AI tools can use it with
+`wrangler` (`wrangler login`, `wrangler pages deploy`, `wrangler deploy`) or with
+direct Cloudflare API calls to `https://api.cloudflare.com/v4/...`
+(`Authorization: Bearer <key>` or `X-Auth-Email` + `X-Auth-Key` headers).
+
+Retrieve it into a variable and never print it:
+
+```powershell
+$lines = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$email = ($lines | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$key   = ($lines | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+# use "$email" / "$key" for Cloudflare API access; do NOT print them
+```
+
+Never commit or print the Global API Key.
+
 ## Admin panel
 
 Next.js app at `apps/web/src/app/admin/`, live at `https://northstars.my/admin/`.
