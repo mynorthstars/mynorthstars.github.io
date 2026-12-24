@@ -19,6 +19,7 @@ import { BusinessPageHeader } from '@/components/corporate/business-page-header'
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
 import { VenturesLeadForm } from '@/components/corporate/ventures-lead-form';
 import { VenturesVideos } from '@/components/corporate/ventures-videos';
+import Mm2hPricingSection from '@/components/Mm2hPricingSection';
 
 const VENTURES_EMAILS = EMAILS.ventures;
 
@@ -358,6 +359,9 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                 )}
               </p>
             </section>
+
+            {/* MM2H pricing – consultation, tier packages, add-ons, payment terms */}
+            <Mm2hPricingSection locale={locale} />
 
             {/* Videos – admin-managed links (Store → Site settings) */}
             <VenturesVideos locale={locale} />
