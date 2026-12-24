@@ -46,7 +46,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
               label: 'المطعم',
               href: '/restaurant/',
               icon: 'restaurant',
-              image: '/ecommerce/restaurant-thumb.webp',
+              image: '/ecommerce/restaurant-dish.webp',
               featured: true,
               tone: 'azure'
             }
