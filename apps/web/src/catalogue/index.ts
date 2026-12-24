@@ -32,6 +32,8 @@ export type PriceUnit = 'person' | 'two-travellers' | 'car' | 'day' | 'product';
 export interface Inclusion {
   label: string;
   icon: string;
+  /** When true, the line is rendered as the package's main attraction. */
+  highlight?: boolean;
 }
 
 interface ProductBase {
@@ -71,7 +73,11 @@ export interface ServiceProduct extends ProductBase {
 
 export type TravelProduct = PackageProduct | ServiceProduct;
 
-const inc = (label: string, icon: string): Inclusion => ({ label, icon });
+const inc = (label: string, icon: string, highlight?: boolean): Inclusion => ({
+  label,
+  icon,
+  ...(highlight ? { highlight } : {})
+});
 
 const STANDARD_INCLUDES: readonly Inclusion[] = [
   inc('طيران', 'plane'),
@@ -213,7 +219,7 @@ export const PACKAGES: readonly PackageProduct[] = [
       inc('فندق قريب من المساجد', 'building-2'),
       inc('شريحة إنترنت', 'sim-card'),
       inc('سائق خاص وجولات يومية', 'car'),
-      inc('صلاة في مسجد مختلف كل يوم', 'map-pin'),
+      inc('صلاة في مسجد مختلف كل يوم', 'map-pin', true),
       inc('مأكولات شوارع حلال وجولات حرة', 'check'),
       inc('استقبال وتوديع من المطار', 'user-check')
     ]

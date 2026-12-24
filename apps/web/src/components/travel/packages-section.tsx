@@ -362,24 +362,38 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                 <ul className="mb-8 space-y-3 text-sm">
                   {product.includes.map((item) => {
                     const Icon = INCLUSION_ICONS[item.icon] ?? Check;
+                    const highlighted = Boolean(item.highlight);
                     return (
                       <li
                         key={item.label}
                         data-icon={item.icon}
                         className={
-                          'flex items-center gap-3 ' +
-                          (featured ? 'text-sand-100/90' : 'text-ocean-600')
+                          'flex items-center gap-3 rounded-lg p-2 ' +
+                          (highlighted
+                            ? 'bg-amber-50 border border-amber-200 text-ocean-700 font-bold'
+                            : featured
+                              ? 'text-sand-100/90'
+                              : 'text-ocean-600')
                         }
                       >
                         <span
                           className={
                             'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' +
-                            (featured ? 'bg-white/10' : 'bg-emerald-50')
+                            (highlighted
+                              ? 'bg-amber-100'
+                              : featured
+                                ? 'bg-white/10'
+                                : 'bg-emerald-50')
                           }
                         >
                           <Icon
                             className={
-                              'h-4 w-4 ' + (featured ? 'text-gold-300' : 'text-emerald-600')
+                              'h-4 w-4 ' +
+                              (highlighted
+                                ? 'text-amber-600'
+                                : featured
+                                  ? 'text-gold-300'
+                                  : 'text-emerald-600')
                             }
                             aria-hidden="true"
                           />
