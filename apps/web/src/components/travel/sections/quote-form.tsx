@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { translate, type Locale } from '@northstars/i18n';
 
 import { WHATSAPP } from '@/catalogue';
+import { trackEvent } from '@/lib/analytics';
 import { STORE_API } from '@/lib/store-api';
 import {
   changePassword,
@@ -191,6 +192,11 @@ export function QuoteForm({ locale }: { locale: Locale }) {
     } catch {
       /* the lead continues through WhatsApp */
     }
+    trackEvent('generate_lead', {
+      form: 'travel_quote',
+      category: 'travel',
+      destination: payload.dest || ''
+    });
 
     const waUrl = WHATSAPP + '?text=' + encodeURIComponent(whatsappMessage);
     if (waWindow) waWindow.location.href = waUrl;

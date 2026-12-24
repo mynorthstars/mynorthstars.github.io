@@ -9,6 +9,7 @@ import { ChevronLeft, Milk, Package, ShieldCheck, Truck } from 'lucide-react';
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { STORE_PRODUCTS } from '@/data/storeProducts';
+import { trackEvent } from '@/lib/analytics';
 import {
   fetchStoreProduct,
   fetchStoreProducts,
@@ -125,6 +126,11 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
       nameAr: product.nameAr,
       nameEn: product.nameEn,
       nameMs: product.nameMs
+    });
+    trackEvent('view_item', {
+      item_id: product.slug,
+      item_name: product.nameEn || product.nameAr,
+      category: 'store'
     });
   }, [product]);
 

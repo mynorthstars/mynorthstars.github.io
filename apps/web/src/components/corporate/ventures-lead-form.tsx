@@ -6,6 +6,8 @@ import { Send } from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
+import { trackEvent } from '@/lib/analytics';
+
 const API_BASE = process.env.NEXT_PUBLIC_STORE_API || '';
 
 /**
@@ -45,6 +47,7 @@ export function VenturesLeadForm({ locale }: { locale: Locale }) {
         setError(t('تعذّر الإرسال، حاولوا مرة أخرى.'));
         return;
       }
+      trackEvent('generate_lead', { form: 'ventures', category: 'ventures' });
       setSent(true);
     } catch {
       setError(t('تعذّر الإرسال، حاولوا مرة أخرى.'));

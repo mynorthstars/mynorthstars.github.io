@@ -6,6 +6,7 @@ import { useLanguage } from '@northstars/i18n/react';
 import type { Currency } from '@northstars/travel-core';
 
 import { productById, PACKAGES, type TravelProduct } from '@/catalogue';
+import { trackEvent } from '@/lib/analytics';
 import { useCurrency, displayPrice } from '@/components/travel/currency-context';
 import { readTravelState, useTravelSearch } from '@/components/travel/search-context';
 
@@ -188,6 +189,13 @@ export function useBooking(): UseBooking {
       return;
     }
     setError('');
+    if (state.step === 1) {
+      trackEvent('wizard_start', {
+        category: 'travel',
+        item_id: state.packageId || '',
+        item_name: state.packageId || ''
+      });
+    }
     setState((current) => goNext(current));
   }, [state, minDate]);
 
@@ -223,6 +231,13 @@ export function useBooking(): UseBooking {
     const currentProduct = productById(state.packageId);
     const payment = paymentContext(state, currentProduct);
     const handoff = handoffFor(state, reference, currentProduct, { t, formatMoney });
+    trackEvent('pay_click', {
+      category: 'travel',
+      value: payment.amountDue,
+      currency: 'MYR',
+      item_id: state.packageId,
+      item_name: currentProduct?.title || state.packageId
+    });
 
     try {
       if (handoff.kind === 'stripe-dynamic') {

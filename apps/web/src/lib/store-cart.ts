@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { trackEvent } from '@/lib/analytics';
+
 export interface CartLine {
   variantId: string;
   /** Arabic display name (translated through the dictionary when rendered). */
@@ -70,6 +72,14 @@ export function addToCart(line: Omit<CartLine, 'quantity'>, quantity = 1) {
     lines.push({ ...line, quantity: Math.min(Math.max(quantity, 1), MAX_QUANTITY) });
   }
   write(lines);
+  trackEvent('add_to_cart', {
+    item_id: line.variantId,
+    item_name: line.name,
+    category: 'store',
+    value: line.priceMyr * quantity,
+    currency: 'MYR',
+    quantity
+  });
 }
 
 export function setCartQuantity(variantId: string, quantity: number) {
@@ -82,7 +92,17 @@ export function setCartQuantity(variantId: string, quantity: number) {
 }
 
 export function removeFromCart(variantId: string) {
-  write(read().filter((line) => line.variantId !== variantId));
+  const line = read().find((l) => l.variantId === variantId);
+  write(read().filter((l) => l.variantId !== variantId));
+  if (line) {
+    trackEvent('remove_from_cart', {
+      item_id: variantId,
+      item_name: line.name,
+      category: 'store',
+      value: line.priceMyr * line.quantity,
+      currency: 'MYR'
+    });
+  }
 }
 
 export function clearCart() {

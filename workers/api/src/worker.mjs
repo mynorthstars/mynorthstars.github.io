@@ -482,6 +482,7 @@ const RATE_LIMITS = {
   '/api/products': { max: 10, window: 60 },
   '/api/visit': { max: 30, window: 60 },
   '/api/track': { max: 60, window: 60 },
+  '/api/collect': { max: 120, window: 60 },
   '/api/event': { max: 60, window: 60 }
 };
 
@@ -938,6 +939,63 @@ CREATE TABLE IF NOT EXISTS staff_call_peer_ice (
   candidate TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event TEXT NOT NULL,
+  vid TEXT,
+  sid TEXT,
+  path TEXT,
+  title TEXT,
+  referrer TEXT,
+  source TEXT,
+  medium TEXT,
+  campaign TEXT,
+  term TEXT,
+  content TEXT,
+  country TEXT,
+  city TEXT,
+  device TEXT,
+  browser TEXT,
+  os TEXT,
+  lang TEXT,
+  value REAL,
+  currency TEXT,
+  item_id TEXT,
+  item_name TEXT,
+  category TEXT,
+  params TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS analytics_sessions (
+  sid TEXT PRIMARY KEY,
+  vid TEXT,
+  started_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  landing_path TEXT,
+  referrer TEXT,
+  source TEXT,
+  medium TEXT,
+  campaign TEXT,
+  term TEXT,
+  content TEXT,
+  country TEXT,
+  city TEXT,
+  device TEXT,
+  browser TEXT,
+  os TEXT,
+  lang TEXT,
+  pageviews INTEGER NOT NULL DEFAULT 0,
+  engagement_ms INTEGER NOT NULL DEFAULT 0,
+  scroll_max INTEGER NOT NULL DEFAULT 0,
+  events INTEGER NOT NULL DEFAULT 0,
+  converted INTEGER NOT NULL DEFAULT 0,
+  revenue REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event, created_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_sid ON analytics_events(sid);
+CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_sessions_vid ON analytics_sessions(vid);
 CREATE INDEX IF NOT EXISTS idx_admin_users_email ON admin_users(email);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_user ON admin_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_token ON admin_sessions(token_hash);
@@ -1671,6 +1729,558 @@ async function bump(ORDERS, key) {
   const cur = parseInt((await ORDERS.get(key)) || '0', 10);
   await ORDERS.put(key, String(cur + 1));
   return cur + 1;
+}
+
+/* ---------- First-party product analytics (GA4-style events in D1) ---------- */
+
+const ANALYTICS_BATCH_MAX = 20;
+// Events that mark a session as converted (used for conversion rate + revenue).
+const ANALYTICS_CONVERSION_EVENTS = ['purchase', 'generate_lead', 'sign_up'];
+// Map first-party events onto the legacy daily-funnel KV counters so the
+// existing Daily Reports page keeps receiving its numbers.
+const ANALYTICS_LEGACY_KEYS = {
+  page_view: 'visit',
+  package_click: 'package_click',
+  wizard_start: 'wizard_start',
+  pay_click: 'pay_click',
+  order_whatsapp: 'order_whatsapp',
+  begin_checkout: 'store_checkout',
+  store_checkout: 'store_checkout',
+  product_view: 'product_view',
+  generate_lead: 'quote_request'
+};
+
+function isBotUA(ua) {
+  return /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|preview|monitor|curl|wget|lighthouse/i.test(
+    String(ua || '')
+  );
+}
+
+function parseUserAgent(ua) {
+  const s = String(ua || '');
+  const device = /iPad|Tablet|PlayBook|Silk/i.test(s)
+    ? 'tablet'
+    : /Mobi|Android|iPhone|iPod/i.test(s)
+      ? 'mobile'
+      : 'desktop';
+  let browser = 'Other';
+  if (/Edg\//.test(s)) browser = 'Edge';
+  else if (/OPR\/|Opera/.test(s)) browser = 'Opera';
+  else if (/SamsungBrowser/.test(s)) browser = 'Samsung Internet';
+  else if (/Firefox\//.test(s)) browser = 'Firefox';
+  else if (/Chrome\//.test(s)) browser = 'Chrome';
+  else if (/Safari\//.test(s)) browser = 'Safari';
+  let os = 'Other';
+  if (/Windows/.test(s)) os = 'Windows';
+  else if (/Android/.test(s)) os = 'Android';
+  else if (/iPhone|iPad|iPod/.test(s)) os = 'iOS';
+  else if (/Mac OS X/.test(s)) os = 'macOS';
+  else if (/Linux/.test(s)) os = 'Linux';
+  return { device, browser, os };
+}
+
+function analyticsText(value, max) {
+  return String(value == null ? '' : value)
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+function analyticsNumber(value, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.min(Math.max(n, min), max);
+}
+
+function sanitizeAnalyticsEvent(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const event = String(raw.event || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+  if (!/^[a-z][a-z0-9_]{1,39}$/.test(event)) return null;
+  const clean = (id, max) =>
+    String(id == null ? '' : id)
+      .replace(/[^A-Za-z0-9._:-]/g, '')
+      .slice(0, max);
+  const path = analyticsText(raw.path, 200);
+  let referrer = analyticsText(raw.referrer, 300);
+  try {
+    if (referrer) {
+      const u = new URL(referrer);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') referrer = '';
+      else referrer = (u.origin + u.pathname).slice(0, 200);
+    }
+  } catch {
+    referrer = '';
+  }
+  let params = '';
+  if (raw.params && typeof raw.params === 'object' && !Array.isArray(raw.params)) {
+    try {
+      const cleanParams = {};
+      for (const [k, v] of Object.entries(raw.params).slice(0, 20)) {
+        const key = String(k)
+          .replace(/[^A-Za-z0-9_]/g, '')
+          .slice(0, 30);
+        if (!key) continue;
+        cleanParams[key] =
+          typeof v === 'number' ? v : typeof v === 'boolean' ? v : analyticsText(v, 120);
+      }
+      params = JSON.stringify(cleanParams).slice(0, 1000);
+    } catch {
+      params = '';
+    }
+  }
+  return {
+    event,
+    vid: clean(raw.vid, 64),
+    sid: clean(raw.sid, 64),
+    path: path.startsWith('/') ? path : '',
+    title: analyticsText(raw.title, 160),
+    referrer,
+    source: analyticsText(raw.source || raw.utm_source, 80),
+    medium: analyticsText(raw.medium || raw.utm_medium, 80),
+    campaign: analyticsText(raw.campaign || raw.utm_campaign, 100),
+    term: analyticsText(raw.term || raw.utm_term, 80),
+    content: analyticsText(raw.content || raw.utm_content, 80),
+    lang: analyticsText(raw.lang, 10),
+    value: analyticsNumber(raw.value, -1e9, 1e9),
+    currency: /^[A-Za-z]{3}$/.test(String(raw.currency || ''))
+      ? String(raw.currency).toUpperCase()
+      : '',
+    item_id: analyticsText(raw.item_id, 80),
+    item_name: analyticsText(raw.item_name, 140),
+    category: analyticsText(raw.category, 60),
+    engagement_ms: analyticsNumber(raw.engagement_ms, 0, 3600000) || 0,
+    percent: analyticsNumber(raw.percent, 0, 100),
+    params
+  };
+}
+
+/** Store validated analytics events + upsert their session. Returns count stored. */
+async function collectAnalyticsEvents(env, request, rawEvents) {
+  const DB = env.ADMIN_DB;
+  if (!DB) return { stored: 0 };
+  const ua = request.headers.get('user-agent') || '';
+  if (isBotUA(ua)) return { stored: 0 };
+  const uaInfo = parseUserAgent(ua);
+  const cf = request.cf || {};
+  const country = /^[A-Za-z]{2}$/.test(String(cf.country || ''))
+    ? String(cf.country).toUpperCase()
+    : '';
+  const city = typeof cf.city === 'string' ? cf.city.slice(0, 60) : '';
+  const day = malaysiaDate();
+  const legacyCounts = {};
+  let stored = 0;
+
+  for (const raw of rawEvents.slice(0, ANALYTICS_BATCH_MAX)) {
+    const e = sanitizeAnalyticsEvent(raw);
+    if (!e) continue;
+    try {
+      await DB.prepare(
+        `INSERT INTO analytics_events
+          (event, vid, sid, path, title, referrer, source, medium, campaign, term, content,
+           country, city, device, browser, os, lang, value, currency, item_id, item_name,
+           category, params)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          e.event,
+          e.vid,
+          e.sid,
+          e.path,
+          e.title,
+          e.referrer,
+          e.source,
+          e.medium,
+          e.campaign,
+          e.term,
+          e.content,
+          country,
+          city,
+          uaInfo.device,
+          uaInfo.browser,
+          uaInfo.os,
+          e.lang,
+          e.value,
+          e.currency,
+          e.item_id,
+          e.item_name,
+          e.category,
+          e.params
+        )
+        .run();
+    } catch {
+      continue;
+    }
+    stored++;
+
+    if (e.sid) {
+      const isPage = e.event === 'page_view' ? 1 : 0;
+      const eng = e.event === 'engagement' ? e.engagement_ms : 0;
+      const scroll = e.event === 'scroll' ? e.percent || 0 : 0;
+      const conv = ANALYTICS_CONVERSION_EVENTS.includes(e.event) ? 1 : 0;
+      const rev = e.event === 'purchase' && e.value != null ? Math.max(0, e.value) : 0;
+      try {
+        await DB.prepare(
+          `INSERT INTO analytics_sessions
+            (sid, vid, started_at, last_seen_at, landing_path, referrer, source, medium,
+             campaign, term, content, country, city, device, browser, os, lang,
+             pageviews, engagement_ms, scroll_max, events, converted, revenue)
+           VALUES (?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+           ON CONFLICT(sid) DO UPDATE SET
+             last_seen_at = datetime('now'),
+             pageviews = pageviews + ?,
+             engagement_ms = engagement_ms + ?,
+             scroll_max = MAX(scroll_max, ?),
+             events = events + 1,
+             converted = CASE WHEN ? = 1 THEN 1 ELSE converted END,
+             revenue = revenue + ?`
+        )
+          .bind(
+            e.sid,
+            e.vid,
+            e.path,
+            e.referrer,
+            e.source,
+            e.medium,
+            e.campaign,
+            e.term,
+            e.content,
+            country,
+            city,
+            uaInfo.device,
+            uaInfo.browser,
+            uaInfo.os,
+            e.lang,
+            isPage,
+            eng,
+            scroll,
+            conv,
+            rev,
+            isPage,
+            eng,
+            scroll,
+            conv,
+            rev
+          )
+          .run();
+      } catch {
+        /* session upsert is best effort; the event itself is stored */
+      }
+    }
+
+    const legacy = ANALYTICS_LEGACY_KEYS[e.event];
+    if (legacy) legacyCounts[legacy] = (legacyCounts[legacy] || 0) + 1;
+  }
+
+  for (const [name, count] of Object.entries(legacyCounts)) {
+    try {
+      const key = 'd:' + day + ':e:' + name;
+      const cur = parseInt((await env.ORDERS.get(key)) || '0', 10);
+      await env.ORDERS.put(key, String(cur + count));
+      if (name === 'product_view' || name === 'store_checkout') {
+        const statKey = 'stat:' + name;
+        const cur2 = parseInt((await env.ORDERS.get(statKey)) || '0', 10);
+        await env.ORDERS.put(statKey, String(cur2 + count));
+      }
+    } catch {
+      /* legacy counters are optional */
+    }
+  }
+  return { stored };
+}
+
+/** Aggregate first-party analytics for the admin dashboard. */
+async function buildAnalyticsOverview(env, days) {
+  const DB = env.ADMIN_DB;
+  const span = '-' + Math.max(days - 1, 0) + ' days';
+  const rows = async (sql, ...args) => {
+    try {
+      const stmt = DB.prepare(sql);
+      const res = args.length ? await stmt.bind(...args).all() : await stmt.all();
+      return (res && res.results) || [];
+    } catch {
+      return [];
+    }
+  };
+  const first = async (sql, ...args) => {
+    try {
+      const stmt = DB.prepare(sql);
+      const res = args.length ? await stmt.bind(...args).first() : await stmt.first();
+      return res || {};
+    } catch {
+      return {};
+    }
+  };
+  const num = (v) => Number(v) || 0;
+
+  const [
+    totalsRow,
+    eventTotalsRow,
+    seriesSessionRows,
+    seriesEventRows,
+    topPages,
+    referrers,
+    sources,
+    devices,
+    countries,
+    eventRows,
+    productRows,
+    funnelRows,
+    hourlyRows,
+    realtimeRows,
+    realtimeActive
+  ] = await Promise.all([
+    first(
+      `SELECT COUNT(*) AS sessions, COUNT(DISTINCT vid) AS users,
+                COALESCE(SUM(engagement_ms), 0) AS engagement_ms,
+                COALESCE(SUM(CASE WHEN converted = 1 THEN 1 ELSE 0 END), 0) AS conversions,
+                COALESCE(SUM(revenue), 0) AS revenue,
+                COALESCE(SUM(CASE WHEN pageviews <= 1 AND engagement_ms < 10000 THEN 1 ELSE 0 END), 0) AS bounces,
+                COALESCE(SUM(CASE WHEN pageviews > 0 THEN 1 ELSE 0 END), 0) AS pageSessions
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)`,
+      span
+    ),
+    first(
+      `SELECT COUNT(*) AS events,
+                COALESCE(SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END), 0) AS pageviews
+         FROM analytics_events WHERE created_at >= datetime('now', ?)`,
+      span
+    ),
+    rows(
+      `SELECT date(started_at, '+8 hours') AS date, COUNT(*) AS sessions,
+                COUNT(DISTINCT vid) AS users,
+                COALESCE(SUM(engagement_ms), 0) AS engagement_ms,
+                COALESCE(SUM(CASE WHEN converted = 1 THEN 1 ELSE 0 END), 0) AS conversions,
+                COALESCE(SUM(revenue), 0) AS revenue
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY date(started_at, '+8 hours') ORDER BY date`,
+      span
+    ),
+    rows(
+      `SELECT date(created_at, '+8 hours') AS date, COUNT(*) AS events,
+                COALESCE(SUM(CASE WHEN event = 'page_view' THEN 1 ELSE 0 END), 0) AS pageviews
+         FROM analytics_events WHERE created_at >= datetime('now', ?)
+         GROUP BY date(created_at, '+8 hours') ORDER BY date`,
+      span
+    ),
+    rows(
+      `SELECT path, COUNT(*) AS pageviews, COUNT(DISTINCT sid) AS sessions,
+                COUNT(DISTINCT vid) AS users
+         FROM analytics_events
+         WHERE event = 'page_view' AND created_at >= datetime('now', ?) AND path <> ''
+         GROUP BY path ORDER BY pageviews DESC LIMIT 15`,
+      span
+    ),
+    rows(
+      `SELECT COALESCE(NULLIF(referrer, ''), 'direct') AS referrer, COUNT(*) AS sessions
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY COALESCE(NULLIF(referrer, ''), 'direct') ORDER BY sessions DESC LIMIT 12`,
+      span
+    ),
+    rows(
+      `SELECT COALESCE(NULLIF(source, ''), 'direct') AS source,
+                COALESCE(NULLIF(medium, ''), 'none') AS medium,
+                COUNT(*) AS sessions,
+                COALESCE(SUM(CASE WHEN converted = 1 THEN 1 ELSE 0 END), 0) AS conversions,
+                COALESCE(SUM(revenue), 0) AS revenue
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY 1, 2 ORDER BY sessions DESC LIMIT 12`,
+      span
+    ),
+    rows(
+      `SELECT COALESCE(NULLIF(device, ''), 'unknown') AS device, COUNT(*) AS sessions,
+                COALESCE(SUM(CASE WHEN converted = 1 THEN 1 ELSE 0 END), 0) AS conversions
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY 1 ORDER BY sessions DESC`,
+      span
+    ),
+    rows(
+      `SELECT COALESCE(NULLIF(country, ''), 'XX') AS country, COUNT(*) AS sessions,
+                COUNT(DISTINCT vid) AS users,
+                COALESCE(SUM(CASE WHEN converted = 1 THEN 1 ELSE 0 END), 0) AS conversions
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY 1 ORDER BY sessions DESC LIMIT 12`,
+      span
+    ),
+    rows(
+      `SELECT event, COUNT(*) AS count, COUNT(DISTINCT sid) AS sessions
+         FROM analytics_events WHERE created_at >= datetime('now', ?)
+         GROUP BY event ORDER BY count DESC LIMIT 25`,
+      span
+    ),
+    rows(
+      `SELECT item_id,
+                COALESCE(MAX(item_name), '') AS item_name,
+                COALESCE(SUM(CASE WHEN event = 'view_item' THEN 1 ELSE 0 END), 0) AS views,
+                COALESCE(SUM(CASE WHEN event = 'add_to_cart' THEN 1 ELSE 0 END), 0) AS add_to_carts,
+                COALESCE(SUM(CASE WHEN event = 'purchase' THEN 1 ELSE 0 END), 0) AS purchases,
+                COALESCE(SUM(CASE WHEN event = 'purchase' THEN value ELSE 0 END), 0) AS revenue
+         FROM analytics_events
+         WHERE created_at >= datetime('now', ?) AND item_id IS NOT NULL AND item_id <> ''
+         GROUP BY item_id ORDER BY add_to_carts DESC, views DESC LIMIT 12`,
+      span
+    ),
+    rows(
+      `SELECT event, COUNT(DISTINCT sid) AS sessions
+         FROM analytics_events
+         WHERE created_at >= datetime('now', ?)
+           AND event IN ('page_view','view_item','add_to_cart','begin_checkout','purchase','generate_lead','whatsapp_click','package_click','wizard_start','pay_click')
+         GROUP BY event`,
+      span
+    ),
+    rows(
+      `SELECT CAST(strftime('%H', started_at, '+8 hours') AS INTEGER) AS hour,
+                COUNT(*) AS sessions
+         FROM analytics_sessions WHERE started_at >= datetime('now', ?)
+         GROUP BY 1 ORDER BY hour`,
+      span
+    ),
+    rows(
+      `SELECT COALESCE(NULLIF(path, ''), '/') AS path, COUNT(*) AS views,
+                COUNT(DISTINCT sid) AS sessions
+         FROM analytics_events
+         WHERE event = 'page_view' AND created_at >= datetime('now', '-30 minutes')
+         GROUP BY 1 ORDER BY views DESC LIMIT 10`
+    ),
+    first(
+      `SELECT COUNT(DISTINCT sid) AS active FROM analytics_events
+         WHERE created_at >= datetime('now', '-30 minutes')`
+    )
+  ]);
+
+  // Build a continuous MYT day series.
+  const byDate = {};
+  const ensure = (date) => {
+    if (!byDate[date]) {
+      byDate[date] = {
+        date,
+        sessions: 0,
+        users: 0,
+        pageviews: 0,
+        events: 0,
+        conversions: 0,
+        revenue: 0,
+        engagement_ms: 0
+      };
+    }
+    return byDate[date];
+  };
+  const today = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    ensure(malaysiaDate(new Date(today.getTime() - i * 86400000)));
+  }
+  for (const r of seriesSessionRows) {
+    const d = ensure(String(r.date || ''));
+    d.sessions = num(r.sessions);
+    d.users = num(r.users);
+    d.conversions = num(r.conversions);
+    d.revenue = num(r.revenue);
+    d.engagement_ms = num(r.engagement_ms);
+  }
+  for (const r of seriesEventRows) {
+    const d = ensure(String(r.date || ''));
+    d.pageviews = num(r.pageviews);
+    d.events = num(r.events);
+  }
+  const series = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+
+  const sessions = num(totalsRow.sessions);
+  const conversions = num(totalsRow.conversions);
+  const pageSessions = num(totalsRow.pageSessions) || sessions;
+  const funnelMap = {};
+  for (const r of funnelRows) funnelMap[r.event] = num(r.sessions);
+  const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, sessions: 0 }));
+  for (const r of hourlyRows) {
+    const h = num(r.hour);
+    if (hourly[h]) hourly[h].sessions = num(r.sessions);
+  }
+
+  return {
+    days,
+    totals: {
+      sessions,
+      users: num(totalsRow.users),
+      pageviews: num(eventTotalsRow.pageviews),
+      events: num(eventTotalsRow.events),
+      avgEngagementSec: sessions
+        ? Math.round(num(totalsRow.engagement_ms) / sessions / 100) / 10
+        : 0,
+      bounceRate: pageSessions
+        ? Math.round((num(totalsRow.bounces) / pageSessions) * 1000) / 10
+        : 0,
+      conversions,
+      conversionRate: sessions ? Math.round((conversions / sessions) * 1000) / 10 : 0,
+      revenue: Math.round(num(totalsRow.revenue) * 100) / 100
+    },
+    series: series.map((d) => ({
+      date: d.date,
+      sessions: d.sessions,
+      users: d.users,
+      pageviews: d.pageviews,
+      events: d.events,
+      conversions: d.conversions,
+      revenue: Math.round(d.revenue * 100) / 100
+    })),
+    topPages: topPages.map((r) => ({
+      path: r.path,
+      pageviews: num(r.pageviews),
+      sessions: num(r.sessions),
+      users: num(r.users)
+    })),
+    referrers: referrers.map((r) => ({ referrer: r.referrer, sessions: num(r.sessions) })),
+    sources: sources.map((r) => ({
+      source: r.source,
+      medium: r.medium,
+      sessions: num(r.sessions),
+      conversions: num(r.conversions),
+      revenue: Math.round(num(r.revenue) * 100) / 100
+    })),
+    devices: devices.map((r) => ({
+      device: r.device,
+      sessions: num(r.sessions),
+      conversions: num(r.conversions)
+    })),
+    countries: countries.map((r) => ({
+      country: r.country,
+      sessions: num(r.sessions),
+      users: num(r.users),
+      conversions: num(r.conversions)
+    })),
+    events: eventRows.map((r) => ({
+      event: r.event,
+      count: num(r.count),
+      sessions: num(r.sessions)
+    })),
+    products: productRows.map((r) => ({
+      item_id: r.item_id,
+      item_name: r.item_name,
+      views: num(r.views),
+      add_to_carts: num(r.add_to_carts),
+      purchases: num(r.purchases),
+      revenue: Math.round(num(r.revenue) * 100) / 100
+    })),
+    funnel: {
+      pageView: funnelMap.page_view || 0,
+      viewItem: funnelMap.view_item || 0,
+      addToCart: funnelMap.add_to_cart || 0,
+      beginCheckout: funnelMap.begin_checkout || 0,
+      purchase: funnelMap.purchase || 0,
+      generateLead: funnelMap.generate_lead || 0,
+      whatsappClick: funnelMap.whatsapp_click || 0
+    },
+    hourly,
+    realtime: {
+      active: num(realtimeActive.active),
+      pages: realtimeRows.map((r) => ({
+        path: r.path,
+        views: num(r.views),
+        sessions: num(r.sessions)
+      }))
+    }
+  };
 }
 
 /**
@@ -4954,6 +5564,27 @@ async function handleRequest(request, env, _ctx) {
       return json({ ok: true }, 200, corsHeaders);
     }
 
+    // First-party analytics collector: accepts one event or a small batch,
+    // stores it in D1 (events + session upsert) and mirrors the legacy daily
+    // funnel counters in KV. No IP address or personal data is stored.
+    if (path === '/api/collect' && method === 'POST') {
+      let body = {};
+      try {
+        body = await readBody(request);
+      } catch {
+        body = {};
+      }
+      const list = Array.isArray(body.events)
+        ? body.events.slice(0, ANALYTICS_BATCH_MAX)
+        : body && body.event
+          ? [body]
+          : [];
+      if (!list.length) return json({ error: 'missing event' }, 400, corsHeaders);
+      if (!env.ADMIN_DB) return json({ ok: true, stored: 0 }, 200, corsHeaders);
+      const result = await collectAnalyticsEvents(env, request, list);
+      return json({ ok: true, stored: result.stored }, 200, corsHeaders);
+    }
+
     // Dynamic Stripe Checkout
     if (path === '/api/checkout' && method === 'POST') {
       let body = {};
@@ -7138,6 +7769,17 @@ async function handleRequest(request, env, _ctx) {
           clientIP(request)
         );
         return json({ ok: true }, 200, corsHeaders);
+      }
+
+      // ----- First-party site analytics overview (GA4-style dashboard) -----
+      if (path === '/api/admin/analytics/overview' && method === 'GET') {
+        if (!can(sessionUser, 'reports.view')) return json({ error: 'forbidden' }, 403, corsHeaders);
+        const days = Math.min(
+          Math.max(parseInt(url.searchParams.get('days') || '28', 10) || 28, 1),
+          365
+        );
+        const overview = await buildAnalyticsOverview(env, days);
+        return json(overview, 200, corsHeaders);
       }
 
       // ----- eCommerce analytics (Phase 3) -----

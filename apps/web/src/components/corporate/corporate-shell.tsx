@@ -2,6 +2,7 @@ import type { Locale } from '@northstars/i18n';
 import { LanguageProvider } from '@northstars/i18n/react';
 import type { ReactNode } from 'react';
 
+import { AnalyticsTracker } from './analytics-tracker';
 import { BusinessTabs } from './business-tabs';
 import { MarketingTags } from './marketing-tags';
 import { ParentCompanyHeader } from './parent-company-header';
@@ -15,6 +16,7 @@ export function CorporateShell({ locale, children }: { locale: Locale; children:
   return (
     <LanguageProvider locale={locale}>
       <MarketingTags locale={locale} />
+      <AnalyticsTracker />
       <ParentCompanyHeader />
       <BusinessTabs />
       {children}

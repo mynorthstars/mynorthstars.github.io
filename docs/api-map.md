@@ -33,6 +33,7 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 | POST | `/event/:name` | Funnel counter |
 | POST | `/lead` | Quote/contact form (`business`: travel, ecommerce, ventures, group) |
 | GET | `/stats` | Funnel counters |
+| POST | `/api/collect` | First-party analytics events (single or batch of 20) → D1 `analytics_events` + `analytics_sessions`; rate-limited, bots ignored |
 | POST | `/visit` | Visit counter |
 | GET | `/visitors` | Visitor totals by country |
 | POST | `/track` | Daily funnel event |
@@ -115,6 +116,7 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 
 | Method | Path | Permission |
 |---|---|---|
+| GET | `/admin/analytics/overview` | `reports.view` — first-party site analytics (`?days=7..365`): KPIs, daily series, top pages, sources, referrers, devices, countries, events, products, funnel, hourly, realtime |
 | GET | `/admin/analytics/ecommerce` | `reports.view` |
 | GET | `/admin/analytics/reconciliation` | `reports.view` |
 | GET | `/admin/analytics/payouts` | `reports.view` |

@@ -3040,3 +3040,158 @@ test('the heritage catalogue is seeded once as sellable products', async () => {
     []
   );
 });
+
+test('analytics collect stores events, upserts the session and bumps legacy counters', async () => {
+  const eventInserts = [];
+  const sessionUpserts = [];
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO analytics_events')) eventInserts.push(args);
+    if (s.startsWith('INSERT INTO analytics_sessions')) sessionUpserts.push(args);
+    return undefined;
+  });
+  const { dispatch, kv } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const payload = jsonBody({
+    events: [
+      {
+        event: 'page_view',
+        vid: 'visitor-1',
+        sid: 'session-1',
+        path: '/en/',
+        title: 'Home',
+        referrer: 'https://www.google.com/search?q=northstars',
+        source: 'google',
+        medium: 'organic',
+        lang: 'en'
+      },
+      {
+        event: 'generate_lead',
+        vid: 'visitor-1',
+        sid: 'session-1',
+        path: '/en/',
+        value: 250,
+        currency: 'myr',
+        item_id: 'malaysia-6'
+      }
+    ]
+  });
+  const response = await dispatch(
+    makeRequest('/api/collect', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36'
+      },
+      body: payload
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).stored, 2);
+  assert.equal(eventInserts.length, 2);
+  assert.equal(sessionUpserts.length, 2);
+  // Server-side geo/device enrichment + cleaned referrer host.
+  assert.equal(eventInserts[0][11], 'MY');
+  assert.equal(eventInserts[0][13], 'desktop');
+  assert.equal(eventInserts[0][14], 'Chrome');
+  assert.equal(eventInserts[0][5], 'https://www.google.com/search');
+  assert.equal(eventInserts[1][18], 'MYR');
+  // generate_lead marks the session as converted (args index 18 in session upsert).
+  assert.equal(sessionUpserts[1][18], 1);
+  const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  assert.equal(await kv.get('d:' + day + ':e:visit'), '1');
+  assert.equal(await kv.get('d:' + day + ':e:quote_request'), '1');
+});
+
+test('analytics collect ignores bots and empty payloads', async () => {
+  const eventInserts = [];
+  const db = createMockD1((sql) => {
+    if (normalizeSql(sql).startsWith('INSERT INTO analytics_events')) eventInserts.push(1);
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const bot = await dispatch(
+    makeRequest('/api/collect', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)'
+      },
+      body: jsonBody({ event: 'page_view', vid: 'v', sid: 's', path: '/' })
+    })
+  );
+  assert.equal(bot.status, 200);
+  assert.equal((await bot.json()).stored, 0);
+  assert.equal(eventInserts.length, 0);
+
+  const empty = await dispatch(
+    makeRequest('/api/collect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonBody({})
+    })
+  );
+  assert.equal(empty.status, 400);
+});
+
+test('analytics overview requires reports.view and returns a complete shape', async () => {
+  const db = superAdminD1((sql, args, kind) => {
+    if (
+      sql.includes('FROM analytics_sessions') &&
+      sql.includes('COUNT(*) AS sessions') &&
+      kind === 'first'
+    ) {
+      return {
+        sessions: 10,
+        users: 8,
+        engagement_ms: 120000,
+        conversions: 2,
+        revenue: 350,
+        bounces: 4,
+        pageSessions: 10
+      };
+    }
+    if (
+      sql.includes('FROM analytics_events') &&
+      sql.includes('COUNT(*) AS events') &&
+      kind === 'first'
+    ) {
+      return { events: 60, pageviews: 40 };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/analytics/overview?days=7', { headers: AUTH_HEADER })
+  );
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.days, 7);
+  assert.equal(data.totals.sessions, 10);
+  assert.equal(data.totals.pageviews, 40);
+  assert.equal(data.totals.conversionRate, 20);
+  assert.equal(data.series.length, 7);
+  assert.ok(Array.isArray(data.topPages));
+  assert.ok(Array.isArray(data.sources));
+  assert.equal(data.hourly.length, 24);
+  assert.ok(data.realtime && typeof data.realtime.active === 'number');
+
+  const deniedDb = sessionD1({ role: 'staff', business: 'travel' }, (sql) => {
+    if (sql.includes('FROM user_permissions')) {
+      return { results: [{ permission: 'reports.view', allowed: 0 }] };
+    }
+    return undefined;
+  });
+  const denied = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: deniedDb }
+  });
+  const forbidden = await denied.dispatch(
+    makeRequest('/api/admin/analytics/overview', { headers: AUTH_HEADER })
+  );
+  assert.equal(forbidden.status, 403);
+});

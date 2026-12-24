@@ -8,6 +8,7 @@ import { translate, type Locale } from '@northstars/i18n';
 
 import { checkoutStoreCart } from '@/lib/store-api';
 import { useStoreCart } from '@/lib/store-cart';
+import { trackEvent } from '@/lib/analytics';
 
 /** Worker error codes → Arabic source strings (translated by the dictionary). */
 const ERROR_MESSAGES: Record<string, string> = {
@@ -54,6 +55,14 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
     }
     setBusy(true);
     setError('');
+    trackEvent('begin_checkout', {
+      value: cart.subtotalMyr,
+      currency: 'MYR',
+      item_id: cart.lines[0]?.variantId || '',
+      item_name: cart.lines[0]?.name || '',
+      category: 'store',
+      quantity: cart.count
+    });
     const result = await checkoutStoreCart(
       cart.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
       email,

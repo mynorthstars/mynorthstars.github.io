@@ -310,8 +310,8 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
       id: 'legal',
       title: 'Privacy and terms',
       tags: ['privacy', 'terms', 'policy', 'gdpr', 'خصوصية', 'شروط', 'سياسة', 'بيانات'],
-      ar: 'سياسة الخصوصية: /privacy/ · الشروط والأحكام: /terms/. الموقع لا يستخدم كوكيز خاصة به ولا أدوات تتبع إعلانية. بيانات الاستفسارات تُحفظ في Cloudflare D1/KV ولا تُباع. بيانات البطاقة تُعالج عبر Stripe.',
-      en: 'Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookies or ad tracking. Inquiry data is stored in Cloudflare D1/KV and never sold. Card data is handled by Stripe.'
+      ar: 'سياسة الخصوصية: /privacy/ · الشروط والأحكام: /terms/. الموقع لا يستخدم كوكيز خاصة به؛ يستعمل تحليلات مجهولة الهوية من الطرف الأول بعد موافقتكم فقط، ولا يحمّل أدوات إعلانية (GA4 / Meta Pixel) إلا بعد الموافقة. بيانات الاستفسارات تُحفظ في Cloudflare D1/KV ولا تُباع. بيانات البطاقة تُعالج عبر Stripe.',
+      en: 'Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookies; it uses anonymous first-party analytics only after consent, and loads ad tags (GA4 / Meta Pixel) only after consent. Inquiry data is stored in Cloudflare D1/KV and never sold. Card data is handled by Stripe.'
     },
     {
       id: 'navigation',

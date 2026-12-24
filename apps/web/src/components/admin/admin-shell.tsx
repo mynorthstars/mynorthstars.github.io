@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  BarChart3,
   Box,
   Bot,
   ChevronDown,
@@ -239,6 +240,13 @@ const NAV_GROUPS: Array<{ id: string; labelAr: string; labelEn: string; items: N
         labelAr: 'التقارير',
         labelEn: 'Reports',
         icon: FileText,
+        permission: 'reports.view'
+      },
+      {
+        href: '/admin/analytics/',
+        labelAr: 'التحليلات',
+        labelEn: 'Analytics',
+        icon: BarChart3,
         permission: 'reports.view'
       }
     ]

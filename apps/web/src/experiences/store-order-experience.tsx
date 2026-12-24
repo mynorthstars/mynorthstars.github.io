@@ -8,6 +8,7 @@ import { translate, type Locale } from '@northstars/i18n';
 
 import { QrCodeView } from '@/components/corporate/qr-code';
 
+import { trackEvent } from '@/lib/analytics';
 import {
   fetchStoreOrder,
   requestOrderReturn,
@@ -76,6 +77,39 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
     if (sessionId) void lookup({ sessionId });
     else if (refParam && emailParam) void lookup({ ref: refParam, email: emailParam });
   }, []);
+
+  // Purchase conversion (once per order, consent-gated; forwarded to GA4/Meta).
+  useEffect(() => {
+    if (!order || order.paymentStatus !== 'paid') return;
+    const key = 'ns_purchase_' + order.ref;
+    try {
+      if (window.localStorage.getItem(key)) return;
+      window.localStorage.setItem(key, '1');
+    } catch {
+      /* storage blocked – still report once for this page view */
+    }
+    const currency = order.currency || 'MYR';
+    if (order.items.length === 0) {
+      trackEvent('purchase', {
+        transaction_id: order.ref,
+        value: order.totalCents / 100,
+        currency,
+        category: 'store'
+      });
+      return;
+    }
+    for (const item of order.items) {
+      trackEvent('purchase', {
+        transaction_id: order.ref,
+        value: item.lineTotalCents / 100,
+        currency,
+        item_id: item.variantId || item.productId || item.sku,
+        item_name: item.name,
+        category: 'store',
+        quantity: item.quantity
+      });
+    }
+  }, [order]);
 
   const openAction = (kind: 'return' | 'review', item: StoreOrderItem) => {
     setActionItem(item.id);

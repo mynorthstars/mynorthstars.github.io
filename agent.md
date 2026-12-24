@@ -224,6 +224,12 @@ grouped collapsible sidebar, sticky top bar, account menu, AR/EN + dark-mode
 toggles, command palette (`Ctrl/⌘+K` or `/`), mobile drawer and permission-aware
 navigation. See `docs/design-system.md` §7a.
 
+First-party analytics: `apps/web/src/lib/analytics.ts` + `analytics-tracker.tsx`
+(consent-gated, auto page views/scroll/engagement/outbound clicks + GA4/Meta
+pixel bridge) → `POST /api/collect` → D1 `analytics_events` /
+`analytics_sessions` → `GET /api/admin/analytics/overview` → `/admin/analytics/`.
+Event catalogue, privacy rules and schema: `docs/analytics.md`.
+
 Site-wide typography (public pages and admin) is **Sora** (display) +
 **Manrope** (body) loaded in
 `apps/web/src/components/corporate/root-document.tsx`; Arabic glyphs fall back
@@ -236,6 +242,7 @@ to Cairo / Tajawal (declared in the `@theme` font stacks of `globals.css`).
 | Login | `/admin/login/` | OTP email login with rate limiting and lockout |
 | Orders | `/admin/orders/` | Orders + leads, detail, status lifecycle, notes, search, export |
 | Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print, delete (super_admin) |
+| Analytics | `/admin/analytics/` | First-party site analytics: KPIs, traffic, funnel, acquisition, pages, devices, countries, products, events, realtime |
 | Stock | `/admin/stock/` | Stock CRUD, history, low-stock alerts |
 | Products | `/admin/products/` | Store catalogue, variants, photos, discounts, review moderation |
 | Store | `/admin/ecommerce/` | KPIs, funnel, reconciliation, QR, social queue, site settings |
@@ -272,6 +279,8 @@ Auth: OTP email login (Resend), 5 wrong codes → 15-minute lockout, sliding
   `DELETE /api/admin/reports/:date` (super_admin),
   `GET/PUT /api/admin/reports/settings`
 - Stats: `GET /api/admin/stats`, `GET /api/admin/stats/revenue`
+- Analytics: `POST /api/collect` (public, consent-gated first-party events),
+  `GET /api/admin/analytics/overview?days=28` (reports.view) – see `docs/analytics.md`
 - Stock: `GET /api/admin/stock`, `POST /api/admin/stock`,
   `PUT/DELETE /api/admin/stock/:id`, `GET /api/admin/stock/history`,
   `POST /api/admin/stock/adjust`, `GET/PUT /api/admin/alerts/low-stock`

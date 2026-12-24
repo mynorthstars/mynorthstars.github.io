@@ -9,13 +9,9 @@ import { Bell, Heart, Package, Plus, Search, ShieldCheck, Star, Truck } from 'lu
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { STORE_PRODUCTS } from '@/data/storeProducts';
+import { trackEvent } from '@/lib/analytics';
 import { jsonLdHtml } from '@/lib/json-ld';
-import {
-  STORE_API,
-  fetchStoreProducts,
-  requestStockNotification,
-  type Availability
-} from '@/lib/store-api';
+import { fetchStoreProducts, requestStockNotification, type Availability } from '@/lib/store-api';
 import { useStoreCart } from '@/lib/store-cart';
 import { getLocalizedProductText, getProductHref } from '@/lib/store-display';
 import { useRecentlyViewed } from '@/lib/store-recently-viewed';
@@ -98,9 +94,10 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
   const recent = useRecentlyViewed();
   const t = (source: string) => translate(source, locale);
 
-  // Funnel counter for the ecommerce dashboard (best effort).
+  // Funnel + product analytics (consent-gated, see lib/analytics.ts). The
+  // Worker also mirrors product_view into the legacy ecommerce counters.
   useEffect(() => {
-    fetch(STORE_API + '/api/event/product_view', { method: 'POST' }).catch(() => {});
+    trackEvent('product_view', { category: 'store' });
   }, []);
 
   // The URL is the initial state
