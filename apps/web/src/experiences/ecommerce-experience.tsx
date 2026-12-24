@@ -115,7 +115,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               label: 'المطعم',
               href: '/restaurant/',
               icon: 'restaurant',
-              image: '/ecommerce/food.webp',
+              image: '/ecommerce/restaurant-thumb.webp',
               featured: true,
               tone: 'azure'
             },

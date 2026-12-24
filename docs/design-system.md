@@ -78,7 +78,8 @@ Corporate composition lives in the app (`apps/web/src/components/corporate`):
   `azure`). Featured destinations render as fully rounded translucent pink-glass
   capsules with a circular medallion, circular arrow button, sheen and hover lift;
   medallions use a photo when `image` is provided (abaya/jubbah for **Arabian Heritage
-  Store**, food for **Arabian Restaurant**) and fall back to the tone-coloured icon.
+  Store**, a focused mandi-platter crop for **Arabian Restaurant**) and fall back to the
+  tone-coloured icon.
   Regular links use lighter white/gold pills.
 
 ### Storefront pattern (`apps/web/src/experiences`)
