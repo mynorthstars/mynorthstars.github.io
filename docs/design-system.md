@@ -36,17 +36,16 @@ They carry the legacy palette unchanged:
 | `--color-gold-*` | Sunset orange from the island/sun | `bg-gold-400` `#f7941d` |
 | `--color-sand-*` | Warm neutral backgrounds | `bg-sand-50` `#fdfbf6` |
 | `--color-ink` | Body text | `text-ink` `#132420` |
-| `--font-display` / `--font-body` | Cairo / Tajawal via `next/font` | `font-display` |
+| `--font-display` / `--font-body` | Sora / Manrope via `next/font`, Cairo / Tajawal Arabic fallback | `font-display` |
 | `--shadow-soft` / `--shadow-gold` | Elevation | `shadow-soft` |
 
-Typography is Arabic-first: Cairo for display, Tajawal for body, loaded with
-`next/font/google` (self-hosted at build, no runtime Google Fonts request).
-
-The **admin panel only** swaps to **Sora** (display/headings) and **Manrope**
-(UI/body), loaded in `apps/web/src/app/admin/layout.tsx`. The `.admin-fonts`
-class on the admin root layout overrides `--font-display` / `--font-body`; both
-faces are Latin-only, so Arabic glyphs fall back to the shared Cairo / Tajawal
-fonts.
+Typography site-wide (public pages **and** admin): **Sora** for display/headings
+and **Manrope** for body/UI text, loaded with `next/font/google` in
+`apps/web/src/components/corporate/root-document.tsx` (self-hosted at build, no
+runtime Google Fonts request). Both faces are Latin-only, so Arabic glyphs fall
+back to **Cairo** (display) and **Tajawal** (body), which stay loaded in the
+same font class. Stacks are declared in the `@theme` block of `globals.css`
+(`--font-display: var(--font-sora), var(--font-cairo), 'Cairo', sans-serif`).
 
 ## 3. Brand definitions
 
@@ -157,8 +156,8 @@ chrome for every `/admin/*` page:
 - **Mobile** – slide-over drawer under `lg` with a backdrop.
 - **Theme** – `.admin-dark` on the shell root remaps the shared surface classes
   (plus `.admin-sidebar`, `.admin-topbar`, `.admin-menu`, `.admin-palette`).
-- **Typography** – Sora (display) + Manrope (body) via `.admin-fonts` on the
-  admin root layout; Arabic glyphs fall back to Cairo / Tajawal.
+- **Typography** – Sora (display) + Manrope (body), same site-wide font class
+  as the public pages; Arabic glyphs fall back to Cairo / Tajawal.
 
 ## 8. Conventions
 

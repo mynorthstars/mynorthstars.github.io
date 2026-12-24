@@ -3,26 +3,9 @@ import type { ReactNode } from 'react';
 
 import '@/app/globals.css';
 
-import { Manrope, Sora } from 'next/font/google';
-
 import { fontClassName } from '@/components/corporate/root-document';
 
 import { StaffPwa } from '@/components/admin/staff-pwa';
-
-// Admin-only typography: Sora for display/headings, Manrope for UI body text.
-// Both are Latin-only, so Arabic glyphs fall back to Cairo / Tajawal (see
-// `.admin-fonts` in globals.css).
-const sora = Sora({
-  subsets: ['latin'],
-  variable: '--font-sora',
-  display: 'swap'
-});
-
-const manrope = Manrope({
-  subsets: ['latin'],
-  variable: '--font-manrope',
-  display: 'swap'
-});
 
 export const metadata: Metadata = {
   title: 'Northstar Admin',
@@ -39,11 +22,7 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="ar"
-      dir="rtl"
-      className={`${fontClassName} ${sora.variable} ${manrope.variable} admin-fonts`}
-    >
+    <html lang="ar" dir="rtl" className={fontClassName}>
       <body className="bg-sand-50 text-ink font-body antialiased min-h-screen">
         <StaffPwa />
         {children}

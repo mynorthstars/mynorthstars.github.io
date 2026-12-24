@@ -41,9 +41,10 @@
   --color-sand-200: #f3ecd9;
   --color-ink: #132420;
 
-  /* Arabic-first typography (font variables come from next/font) */
-  --font-display: var(--font-cairo), 'Cairo', sans-serif;
-  --font-body: var(--font-tajawal), 'Tajawal', sans-serif;
+  /* Site typography: Sora (display) + Manrope (body); Arabic glyphs fall back
+     to Cairo / Tajawal (font variables come from next/font). */
+  --font-display: var(--font-sora), var(--font-cairo), 'Cairo', sans-serif;
+  --font-body: var(--font-manrope), var(--font-tajawal), 'Tajawal', sans-serif;
 
   /* elevation */
   --shadow-soft: 0 20px 45px -15px rgba(6, 30, 24, 0.25);
@@ -140,14 +141,6 @@
 /* Gold CTA buttons keep dark text for contrast. */
 .admin-dark .bg-gold-400.text-ocean-900 {
   color: #0d1230 !important;
-}
-
-/* ---- Admin typography: Sora (display) + Manrope (UI/body) ----
-   Applied on the admin root layout only. Both fonts are Latin-only, so
-   Arabic glyphs fall back to the shared Cairo / Tajawal fonts. */
-.admin-fonts {
-  --font-display: var(--font-sora), var(--font-cairo), 'Cairo', sans-serif;
-  --font-body: var(--font-manrope), var(--font-tajawal), 'Tajawal', sans-serif;
 }
 
 /* ---- Admin shell (sidebar + top bar) ---- */

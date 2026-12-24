@@ -222,9 +222,12 @@ OTP email login and RBAC (super_admin / admin / staff).
 UI: shared `AdminShell` (`apps/web/src/components/admin/admin-shell.tsx`) with a
 grouped collapsible sidebar, sticky top bar, account menu, AR/EN + dark-mode
 toggles, command palette (`Ctrl/⌘+K` or `/`), mobile drawer and permission-aware
-navigation. Typography is **Sora** (display) + **Manrope** (body) loaded in
-`apps/web/src/app/admin/layout.tsx`; Arabic glyphs fall back to Cairo / Tajawal.
-See `docs/design-system.md` §7a.
+navigation. See `docs/design-system.md` §7a.
+
+Site-wide typography (public pages and admin) is **Sora** (display) +
+**Manrope** (body) loaded in
+`apps/web/src/components/corporate/root-document.tsx`; Arabic glyphs fall back
+to Cairo / Tajawal (declared in the `@theme` font stacks of `globals.css`).
 
 | Page | Path | Description |
 |------|------|-------------|

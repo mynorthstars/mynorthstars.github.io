@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cairo, Tajawal } from 'next/font/google';
+import { Cairo, Manrope, Sora, Tajawal } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import '@/app/globals.css';
@@ -7,6 +7,21 @@ import '@/app/globals.css';
 import { ChinChaoChat } from '@/components/chin-chao/chin-chao-chat';
 
 import { ErrorBeacon } from './error-beacon';
+
+// Site-wide typography: Sora for display/headings, Manrope for body/UI text.
+// Both are Latin-only, so Arabic glyphs fall back to Cairo (display) and
+// Tajawal (body) – the full stacks live in the `@theme` block of globals.css.
+const sora = Sora({
+  subsets: ['latin'],
+  variable: '--font-sora',
+  display: 'swap'
+});
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  variable: '--font-manrope',
+  display: 'swap'
+});
 
 const cairo = Cairo({
   subsets: ['arabic', 'latin'],
@@ -22,7 +37,7 @@ const tajawal = Tajawal({
 });
 
 /** Font variable class names – shared by every root layout (Ar/En/Ms/Admin). */
-export const fontClassName = `${cairo.variable} ${tajawal.variable}`;
+export const fontClassName = `${sora.variable} ${manrope.variable} ${cairo.variable} ${tajawal.variable}`;
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL('https://northstars.my'),

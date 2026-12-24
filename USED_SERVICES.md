@@ -37,7 +37,7 @@ Last updated: 2026-12-23
 
 | Service | What it does | Status |
 | --- | --- | --- |
-| **Google Fonts** (Cairo, Tajawal on the public site; Sora, Manrope in the admin panel) | Typography, self-hosted at build via `next/font` | ✅ Used |
+| **Google Fonts** (Sora, Manrope site-wide; Cairo, Tajawal as Arabic fallback) | Typography, self-hosted at build via `next/font` | ✅ Used |
 | **unpkg / Lucide icons** (v0.469.0) | Icon set | ✅ Used |
 | **Tailwind CSS** (precompiled locally) | Styling – no CDN at runtime | ✅ Local file |
 
