@@ -86,8 +86,8 @@ const targets: Record<string, NavigationTarget> = {
     sectionId: 'top'
   },
   ventures: {
-    label: 'شراكات الأعمال',
-    labelEn: 'Business partnerships',
+    label: 'الاستثمار والأعمال والسكن الثاني',
+    labelEn: 'Investment, business and second home',
     href: '/ventures/',
     sectionId: 'top'
   },

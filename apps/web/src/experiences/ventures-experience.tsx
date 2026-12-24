@@ -3,7 +3,9 @@ import {
   Building2,
   CheckCircle2,
   Handshake,
+  Home,
   Mail,
+  MapPin,
   MessageCircle,
   ShieldCheck,
   ShoppingBag,
@@ -40,6 +42,16 @@ const SERVICES = [
     title: 'استشارات الأعمال',
     body: 'دراسات جدوى، اختيار الشريك المحلي، وخطة الدخول للسوق الماليزي.',
     icon: Handshake
+  },
+  {
+    title: 'جولات استكشاف السكن الثاني',
+    body: 'فريق مخصص يصطحبكم إلى أحياء ومناطق ماليزيا لمشاهدة العقارات والمناطق قبل اتخاذ قرار السكن الثاني.',
+    icon: MapPin
+  },
+  {
+    title: 'إجراءات الإقامة والاستقرار',
+    body: 'المساعدة في التأشيرة، البحث عن السكن، المدارس، وإجراءات الاستقرار للعائلة.',
+    icon: Home
   }
 ];
 
@@ -55,6 +67,20 @@ const WHY_US = [
   'خبرة عملية في افتتاح مطاعم ومشاريع مع مستثمرين أجانب.',
   'فريق ناطق بالعربية يفهم السوق الماليزي.',
   'نشغّل متجرنا وخدماتنا بأنفسنا — نعرف التشغيل لا الورق فقط.'
+];
+
+const OPPORTUNITIES = [
+  'تأسيس شركة في ماليزيا مع ضمان محلي وشراكة فعلية',
+  'مشاهدة أحياء السكن الثاني في كوالالمبور، سيلانجور، بينانج ولونكاوي قبل الشراء',
+  'دخول سوق العقارات الماليزي بقيم تنافسية وإقامة للمستثمر وعائلته',
+  'دمج الربح من العمل مع استقرار السكن الثاني في دولة صديقة للعرب والمسلمين'
+];
+
+const BENEFITS = [
+  'فريق خاص يصطحبكم في جولات استكشاف هنا وهناك قبل التعهد بالسكن الثاني',
+  'صفقة مزدوجة واحدة: أعمال + سكن، توفر الوقت والتكاليف',
+  'إقامة وتأشيرات للمستثمر وأفراد الأسرة',
+  'دعم تشغيلي محلي بعد الشراء والاستقرار'
 ];
 
 const FAQ = [
@@ -98,14 +124,14 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
         <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mx-auto mb-14 max-w-2xl text-center">
             <p className="mb-3 font-display text-sm font-bold text-gold-600">
-              Yusof Business Partnership
+              Yusof Business Partnership — Venture & Second Home
             </p>
             <h1 className="mb-5 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
-              {t('بوابتكم للأعمال في ماليزيا')}
+              {t('بوابتكم للاستثمار والسكن الثاني في ماليزيا')}
             </h1>
             <p className="leading-relaxed text-ocean-500">
               {t(
-                'استشارات أعمال وتأسيس شركات أجنبية في ماليزيا — بشراكة وضمان محلي وخبرة عملية في تشغيل المشاريع.'
+                'استشارات أعمال وتأسيس شركات أجنبية في ماليزيا، مع جولات استكشاف مخصصة للسكن الثاني — فريق خاص يأخذكم إلى الأحياء والمناطق قبل التعهد، وبشراكة وضمان محلي وخبرة عملية في تشغيل المشاريع.'
               )}
             </p>
           </div>
@@ -179,6 +205,38 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            {/* Dual combo: Venture + Second Home */}
+            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+              <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
+                {t('باقة مزدوجة: الاستثمار والسكن الثاني')}
+              </h2>
+              <p className="mb-6 text-sm leading-relaxed text-ocean-600">
+                {t(
+                  'للمستثمرين العرب الذين يجمعون بين العمل والسكن، ندمج تأسيس المشروع مع جولات استكشاف السكن الثاني — ترون المنطقة وتقررون الاستثمار والاستقرار معًا في حزمة واحدة.'
+                )}
+              </p>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div>
+                  <h3 className="mb-2 font-bold text-ocean-700">{t('الفرص')}</h3>
+                  <ul className="space-y-2 text-sm text-ocean-600 list-disc pl-5">
+                    {OPPORTUNITIES.map((item) => (
+                      <li key={item}>{t(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="mb-2 font-bold text-ocean-700">
+                    {t('فوائد الحزمة المزدوجة')}
+                  </h3>
+                  <ul className="space-y-2 text-sm text-ocean-600 list-disc pl-5">
+                    {BENEFITS.map((item) => (
+                      <li key={item}>{t(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </section>
 
             {/* Videos – admin-managed links (Store → Site settings) */}

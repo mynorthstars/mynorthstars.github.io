@@ -180,6 +180,24 @@ export const PACKAGES: readonly PackageProduct[] = [
       inc('عرض مبدئي للفنادق والأنشطة', 'check')
     ]
   },
+  {
+    id: 'malaysia-7',
+    kind: 'package',
+    country: 'malaysia',
+    title: 'جولة استكشاف السكن الثاني',
+    cities: 'كوالالمبور · سيلانجور · بينانج · لنكاوي',
+    myr: 2500,
+    priceUnit: 'two-travellers',
+    badge: 'جولة استكشاف',
+    stock: 30,
+    includes: [
+      inc('طيران', 'plane'),
+      inc('فندق', 'building-2'),
+      inc('شريحة إنترنت', 'sim-card'),
+      inc('سائق خاص وجولات استكشاف للسكن الثاني', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
+  },
 
   // ---- Thailand ----
   {

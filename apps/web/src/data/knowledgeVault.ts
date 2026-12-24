@@ -174,21 +174,23 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
     },
     {
       id: 'business-ventures',
-      title: 'NorthStar Ventures',
+      title: 'NorthStar Ventures & Second Home',
       tags: [
         'ventures',
+        'second home',
         'business',
         'partnership',
         'consulting',
         'company setup',
         'استثمار',
+        'سكن ثاني',
         'شراكات',
         'تأسيس شركة',
         'استشارات'
       ],
-      ar: `NorthStar Ventures (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
+      ar: `NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
       en:
-        'NorthStar Ventures (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations. Email: ' +
+        'NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit. Email: ' +
         businessEmails('ventures') +
         '. Page: /ventures/'
     },

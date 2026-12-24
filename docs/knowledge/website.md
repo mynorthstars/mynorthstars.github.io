@@ -90,18 +90,18 @@ NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته:
 
 NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Gharamah Arab Restaurant (/restaurant/) and Al-Gharamah Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: e.info@northstars.my · e.sales@northstars.my · e.contact@northstars.my.
 
-## NorthStar Ventures
+## NorthStar Ventures & Second Home
 
 - id: `business-ventures`
-- tags: ventures, business, partnership, consulting, company setup, استثمار, شراكات, تأسيس شركة, استشارات
+- tags: ventures, second home, business, partnership, consulting, company setup, استثمار, سكن ثاني, شراكات, تأسيس شركة, استشارات
 
 **AR**
 
-NorthStar Ventures (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات. البريد: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. الصفحة: /ventures/
+NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد. البريد: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. الصفحة: /ventures/
 
 **EN**
 
-NorthStar Ventures (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
+NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
 
 ## Business deals and partnerships
 
@@ -190,7 +190,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - medical-packages: باقات العلاج (/medical/#packages)
 - medical-hospitals: المستشفيات (/medical/#hospitals)
 - ecommerce: المتجر الإلكتروني (/ecommerce/)
-- ventures: شراكات الأعمال (/ventures/)
+- ventures: الاستثمار والأعمال والسكن الثاني (/ventures/)
 - group: نورث ستارز من مجموعة اليافعي (/group/)
 - travel-guide: دليل السفر (/travel-guide/)
 - tab-malaysia: تبويب ماليزيا (/?tab=malaysia#packages)
@@ -205,6 +205,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - pkg-malaysia-4: استقبال وتوديع من المطار (/?tab=malaysia#pkg-malaysia-4)
 - pkg-malaysia-5: هروب إلى لنكاوي – 3 أيام / 2 ليلة (/?tab=malaysia#pkg-malaysia-5)
 - pkg-malaysia-6: باقة الاستكشاف (/?tab=malaysia#pkg-malaysia-6)
+- pkg-malaysia-7: جولة استكشاف السكن الثاني في ماليزيا (/?tab=malaysia#pkg-malaysia-7)
 - pkg-thailand-0: تايلاند · 7 أيام / 6 ليالٍ (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: تايلاند · 8 أيام / 7 ليالٍ (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: تايلاند · 10 أيام / 9 ليالٍ (/?tab=thailand#pkg-thailand-2)
@@ -238,7 +239,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - medical-packages: Treatment packages (/medical/#packages)
 - medical-hospitals: Hospitals (/medical/#hospitals)
 - ecommerce: Online store (/ecommerce/)
-- ventures: Business partnerships (/ventures/)
+- ventures: Investment, business and second home (/ventures/)
 - group: NorthStars by Alyafie Group (/group/)
 - travel-guide: Travel guide (/travel-guide/)
 - tab-malaysia: Malaysia tab (/?tab=malaysia#packages)
@@ -253,6 +254,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - pkg-malaysia-4: Airport pickup & drop-off (/?tab=malaysia#pkg-malaysia-4)
 - pkg-malaysia-5: Langkawi escape 3 days / 2 nights (/?tab=malaysia#pkg-malaysia-5)
 - pkg-malaysia-6: Explorer package (/?tab=malaysia#pkg-malaysia-6)
+- pkg-malaysia-7: Malaysia second-home scouting tour (/?tab=malaysia#pkg-malaysia-7)
 - pkg-thailand-0: Thailand 7 days / 6 nights (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: Thailand 8 days / 7 nights (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: Thailand 10 days / 9 nights (/?tab=thailand#pkg-thailand-2)
@@ -363,6 +365,19 @@ Langkawi escape 3 days / 2 nights | Malaysia | 1200 RM | Pay in full or 20% depo
 **EN**
 
 Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-6 or WhatsApp +60 11-5782 9925.
+
+## Malaysia second-home scouting tour
+
+- id: `package-malaysia-7`
+- tags: جولة استكشاف السكن الثاني في ماليزيا, Malaysia second-home scouting tour, ماليزيا, Malaysia, كوالالمبور · سيلانجور · بينانج · لنكاوي – جولات استطلاع لمناطق السكن الثاني قبل التعهد, سكن ثاني, استكشاف, استثمار, عقارات
+
+**AR**
+
+جولة استكشاف السكن الثاني في ماليزيا (Malaysia second-home scouting tour) | ماليزيا | 2500 RM للشخصين (طيران + فندق + سائق خاص + جولات استكشاف + استقبال مطار + شريحة إنترنت) | كوالالمبور · سيلانجور · بينانج · لنكاوي – جولات استطلاع لمناطق السكن الثاني قبل التعهد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-7 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-7 or WhatsApp +60 11-5782 9925.
 
 ## Thailand 7 days / 6 nights
 
