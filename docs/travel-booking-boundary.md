@@ -8,7 +8,7 @@ business logic.
 
 | Concern | Where |
 | --- | --- |
-| Product catalogue (20 packages, 16 services, exact Stripe links) | `apps/web/src/catalogue/index.ts` |
+| Product catalogue (22 packages, 15 services, exact Stripe links) | `apps/web/src/catalogue/index.ts` |
 | Pricing, seasonality, deposits, installments, currency, references | `@northstars/travel-core` |
 | Selected package + search query (+ travel date) in the URL | `TravelSearchProvider` (`?dest&date&guests&type&package`) |
 | Display currency | `CurrencyProvider` (`MYR`/`SAR`/`USD`, display only) |

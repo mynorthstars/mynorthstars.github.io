@@ -2,7 +2,7 @@
 // NorthStar Travel catalogue – single source of truth
 // =========================================================
 // Every bookable product of the Travel business lives here once:
-// 20 package products across 5 countries + 6 standalone services
+// 22 package products across 5 countries + 6 standalone services
 // (plus the 9 on-request services shown in the legacy grid).
 // The homepage search, the package listings, the service cards and
 // (later) the booking wizard all consume this module.
@@ -195,6 +195,26 @@ export const PACKAGES: readonly PackageProduct[] = [
       inc('فندق', 'building-2'),
       inc('شريحة إنترنت', 'sim-card'),
       inc('سائق خاص وجولات استكشاف للسكن الثاني', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
+  },
+  {
+    id: 'malaysia-8',
+    kind: 'package',
+    country: 'malaysia',
+    title: 'باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ',
+    cities: 'كوالالمبور · مساجد مختارة · مأكولات الشوارع',
+    myr: 2200,
+    priceUnit: 'person',
+    badge: 'الحد الأدنى 4 أفراد',
+    stock: 40,
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فندق قريب من المساجد', 'building-2'),
+      inc('شريحة إنترنت', 'sim-card'),
+      inc('سائق خاص وجولات يومية', 'car'),
+      inc('صلاة في مسجد مختلف كل يوم', 'map-pin'),
+      inc('مأكولات شوارع حلال وجولات حرة', 'check'),
       inc('استقبال وتوديع من المطار', 'user-check')
     ]
   },
@@ -571,7 +591,7 @@ export const SERVICES: readonly ServiceProduct[] = [
 
 export const CATALOGUE: readonly TravelProduct[] = [...PACKAGES, ...SERVICES];
 
-/** The 26 bookable products: 20 packages + 6 fixed-price services. */
+/** The 28 bookable products: 22 packages + 6 fixed-price services. */
 export const BOOKABLE_PRODUCTS: readonly TravelProduct[] = CATALOGUE.filter(
   (product) => product.kind === 'package' || product.category === 'bookable'
 );

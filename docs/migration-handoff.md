@@ -21,7 +21,7 @@ apps/web/                 Next 16 (App Router) + React 19 + TS strict, static ex
   src/app/(ar)/           Arabic default routes (root URLs kept)
   src/app/(en)/en/…       English routes via one catch-all page
   src/app/(ms)/ms/…       Malay routes
-  src/catalogue/          Single product source (20 packages + 16 services, 26 bookable)
+  src/catalogue/          Single product source (22 packages + 15 services, 28 bookable)
   src/booking/            Booking domain (types, wizard logic, use-booking)
   src/components/travel/  Travel shell, sections, booking wizard UI
   src/components/corporate/ Corporate shell (parent header + business tabs)

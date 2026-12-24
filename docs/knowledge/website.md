@@ -206,6 +206,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - pkg-malaysia-5: هروب إلى لنكاوي – 3 أيام / 2 ليلة (/?tab=malaysia#pkg-malaysia-5)
 - pkg-malaysia-6: باقة الاستكشاف (/?tab=malaysia#pkg-malaysia-6)
 - pkg-malaysia-7: جولة استكشاف السكن الثاني في ماليزيا (/?tab=malaysia#pkg-malaysia-7)
+- pkg-malaysia-8: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (/?tab=malaysia#pkg-malaysia-8)
 - pkg-thailand-0: تايلاند · 7 أيام / 6 ليالٍ (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: تايلاند · 8 أيام / 7 ليالٍ (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: تايلاند · 10 أيام / 9 ليالٍ (/?tab=thailand#pkg-thailand-2)
@@ -255,6 +256,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site uses no first-party cookie
 - pkg-malaysia-5: Langkawi escape 3 days / 2 nights (/?tab=malaysia#pkg-malaysia-5)
 - pkg-malaysia-6: Explorer package (/?tab=malaysia#pkg-malaysia-6)
 - pkg-malaysia-7: Malaysia second-home scouting tour (/?tab=malaysia#pkg-malaysia-7)
+- pkg-malaysia-8: Islamic Tour Package – 7 days / 6 nights (/?tab=malaysia#pkg-malaysia-8)
 - pkg-thailand-0: Thailand 7 days / 6 nights (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: Thailand 8 days / 7 nights (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: Thailand 10 days / 9 nights (/?tab=thailand#pkg-thailand-2)
@@ -378,6 +380,19 @@ Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /?tab=ma
 **EN**
 
 Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-7 or WhatsApp +60 11-5782 9925.
+
+## Islamic Tour Package – 7 days / 6 nights
+
+- id: `package-malaysia-8`
+- tags: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ, Islamic Tour Package – 7 days / 6 nights, ماليزيا, Malaysia, كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد, عائلة, مجموعة, مساجد, إسلامية, مأكولات شعبية
+
+**AR**
+
+باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (Islamic Tour Package – 7 days / 6 nights) | ماليزيا | 2200 RM للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت) | كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-8 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Islamic Tour Package – 7 days / 6 nights | Malaysia | 2200 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-8 or WhatsApp +60 11-5782 9925.
 
 ## Thailand 7 days / 6 nights
 

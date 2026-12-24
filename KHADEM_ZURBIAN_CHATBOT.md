@@ -210,7 +210,7 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 | --- | --- |
 | `apps/web/src/components/chin-chao/chin-chao-chat.tsx` | Chat UI, API call, chips, capsules, payment buttons, post-processing |
 | `apps/web/src/data/chinChaoPrompt.ts` | Live system prompt, built per language |
-| `apps/web/src/data/packages.ts` | Travel catalogue (20 packages + 16 services), fuzzy matching, payment links, prompt lines |
+| `apps/web/src/data/packages.ts` | Travel catalogue (22 packages + 15 services), fuzzy matching, payment links, prompt lines |
 | `apps/web/src/data/storeProducts.ts` | eCommerce product catalogue, prompt lines, product matching |
 | `apps/web/src/data/navigationTargets.ts` | `[GO:<id>]` whitelist and localized labels |
 | `apps/web/src/data/company.ts` | Company facts (CEO, leaders, HQ, contact) |

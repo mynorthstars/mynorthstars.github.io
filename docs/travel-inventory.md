@@ -138,10 +138,10 @@ headers and routing.
 
 | Export | Meaning |
 | --- | --- |
-| `PACKAGES` | 20 travel package products across 5 countries |
-| `SERVICES` | 16 service products: 6 fixed-price bookable + 10 on request |
-| `CATALOGUE` | All 36 products (`PACKAGES` + `SERVICES`) |
-| `BOOKABLE_PRODUCTS` | The 26 bookable products (20 packages + 6 fixed-price services) |
+| `PACKAGES` | 22 travel package products across 5 countries |
+| `SERVICES` | 15 service products: 6 fixed-price bookable + 9 on request |
+| `CATALOGUE` | All 37 products (`PACKAGES` + `SERVICES`) |
+| `BOOKABLE_PRODUCTS` | The 28 bookable products (22 packages + 6 fixed-price services) |
 | `PAYMENT_LINKS` | Exact legacy Stripe Payment Links per product/mode |
 | `PACKAGE_TYPES` | Unique package titles used by the homepage search |
 
