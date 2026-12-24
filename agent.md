@@ -197,6 +197,12 @@ Cloudflare account email, password = Global API Key). AI tools can use it with
 direct Cloudflare API calls to `https://api.cloudflare.com/v4/...`
 (`Authorization: Bearer <key>` or `X-Auth-Email` + `X-Auth-Key` headers).
 
+For **non-interactive wrangler use, set `CLOUDFLARE_EMAIL` + `CLOUDFLARE_API_KEY`**
+— the Global API Key pair is accepted as-is (no `CLOUDFLARE_API_TOKEN` needed).
+**Always use the global wrangler** (`%APPDATA%\npm\wrangler.cmd`); the repo's
+`workers/api/node_modules/wrangler` install is broken. See "Routing &
+deployment" at the end of this file for the exact PowerShell commands.
+
 Retrieve it into a variable and never print it:
 
 ```powershell
@@ -282,7 +288,54 @@ Auth: OTP email login (Resend), 5 wrong codes → 15-minute lockout, sliding
 
 - `northstars.my/*` → Cloudflare Pages project `northstars-my` (Next.js static export)
 - `northstars.my/api/*` → Cloudflare Worker `northstar-api`
-- Site deploy: `pnpm build` then
-  `wrangler pages deploy apps/web/out/ --project-name=northstars-my --branch=main`
-- Worker deploy: `cd workers/api; pnpm deploy`
-- Requires Cloudflare authentication (`wrangler login`).
+
+### Deploy commands (verified 2026-12-24)
+
+Wrangler 4 **accepts the Global API Key** — no `CLOUDFLARE_API_TOKEN` is needed,
+and do NOT try to create a token with the Global API Key (that endpoint is not
+available to it). The env var names matter:
+
+- ✅ `CLOUDFLARE_EMAIL` + `CLOUDFLARE_API_KEY` → works (Global API Key pair)
+- ❌ `CLOUDFLARE_AUTH_EMAIL` → ignored by Wrangler (it then demands a token)
+
+```powershell
+# load the Global API Key from Windows Credential Manager (never print it)
+$cred = ("protocol=https`nhost=api.cloudflare.com`n`n" | git credential-manager-core get) -split "`n"
+$env:CLOUDFLARE_EMAIL   = ($cred | Where-Object { $_ -like 'username=*' }) -replace '^username=', ''
+$env:CLOUDFLARE_API_KEY = ($cred | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
+
+$W = "$env:APPDATA\npm\wrangler.cmd"          # use the GLOBAL wrangler
+
+# 1. Site (Pages) — rebuild first, then deploy the static export
+pnpm build
+& $W pages deploy apps/web/out/ --project-name=northstars-my --branch=main
+
+# 2. API Worker — run from workers/api (wrangler.toml lives there)
+cd workers/api
+& $W deploy
+
+# 3. D1 (remote): apply a migration or inspect tables
+& $W d1 execute northstar-admin --remote --file=migrations/002_customer_auth.sql
+& $W d1 execute northstar-admin --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
+```
+
+Notes for future sessions:
+
+- ⚠️ The repo's local `workers/api/node_modules/wrangler` is **broken**
+  (`Cannot find module .../workers/wrangler.js`). Always use the **global**
+  `%APPDATA%\npm\wrangler.cmd` (or `npx wrangler` from the repo root, which
+  resolves a working copy).
+- PowerShell 5.1 does not support `&&`; chain with `;` or put commands on
+  separate lines.
+- After deploying, sanity-check: Pages loads (`https://northstars.my/`),
+  `GET https://northstars.my/api/profile` → `401 {"error":"not_authenticated"}`.
+
+### Schema gotcha (`ensureSchema`)
+
+`ensureSchema()` splits one big SQL template literal on `;` and runs each
+statement. **Never put JS `//` comments inside that template** — SQLite rejects
+them, the whole `ensureSchema()` throws, and `ensureSchemaOnce()` swallows the
+error silently. Result: newly-added tables are never created and any route that
+touches them answers `400 {"error":"invalid payload"}`. Use `--` SQL comments
+instead. If a new D1 route returns `invalid payload` right after deploy, check
+the tables with `d1 execute ... "SELECT name FROM sqlite_master WHERE type='table'"`.
