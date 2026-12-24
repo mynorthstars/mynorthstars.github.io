@@ -14,8 +14,8 @@ import {
 } from './index';
 
 const EXPECTED_PRICE_ARRAY = [
-  4900, 5900, 7900, 180, 150, 1200, 10, 5199, 5999, 9599, 2200, 5299, 6199, 8599, 2400, 5699, 1800,
-  4799, 4799, 3200
+  4900, 5900, 7900, 180, 150, 1200, 10, 2500, 5199, 5999, 9599, 2200, 5299, 6199, 8599, 2400, 5699,
+  1800, 4799, 4799, 3200
 ];
 
 const EXPECTED_BOOKABLE_IDS = [
@@ -26,6 +26,7 @@ const EXPECTED_BOOKABLE_IDS = [
   'malaysia-4',
   'malaysia-5',
   'malaysia-6',
+  'malaysia-7',
   'thailand-0',
   'thailand-1',
   'thailand-2',
@@ -48,11 +49,11 @@ const EXPECTED_BOOKABLE_IDS = [
 ];
 
 describe('catalogue structure', () => {
-  it('has 20 packages, 15 services and 26 bookable products', () => {
-    expect(PACKAGES).toHaveLength(20);
+  it('has 21 packages, 15 services and 27 bookable products', () => {
+    expect(PACKAGES).toHaveLength(21);
     expect(SERVICES).toHaveLength(15);
-    expect(CATALOGUE).toHaveLength(35);
-    expect(BOOKABLE_PRODUCTS).toHaveLength(26);
+    expect(CATALOGUE).toHaveLength(36);
+    expect(BOOKABLE_PRODUCTS).toHaveLength(27);
     expect(COUNTRIES).toHaveLength(5);
   });
 
@@ -66,7 +67,7 @@ describe('catalogue structure', () => {
   });
 
   it('keeps the expected country associations', () => {
-    expect(packagesByCountry('malaysia')).toHaveLength(7);
+    expect(packagesByCountry('malaysia')).toHaveLength(8);
     expect(packagesByCountry('thailand')).toHaveLength(4);
     expect(packagesByCountry('indonesia')).toHaveLength(4);
     expect(packagesByCountry('singapore')).toHaveLength(2);

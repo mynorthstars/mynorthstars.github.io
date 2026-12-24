@@ -1,12 +1,21 @@
 'use client';
 
-import { Send } from 'lucide-react';
-import { useState } from 'react';
+import { Send, User, Lock, Info, ArrowRight } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
 import { WHATSAPP } from '@/catalogue';
 import { STORE_API } from '@/lib/store-api';
+import {
+  changePassword,
+  fetchProfile,
+  logoutCustomer,
+  registerCustomer,
+  submitCustomerInquiry,
+  updateProfile
+} from '@/lib/customer-api';
+import { CustomerAuthModal } from '@/components/customer/CustomerAuthModal';
 
 const DESTINATIONS = [
   'كوالالمبور',
@@ -21,29 +30,69 @@ const DESTINATIONS = [
 ] as const;
 
 /**
- * Free quote form – same fields, validation, honeypot and WhatsApp handoff
- * as the legacy booking module. The lead is also posted to /api/lead
- * (best effort) exactly like before.
+ * Free quote form. Browsing, package selection and contact stay open to
+ * guests. When a customer is logged in, their email and optional profile
+ * fields are prefilled and they can edit or clear them freely. When logged
+ * out, email is the single required field and a "sign in to link your
+ * account" link is offered.
  */
 export function QuoteForm({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
+
+  const [profile, setProfile] = useState<{
+    id: string;
+    email: string;
+    profile: { fullName?: string; phone?: string; address?: string; notes?: string };
+    pwChangesRemainingToday: number;
+  } | null>(null);
+  const [checking, setChecking] = useState(true);
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [destination, setDestination] = useState<string>(DESTINATIONS[0] ?? '');
   const [notes, setNotes] = useState('');
+  const [address, setAddress] = useState('');
   const [marketing, setMarketing] = useState(false);
   const [company, setCompany] = useState(''); // honeypot
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [sending, setSending] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [cpCurrent, setCpCurrent] = useState('');
+  const [cpNew, setCpNew] = useState('');
+  const [cpLoading, setCpLoading] = useState(false);
+  const [cpError, setCpError] = useState('');
+  const [cpSuccess, setCpSuccess] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const p = await fetchProfile();
+      if (mounted) {
+        setProfile(p);
+        if (p) {
+          setEmail(p.email);
+          setName(p.profile.fullName || '');
+          setPhone(p.profile.phone || '');
+          setAddress(p.profile.address || '');
+          setNotes(p.profile.notes || '');
+        }
+        setChecking(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   function reset() {
     setName('');
     setPhone('');
     setEmail('');
     setNotes('');
+    setAddress('');
     setMarketing(false);
     setCompany('');
   }
@@ -60,29 +109,41 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       return;
     }
 
-    if (name.trim().length < 2) {
-      setError(t('الرجاء إدخال اسم صحيح (حرفان على الأقل).'));
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setError(t('الرجاء إدخال بريد إلكتروني صحيح.'));
       return;
     }
+
     const cleanPhone = phone.trim().replace(/[\s\-().]/g, '');
-    if (!/^\+?\d{7,15}$/.test(cleanPhone)) {
+    if (cleanPhone && !/^\+?\d{7,15}$/.test(cleanPhone)) {
       setError(t('الرجاء إدخال رقم جوال صحيح مع رمز الدولة (مثال: +966 5X XXX XXXX).'));
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      setError(t('الرجاء إدخال بريد إلكتروني صحيح.'));
-      return;
+
+    // If logged in, sync optional profile fields first.
+    if (profile) {
+      const upd = await updateProfile({
+        fullName: name.trim() || undefined,
+        phone: cleanPhone || undefined,
+        address: address.trim() || undefined,
+        notes: notes.trim() || undefined
+      });
+      if (!upd.ok) {
+        // Non-fatal: still send the inquiry with the logged-in email.
+        setError(upd.error || t('تعذر تحديث الملف الشخصي، سيُرسل الطلب comunque.'));
+      }
     }
 
     setSending(true);
     const payload = {
       name: name.trim(),
       phone: cleanPhone,
-      email: email.trim(),
+      email: cleanEmail,
       dest: destination,
       notes: notes.trim(),
       marketing,
-      source: 'quote-form'
+      source: profile ? 'quote-form-logged-in' : 'quote-form'
     };
     const ar = locale === 'ar';
     const whatsappMessage = (
@@ -109,11 +170,19 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       .filter(Boolean)
       .join('\n');
 
-    // Open the WhatsApp tab synchronously – after an await the browser may
-    // consider the user activation expired and block the popup.
     const waWindow = window.open('about:blank', '_blank');
     try {
-      // Best effort – the legacy behaviour always continues to WhatsApp
+      await submitCustomerInquiry({
+        contactEmail: cleanEmail,
+        packageSlug: destination,
+        message: [
+          payload.name ? 'الاسم: ' + payload.name : '',
+          payload.phone ? 'الجوال: ' + payload.phone : '',
+          payload.notes ? 'ملاحظات: ' + payload.notes : ''
+        ]
+          .filter(Boolean)
+          .join(' | ')
+      });
       await fetch(STORE_API + '/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -125,11 +194,33 @@ export function QuoteForm({ locale }: { locale: Locale }) {
 
     const waUrl = WHATSAPP + '?text=' + encodeURIComponent(whatsappMessage);
     if (waWindow) waWindow.location.href = waUrl;
-    // Popup blocked: retry once as a normal popup instead of leaving the page.
     else window.open(waUrl, '_blank', 'noopener');
     setSending(false);
     setSuccess(true);
     reset();
+  }
+
+  async function handleLogin(email: string) {
+    const p = await fetchProfile();
+    if (p) {
+      setProfile(p);
+      setEmail(p.email);
+      setName(p.profile.fullName || '');
+      setPhone(p.profile.phone || '');
+      setAddress(p.profile.address || '');
+      setNotes(p.profile.notes || '');
+    }
+    setAuthModalOpen(false);
+    setError('');
+  }
+
+  async function handleRegister(email: string, password: string) {
+    const result = await registerCustomer(email, password);
+    if (!result.ok) {
+      setError(result.error || t('فشل إنشاء الحساب.'));
+      return;
+    }
+    setError(t('تم إنشاء الحساب — الرجاء تسجيل الدخول'));
   }
 
   return (
@@ -170,85 +261,195 @@ export function QuoteForm({ locale }: { locale: Locale }) {
             className="absolute h-px w-px overflow-hidden opacity-0"
             style={{ left: -9999 }}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="qName" className="mb-1 block text-[11px] font-bold text-ocean-400">
-                {t('الاسم الكامل')}
-              </label>
-              <input
-                id="qName"
-                type="text"
-                required
-                autoComplete="name"
-                placeholder={t('أحمد السالم')}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-              />
+
+          {!profile ? (
+            // ---------- Logged out: single required email ----------
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  {t('البريد الإلكتروني (مطلوب)')}
+                </label>
+                <input
+                  id="qEmail"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  dir="ltr"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="qDest" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  {t('الوجهة المفضلة (اختياري)')}
+                </label>
+                <select
+                  id="qDest"
+                  value={destination}
+                  onChange={(event) => setDestination(event.target.value)}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                >
+                  {DESTINATIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {t(option)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  {t('رغباتكم الخاصة (اختياري)')}
+                </label>
+                <textarea
+                  id="qNotes"
+                  rows={3}
+                  placeholder={t('عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...')}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div className="flex items-start gap-2 text-sm text-ocean-600 mt-2">
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
+                >
+                  <User className="h-4 w-4" aria-hidden="true" />
+                  {t('تسجيل الدخول لربط الطلب بحسابكم')}
+                </button>
+                <span className="text-[10px] text-ocean-400">
+                  {t('اختياري — يمكنكم الاستمرار كزائر')}
+                </span>
+              </div>
             </div>
-            <div>
-              <label htmlFor="qPhone" className="mb-1 block text-[11px] font-bold text-ocean-400">
-                {t('رقم الجوال (واتساب)')}
-              </label>
-              <input
-                id="qPhone"
-                type="tel"
-                required
-                autoComplete="tel"
-                dir="ltr"
-                placeholder="+966 5X XXX XXXX"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-              />
+          ) : (
+            // ---------- Logged in: prefilled optional profile ----------
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  {t('البريد الإلكتروني')}
+                </label>
+                <input
+                  id="qEmail"
+                  type="email"
+                  readOnly
+                  autoComplete="email"
+                  dir="ltr"
+                  value={email}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm bg-sand-50 focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="qName" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                    {t('الاسم الكامل (اختياري)')}
+                  </label>
+                  <input
+                    id="qName"
+                    type="text"
+                    autoComplete="name"
+                    placeholder={t('أحمد السالم')}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="qPhone" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                    {t('رقم الجوال (اختياري)')}
+                  </label>
+                  <input
+                    id="qPhone"
+                    type="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    placeholder="+966 5X XXX XXXX"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qAddress" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                    {t('العنوان (اختياري)')}
+                  </label>
+                  <input
+                    id="qAddress"
+                    type="text"
+                    autoComplete="address-line1"
+                    placeholder={t('شقة ١، برج XYZ، كوالالمبور')}
+                    value={address}
+                    onChange={(event) => setAddress(event.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                    {t('ملاحظاتكم (اختياري)')}
+                  </label>
+                  <textarea
+                    id="qNotes"
+                    rows={3}
+                    placeholder={t('عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...')}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-2 pt-2 border-t border-emerald-100 flex items-center justify-between gap-3 text-sm">
+                <div className="flex items-center gap-2 text-emerald-600 font-semibold">
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  {t('تغيير كلمة المرور: ')}
+                  <span className="font-bold">
+                    {profile.pwChangesRemainingToday} {t('بقيَت اليوم')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCpCurrent('');
+                    setCpNew('');
+                    setCpError('');
+                    setCpSuccess('');
+                    setChangePasswordOpen(true);
+                  }}
+                  className="underline text-emerald-600 text-sm font-bold"
+                >
+                  {t('تغيير')}
+                </button>
+              </div>
+
+              <div className="flex items-start gap-2 text-sm text-ocean-600">
+                <Info className="h-4 w-4 mt-0.5" aria-hidden="true" />
+                <p className="text-[11px] leading-relaxed">
+                  {t(
+                    'الحساب اختياري — يمكنكم الاستمرار كزائر. يمكن تحديث أو مسح أي حقل اختياري في أي وقت.'
+                  )}
+                </p>
+              </div>
+
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    logoutCustomer();
+                    setProfile(null);
+                    setChecking(false);
+                    reset();
+                    setAuthModalOpen(false);
+                  }}
+                  className="text-xs font-bold text-ocean-500 underline hover:text-ocean-700"
+                >
+                  {t('تسجيل الخروج')}
+                </button>
+              </div>
             </div>
-            <div>
-              <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-400">
-                {t('البريد الإلكتروني')}
-              </label>
-              <input
-                id="qEmail"
-                type="email"
-                required
-                autoComplete="email"
-                dir="ltr"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="qDest" className="mb-1 block text-[11px] font-bold text-ocean-400">
-                {t('الوجهة المفضلة')}
-              </label>
-              <select
-                id="qDest"
-                value={destination}
-                onChange={(event) => setDestination(event.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-              >
-                {DESTINATIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {t(option)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-400">
-                {t('رغباتكم الخاصة (اختياري)')}
-              </label>
-              <textarea
-                id="qNotes"
-                rows={3}
-                placeholder={t('عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...')}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-          </div>
+          )}
 
           <div className="mt-6 flex items-start gap-2 text-sm text-ocean-600">
             <input
@@ -285,6 +486,128 @@ export function QuoteForm({ locale }: { locale: Locale }) {
           ) : null}
         </form>
       </div>
+
+      {checking ? null : (
+        <CustomerAuthModal
+          locale={locale}
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleLogin}
+        />
+      )}
+
+      {/* Change password modal */}
+      {changePasswordOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('تغيير كلمة المرور')}
+        >
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setChangePasswordOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative mx-auto w-full max-w-md rounded-2xl border border-emerald-200 bg-white p-6 md:p-8 shadow-2xl">
+            <h2 className="mb-6 font-display text-xl font-bold text-ocean-700">
+              {t('تغيير كلمة المرور')}
+            </h2>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setCpError('');
+                setCpSuccess('');
+                if (!cpCurrent || !cpNew) {
+                  setCpError(t('الرجاء إدخال كلمتي المرور.'));
+                  return;
+                }
+                if (cpNew.length < 8) {
+                  setCpError(t('كلمة المرور الجديدة يجب أن تكون ٨ أحرف على الأقل.'));
+                  return;
+                }
+                setCpLoading(true);
+                changePassword(cpCurrent, cpNew).then((result) => {
+                  setCpLoading(false);
+                  if (!result.ok) {
+                    setCpError(result.error || t('فشل تغيير كلمة المرور.'));
+                    return;
+                  }
+                  setCpSuccess(t('تم تغيير كلمة المرور بنجاح.'));
+                  setCpCurrent('');
+                  setCpNew('');
+                });
+              }}
+              noValidate
+              className="space-y-4"
+            >
+              <div>
+                <label
+                  htmlFor="cpCurrent"
+                  className="mb-1 block text-[11px] font-bold text-ocean-400"
+                >
+                  {t('كلمة المرور الحالية')}
+                </label>
+                <input
+                  id="cpCurrent"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={cpCurrent}
+                  onChange={(event) => setCpCurrent(event.target.value)}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="cpNew"
+                  className="mb-1 block text-[11px] font-bold text-ocean-400"
+                >
+                  {t('كلمة المرور الجديدة')}
+                </label>
+                <input
+                  id="cpNew"
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={cpNew}
+                  onChange={(event) => setCpNew(event.target.value)}
+                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              {cpError && (
+                <p className="text-sm font-bold text-red-600" role="alert">
+                  {cpError}
+                </p>
+              )}
+              {cpSuccess && (
+                <p className="text-sm font-bold text-emerald-600" role="status">
+                  {cpSuccess}
+                </p>
+              )}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={cpLoading}
+                  className="w-full rounded-full bg-emerald-600 px-4 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {cpLoading ? t('جاري التغيير...') : t('تغيير كلمة المرور')}
+                </button>
+              </div>
+              <p className="text-center text-xs text-ocean-500 mt-3">
+                <button
+                  type="button"
+                  onClick={() => setChangePasswordOpen(false)}
+                  className="underline text-emerald-600 font-bold"
+                >
+                  {t('إلغاء')}
+                </button>
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

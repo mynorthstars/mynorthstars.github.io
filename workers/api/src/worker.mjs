@@ -103,6 +103,18 @@ const SESSION_TTL_HOURS = 24;
 const MAX_OTP_FAILURES = 5;
 const LOCKOUT_MINUTES = 15;
 
+// ---------- Customer auth (email + password, optional) ----------
+// Customer session cookie: HttpOnly, Secure, SameSite=Lax, 30 days.
+const CUSTOMER_SESSION_MAX_AGE = 30 * 24 * 60 * 60; // seconds
+const CUSTOMER_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const CUSTOMER_SESSION_COOKIE = 'ns_session';
+// Password changes allowed per UTC day.
+const MAX_PW_CHANGES_PER_DAY = 5;
+// Failed login attempts allowed per email before a 15-minute cooldown.
+const MAX_FAILED_LOGINS_PER_EMAIL = 5;
+const LOGIN_COOLDOWN_MS = 15 * 60 * 1000;
+const PBKDF2_ITERATIONS = 100000;
+
 const ROLE_HIERARCHY = {
   super_admin: 3,
   admin: 2,
@@ -798,6 +810,32 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   unsubscribed_at TEXT
 );
+// ---------- Customer accounts (email + password, optional) ----------
+// Timestamps are Unix milliseconds (Date.now()).
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  recovery_code_hash TEXT NOT NULL,
+  profile_json TEXT NOT NULL DEFAULT '{}',
+  pw_change_day TEXT,
+  pw_change_count INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS inquiries (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  contact_email TEXT NOT NULL COLLATE NOCASE,
+  package_slug TEXT,
+  message TEXT,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS social_posts (
   id TEXT PRIMARY KEY,
   caption TEXT NOT NULL,
@@ -938,6 +976,11 @@ CREATE INDEX IF NOT EXISTS idx_staff_call_ice_call ON staff_call_ice(call_id, cr
 CREATE INDEX IF NOT EXISTS idx_staff_rooms_thread ON staff_call_rooms(thread_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_staff_peers_room ON staff_call_peers(room_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_staff_peer_ice_peer ON staff_call_peer_ice(peer_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_inquiries_user ON inquiries(user_id);
+CREATE INDEX IF NOT EXISTS idx_inquiries_created ON inquiries(created_at);
 `;
   // Run each statement individually – D1's exec() is unreliable with
   // multi-statement scripts in some environments.
@@ -1272,6 +1315,60 @@ function timingSafeEqualHex(a, b) {
   let diff = 0;
   for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
   return diff === 0;
+}
+
+/** Cryptographically random hex string of 32 bytes (session tokens). */
+function randomTokenHex() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** 16-byte random salt as hex. */
+function randomSaltHex() {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return [...salt].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * PBKDF2-HMAC-SHA256 password hash: `salt_hex:hash_hex`, 16-byte salt,
+ * 100000 iterations, 256-bit derived key.
+ */
+async function pbkdf2Hash(password, salt) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      hash: 'SHA-256',
+      iterations: PBKDF2_ITERATIONS,
+      salt: new TextEncoder().encode(salt)
+    },
+    keyMaterial,
+    256
+  );
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Hash a password: returns `salt_hex:hash_hex`. */
+async function hashPassword(password) {
+  const salt = randomSaltHex();
+  const hash = await pbkdf2Hash(password, salt);
+  return salt + ':' + hash;
+}
+
+/** Verify a plaintext password against a `salt_hex:hash_hex` store. */
+async function verifyPassword(password, stored) {
+  const parts = String(stored || '').split(':');
+  if (parts.length !== 2) return false;
+  const [salt, hash] = parts;
+  if (!salt || !hash) return false;
+  const computed = await pbkdf2Hash(password, salt);
+  return timingSafeEqualHex(computed, hash);
 }
 
 /** Cryptographically random 6-digit OTP (uniform via rejection sampling). */
@@ -5110,6 +5207,334 @@ async function handleRequest(request, env, _ctx) {
         );
       } catch (err) {
         return json({ error: 'ai_error', detail: String(err).slice(0, 200) }, 502, corsHeaders);
+      }
+    }
+
+    // ---------- Customer accounts (email + password, optional) ----------
+    // Cookie-based sessions (HttpOnly, Secure, SameSite=Lax, 30 days).
+    // Browsing and checkout stay open to guests; accounts are optional.
+
+    /** Parse Cookie header into a dict. */
+    function parseCookies(cookieHeader) {
+      const cookies = {};
+      if (!cookieHeader) return cookies;
+      for (const part of String(cookieHeader).split(';')) {
+        const eq = part.indexOf('=');
+        if (eq > 0) {
+          cookies[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
+        }
+      }
+      return cookies;
+    }
+
+    /** Session cookie name. */
+    function customerSessionCookieName() {
+      return CUSTOMER_SESSION_COOKIE;
+    }
+
+    /** Rate-limit failed customer logins per email (reuse rate_limits table). */
+    async function checkCustomerLoginRateLimit(DB, email) {
+      const id = 'clogin:' + String(email || '').toLowerCase();
+      const row = await DB.prepare('SELECT quantity, expires_at FROM rate_limits WHERE id = ?')
+        .bind(id)
+        .first();
+      const now = Date.now();
+      if (row && row.expires_at > now && row.quantity >= MAX_FAILED_LOGINS_PER_EMAIL) {
+        return { allowed: false, resetAt: Number(row.expires_at) };
+      }
+      return { allowed: true };
+    }
+
+    async function recordCustomerLoginFailure(DB, email) {
+      const id = 'clogin:' + String(email || '').toLowerCase();
+      const now = Date.now();
+      const row = await DB.prepare('SELECT quantity, expires_at FROM rate_limits WHERE id = ?')
+        .bind(id)
+        .first();
+      let quantity = 1;
+      let expires = now + LOGIN_COOLDOWN_MS;
+      if (row && row.expires_at > now) {
+        quantity = Number(row.quantity) + 1;
+        expires = Number(row.expires_at);
+      }
+      await DB.prepare(
+        'INSERT INTO rate_limits (id, quantity, expires_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET quantity = ?, expires_at = ?'
+      )
+        .bind(id, quantity, expires, quantity, expires)
+        .run();
+      return quantity;
+    }
+
+    async function clearCustomerLoginFailures(DB, email) {
+      await DB.prepare('DELETE FROM rate_limits WHERE id = ?')
+        .bind('clogin:' + String(email || '').toLowerCase())
+        .run();
+    }
+
+    /** Resolve the logged-in customer from the session cookie, or null. */
+    async function getCustomerSessionUser(DB, request) {
+      const cookies = parseCookies(request.headers.get('cookie') || '');
+      const token = String(cookies[customerSessionCookieName()] || '').trim();
+      if (!token) return null;
+      const tokenHash = await sha256Hex(token);
+      const row = await DB.prepare(
+        `SELECT u.id, u.email, u.profile_json, u.pw_change_day, u.pw_change_count
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ? AND s.expires_at > ?`
+      )
+        .bind(tokenHash, Date.now())
+        .first();
+      if (!row) return null;
+      let profile = {};
+      try {
+        profile = JSON.parse(row.profile_json || '{}') || {};
+      } catch {
+        /* keep empty profile */
+      }
+      return {
+        id: row.id,
+        email: row.email,
+        profile: typeof profile === 'object' && profile ? profile : {},
+        pw_change_day: row.pw_change_day || null,
+        pw_change_count: Number(row.pw_change_count || 0)
+      };
+    }
+
+    if (path === '/api/auth/register' && method === 'POST') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const email = String(body.email || '').toLowerCase().trim();
+        const password = String(body.password || '');
+        if (!email || !email.includes('@')) {
+          return json({ error: 'invalid_email' }, 400, corsHeaders);
+        }
+        if (!password || password.length < 8) {
+          return json({ error: 'password_too_short' }, 400, corsHeaders);
+        }
+        const existing = await DB.prepare('SELECT id FROM users WHERE email = ?')
+          .bind(email)
+          .first();
+        if (existing) {
+          return json({ error: 'email_in_use' }, 409, corsHeaders);
+        }
+        const id = 'cust_' + crypto.randomUUID().replace(/-/g, '');
+        const passwordHash = await hashPassword(password);
+        // One-time recovery code shown once at signup (we send no email on free plan).
+        const recoveryCode = crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+        const recoveryCodeHash = await sha256Hex(recoveryCode);
+        const now = Date.now();
+        const today = new Date().toISOString().slice(0, 10);
+        await DB.prepare(
+          `INSERT INTO users (id, email, password_hash, recovery_code_hash, profile_json, pw_change_day, pw_change_count, created_at, updated_at)
+           VALUES (?, ?, ?, ?, '{}', ?, 0, ?, ?)`
+        )
+          .bind(id, email, passwordHash, recoveryCodeHash, today, now, now)
+          .run();
+        return json(
+          { ok: true, user: { id, email }, recoveryCode },
+          201,
+          corsHeaders
+        );
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
+      }
+    }
+
+    if (path === '/api/auth/login' && method === 'POST') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const email = String(body.email || '').toLowerCase().trim();
+        const password = String(body.password || '');
+        if (!email || !password) {
+          return json({ error: 'missing_credentials' }, 400, corsHeaders);
+        }
+        const limited = await checkCustomerLoginRateLimit(DB, email);
+        if (!limited.allowed) {
+          return json(
+            { error: 'too_many_attempts', retry_after: Math.ceil((limited.resetAt - Date.now()) / 1000) },
+            429,
+            corsHeaders
+          );
+        }
+        const user = await DB.prepare('SELECT id, email, password_hash FROM users WHERE email = ?')
+          .bind(email)
+          .first();
+        if (!user || !(await verifyPassword(password, user.password_hash))) {
+          await recordCustomerLoginFailure(DB, email);
+          return json({ error: 'invalid_credentials' }, 401, corsHeaders);
+        }
+        await clearCustomerLoginFailures(DB, email);
+        const token = randomTokenHex();
+        const tokenHash = await sha256Hex(token);
+        const expiresAt = Date.now() + CUSTOMER_SESSION_TTL_MS;
+        await DB.prepare(
+          'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)'
+        )
+          .bind(tokenHash, user.id, expiresAt)
+          .run();
+        const cookie =
+          customerSessionCookieName() +
+          '=' +
+          token +
+          '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=' +
+          CUSTOMER_SESSION_MAX_AGE;
+        return json(
+          { ok: true, user: { id: user.id, email: user.email } },
+          200,
+          Object.assign({}, corsHeaders, { 'Set-Cookie': cookie })
+        );
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
+      }
+    }
+
+    if (path === '/api/auth/logout' && method === 'POST') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      const cookies = parseCookies(request.headers.get('cookie') || '');
+      const token = String(cookies[customerSessionCookieName()] || '').trim();
+      if (token) {
+        const tokenHash = await sha256Hex(token);
+        await DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+      }
+      const cookie =
+        customerSessionCookieName() + '=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
+      return json({ ok: true }, 200, Object.assign({}, corsHeaders, { 'Set-Cookie': cookie }));
+    }
+
+    if (path === '/api/profile' && method === 'GET') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      const sessionUser = await getCustomerSessionUser(DB, request);
+      if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
+      const today = new Date().toISOString().slice(0, 10);
+      let count = sessionUser.pw_change_count || 0;
+      let day = sessionUser.pw_change_day;
+      if (day !== today) {
+        count = 0;
+        day = today;
+      }
+      return json(
+        {
+          ok: true,
+          email: sessionUser.email,
+          profile: sessionUser.profile || {},
+          pwChangesRemainingToday: Math.max(0, MAX_PW_CHANGES_PER_DAY - count)
+        },
+        200,
+        corsHeaders
+      );
+    }
+
+    if (path === '/api/profile' && method === 'PATCH') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      const sessionUser = await getCustomerSessionUser(DB, request);
+      if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const allowedFields = ['fullName', 'phone', 'address', 'notes'];
+        const profile = { ...(sessionUser.profile || {}) };
+        let changed = false;
+        for (const f of allowedFields) {
+          if (f in body) {
+            const value =
+              body[f] === null || body[f] === undefined ? '' : String(body[f] || '').trim();
+            if (value !== profile[f]) {
+              profile[f] = value;
+              changed = true;
+            }
+          }
+        }
+        await DB.prepare(
+          'UPDATE users SET profile_json = ?, updated_at = ? WHERE id = ?'
+        )
+          .bind(JSON.stringify(profile), Date.now(), sessionUser.id)
+          .run();
+        return json(
+          { ok: true, email: sessionUser.email, profile },
+          200,
+          corsHeaders
+        );
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
+      }
+    }
+
+    if (path === '/api/profile/password' && method === 'POST') {
+      if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+      const sessionUser = await getCustomerSessionUser(DB, request);
+      if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const currentPassword = String(body.currentPassword || '');
+        const newPassword = String(body.newPassword || '');
+        if (!currentPassword || !newPassword) {
+          return json({ error: 'missing_password' }, 400, corsHeaders);
+        }
+        if (newPassword.length < 8) {
+          return json({ error: 'password_too_short' }, 400, corsHeaders);
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        let day = sessionUser.pw_change_day;
+        let count = sessionUser.pw_change_count || 0;
+        if (day !== today) {
+          day = today;
+          count = 0;
+        }
+        if (count >= MAX_PW_CHANGES_PER_DAY) {
+          return json(
+            { error: 'password_change_limit_reached', message: 'Maximum 5 password changes per UTC day' },
+            429,
+            corsHeaders
+          );
+        }
+        const row = await DB.prepare('SELECT password_hash FROM users WHERE id = ?')
+          .bind(sessionUser.id)
+          .first();
+        if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
+          return json({ error: 'invalid_current_password' }, 401, corsHeaders);
+        }
+        const newHash = await hashPassword(newPassword);
+        await DB.prepare(
+          'UPDATE users SET password_hash = ?, pw_change_day = ?, pw_change_count = ?, updated_at = ? WHERE id = ?'
+        )
+          .bind(newHash, day, count + 1, Date.now(), sessionUser.id)
+          .run();
+        return json(
+          { ok: true, pwChangesRemainingToday: Math.max(0, MAX_PW_CHANGES_PER_DAY - (count + 1)) },
+          200,
+          corsHeaders
+        );
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
+      }
+    }
+
+    if (path === '/api/inquiries' && method === 'POST') {
+      if (!DB) return json({ error: 'inquiries_unavailable' }, 503, corsHeaders);
+      try {
+        const body = await readBody(request);
+        const sessionUser = await getCustomerSessionUser(DB, request);
+        let userId = null;
+        let contactEmail = String(body.contact_email || '').trim().toLowerCase();
+        if (sessionUser) {
+          userId = sessionUser.id;
+          if (!contactEmail) contactEmail = sessionUser.email;
+        }
+        if (!contactEmail || !contactEmail.includes('@')) {
+          return json({ error: 'invalid_email' }, 400, corsHeaders);
+        }
+        const id = 'inq_' + crypto.randomUUID().replace(/-/g, '');
+        await DB.prepare(
+          `INSERT INTO inquiries (id, user_id, contact_email, package_slug, message, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(id, userId, contactEmail, String(body.package_slug || ''), String(body.message || ''), Date.now())
+          .run();
+        return json({ ok: true, id }, 201, corsHeaders);
+      } catch {
+        return json({ error: 'invalid payload' }, 400, corsHeaders);
       }
     }
 

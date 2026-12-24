@@ -1,0 +1,146 @@
+// Client for the optional customer account API on the Worker.
+// Accounts are entirely optional: browsing, packages and contact/booking stay
+// open to guests. The session lives in an HttpOnly cookie set by the Worker,
+// so same-origin fetch sends/sets it automatically.
+export const API = process.env.NEXT_PUBLIC_STORE_API || '';
+
+export interface CustomerProfile {
+  id: string;
+  email: string;
+  profile: { fullName?: string; phone?: string; address?: string; notes?: string };
+  pwChangesRemainingToday: number;
+}
+
+export interface CustomerSession {
+  ok: boolean;
+  user: { id: string; email: string };
+}
+
+async function json(path: string, init?: RequestInit): Promise<Response> {
+  return fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
+    ...init
+  });
+}
+
+/** True if a session cookie is present and valid. */
+export async function fetchProfile(): Promise<CustomerProfile | null> {
+  try {
+    const res = await json('/api/profile');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      id: data.user?.id || '',
+      email: data.email || '',
+      profile: data.profile || {},
+      pwChangesRemainingToday: Number(data.pwChangesRemainingToday || 0)
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function registerCustomer(email: string, password: string): Promise<{
+  ok: boolean;
+  user?: { id: string; email: string };
+  recoveryCode?: string;
+  error?: string;
+}> {
+  try {
+    const res = await json('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'register_failed' };
+    return { ok: true, user: data.user, recoveryCode: data.recoveryCode };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function loginCustomer(email: string, password: string): Promise<{
+  ok: boolean;
+  user?: { id: string; email: string };
+  error?: string;
+}> {
+  try {
+    const res = await json('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'login_failed' };
+    return { ok: true, user: data.user };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function logoutCustomer(): Promise<boolean> {
+  try {
+    const res = await json('/api/auth/logout', { method: 'POST' });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateProfile(profile: {
+  fullName?: string;
+  phone?: string;
+  address?: string;
+  notes?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await json('/api/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(profile)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'profile_failed' };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<{
+  ok: boolean;
+  pwChangesRemainingToday?: number;
+  error?: string;
+}> {
+  try {
+    const res = await json('/api/profile/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'password_failed' };
+    return { ok: true, pwChangesRemainingToday: data.pwChangesRemainingToday };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+export async function submitCustomerInquiry(params: {
+  contactEmail?: string;
+  packageSlug?: string;
+  message?: string;
+}): Promise<{ ok: boolean; id?: string; error?: string }> {
+  try {
+    const res = await json('/api/inquiries', {
+      method: 'POST',
+      body: JSON.stringify({
+        contact_email: params.contactEmail || undefined,
+        package_slug: params.packageSlug || undefined,
+        message: params.message || undefined
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'inquiry_failed' };
+    return { ok: true, id: data.id };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
