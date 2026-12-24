@@ -3195,3 +3195,94 @@ test('analytics overview requires reports.view and returns a complete shape', as
   );
   assert.equal(forbidden.status, 403);
 });
+
+test('purchase events are verified against the order book and counted once', async () => {
+  const eventInserts = [];
+  const sessionUpserts = [];
+  let conversionInserts = 0;
+  let clampSource = { total_cents: 25000, payment_status: 'paid' };
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO analytics_events')) {
+      eventInserts.push(args);
+      return undefined;
+    }
+    if (s.startsWith('INSERT INTO analytics_sessions')) {
+      sessionUpserts.push(args);
+      return undefined;
+    }
+    if (s.startsWith('INSERT OR IGNORE INTO analytics_conversions')) {
+      conversionInserts += 1;
+      return { meta: { changes: conversionInserts === 1 ? 1 : 0 } };
+    }
+    if (s.includes('FROM orders WHERE ref = ?')) {
+      return clampSource;
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const ua = {
+    'Content-Type': 'application/json',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36'
+  };
+  const purchase = (value) =>
+    jsonBody({
+      events: [
+        {
+          event: 'purchase',
+          vid: 'v1',
+          sid: 's1',
+          path: '/ecommerce/order/',
+          transaction_id: 'NS-TEST-1',
+          item_id: 'variant-1',
+          value,
+          currency: 'myr'
+        }
+      ]
+    });
+
+  // 1. Verified purchase, claimed value clamped to the server total (RM 250).
+  const first = await dispatch(
+    makeRequest('/api/collect', { method: 'POST', headers: ua, body: purchase(999999) })
+  );
+  assert.equal((await first.json()).stored, 1);
+  assert.equal(eventInserts[0][17], 250); // value clamped to order total
+  assert.equal(sessionUpserts[0][18], 1); // converted = 1
+  assert.equal(sessionUpserts[0][19], 250); // session revenue
+
+  // 2. Same (order, item) again in a new session – no revenue, no conversion.
+  eventInserts.length = 0;
+  sessionUpserts.length = 0;
+  const second = await dispatch(
+    makeRequest('/api/collect', { method: 'POST', headers: ua, body: purchase(250) })
+  );
+  assert.equal((await second.json()).stored, 1);
+  assert.equal(eventInserts[0][17], null); // value stripped
+  assert.equal(sessionUpserts[0][18], 0); // not re-converted
+  assert.equal(sessionUpserts[0][19], 0); // no revenue re-attributed
+
+  // 3. Unknown / unpaid order – client claims are never trusted.
+  eventInserts.length = 0;
+  sessionUpserts.length = 0;
+  clampSource = null;
+  const third = await dispatch(
+    makeRequest('/api/collect', { method: 'POST', headers: ua, body: purchase(500) })
+  );
+  assert.equal((await third.json()).stored, 1);
+  assert.equal(eventInserts[0][17], null);
+  assert.equal(sessionUpserts[0][18], 0);
+  assert.equal(sessionUpserts[0][19], 0);
+});
+
+test('oversized collect payloads are rejected before parsing', async () => {
+  const { dispatch } = await setup({ bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET } });
+  const response = await dispatch(
+    makeRequest('/api/collect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': '131072' }
+    })
+  );
+  assert.equal(response.status, 413);
+});

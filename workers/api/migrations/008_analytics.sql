@@ -54,6 +54,15 @@ CREATE TABLE IF NOT EXISTS analytics_sessions (
   revenue REAL NOT NULL DEFAULT 0
 );
 
+-- One row per attributed (order, item) purchase – revisiting the order page
+-- must not re-count revenue/conversions.
+CREATE TABLE IF NOT EXISTS analytics_conversions (
+  transaction_id TEXT NOT NULL,
+  item_id TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (transaction_id, item_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event, created_at);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_sid ON analytics_events(sid);

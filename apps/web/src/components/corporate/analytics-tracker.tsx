@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
 import {
@@ -28,6 +28,20 @@ export function AnalyticsTracker() {
   const milestones = useRef(new Set<number>());
   const visibleSince = useRef(0);
   const currentPath = useRef('');
+
+  // Send the engagement accumulated on the current page so far. Called on
+  // tab hide, page close AND before each client-side navigation – otherwise
+  // the time spent on a page would be lost when the route changes.
+  const flushEngagement = useCallback(() => {
+    if (!visibleSince.current) return;
+    const ms = Date.now() - visibleSince.current;
+    visibleSince.current = 0;
+    if (!hasConsent() || ms < 1000) return;
+    trackEvent('engagement', {
+      engagement_ms: Math.min(ms, 3600000),
+      path: currentPath.current
+    });
+  }, []);
 
   // Expose the helper for inline / third-party callers.
   useEffect(() => {
@@ -58,6 +72,7 @@ export function AnalyticsTracker() {
       if (!hasConsent()) return;
       const path = window.location.pathname + window.location.search;
       if (lastPath.current === path) return;
+      flushEngagement();
       lastPath.current = path;
       currentPath.current = window.location.pathname;
       milestones.current.clear();
@@ -68,21 +83,10 @@ export function AnalyticsTracker() {
     fire();
     window.addEventListener(TRACKER_CONSENT_EVENT, fire);
     return () => window.removeEventListener(TRACKER_CONSENT_EVENT, fire);
-  }, [pathname]);
+  }, [pathname, flushEngagement]);
 
   // Scroll depth, engagement time and outbound / CTA click tracking.
   useEffect(() => {
-    const flushEngagement = () => {
-      if (!visibleSince.current) return;
-      const ms = Date.now() - visibleSince.current;
-      visibleSince.current = 0;
-      if (!hasConsent() || ms < 1000) return;
-      trackEvent('engagement', {
-        engagement_ms: Math.min(ms, 3600000),
-        path: currentPath.current
-      });
-    };
-
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         flushEngagement();
@@ -166,7 +170,7 @@ export function AnalyticsTracker() {
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('click', onClick, true);
     };
-  }, []);
+  }, [flushEngagement]);
 
   return null;
 }

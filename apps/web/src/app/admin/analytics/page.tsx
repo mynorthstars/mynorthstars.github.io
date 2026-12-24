@@ -218,8 +218,9 @@ export default function AdminAnalytics() {
   const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [forbidden, setForbidden] = useState(false);
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
-  const allowed = Boolean(user) && can(user, 'reports.view');
+  const allowed = Boolean(user) && can(user, 'reports.view') && !forbidden;
 
   const load = useCallback(
     (range: number) => {
@@ -232,6 +233,8 @@ export default function AdminAnalytics() {
             return;
           }
           if (res.status === 403) {
+            // The cached permission set said yes, the server said no.
+            setForbidden(true);
             setData(null);
             return;
           }
@@ -241,7 +244,7 @@ export default function AdminAnalytics() {
         .catch(() => setError(t('error')))
         .finally(() => setLoading(false));
     },
-    [lang]
+    [lang, router]
   );
 
   useEffect(() => {

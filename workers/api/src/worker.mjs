@@ -991,6 +991,12 @@ CREATE TABLE IF NOT EXISTS analytics_sessions (
   converted INTEGER NOT NULL DEFAULT 0,
   revenue REAL NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS analytics_conversions (
+  transaction_id TEXT NOT NULL,
+  item_id TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (transaction_id, item_id)
+);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event, created_at);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_sid ON analytics_events(sid);
@@ -1852,10 +1858,48 @@ function sanitizeAnalyticsEvent(raw) {
     item_id: analyticsText(raw.item_id, 80),
     item_name: analyticsText(raw.item_name, 140),
     category: analyticsText(raw.category, 60),
+    transaction_id: analyticsText(
+      (raw.params && raw.params.transaction_id) || raw.transaction_id,
+      40
+    ),
     engagement_ms: analyticsNumber(raw.engagement_ms, 0, 3600000) || 0,
     percent: analyticsNumber(raw.percent, 0, 100),
     params
   };
+}
+
+/**
+ * Purchase events are the only ones that carry money, so they are never
+ * trusted from the client: the order must exist in D1 with payment_status
+ * 'paid', the claimed value is clamped to the server-known order total, and
+ * each (order, item) pair attributes revenue/conversions exactly once –
+ * re-opening the order page in a later session must not re-count it.
+ */
+async function verifyPurchaseEvent(env, e) {
+  const DB = env.ADMIN_DB;
+  if (!e.transaction_id) return { value: null, attribute: false };
+  try {
+    const order = await DB.prepare(
+      'SELECT total_cents, payment_status FROM orders WHERE ref = ?'
+    )
+      .bind(e.transaction_id)
+      .first();
+    if (!order || order.payment_status !== 'paid') return { value: null, attribute: false };
+    const total = Number(order.total_cents) / 100;
+    const claimed = e.value == null ? total : e.value;
+    const value = Math.max(0, Math.min(claimed, total));
+    const inserted = await DB.prepare(
+      'INSERT OR IGNORE INTO analytics_conversions (transaction_id, item_id) VALUES (?, ?)'
+    )
+      .bind(e.transaction_id, e.item_id || '')
+      .run();
+    const isNew = !inserted || !inserted.meta || Number(inserted.meta.changes) > 0;
+    return { value: isNew ? value : null, attribute: isNew };
+  } catch {
+    // Verification failed (order lookup unavailable) – never fall back to
+    // trusting a client-claimed purchase amount.
+    return { value: null, attribute: false };
+  }
 }
 
 /** Store validated analytics events + upsert their session. Returns count stored. */
@@ -1877,6 +1921,15 @@ async function collectAnalyticsEvents(env, request, rawEvents) {
   for (const raw of rawEvents.slice(0, ANALYTICS_BATCH_MAX)) {
     const e = sanitizeAnalyticsEvent(raw);
     if (!e) continue;
+
+    // Conversions/revenue are only attributed to verified, first-time events.
+    let attributeConversion = ANALYTICS_CONVERSION_EVENTS.includes(e.event);
+    if (e.event === 'purchase') {
+      const verified = await verifyPurchaseEvent(env, e);
+      e.value = verified.value;
+      attributeConversion = verified.attribute;
+    }
+
     try {
       await DB.prepare(
         `INSERT INTO analytics_events
@@ -1920,7 +1973,7 @@ async function collectAnalyticsEvents(env, request, rawEvents) {
       const isPage = e.event === 'page_view' ? 1 : 0;
       const eng = e.event === 'engagement' ? e.engagement_ms : 0;
       const scroll = e.event === 'scroll' ? e.percent || 0 : 0;
-      const conv = ANALYTICS_CONVERSION_EVENTS.includes(e.event) ? 1 : 0;
+      const conv = attributeConversion ? 1 : 0;
       const rev = e.event === 'purchase' && e.value != null ? Math.max(0, e.value) : 0;
       try {
         await DB.prepare(
@@ -5568,6 +5621,9 @@ async function handleRequest(request, env, _ctx) {
     // stores it in D1 (events + session upsert) and mirrors the legacy daily
     // funnel counters in KV. No IP address or personal data is stored.
     if (path === '/api/collect' && method === 'POST') {
+      // Batches of 20 events are a few KB; anything bigger is abuse.
+      const declaredSize = parseInt(request.headers.get('content-length') || '0', 10);
+      if (declaredSize > 65536) return json({ error: 'payload_too_large' }, 413, corsHeaders);
       let body = {};
       try {
         body = await readBody(request);
@@ -11248,6 +11304,27 @@ export default {
         const retentionDays = Math.max(parseInt(retentionRaw || '90', 10) || 90, 7);
         await env.ADMIN_DB.prepare("DELETE FROM audit_logs WHERE created_at <= datetime('now', ?)")
           .bind('-' + retentionDays + ' days')
+          .run();
+        // First-party analytics retention (default 180 days, min 30).
+        const analyticsDays = Math.max(
+          parseInt((await env.ORDERS.get('config:analytics_retention_days')) || '180', 10) ||
+            180,
+          30
+        );
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM analytics_events WHERE created_at <= datetime('now', ?)"
+        )
+          .bind('-' + analyticsDays + ' days')
+          .run();
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM analytics_sessions WHERE last_seen_at <= datetime('now', ?)"
+        )
+          .bind('-' + analyticsDays + ' days')
+          .run();
+        await env.ADMIN_DB.prepare(
+          "DELETE FROM analytics_conversions WHERE at <= datetime('now', ?)"
+        )
+          .bind('-' + analyticsDays + ' days')
           .run();
       } catch {
         /* D1 optional */
