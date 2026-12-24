@@ -19,7 +19,7 @@ Under NorthStars by Alyafie Group, four companies, each on its own path:
 | **NorthStar Travel** (default) | `northstars.my/` | Tourism: packages, guides, bookings, travel services |
 | **Al-Gharamah Medical Tourism** | `northstars.my/medical/` | Medical tourism: Malaysian hospitals, health screening and treatment packages, visa, stay, Arabic companion |
 | **NorthStar eCommerce** | `northstars.my/ecommerce/` | Product store (soya milk etc.), shipping via PosLaju/DHL/FedEx/UPS/EMS |
-| **NorthStar Ventures** | `northstars.my/ventures/` | Business partnerships, company establishment, consulting, restaurants |
+| **NorthStar Ventures** | `northstars.my/ventures/` | Business partnerships, company establishment, consulting, restaurants, and second-home scouting / MM2H (Venture & Second Home) |
 
 Related brand names:
 - The store operates as **Yusof Product**.

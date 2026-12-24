@@ -23,7 +23,7 @@ independent revenue:
 - **NorthStar Travel** – `/` (travel agency: packages, guide, booking)
 - **Al-Gharamah Medical Tourism** – `/medical/` (medical tourism: Malaysian hospitals, health screening & treatment packages, visa, stay, Arabic companion)
 - **NorthStar eCommerce** – `/ecommerce/` (umbrella: **Alyafie Online Store** plus the Al-Gharamah grocery with its physical storeroom and dropshipping; the Al-Gharamah restaurant is at `/restaurant/`) – see `docs/business-guidelines.md`
-- **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting)
+- **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting, and second-home scouting / MM2H — "Venture & Second Home")
 
 The group overview is `/group/`. Staff of one company do not expect revenue from the others.
 
