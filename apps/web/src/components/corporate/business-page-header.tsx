@@ -25,11 +25,35 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   products: Store
 };
 
+type FeaturedTone = 'rose' | 'azure';
+
+const FEATURED_LINK_BASE =
+  'group relative inline-flex items-center gap-2.5 overflow-hidden rounded-full border border-pink-200/80 bg-[linear-gradient(135deg,rgba(255,228,239,0.78)_0%,rgba(255,239,247,0.64)_48%,rgba(255,250,253,0.5)_100%)] py-1.5 pe-2 ps-2 font-display text-[13px] font-black text-ocean-900 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:text-sm';
+
+const FEATURED_TONES: Record<
+  FeaturedTone,
+  { link: string; icon: string; arrow: string; focus: string }
+> = {
+  rose: {
+    link: 'shadow-[0_14px_30px_-16px_rgba(225,29,72,0.5)] hover:shadow-[0_22px_38px_-16px_rgba(225,29,72,0.6)]',
+    icon: 'bg-gradient-to-br from-[#fb7185] to-[#e11d48] shadow-[0_6px_14px_-6px_rgba(225,29,72,0.8)]',
+    arrow: 'text-[#e11d48] group-hover:bg-[#e11d48] group-hover:text-white',
+    focus: 'focus-visible:ring-[#e11d48]'
+  },
+  azure: {
+    link: 'shadow-[0_14px_30px_-16px_rgba(37,99,235,0.45)] hover:shadow-[0_22px_38px_-16px_rgba(37,99,235,0.55)]',
+    icon: 'bg-gradient-to-br from-[#38bdf8] to-[#2563eb] shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]',
+    arrow: 'text-[#2563eb] group-hover:bg-[#2563eb] group-hover:text-white',
+    focus: 'focus-visible:ring-[#2563eb]'
+  }
+};
+
 export interface BusinessNavItem {
   label: string;
   href: string;
   icon?: keyof typeof NAV_ICONS;
   featured?: boolean;
+  tone?: FeaturedTone;
 }
 
 export interface BusinessPageHeaderProps {
@@ -59,19 +83,20 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
           {nav.map((item) => {
             const Icon = item.icon ? NAV_ICONS[item.icon] : null;
             const featured = item.featured;
+            const tone = FEATURED_TONES[item.tone ?? 'rose'];
             return (
               <Link
                 key={item.href}
                 href={href(item.href)}
                 className={
                   featured
-                    ? 'group relative inline-flex items-center gap-2.5 overflow-hidden rounded-2xl border border-white/80 bg-[linear-gradient(135deg,rgba(255,235,244,0.86)_0%,rgba(238,235,255,0.9)_48%,rgba(225,244,255,0.9)_100%)] px-3.5 py-2.5 font-display text-[13px] font-black text-ocean-900 shadow-[0_16px_34px_-18px_rgba(124,92,255,0.55)] ring-1 ring-purple-200/50 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_44px_-18px_rgba(124,92,255,0.65)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7c5cff] focus-visible:ring-offset-2 sm:text-sm'
-                    : 'group inline-flex items-center gap-2 rounded-2xl border border-sand-200 bg-white/85 px-3 py-2 font-display text-[13px] font-bold text-ocean-700 shadow-[0_8px_20px_-18px_rgba(13,18,48,0.5)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-300 hover:bg-gold-50 hover:text-ocean-900 hover:shadow-[0_14px_26px_-16px_rgba(168,90,7,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2'
+                    ? `${FEATURED_LINK_BASE} ${tone.link} ${tone.focus}`
+                    : 'group inline-flex items-center gap-2 rounded-full border border-sand-200 bg-white/85 py-1.5 pe-3 ps-1.5 font-display text-[13px] font-bold text-ocean-700 shadow-[0_8px_20px_-18px_rgba(13,18,48,0.5)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-300 hover:bg-gold-50 hover:text-ocean-900 hover:shadow-[0_14px_26px_-16px_rgba(168,90,7,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2'
                 }
               >
                 {featured && (
                   <span
-                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+                    className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/70 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
                     aria-hidden="true"
                   />
                 )}
@@ -79,8 +104,8 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
                   <span
                     className={
                       featured
-                        ? 'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#f472b6] via-[#8b5cf6] to-[#3b82f6] text-white shadow-[0_8px_18px_-8px_rgba(139,92,246,0.8)] transition-transform duration-300 group-hover:scale-110'
-                        : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 transition-colors duration-300 group-hover:bg-emerald-600 group-hover:text-white'
+                        ? `relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ring-2 ring-white/70 transition-transform duration-300 group-hover:scale-110 ${tone.icon}`
+                        : 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 transition-colors duration-300 group-hover:bg-emerald-600 group-hover:text-white'
                     }
                   >
                     <Icon
@@ -91,14 +116,18 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
                   </span>
                 )}
                 <span className="relative whitespace-nowrap">{t(item.label)}</span>
-                <ArrowUpRight
-                  className={`relative h-4 w-4 shrink-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 ${
+                <span
+                  className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
                     featured
-                      ? 'text-[#7c5cff] opacity-80 group-hover:opacity-100'
-                      : 'text-ocean-300 opacity-70 group-hover:text-emerald-600 group-hover:opacity-100'
+                      ? `bg-white/60 ${tone.arrow}`
+                      : 'text-ocean-300 opacity-70 group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:opacity-100'
                   }`}
-                  aria-hidden="true"
-                />
+                >
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100"
+                    aria-hidden="true"
+                  />
+                </span>
               </Link>
             );
           })}

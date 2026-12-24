@@ -42,7 +42,13 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
           business="ecommerce"
           nav={[
             { label: 'المتجر', href: '/ecommerce/', icon: 'shop' },
-            { label: 'المطعم', href: '/restaurant/', icon: 'restaurant', featured: true }
+            {
+              label: 'المطعم',
+              href: '/restaurant/',
+              icon: 'restaurant',
+              featured: true,
+              tone: 'azure'
+            }
           ]}
           cta={{ label: 'تسوّق الآن', href: '#departments' }}
         />

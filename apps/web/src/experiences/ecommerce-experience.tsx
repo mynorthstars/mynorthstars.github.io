@@ -107,9 +107,16 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               label: 'متجر التراث',
               href: '/ecommerce/heritage/',
               icon: 'heritage',
-              featured: true
+              featured: true,
+              tone: 'rose'
             },
-            { label: 'المطعم', href: '/restaurant/', icon: 'restaurant', featured: true },
+            {
+              label: 'المطعم',
+              href: '/restaurant/',
+              icon: 'restaurant',
+              featured: true,
+              tone: 'azure'
+            },
             { label: 'شراكات الأعمال', href: '/ventures/', icon: 'partnership' }
           ]}
           cta={{ label: 'تسوّق الآن', href: '#products' }}
