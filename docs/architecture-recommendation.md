@@ -97,7 +97,8 @@ price map from KV. CORS is hard-coded to `https://northstars.my`.
 
 ### 1.5 External dependencies at runtime
 
-Google Fonts (Cairo, Tajawal), unpkg Lucide 0.469.0. Integrations: Stripe,
+Google Fonts (Sora + Manrope, with Cairo / Tajawal as the Arabic fallback) and
+`lucide-react`. Integrations: Stripe,
 Resend, Meta WhatsApp Cloud API, CallMeBot, Zoho Mail, Instagram.
 
 ### 1.6 SEO implementation
