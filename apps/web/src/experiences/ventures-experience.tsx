@@ -17,6 +17,7 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
+import { SecondHomePackages } from '@/components/corporate/second-home-packages';
 import { VenturesLeadForm } from '@/components/corporate/ventures-lead-form';
 import { VenturesVideos } from '@/components/corporate/ventures-videos';
 import Mm2hPricingSection from '@/components/Mm2hPricingSection';
@@ -281,6 +282,9 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                 </div>
               </div>
             </section>
+
+            {/* Second Home Explore Package – exclusive to NorthStar Ventures */}
+            <SecondHomePackages locale={locale} />
 
             {/* MM2H rules – Second Home */}
             <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">

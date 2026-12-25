@@ -188,9 +188,9 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'تأسيس شركة',
         'استشارات'
       ],
-      ar: `NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
+      ar: `NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد، مع "باقة استكشاف السكن الثاني" (3 باقات حصرية لمستكشفي السكن الثاني) في /ventures/#second-home-packages. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
       en:
-        'NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit. Email: ' +
+        'NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the Second Home Explore Package (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: ' +
         businessEmails('ventures') +
         '. Page: /ventures/'
     },
@@ -331,7 +331,11 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
     const countryKey = pkg.id.split('-')[0];
     const isService = countryKey === 'services';
     const anchor = (isService ? 'svc-' : 'pkg-') + pkg.id;
-    const page = isService ? `/#${anchor}` : `/?tab=${countryKey}#${anchor}`;
+    const page = isService
+      ? `/#${anchor}`
+      : pkg.venture
+        ? `/ventures/#${anchor}`
+        : `/?tab=${countryKey}#${anchor}`;
     sections.push({
       id: 'package-' + pkg.id,
       title: pkg.nameEn || pkg.name,

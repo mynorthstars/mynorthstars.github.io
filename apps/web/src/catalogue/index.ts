@@ -62,6 +62,12 @@ export interface PackageProduct extends ProductBase {
   location?: string;
   badge?: string;
   featured?: boolean;
+  /**
+   * Which business sells the package. `second-home` packages belong to
+   * NorthStar Ventures (Second Home Explore Package) and are hidden from the
+   * Travel listings and booking wizard.
+   */
+  segment?: 'travel' | 'second-home';
 }
 
 export interface ServiceProduct extends ProductBase {
@@ -174,6 +180,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     id: 'malaysia-6',
     kind: 'package',
     country: 'malaysia',
+    segment: 'second-home',
     title: 'باقة الاستكشاف',
     cities: 'خطة رمزية لأول مشوار',
     myr: 10,
@@ -190,6 +197,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     id: 'malaysia-7',
     kind: 'package',
     country: 'malaysia',
+    segment: 'second-home',
     title: 'جولة استكشاف السكن الثاني',
     cities: 'كوالالمبور · سيلانجور · بينانج · لنكاوي',
     myr: 2500,
@@ -208,6 +216,7 @@ export const PACKAGES: readonly PackageProduct[] = [
     id: 'malaysia-8',
     kind: 'package',
     country: 'malaysia',
+    segment: 'second-home',
     title: 'باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ',
     cities: 'كوالالمبور · مساجد مختارة · مأكولات الشوارع',
     myr: 2200,
@@ -597,9 +606,19 @@ export const SERVICES: readonly ServiceProduct[] = [
 
 export const CATALOGUE: readonly TravelProduct[] = [...PACKAGES, ...SERVICES];
 
-/** The 28 bookable products: 22 packages + 6 fixed-price services. */
-export const BOOKABLE_PRODUCTS: readonly TravelProduct[] = CATALOGUE.filter(
-  (product) => product.kind === 'package' || product.category === 'bookable'
+/** Travel packages only – second-home explorer packages belong to Ventures. */
+export const TRAVEL_PACKAGES: readonly PackageProduct[] = PACKAGES.filter(
+  (product) => product.segment !== 'second-home'
+);
+
+/** Second-home explorer packages sold by NorthStar Ventures (Second Home Explore Package). */
+export const SECOND_HOME_PACKAGES: readonly PackageProduct[] = PACKAGES.filter(
+  (product) => product.segment === 'second-home'
+);
+
+/** The 25 bookable Travel products: 19 packages + 6 fixed-price services. */
+export const BOOKABLE_PRODUCTS: readonly TravelProduct[] = CATALOGUE.filter((product) =>
+  product.kind === 'package' ? product.segment !== 'second-home' : product.category === 'bookable'
 );
 
 export function productById(id: string): TravelProduct | undefined {
@@ -607,11 +626,11 @@ export function productById(id: string): TravelProduct | undefined {
 }
 
 export function packagesByCountry(country: CountryKey): readonly PackageProduct[] {
-  return PACKAGES.filter((product) => product.country === country);
+  return TRAVEL_PACKAGES.filter((product) => product.country === country);
 }
 
 /** Unique package titles in catalogue order – the search "package type" options. */
-export const PACKAGE_TYPES: readonly string[] = [...new Set(PACKAGES.map((p) => p.title))];
+export const PACKAGE_TYPES: readonly string[] = [...new Set(TRAVEL_PACKAGES.map((p) => p.title))];
 
 /** Homepage destination option → country (legacy options kept). */
 export const DESTINATION_COUNTRIES: Record<string, CountryKey | 'all'> = {

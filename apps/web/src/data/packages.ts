@@ -27,6 +27,8 @@ export interface PackageInfo {
   summary: string;
   /** Free-form tags to help the assistant match requests. */
   tags: string[];
+  /** True for NorthStar Ventures packages (Second Home Explore Package). */
+  venture?: boolean;
 }
 
 /** WhatsApp contact shown when nothing fits. */
@@ -109,7 +111,8 @@ export const PACKAGES: readonly PackageInfo[] = [
     priceMyr: 10,
     unit: 'خطة رمزية لأول مشوار',
     summary: 'استشارة أولية عبر واتساب + تخطيط مبدئي + عرض مبدئي للفنادق',
-    tags: ['بداية', 'تجربة', 'أرخص']
+    tags: ['بداية', 'تجربة', 'أرخص'],
+    venture: true
   },
   {
     id: 'malaysia-7',
@@ -120,17 +123,20 @@ export const PACKAGES: readonly PackageInfo[] = [
     unit: 'للشخصين (طيران + فندق + سائق خاص + جولات استكشاف + استقبال مطار + شريحة إنترنت)',
     summary:
       'كوالالمبور · سيلانجور · بينانج · لنكاوي – جولات استطلاع لمناطق السكن الثاني قبل التعهد',
-    tags: ['سكن ثاني', 'استكشاف', 'استثمار', 'عقارات']
+    tags: ['سكن ثاني', 'استكشاف', 'استثمار', 'عقارات'],
+    venture: true
   },
   {
     id: 'malaysia-8',
     name: 'باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ',
-    nameEn: 'Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First',
+    nameEn:
+      'Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First',
     country: 'ماليزيا',
     priceMyr: 2200,
     unit: 'للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت)',
     summary: 'كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد',
-    tags: ['عائلة', 'مجموعة', 'مساجد', 'إسلامية', 'مأكولات شعبية']
+    tags: ['عائلة', 'مجموعة', 'مساجد', 'إسلامية', 'مأكولات شعبية'],
+    venture: true
   },
   // ---- Thailand ----
   {

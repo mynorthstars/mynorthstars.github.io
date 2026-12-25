@@ -97,11 +97,11 @@ NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Aly
 
 **AR**
 
-NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد. البريد: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. الصفحة: /ventures/
+NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد، مع "باقة استكشاف السكن الثاني" (3 باقات حصرية لمستكشفي السكن الثاني) في /ventures/#second-home-packages. البريد: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. الصفحة: /ventures/
 
 **EN**
 
-NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
+NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the Second Home Explore Package (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
 
 ## Business deals and partnerships
 
@@ -191,6 +191,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - medical-hospitals: المستشفيات (/medical/#hospitals)
 - ecommerce: المتجر الإلكتروني (/ecommerce/)
 - ventures: الاستثمار والأعمال والسكن الثاني (/ventures/)
+- ventures-packages: باقة استكشاف السكن الثاني (/ventures/#second-home-packages)
 - group: نورث ستارز من مجموعة اليافعي (/group/)
 - travel-guide: دليل السفر (/travel-guide/)
 - tab-malaysia: تبويب ماليزيا (/?tab=malaysia#packages)
@@ -204,9 +205,9 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - pkg-malaysia-3: جولة كوالالمبور اليومية (/?tab=malaysia#pkg-malaysia-3)
 - pkg-malaysia-4: استقبال وتوديع من المطار (/?tab=malaysia#pkg-malaysia-4)
 - pkg-malaysia-5: هروب إلى لنكاوي – 3 أيام / 2 ليلة (/?tab=malaysia#pkg-malaysia-5)
-- pkg-malaysia-6: باقة الاستكشاف (/?tab=malaysia#pkg-malaysia-6)
-- pkg-malaysia-7: جولة استكشاف السكن الثاني في ماليزيا (/?tab=malaysia#pkg-malaysia-7)
-- pkg-malaysia-8: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (/?tab=malaysia#pkg-malaysia-8)
+- pkg-malaysia-6: باقة الاستكشاف (/ventures/#pkg-malaysia-6)
+- pkg-malaysia-7: جولة استكشاف السكن الثاني في ماليزيا (/ventures/#pkg-malaysia-7)
+- pkg-malaysia-8: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (/ventures/#pkg-malaysia-8)
 - pkg-thailand-0: تايلاند · 7 أيام / 6 ليالٍ (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: تايلاند · 8 أيام / 7 ليالٍ (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: تايلاند · 10 أيام / 9 ليالٍ (/?tab=thailand#pkg-thailand-2)
@@ -241,6 +242,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - medical-hospitals: Hospitals (/medical/#hospitals)
 - ecommerce: Online store (/ecommerce/)
 - ventures: Investment, business and second home (/ventures/)
+- ventures-packages: Second Home Explore Package (/ventures/#second-home-packages)
 - group: NorthStars by Alyafie Group (/group/)
 - travel-guide: Travel guide (/travel-guide/)
 - tab-malaysia: Malaysia tab (/?tab=malaysia#packages)
@@ -254,9 +256,9 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - pkg-malaysia-3: Kuala Lumpur day tour (/?tab=malaysia#pkg-malaysia-3)
 - pkg-malaysia-4: Airport pickup & drop-off (/?tab=malaysia#pkg-malaysia-4)
 - pkg-malaysia-5: Langkawi escape 3 days / 2 nights (/?tab=malaysia#pkg-malaysia-5)
-- pkg-malaysia-6: Explorer package (/?tab=malaysia#pkg-malaysia-6)
-- pkg-malaysia-7: Malaysia second-home scouting tour (/?tab=malaysia#pkg-malaysia-7)
-- pkg-malaysia-8: Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First (/?tab=malaysia#pkg-malaysia-8)
+- pkg-malaysia-6: Explorer package (/ventures/#pkg-malaysia-6)
+- pkg-malaysia-7: Malaysia second-home scouting tour (/ventures/#pkg-malaysia-7)
+- pkg-malaysia-8: Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First (/ventures/#pkg-malaysia-8)
 - pkg-thailand-0: Thailand 7 days / 6 nights (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: Thailand 8 days / 7 nights (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: Thailand 10 days / 9 nights (/?tab=thailand#pkg-thailand-2)
@@ -362,11 +364,11 @@ Langkawi escape 3 days / 2 nights | Malaysia | 1200 RM | Pay in full or 20% depo
 
 **AR**
 
-باقة الاستكشاف (Explorer package) | ماليزيا | 10 RM خطة رمزية لأول مشوار | استشارة أولية عبر واتساب + تخطيط مبدئي + عرض مبدئي للفنادق. الحجز والدفع: /?tab=malaysia#pkg-malaysia-6 أو عبر واتساب +60 11-5782 9925.
+باقة الاستكشاف (Explorer package) | ماليزيا | 10 RM خطة رمزية لأول مشوار | استشارة أولية عبر واتساب + تخطيط مبدئي + عرض مبدئي للفنادق. الحجز والدفع: /ventures/#pkg-malaysia-6 أو عبر واتساب +60 11-5782 9925.
 
 **EN**
 
-Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-6 or WhatsApp +60 11-5782 9925.
+Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /ventures/#pkg-malaysia-6 or WhatsApp +60 11-5782 9925.
 
 ## Malaysia second-home scouting tour
 
@@ -375,11 +377,11 @@ Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /?tab=ma
 
 **AR**
 
-جولة استكشاف السكن الثاني في ماليزيا (Malaysia second-home scouting tour) | ماليزيا | 2500 RM للشخصين (طيران + فندق + سائق خاص + جولات استكشاف + استقبال مطار + شريحة إنترنت) | كوالالمبور · سيلانجور · بينانج · لنكاوي – جولات استطلاع لمناطق السكن الثاني قبل التعهد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-7 أو عبر واتساب +60 11-5782 9925.
+جولة استكشاف السكن الثاني في ماليزيا (Malaysia second-home scouting tour) | ماليزيا | 2500 RM للشخصين (طيران + فندق + سائق خاص + جولات استكشاف + استقبال مطار + شريحة إنترنت) | كوالالمبور · سيلانجور · بينانج · لنكاوي – جولات استطلاع لمناطق السكن الثاني قبل التعهد. الحجز والدفع: /ventures/#pkg-malaysia-7 أو عبر واتساب +60 11-5782 9925.
 
 **EN**
 
-Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-7 or WhatsApp +60 11-5782 9925.
+Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% deposit. Book: /ventures/#pkg-malaysia-7 or WhatsApp +60 11-5782 9925.
 
 ## Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First
 
@@ -388,11 +390,11 @@ Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% dep
 
 **AR**
 
-باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First) | ماليزيا | 2200 RM للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت) | كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-8 أو عبر واتساب +60 11-5782 9925.
+باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First) | ماليزيا | 2200 RM للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت) | كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد. الحجز والدفع: /ventures/#pkg-malaysia-8 أو عبر واتساب +60 11-5782 9925.
 
 **EN**
 
-Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First | Malaysia | 2200 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-8 or WhatsApp +60 11-5782 9925.
+Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First | Malaysia | 2200 RM | Pay in full or 20% deposit. Book: /ventures/#pkg-malaysia-8 or WhatsApp +60 11-5782 9925.
 
 ## Thailand 7 days / 6 nights
 

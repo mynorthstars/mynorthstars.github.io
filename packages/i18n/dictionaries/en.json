@@ -1151,5 +1151,9 @@
   "إرسال رمز التحقق": "Send reset code",
   "إعادة تعيين كلمة المرور": "Reset password",
   "تم إعادة تعيين كلمة المرور. يمكنكم تسجيل الدخول الآن.": "Password reset. You can now sign in.",
-  "إذا كان هذا البريد مسجلاً لدى النظام، تم إرسال رمز التحقق إليه.": "If this email is registered, a reset code was sent to it."
+  "إذا كان هذا البريد مسجلاً لدى النظام، تم إرسال رمز التحقق إليه.": "If this email is registered, a reset code was sent to it.",
+  "باقة استكشاف السكن الثاني": "Second Home Explore Package",
+  "حصري لمستكشفي السكن الثاني": "Exclusive for second-home explorers",
+  "باقات مختارة حصريًا لمستكشفي السكن الثاني في ماليزيا — استكشفوا قبل التعهد بالسكن.": "Handpicked packages exclusively for second-home explorers in Malaysia — explore before you commit.",
+  "أرغب بهذه الباقة:": "I would like this package:"
 }

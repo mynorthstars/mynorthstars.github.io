@@ -20,11 +20,11 @@ async function fillToReview(page: Page, date = OFF_SEASON) {
   await page.getByRole('button', { name: 'التالي' }).click(); // → 4
 }
 
-test('starts on step 1 with a preselected package and 28 cards', async ({ page }) => {
+test('starts on step 1 with a preselected package and 25 cards', async ({ page }) => {
   await openWizard(page);
   await expect(page.getByRole('button', { name: /^1/ })).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('#wizPackage')).not.toHaveValue('');
-  await expect(page.getByTestId('wizard-package-cards').getByRole('button')).toHaveCount(28);
+  await expect(page.getByTestId('wizard-package-cards').getByRole('button')).toHaveCount(25);
   await expect(page.getByTestId('wizard-package-info')).toContainText('4,900');
 });
 

@@ -8,6 +8,7 @@ import {
   PACKAGES,
   PACKAGE_TYPES,
   PAYMENT_LINKS,
+  SECOND_HOME_PACKAGES,
   SERVICES,
   packagesByCountry,
   productById
@@ -25,9 +26,6 @@ const EXPECTED_BOOKABLE_IDS = [
   'malaysia-3',
   'malaysia-4',
   'malaysia-5',
-  'malaysia-6',
-  'malaysia-7',
-  'malaysia-8',
   'thailand-0',
   'thailand-1',
   'thailand-2',
@@ -50,12 +48,26 @@ const EXPECTED_BOOKABLE_IDS = [
 ];
 
 describe('catalogue structure', () => {
-  it('has 22 packages, 15 services and 28 bookable products', () => {
+  it('has 22 packages, 15 services and 25 bookable Travel products', () => {
     expect(PACKAGES).toHaveLength(22);
     expect(SERVICES).toHaveLength(15);
     expect(CATALOGUE).toHaveLength(37);
-    expect(BOOKABLE_PRODUCTS).toHaveLength(28);
+    expect(BOOKABLE_PRODUCTS).toHaveLength(25);
     expect(COUNTRIES).toHaveLength(5);
+  });
+
+  it('keeps the 3 second-home explorer packages for NorthStar Ventures only', () => {
+    expect(SECOND_HOME_PACKAGES.map((p) => p.id)).toEqual([
+      'malaysia-6',
+      'malaysia-7',
+      'malaysia-8'
+    ]);
+    for (const id of ['malaysia-6', 'malaysia-7', 'malaysia-8']) {
+      expect(
+        BOOKABLE_PRODUCTS.some((p) => p.id === id),
+        id
+      ).toBe(false);
+    }
   });
 
   it('keeps unique ids and the expected bookable id set', () => {
@@ -68,7 +80,7 @@ describe('catalogue structure', () => {
   });
 
   it('keeps the expected country associations', () => {
-    expect(packagesByCountry('malaysia')).toHaveLength(9);
+    expect(packagesByCountry('malaysia')).toHaveLength(6);
     expect(packagesByCountry('thailand')).toHaveLength(4);
     expect(packagesByCountry('indonesia')).toHaveLength(4);
     expect(packagesByCountry('singapore')).toHaveLength(2);

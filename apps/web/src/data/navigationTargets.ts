@@ -91,6 +91,12 @@ const targets: Record<string, NavigationTarget> = {
     href: '/ventures/',
     sectionId: 'top'
   },
+  'ventures-packages': {
+    label: 'باقة استكشاف السكن الثاني',
+    labelEn: 'Second Home Explore Package',
+    href: '/ventures/#second-home-packages',
+    sectionId: 'second-home-packages'
+  },
   group: {
     label: 'نورث ستارز من مجموعة اليافعي',
     labelEn: 'NorthStars by Alyafie Group',
@@ -123,8 +129,12 @@ for (const pkg of PACKAGES) {
   targets['pkg-' + pkg.id] = {
     label: pkg.name,
     labelEn: pkg.nameEn,
-    href: isService ? '/#svc-' + pkg.id : '/?tab=' + countryKey + '#pkg-' + pkg.id,
-    tabId: isService ? undefined : countryKey,
+    href: isService
+      ? '/#svc-' + pkg.id
+      : pkg.venture
+        ? '/ventures/#pkg-' + pkg.id
+        : '/?tab=' + countryKey + '#pkg-' + pkg.id,
+    tabId: isService || pkg.venture ? undefined : countryKey,
     sectionId: isService ? 'svc-' + pkg.id : 'pkg-' + pkg.id
   };
 }
