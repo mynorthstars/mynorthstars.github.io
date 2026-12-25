@@ -130,7 +130,7 @@ export const PACKAGES: readonly PackageInfo[] = [
     id: 'malaysia-8',
     name: 'باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ',
     nameEn:
-      'Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First',
+      'Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights',
     country: 'ماليزيا',
     priceMyr: 2200,
     unit: 'للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت)',

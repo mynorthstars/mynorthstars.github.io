@@ -93,7 +93,7 @@ const targets: Record<string, NavigationTarget> = {
   },
   'ventures-packages': {
     label: 'باقة استكشاف السكن الثاني',
-    labelEn: 'Second Home Explore Package',
+    labelEn: 'Get to Know Your Second Home First: Second Home Explore Package',
     href: '/ventures/#second-home-packages',
     sectionId: 'second-home-packages'
   },
