@@ -120,7 +120,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     href: '/medical/',
     icon: 'stethoscope',
     accent: '#0f766e',
-    logo: '/brand/medical-icon.svg'
+    logo: '/brand/medical-mark.png'
   },
   ecommerce: {
     key: 'ecommerce',
@@ -130,7 +130,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     href: '/ecommerce/',
     icon: 'shopping-bag',
     accent: '#146a8e',
-    logo: '/brand/logo.svg'
+    logo: '/brand/ecommerce-mark.png'
   },
   ventures: {
     key: 'ventures',
@@ -141,7 +141,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     icon: 'briefcase',
     // AA-contrast adjusted (matches --color-gold-600); the original #b86408 fails.
     accent: '#a85a07',
-    logo: '/brand/logo.svg'
+    logo: '/brand/venture-mark.png'
   }
 };
 
