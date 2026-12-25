@@ -5,18 +5,22 @@ import {
   Car,
   Check,
   Clock4,
+  CreditCard,
   MapPin,
-  MessageCircle,
   Plane,
   Smartphone,
   UserCheck,
   type LucideIcon
 } from 'lucide-react';
+import { useState } from 'react';
 
 import { translate, type Locale } from '@northstars/i18n';
+import { makeReference } from '@northstars/travel-core';
 
-import { SECOND_HOME_PACKAGES, whatsappHref, type TravelProduct } from '@/catalogue';
+import { SECOND_HOME_PACKAGES, type PackageProduct, type TravelProduct } from '@/catalogue';
+import { CustomerAuthModal } from '@/components/customer/CustomerAuthModal';
 import { CurrencyProvider, displayPrice, useCurrency } from '@/components/travel/currency-context';
+import { fetchProfile } from '@/lib/customer-api';
 
 /** Legacy inclusion icons, rendered per line. */
 const INCLUSION_ICONS: Record<string, LucideIcon> = {
@@ -51,6 +55,53 @@ function priceFor(
 function SecondHomeCards({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const { currency } = useCurrency();
+  const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
+  const [authOpen, setAuthOpen] = useState(false);
+  const [pendingProduct, setPendingProduct] = useState<PackageProduct | null>(null);
+
+  /** Start a Stripe Checkout Session for a package and redirect to it. */
+  async function pay(product: PackageProduct, email: string, phone?: string) {
+    setError('');
+    setBusyId(product.id);
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pkgId: product.id,
+          ref: makeReference(),
+          mode: 'full',
+          email,
+          phone: phone || ''
+        })
+      });
+      const data = (await response.json().catch(() => ({}))) as { url?: string };
+      if (response.ok && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setError(t('تعذّر بدء الدفع، حاولوا مرة أخرى.'));
+    } catch {
+      setError(t('تعذّر بدء الدفع، حاولوا مرة أخرى.'));
+    }
+    setBusyId('');
+  }
+
+  /** Click a package: guests sign in / register first, then go straight to payment. */
+  async function buy(product: PackageProduct) {
+    if (busyId) return;
+    setError('');
+    setBusyId(product.id);
+    const profile = await fetchProfile();
+    if (!profile?.email) {
+      setBusyId('');
+      setPendingProduct(product);
+      setAuthOpen(true);
+      return;
+    }
+    await pay(product, profile.email, profile.profile?.phone);
+  }
 
   // Sort lowest commitment first: RM 10 Discovery → RM 2,200 Masjid → RM 2,500 Scouting
   const sorted = [...SECOND_HOME_PACKAGES].sort(
@@ -160,24 +211,49 @@ function SecondHomeCards({ locale }: { locale: Locale }) {
                   );
                 })}
               </ul>
-              <a
-                href={whatsappHref(t('أرغب بهذه الباقة:') + ' ' + t(product.title))}
-                target="_blank"
-                rel="noopener"
+              <button
+                type="button"
+                onClick={() => void buy(product)}
+                disabled={busyId === product.id}
                 className={
-                  'mt-auto flex items-center justify-center gap-2 rounded-full py-3 text-center font-display font-bold transition-colors ' +
+                  'mt-auto flex items-center justify-center gap-2 rounded-full py-3 text-center font-display font-bold transition-colors disabled:cursor-wait disabled:opacity-70 ' +
                   (featured
                     ? 'bg-gold-400 text-ocean-900 hover:bg-gold-500'
                     : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100')
                 }
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                {t('تواصل عبر واتساب')}
-              </a>
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
+                {busyId === product.id ? t('جارٍ التحويل إلى الدفع...') : t('ادفع الآن')}
+              </button>
             </article>
           );
         })}
       </div>
+
+      {error ? (
+        <p role="alert" className="mt-4 text-sm font-bold text-red-600">
+          {error}
+        </p>
+      ) : null}
+      <p className="mt-4 text-center text-xs text-ocean-500">
+        {t('سجّلوا الدخول أو أنشئوا حسابًا ثم أتمّوا الدفع الآمن عبر Stripe.')}
+      </p>
+
+      <CustomerAuthModal
+        locale={locale}
+        open={authOpen}
+        onClose={() => {
+          setAuthOpen(false);
+          setPendingProduct(null);
+          setBusyId('');
+        }}
+        onAuthenticated={(email) => {
+          const next = pendingProduct;
+          setAuthOpen(false);
+          setPendingProduct(null);
+          if (next) void pay(next, email);
+        }}
+      />
     </>
   );
 }
