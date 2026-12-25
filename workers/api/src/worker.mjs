@@ -6573,13 +6573,25 @@ async function handleRequest(request, env, _ctx) {
   }
 
   // ---------- Customer profile photo upload ----------
-  // Client pre-compresses via Canvas; the Worker validates, stores in R2 under
-  // profiles/ and returns a public /api/media/ URL. Max 15 MB accepted.
+  // Client pre-compresses via Canvas to a 256x256 square under 50 KB.
+  // The Worker enforces: Content-Length <= 51200, actual bytes <= 51200,
+  // and only image/webp or image/jpeg. Rejects anything larger with 413.
   if (path === '/api/profile/photo' && method === 'POST') {
     if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
     if (!env.STORE_MEDIA) return json({ error: 'media_not_configured' }, 503, corsHeaders);
     const sessionUser = await getCustomerSessionUser(DB, request);
     if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
+
+    const contentLength = Number(request.headers.get('content-length') || '0');
+    if (!contentLength || contentLength > 51200) {
+      return json({ error: 'photo_too_large' }, 413, corsHeaders);
+    }
+    const allowedTypes = ['image/webp', 'image/jpeg'];
+    const contentType = String(request.headers.get('content-type') || '');
+    if (!allowedTypes.includes(contentType.toLowerCase())) {
+      return json({ error: 'invalid_image_type' }, 400, corsHeaders);
+    }
+
     let form;
     try {
       form = await request.formData();
@@ -6590,33 +6602,26 @@ async function handleRequest(request, env, _ctx) {
     if (!file || typeof file !== 'object' || typeof file.arrayBuffer !== 'function') {
       return json({ error: 'invalid_upload' }, 400, corsHeaders);
     }
-    const contentType = String(file.type || '');
-    const ext =
-      contentType === 'image/png'
-        ? 'png'
-        : contentType === 'image/webp'
-          ? 'webp'
-          : contentType === 'image/jpeg' || contentType === 'image/jpg'
-            ? 'jpg'
-            : '';
-    if (!ext) return json({ error: 'invalid_image_type' }, 400, corsHeaders);
-    const buffer = await file.arrayBuffer();
-    if (!buffer || buffer.byteLength === 0 || buffer.byteLength > 15 * 1024 * 1024) {
-      return json({ error: 'invalid_image_size' }, 400, corsHeaders);
+    const fileType = String(file.type || '').toLowerCase();
+    if (!allowedTypes.includes(fileType)) {
+      return json({ error: 'invalid_image_type' }, 400, corsHeaders);
     }
-    // Verify the bytes match the claimed image format.
+    const buffer = await file.arrayBuffer();
+    if (!buffer || buffer.byteLength === 0 || buffer.byteLength > 51200) {
+      return json({ error: 'photo_too_large' }, 413, corsHeaders);
+    }
+    // Verify the bytes match the claimed image format (EXIF already stripped client-side).
     const head = new Uint8Array(buffer.slice(0, 12));
     const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
-    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
     const isWebp =
       head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 &&
       head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
-    const magicOk =
-      (ext === 'jpg' && isJpeg) || (ext === 'png' && isPng) || (ext === 'webp' && isWebp);
+    const magicOk = (fileType === 'image/jpeg' && isJpeg) || (fileType === 'image/webp' && isWebp);
     if (!magicOk) return json({ error: 'invalid_image_content' }, 400, corsHeaders);
 
+    const ext = fileType === 'image/webp' ? 'webp' : 'jpg';
     const key = 'profiles/' + sessionUser.id + '-' + crypto.randomUUID().slice(0, 8) + '.' + ext;
-    await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
+    await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType: fileType } });
     await env.ORDERS.delete('media:usage'); // invalidate cached total
     const mediaBase = (
       (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'

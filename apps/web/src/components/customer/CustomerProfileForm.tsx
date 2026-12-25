@@ -78,6 +78,11 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
       setError(t('يرجى اختيار ملف صورة.'));
       return;
     }
+    // Early guardrail: reject files larger than 20 MB before decoding.
+    if (file.size > 20 * 1024 * 1024) {
+      setError(t('الصورة كبيرة جدًا — يرجى اختيار صورة أقل من ٢٠ ميغابايت.'));
+      return;
+    }
     setPhotoFile(file);
     const url = URL.createObjectURL(file);
     if (photoPreview.current) photoPreview.current.src = url;
@@ -91,7 +96,13 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
     try {
       const result = await uploadProfilePhoto(photoFile);
       if (!result.ok) {
-        setError(result.error || t('فشل رفع الصورة.'));
+        const msg =
+          result.error === 'file_too_large'
+            ? t('الصورة كبيرة جدًا بعد الضبط، يرجى المحاولة مرة أخرى.')
+            : result.error === 'compression_failed'
+              ? t('تعذر ضغط الصورة، يرجى اختيار صورة أخرى.')
+              : result.error || t('فشل رفع الصورة.');
+        setError(msg);
         return;
       }
       setSuccess(t('تم رفع صورة الملف الشخصي.'));
@@ -250,7 +261,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                 </button>
               )}
               <p className={HINT}>
-                {t('الصورة تُضغَط تلقائيًا حتى لو كان حجمها ١٥ ميغابايت.')}
+                {t('تُقَصّ وتُضغَط الصورة تلقائيًا إلى مربع ٢٥٦×٢٥٦ بكسل بحجم أقل من ٥٠ كيلو بايت (حتى لو كانت الصورة الأصلية ١٥ ميغابايت).')}
               </p>
             </div>
           </div>

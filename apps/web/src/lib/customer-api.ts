@@ -190,53 +190,104 @@ export async function updateProfile(profile: {
   }
 }
 
-/** Compress an image file in the browser using Canvas so even a 15 MB upload
- * becomes a small JPEG (max 1000 px, quality 0.6). Returns a File. */
+/** Compress an image file client-side: center-crop to a 1:1 square, resize to
+ * 256x256 px, strip EXIF/metadata via canvas, then compress under a strict
+ * 50 KB cap. Tries WebP first (quality 0.82 stepping down by 0.06 to 0.30),
+ * falls back to JPEG, then downsizes to 192x192 / 128x128 if still too large.
+ * Rejects input files larger than 20 MB before decoding. Never returns the
+ * original File — only the compressed Blob as a File. */
 export function compressImageFile(
   file: File,
-  options: { maxWidth?: number; maxHeight?: number; quality?: number; type?: string } = {}
+  options: {
+    maxBytes?: number;
+    targetSize?: number;
+    startQuality?: number;
+    minQuality?: number;
+    qualityStep?: number;
+    maxInputBytes?: number;
+  } = {}
 ): Promise<File> {
-  const maxWidth = options.maxWidth ?? 1000;
-  const maxHeight = options.maxHeight ?? 1000;
-  const quality = options.quality ?? 0.6;
-  const type = options.type ?? 'image/jpeg';
+  const maxBytes = options.maxBytes ?? 51200;
+  const targetSize = options.targetSize ?? 256;
+  const startQuality = options.startQuality ?? 0.82;
+  const minQuality = options.minQuality ?? 0.30;
+  const qualityStep = options.qualityStep ?? 0.06;
+  const maxInputBytes = options.maxInputBytes ?? 20 * 1024 * 1024; // 20 MB
 
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const canvas = document.createElement('canvas');
-      let width = img.naturalWidth;
-      let height = img.naturalHeight;
-      if (width > maxWidth || height > maxHeight) {
-        const ratio = Math.min(maxWidth / width, maxHeight / height);
-        width *= ratio;
-        height *= ratio;
+  return new Promise(async (resolve, reject) => {
+    // Guardrail: reject oversized input before decoding.
+    if (file.size > maxInputBytes) {
+      return reject(new Error('file_too_large'));
+    }
+
+    // Decode safely without triggering image-decode vulnerabilities.
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      return reject(new Error('invalid_image'));
+    }
+
+    // Center-crop to a square (1:1 aspect ratio).
+    const cropSize = Math.min(bitmap.width, bitmap.height);
+    const cropLeft = (bitmap.width - cropSize) / 2;
+    const cropTop = (bitmap.height - cropSize) / 2;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return reject(new Error('canvas_unavailable'));
+    }
+
+    /** Draw the center-cropped bitmap onto the canvas at the given size. */
+    const drawAt = (sz: number) => {
+      canvas.width = sz;
+      canvas.height = sz;
+      ctx.drawImage(bitmap, cropLeft, cropTop, cropSize, cropSize, 0, 0, sz, sz);
+    };
+
+    /** Try exporting at descending quality for a given type/size. Returns the
+     * first blob that fits under maxBytes, or null. */
+    const tryQualities = async (
+      type: string,
+      sz: number
+    ): Promise<File | null> => {
+      drawAt(sz);
+      for (let q = startQuality; q >= minQuality; q -= qualityStep) {
+        const blob = await new Promise<Blob | null>((res) => {
+          canvas.toBlob(res, type, q);
+        });
+        if (blob && blob.size <= maxBytes) {
+          const ext = type === 'image/webp' ? 'webp' : 'jpg';
+          return new File(
+            [blob],
+            file.name.replace(/\.[^/.]+$/, '') + '.' + ext,
+            { type, lastModified: Date.now() }
+          );
+        }
       }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return reject(new Error('canvas_unavailable'));
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return reject(new Error('compression_failed'));
-          const compressed = new File([blob], file.name.replace(/\.[^/.]+$/, '') + '.jpg', {
-            type,
-            lastModified: Date.now()
-          });
-          resolve(compressed);
-        },
-        type,
-        quality
-      );
+      return null;
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('invalid_image'));
-    };
-    img.src = url;
+
+    let result: File | null = null;
+    const sizes = [targetSize, 192, 128];
+
+    for (const sz of sizes) {
+      // WebP first.
+      result = await tryQualities('image/webp', sz);
+      if (result) break;
+      // Fall back to JPEG.
+      result = await tryQualities('image/jpeg', sz);
+      if (result) break;
+    }
+
+    bitmap.close();
+
+    if (!result) {
+      return reject(new Error('compression_failed'));
+    }
+    resolve(result);
   });
 }
 
