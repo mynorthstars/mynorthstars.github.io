@@ -10,7 +10,20 @@ export const CUSTOMER_SESSION_EVENT = 'ns-customer-session';
 export interface CustomerProfile {
   id: string;
   email: string;
-  profile: { fullName?: string; phone?: string; address?: string; notes?: string };
+  profile: {
+    fullName?: string;
+    name?: string;
+    phone?: string;
+    address?: string;
+    notes?: string;
+    countryOfOrigin?: string;
+    familySize?: string;
+    interestedInSecondHome?: 'yes' | 'no';
+    interestedInVenture?: 'yes' | 'no';
+    investmentAmountRange?: string;
+    investmentDomain?: string;
+    profilePhotoUrl?: string;
+  };
   pwChangesRemainingToday: number;
 }
 
@@ -152,9 +165,17 @@ export async function logoutCustomer(): Promise<boolean> {
 
 export async function updateProfile(profile: {
   fullName?: string;
+  name?: string;
   phone?: string;
   address?: string;
   notes?: string;
+  countryOfOrigin?: string;
+  familySize?: string;
+  interestedInSecondHome?: 'yes' | 'no';
+  interestedInVenture?: 'yes' | 'no';
+  investmentAmountRange?: string;
+  investmentDomain?: string;
+  profilePhotoUrl?: string;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await json('/api/profile', {
@@ -164,6 +185,79 @@ export async function updateProfile(profile: {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: data.error || 'profile_failed' };
     return { ok: true };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+/** Compress an image file in the browser using Canvas so even a 15 MB upload
+ * becomes a small JPEG (max 1000 px, quality 0.6). Returns a File. */
+export function compressImageFile(
+  file: File,
+  options: { maxWidth?: number; maxHeight?: number; quality?: number; type?: string } = {}
+): Promise<File> {
+  const maxWidth = options.maxWidth ?? 1000;
+  const maxHeight = options.maxHeight ?? 1000;
+  const quality = options.quality ?? 0.6;
+  const type = options.type ?? 'image/jpeg';
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement('canvas');
+      let width = img.naturalWidth;
+      let height = img.naturalHeight;
+      if (width > maxWidth || height > maxHeight) {
+        const ratio = Math.min(maxWidth / width, maxHeight / height);
+        width *= ratio;
+        height *= ratio;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return reject(new Error('canvas_unavailable'));
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return reject(new Error('compression_failed'));
+          const compressed = new File([blob], file.name.replace(/\.[^/.]+$/, '') + '.jpg', {
+            type,
+            lastModified: Date.now()
+          });
+          resolve(compressed);
+        },
+        type,
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('invalid_image'));
+    };
+    img.src = url;
+  });
+}
+
+/** Upload a (pre-compressed) profile photo. Returns the public photo URL. */
+export async function uploadProfilePhoto(file: File): Promise<{
+  ok: boolean;
+  photoUrl?: string;
+  error?: string;
+}> {
+  try {
+    const compressed = await compressImageFile(file);
+    const form = new FormData();
+    form.append('file', compressed);
+    const res = await fetch(API + '/api/profile/photo', {
+      method: 'POST',
+      body: form
+      // Do not set Content-Type: the browser sets it with the boundary for FormData.
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'upload_failed' };
+    return { ok: true, photoUrl: data.photoUrl };
   } catch {
     return { ok: false, error: 'network' };
   }

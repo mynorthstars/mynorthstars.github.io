@@ -6495,7 +6495,13 @@ async function handleRequest(request, env, _ctx) {
     if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
     try {
       const body = await readBody(request);
-      const allowedFields = ['fullName', 'phone', 'address', 'notes'];
+      const allowedFields = [
+        'fullName', 'name', 'phone', 'address', 'notes',
+        'countryOfOrigin', 'familySize',
+        'interestedInSecondHome', 'interestedInVenture',
+        'investmentAmountRange', 'investmentDomain',
+        'profilePhotoUrl'
+      ];
       const profile = { ...(sessionUser.profile || {}) };
       for (const f of allowedFields) {
         if (f in body) {
@@ -6564,6 +6570,75 @@ async function handleRequest(request, env, _ctx) {
     } catch {
       return json({ error: 'invalid payload' }, 400, corsHeaders);
     }
+  }
+
+  // ---------- Customer profile photo upload ----------
+  // Client pre-compresses via Canvas; the Worker validates, stores in R2 under
+  // profiles/ and returns a public /api/media/ URL. Max 15 MB accepted.
+  if (path === '/api/profile/photo' && method === 'POST') {
+    if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+    if (!env.STORE_MEDIA) return json({ error: 'media_not_configured' }, 503, corsHeaders);
+    const sessionUser = await getCustomerSessionUser(DB, request);
+    if (!sessionUser) return json({ error: 'not_authenticated' }, 401, corsHeaders);
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return json({ error: 'invalid_upload' }, 400, corsHeaders);
+    }
+    const file = form.get('file');
+    if (!file || typeof file !== 'object' || typeof file.arrayBuffer !== 'function') {
+      return json({ error: 'invalid_upload' }, 400, corsHeaders);
+    }
+    const contentType = String(file.type || '');
+    const ext =
+      contentType === 'image/png'
+        ? 'png'
+        : contentType === 'image/webp'
+          ? 'webp'
+          : contentType === 'image/jpeg' || contentType === 'image/jpg'
+            ? 'jpg'
+            : '';
+    if (!ext) return json({ error: 'invalid_image_type' }, 400, corsHeaders);
+    const buffer = await file.arrayBuffer();
+    if (!buffer || buffer.byteLength === 0 || buffer.byteLength > 15 * 1024 * 1024) {
+      return json({ error: 'invalid_image_size' }, 400, corsHeaders);
+    }
+    // Verify the bytes match the claimed image format.
+    const head = new Uint8Array(buffer.slice(0, 12));
+    const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    const isWebp =
+      head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 &&
+      head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
+    const magicOk =
+      (ext === 'jpg' && isJpeg) || (ext === 'png' && isPng) || (ext === 'webp' && isWebp);
+    if (!magicOk) return json({ error: 'invalid_image_content' }, 400, corsHeaders);
+
+    const key = 'profiles/' + sessionUser.id + '-' + crypto.randomUUID().slice(0, 8) + '.' + ext;
+    await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
+    await env.ORDERS.delete('media:usage'); // invalidate cached total
+    const mediaBase = (
+      (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
+    ).replace(/\/+$/, '');
+    const photoUrl = mediaBase + '/' + key;
+
+    // Store the URL in the customer profile JSON.
+    const profile = { ...(sessionUser.profile || {}), profilePhotoUrl: photoUrl };
+    await DB.prepare('UPDATE users SET profile_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(profile), Date.now(), sessionUser.id)
+      .run();
+
+    await audit(
+      env.ADMIN_DB,
+      { id: sessionUser.id, email: sessionUser.email, role: 'customer' },
+      'upload_profile_photo',
+      'profile_photo',
+      sessionUser.id,
+      'Uploaded ' + key,
+      clientIP(request)
+    );
+    return json({ ok: true, photoUrl, profile }, 200, corsHeaders);
   }
 
   if (path === '/api/inquiries' && method === 'POST') {

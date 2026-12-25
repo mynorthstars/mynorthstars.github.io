@@ -14,6 +14,7 @@ import { StoreOrderExperience } from '@/experiences/store-order-experience';
 import { TravelGuideExperience } from '@/experiences/travel-guide-experience';
 import { TravelExperience } from '@/experiences/travel-experience';
 import { VenturesExperience } from '@/experiences/ventures-experience';
+import { CustomerProfileExperience } from '@/experiences/customer-profile-experience';
 
 import type { PageKey } from './pages';
 
@@ -34,5 +35,6 @@ export const PAGE_COMPONENTS: Record<PageKey, ComponentType<{ locale: Locale }>>
   'ecommerce/order': StoreOrderExperience,
   'ecommerce/account': StoreAccountExperience,
   'ecommerce/heritage': HeritageExperience,
-  restaurant: RestaurantExperience
+  restaurant: RestaurantExperience,
+  'customer-profile': CustomerProfileExperience
 };

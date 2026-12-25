@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LogOut, UserRound } from 'lucide-react';
 
 import { useLanguage } from '@northstars/i18n/react';
+import { localizePath } from '@northstars/i18n';
 
 import { CUSTOMER_SESSION_EVENT, fetchProfile, logoutCustomer } from '@/lib/customer-api';
 
@@ -102,6 +103,18 @@ export function CustomerAccountButton() {
                 {email}
               </p>
               <div className="my-1 border-t border-line-soft" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.location.pathname = localizePath('/customer-profile/', locale);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ocean-700 transition-colors hover:bg-sand-50"
+              >
+                <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('ملف التعريف الشخصي')}
+              </button>
               <button
                 type="button"
                 role="menuitem"

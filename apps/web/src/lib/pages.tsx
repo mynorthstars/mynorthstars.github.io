@@ -77,6 +77,11 @@ export const PAGES = {
   restaurant: {
     title: 'مطعم الغرامة العربي',
     description: 'مأكولات عربية طازجة في كوالالمبور مع توصيل لبعض المناطق وطلب عبر واتساب.'
+  },
+  'customer-profile': {
+    title: 'ملف التعريف الشخصي',
+    description: 'تعديل بيانات الملف الشخصي والصورة وتفضيلات السكن الثاني والاستثمار.',
+    noindex: true
   }
 } satisfies Record<string, PageDefinition>;
 
