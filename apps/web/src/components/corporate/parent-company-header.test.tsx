@@ -37,6 +37,8 @@ describe('ParentCompanyHeader', () => {
 
     expect(screen.getByText('NorthStars by Alyafie Group')).toBeInTheDocument();
     expect(screen.getByText('TRAVEL · MEDICAL · ECOMMERCE · VENTURES')).toBeInTheDocument();
+    // the group logo + name link back to the home page
+    expect(screen.getByText('NorthStars by Alyafie Group').closest('a')).toHaveAttribute('href', '/');
     // no booking/shop CTA at the parent level
     expect(screen.queryByText(/احجز|تسوّق|ابدأ شراكتك/)).toBeNull();
   });

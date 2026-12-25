@@ -19,13 +19,14 @@ import { LanguageSwitcher } from './language-switcher';
 export function ParentCompanyHeader() {
   const { t, locale } = useLanguage();
   const groupHref = localizePath(GROUP.href, locale);
+  const homeHref = localizePath('/', locale);
 
   return (
     <header className="bg-ocean-900 text-sand-100">
       <Container>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
           <Link
-            href={groupHref}
+            href={homeHref}
             className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400"
           >
             <BrandMark brand={GROUP} showTagline tone="onDark" />
