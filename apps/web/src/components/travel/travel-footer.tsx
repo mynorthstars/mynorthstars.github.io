@@ -1,4 +1,5 @@
 import { Instagram, Mail, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { BUSINESSES, EMAILS } from '@northstars/branding';
@@ -55,8 +56,27 @@ export function TravelFooter({ locale }: { locale: Locale }) {
                 />
               </span>
               <span className="font-display text-lg font-extrabold text-white">
-                {t('نورث ستار')}
+                NorthStar Travel™
               </span>
+            </div>
+            <div className="flex items-center gap-3 mt-3">
+              <Image
+                src="/brand/alyafie-group-logo.png"
+                alt="Alyafie Group logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+              />
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-bold text-white">Alyafie Group®</span>
+                <a
+                  href="https://northstars.my"
+                  className="text-xs text-sand-100/70 underline underline-offset-2 hover:text-white"
+                  dir="ltr"
+                >
+                  northstars.my
+                </a>
+              </div>
             </div>
             <p className="mb-3 text-sm leading-relaxed text-sand-100/60">
               {t(
@@ -155,7 +175,7 @@ export function TravelFooter({ locale }: { locale: Locale }) {
               </li>
               <li className="flex items-center gap-2.5">
                 <UserRound className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
-                {t('عبدالرحمن العذربي – مسؤول خدمة العملاء')}
+                {t('عبدالرحمن العذاربي – مسؤول خدمة العملاء')}
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
@@ -209,9 +229,23 @@ export function TravelFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-sand-100/70">
-          <p>
-            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> Northstar Travel
-          </p>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+            <Image
+              src="/brand/alyafie-group-logo.png"
+              alt="Alyafie Group logo"
+              width={24}
+              height={24}
+              className="h-6 w-6 object-contain"
+            />
+            <span className="text-xs font-bold text-white">Alyafie Group®</span>
+            <a
+              href="https://northstars.my"
+              className="text-xs text-sand-100/70 underline underline-offset-2 hover:text-white"
+              dir="ltr"
+            >
+              northstars.my
+            </a>
+          </div>
           <div className="flex gap-5">
             <Link href={href('/privacy/')} className="transition-colors hover:text-gold-300">
               {t('سياسة الخصوصية')}
