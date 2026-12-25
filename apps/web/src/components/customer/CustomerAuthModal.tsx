@@ -6,7 +6,13 @@ import { Info, X } from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
-import { loginCustomer, recoverCustomer, registerCustomer } from '@/lib/customer-api';
+import {
+  loginCustomer,
+  recoverCustomer,
+  registerCustomer,
+  requestPasswordResetOtp,
+  resetPasswordWithOtp
+} from '@/lib/customer-api';
 
 interface CustomerAuthModalProps {
   locale: Locale;
@@ -15,8 +21,9 @@ interface CustomerAuthModalProps {
   onAuthenticated: (email: string) => void;
 }
 
-type Mode = 'login' | 'register' | 'recover';
+type Mode = 'login' | 'register' | 'recover' | 'forgot';
 type Screen = 'form' | 'register-done' | 'recover-done';
+type ForgotStep = 'email' | 'code' | 'done';
 
 const INPUT =
   'w-full rounded-xl border border-line px-4 py-3 text-sm transition-colors hover:border-line focus:border-emerald-600 focus:outline-none';
@@ -40,6 +47,11 @@ export function CustomerAuthModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [forgotStep, setForgotStep] = useState<ForgotStep>('email');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+
   const errorMessage = (code: string) => {
     switch (code) {
       case 'invalid_email':
@@ -54,6 +66,8 @@ export function CustomerAuthModal({
         return t('محاولات كثيرة — حاولوا بعد قليل.');
       case 'invalid_recovery_code':
         return t('رمز الاستعادة غير صحيح.');
+      case 'invalid_or_expired':
+        return t('رمز غير صحيح أو منتهي الصلاحية.');
       case 'missing_fields':
         return t('يرجى تعبئة جميع الحقول.');
       case 'network':
@@ -72,6 +86,20 @@ export function CustomerAuthModal({
     setNewPassword('');
     setRecoveryCode('');
     setCopied(false);
+    setForgotStep('email');
+    setForgotEmail('');
+    setForgotCode('');
+    setForgotNewPassword('');
+  };
+
+  const startForgot = () => {
+    setMode('forgot');
+    setScreen('form');
+    setError('');
+    setForgotStep('email');
+    setForgotEmail('');
+    setForgotCode('');
+    setForgotNewPassword('');
   };
 
   const finishLogin = (accountEmail: string) => {
@@ -85,6 +113,11 @@ export function CustomerAuthModal({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
+    if (mode === 'forgot') {
+      await submitForgot();
+      return;
+    }
+
     if (!email || !email.includes('@')) {
       setError(t('الرجاء إدخال بريد إلكتروني صحيح.'));
       return;
@@ -138,6 +171,50 @@ export function CustomerAuthModal({
       finishLogin(result.user!.email);
     } finally {
       setLoading(false);
+    }
+  }
+
+  /** Two-step forgot password: email → code + new password. */
+  async function submitForgot() {
+    setError('');
+    if (forgotStep === 'email') {
+      if (!forgotEmail || !forgotEmail.includes('@')) {
+        setError(t('الرجاء إدخال بريد إلكتروني صحيح.'));
+        return;
+      }
+      setLoading(true);
+      try {
+        const result = await requestPasswordResetOtp(forgotEmail);
+        if (!result.ok) {
+          setError(errorMessage(result.error || ''));
+          return;
+        }
+        setForgotStep('code');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+    if (forgotStep === 'code') {
+      if (!/^\d{6}$/.test(forgotCode)) {
+        setError(t('الرجاء إدخال رمز التحقق من ٦ أرقام.'));
+        return;
+      }
+      if (!forgotNewPassword || forgotNewPassword.length < 8) {
+        setError(t('كلمة المرور يجب أن تكون ٨ أحرف على الأقل.'));
+        return;
+      }
+      setLoading(true);
+      try {
+        const result = await resetPasswordWithOtp(forgotEmail, forgotCode, forgotNewPassword);
+        if (!result.ok) {
+          setError(errorMessage(result.error || ''));
+          return;
+        }
+        setForgotStep('done');
+      } finally {
+        setLoading(false);
+      }
     }
   }
 
@@ -279,24 +356,42 @@ export function CustomerAuthModal({
               {t('العودة لتسجيل الدخول')}
             </button>
           </div>
+        ) : mode === 'forgot' && forgotStep === 'done' ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-ocean-600">
+              {t('تم إعادة تعيين كلمة المرور. يمكنكم تسجيل الدخول الآن.')}
+            </p>
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className="w-full rounded-full bg-emerald-600 px-4 py-3 font-display font-bold text-white transition-colors hover:bg-emerald-700"
+            >
+              {t('العودة لتسجيل الدخول')}
+            </button>
+          </div>
         ) : (
           <>
             <form onSubmit={submit} noValidate className="space-y-4">
-              <div>
-                <label htmlFor="camEmail" className={LABEL}>
-                  {t('البريد الإلكتروني')}
-                </label>
-                <input
-                  id="camEmail"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  dir="ltr"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className={INPUT}
-                />
-              </div>
+              {mode !== 'forgot' || forgotStep === 'email' ? (
+                <div>
+                  <label htmlFor="camEmail" className={LABEL}>
+                    {t('البريد الإلكتروني')}
+                  </label>
+                  <input
+                    id="camEmail"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    dir="ltr"
+                    value={mode === 'forgot' ? forgotEmail : email}
+                    onChange={(event) => {
+                      if (mode === 'forgot') setForgotEmail(event.target.value);
+                      else setEmail(event.target.value);
+                    }}
+                    className={INPUT}
+                  />
+                </div>
+              ) : null}
 
               {mode === 'recover' ? (
                 <>
@@ -333,6 +428,41 @@ export function CustomerAuthModal({
                     />
                   </div>
                 </>
+              ) : mode === 'forgot' && forgotStep === 'code' ? (
+                <>
+                  <div>
+                    <label htmlFor="camForgotCode" className={LABEL}>
+                      {t('رمز التحقق')}
+                    </label>
+                    <input
+                      id="camForgotCode"
+                      type="text"
+                      required
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      dir="ltr"
+                      value={forgotCode}
+                      onChange={(event) => setForgotCode(event.target.value)}
+                      className={INPUT + ' font-mono'}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="camForgotNewPassword" className={LABEL}>
+                      {t('كلمة المرور الجديدة')}
+                    </label>
+                    <input
+                      id="camForgotNewPassword"
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                      minLength={8}
+                      value={forgotNewPassword}
+                      onChange={(event) => setForgotNewPassword(event.target.value)}
+                      className={INPUT}
+                    />
+                  </div>
+                </>
               ) : (
                 <div>
                   <label htmlFor="camPassword" className={LABEL}>
@@ -357,6 +487,12 @@ export function CustomerAuthModal({
                 </p>
               ) : null}
 
+              {mode === 'forgot' && forgotStep === 'code' ? (
+                <p className="text-xs text-ocean-500">
+                  {t('إذا كان هذا البريد مسجلاً لدى النظام، تم إرسال رمز التحقق إليه.')}
+                </p>
+              ) : null}
+
               {error ? (
                 <p className="text-sm font-bold text-red-600" role="alert">
                   {error}
@@ -375,7 +511,11 @@ export function CustomerAuthModal({
                       ? t('إنشاء حساب')
                       : mode === 'recover'
                         ? t('استعادة الحساب')
-                        : t('تسجيل الدخول')}
+                        : mode === 'forgot'
+                          ? forgotStep === 'email'
+                            ? t('إرسال رمز التحقق')
+                            : t('إعادة تعيين كلمة المرور')
+                          : t('تسجيل الدخول')}
                 </button>
               </div>
 
@@ -383,7 +523,7 @@ export function CustomerAuthModal({
                 <p className="text-center">
                   <button
                     type="button"
-                    onClick={() => switchMode('recover')}
+                    onClick={() => startForgot()}
                     className="text-xs font-bold text-emerald-700 underline underline-offset-2 transition-colors hover:text-emerald-900"
                   >
                     {t('هل نسيت كلمة المرور؟')}
@@ -403,7 +543,7 @@ export function CustomerAuthModal({
                       {t('تسجيل الدخول')}
                     </button>
                   </>
-                ) : (
+                ) : mode === 'forgot' ? null : (
                   <>
                     {t('ليس لديك حساب؟')}{' '}
                     <button

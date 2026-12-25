@@ -97,6 +97,15 @@
 
 import { HERITAGE_SEED } from './heritageSeed.mjs';
 
+// Lazily loaded so the Worker stays a single self-contained script for the
+// test harness (which strips ESM imports) while wrangler still bundles
+// brevo-otp.mjs for production.
+let brevoOtpModule;
+async function brevoOtp() {
+  if (!brevoOtpModule) brevoOtpModule = await import('./brevo-otp.mjs');
+  return brevoOtpModule;
+}
+
 const OTP_TTL_MINUTES = 10;
 const SESSION_TTL_HOURS = 24;
 // After this many wrong OTP codes the account is locked for a while.
@@ -840,6 +849,17 @@ CREATE TABLE IF NOT EXISTS inquiries (
   message TEXT,
   created_at INTEGER NOT NULL
 );
+-- Customer password-reset OTP codes (delivered via Brevo, Unix seconds).
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  used_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_email_created ON password_resets (email, created_at);
 CREATE TABLE IF NOT EXISTS social_posts (
   id TEXT PRIMARY KEY,
   caption TEXT NOT NULL,
@@ -6340,6 +6360,111 @@ async function handleRequest(request, env, _ctx) {
     const cookie =
       customerSessionCookieName() + '=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
     return json({ ok: true }, 200, Object.assign({}, corsHeaders, { 'Set-Cookie': cookie }));
+  }
+
+  // ---------- Customer password-reset OTP (Brevo) ----------
+  // Always answers HTTP 200 with the same generic message so the response
+  // never reveals whether an email is registered, on cooldown, or valid.
+
+  const RESET_GENERIC = { ok: true, message: 'If that account exists, a reset code was sent.' };
+
+  if (path === '/api/auth/forgot-password' && method === 'POST') {
+    if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+    try {
+      const body = await readBody(request);
+      const email = String(body.email || '').trim().toLowerCase();
+      const generic = () => json(RESET_GENERIC, 200, corsHeaders);
+      if (!email || !email.includes('@')) return generic();
+      const now = Math.floor(Date.now() / 1000);
+      // Cooldowns: max 1 request per email per 120s, max 3 per email per 86400s.
+      const recent = await DB.prepare(
+        'SELECT COUNT(*) AS c FROM password_resets WHERE email = ? AND created_at >= ?'
+      )
+        .bind(email, now - 120)
+        .first();
+      if (Number(recent && recent.c || 0) >= 1) return generic();
+      const daily = await DB.prepare(
+        'SELECT COUNT(*) AS c FROM password_resets WHERE email = ? AND created_at >= ?'
+      )
+        .bind(email, now - 86400)
+        .first();
+      if (Number(daily && daily.c || 0) >= 3) return generic();
+      const user = await DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+      if (!user) return generic();
+      const bo = await brevoOtp();
+      const otp = bo.generateOtp();
+      const codeHash = await bo.hashOtp(email, otp, env.OTP_SECRET || '');
+      const expiresAt = now + 900;
+      const insert = await DB.prepare(
+        `INSERT INTO password_resets (email, code_hash, expires_at, attempts, created_at)
+         VALUES (?, ?, ?, 0, ?)`
+      )
+        .bind(email, codeHash, expiresAt, now)
+        .run();
+      const resetId = Number(insert && insert.meta && insert.meta.last_rowid);
+      const sent = await bo.sendOtpEmail(env, email, otp);
+      if (!sent.ok) {
+        // Brevo failed: expire the row we just created, log only the status code.
+        if (resetId) {
+          await DB.prepare('DELETE FROM password_resets WHERE id = ?').bind(resetId).run();
+        }
+        console.log('[password-reset] brevo status', String(sent.status || 0));
+      }
+      return generic();
+    } catch {
+      return generic();
+    }
+  }
+
+  if (path === '/api/auth/reset-password' && method === 'POST') {
+    if (!DB) return json({ error: 'auth_unavailable' }, 503, corsHeaders);
+    try {
+      const body = await readBody(request);
+      const email = String(body.email || '').trim().toLowerCase();
+      const otp = String(body.otp || '');
+      const newPassword = String(body.newPassword || '');
+      if (!email || !email.includes('@') || !/^\d{6}$/.test(otp) || newPassword.length < 8) {
+        return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const row = await DB.prepare(
+        `SELECT id, code_hash FROM password_resets
+         WHERE email = ? AND used_at IS NULL AND expires_at > ? AND attempts < 5
+         ORDER BY created_at DESC LIMIT 1`
+      )
+        .bind(email, now)
+        .first();
+      if (!row) {
+        return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
+      }
+      // Increment attempts before comparing hashes (failed attempts still count).
+      await DB.prepare('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?')
+        .bind(row.id)
+        .run();
+      const bo = await brevoOtp();
+      const expected = await bo.hashOtp(email, otp, env.OTP_SECRET || '');
+      if (!bo.timingSafeEqualHex(row.code_hash, expected)) {
+        return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
+      }
+      // Match: rotate the password, mark all unused reset rows used, revoke sessions.
+      const user = await DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+      if (!user) {
+        return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
+      }
+      const newHash = await hashPassword(newPassword);
+      await DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+        .bind(newHash, Date.now(), user.id)
+        .run();
+      await DB.prepare(
+        'UPDATE password_resets SET used_at = ? WHERE email = ? AND used_at IS NULL'
+      )
+        .bind(now, email)
+        .run();
+      await DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
+      return json({ ok: true }, 200, corsHeaders);
+    } catch {
+      return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
+    }
   }
 
   if (path === '/api/profile' && method === 'GET') {

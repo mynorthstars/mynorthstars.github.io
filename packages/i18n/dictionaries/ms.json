@@ -1144,5 +1144,12 @@
   "رمز الاستعادة الجديد": "Kod pemulihan baharu",
   "تم النسخ": "Disalin",
   "تم إنشاء الحساب": "Akaun dicipta",
-  "حدث خطأ، يُرجى المحاولة مرة أخرى.": "Sesuatu tidak kena. Sila cuba lagi."
+  "حدث خطأ، يُرجى المحاولة مرة أخرى.": "Sesuatu tidak kena. Sila cuba lagi.",
+  "رمز التحقق": "Kod semakan",
+  "رمز غير صحيح أو منتهي الصلاحية.": "Kod tetapan semula laluan tidak sah atau tamat tempoh.",
+  "الرجاء إدخال رمز التحقق من ٦ أرقام.": "Sila masukkan kod semakan 6 digit.",
+  "إرسال رمز التحقق": "Hantar kod tetapan semula",
+  "إعادة تعيين كلمة المرور": "Set semula kata laluan",
+  "تم إعادة تعيين كلمة المرور. يمكنكم تسجيل الدخول الآن.": "Kata laluan telah ditetapkan semula. Anda sekarang boleh log masuk.",
+  "إذا كان هذا البريد مسجلاً لدى النظام، تم إرسال رمز التحقق إليه.": "Jika emel ini daftar dalam sistem, kod tetapan semula telah dihantar padanya."
 }

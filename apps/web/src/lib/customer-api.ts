@@ -86,6 +86,42 @@ export async function loginCustomer(
   }
 }
 
+/** Request a 6-digit password-reset OTP by email (always returns a generic 200). */
+export async function requestPasswordResetOtp(
+  email: string
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  try {
+    const res = await json('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'forgot_failed' };
+    return { ok: true, message: data.message };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+/** Verify the 6-digit reset OTP and set a new password. */
+export async function resetPasswordWithOtp(
+  email: string,
+  otp: string,
+  newPassword: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await json('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp, newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'invalid_or_expired' };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
 /** Reset the password with the one-time recovery code; returns a fresh code. */
 export async function recoverCustomer(
   email: string,

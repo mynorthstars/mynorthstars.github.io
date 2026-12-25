@@ -8,3 +8,9 @@ TURNSTILE_SECRET_KEY="0x0000000000000000000000000000000000000000"
 # Cloudflare Realtime TURN (optional – /api/admin/rtc/ice falls back to STUN only)
 TURN_KEY_ID=""
 TURN_KEY_API_TOKEN=""
+
+# Customer password-reset OTP via Brevo (separate from the Resend admin/staff flow).
+# Fill in TEST values only. Production secrets live in Cloudflare.
+BREVO_API_KEY="test_placeholder"
+OTP_SECRET="dev-otp-secret-placeholder"
+BREVO_SENDER_EMAIL="no-reply@auth.northstars.my"

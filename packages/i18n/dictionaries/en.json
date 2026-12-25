@@ -1144,5 +1144,12 @@
   "رمز الاستعادة الجديد": "New recovery code",
   "تم النسخ": "Copied",
   "تم إنشاء الحساب": "Account created",
-  "حدث خطأ، يُرجى المحاولة مرة أخرى.": "Something went wrong. Please try again."
+  "حدث خطأ، يُرجى المحاولة مرة أخرى.": "Something went wrong. Please try again.",
+  "رمز التحقق": "Verification code",
+  "رمز غير صحيح أو منتهي الصلاحية.": "Invalid or expired reset code.",
+  "الرجاء إدخال رمز التحقق من ٦ أرقام.": "Please enter a 6-digit verification code.",
+  "إرسال رمز التحقق": "Send reset code",
+  "إعادة تعيين كلمة المرور": "Reset password",
+  "تم إعادة تعيين كلمة المرور. يمكنكم تسجيل الدخول الآن.": "Password reset. You can now sign in.",
+  "إذا كان هذا البريد مسجلاً لدى النظام، تم إرسال رمز التحقق إليه.": "If this email is registered, a reset code was sent to it."
 }
