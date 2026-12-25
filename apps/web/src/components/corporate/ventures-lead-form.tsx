@@ -72,7 +72,7 @@ export function VenturesLeadForm({ locale }: { locale: Locale }) {
         onChange={(e) => setName(e.target.value)}
         placeholder={t('الاسم')}
         aria-label={t('الاسم')}
-        className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+        className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
       />
       <input
         required
@@ -82,7 +82,7 @@ export function VenturesLeadForm({ locale }: { locale: Locale }) {
         placeholder={t('البريد الإلكتروني')}
         aria-label={t('البريد الإلكتروني')}
         dir="ltr"
-        className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+        className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
       />
       <input
         type="tel"
@@ -91,7 +91,7 @@ export function VenturesLeadForm({ locale }: { locale: Locale }) {
         placeholder={t('الجوال')}
         aria-label={t('الجوال')}
         dir="ltr"
-        className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+        className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
       />
       <textarea
         value={message}
@@ -99,7 +99,7 @@ export function VenturesLeadForm({ locale }: { locale: Locale }) {
         placeholder={t('رسالتكم')}
         aria-label={t('رسالتكم')}
         rows={3}
-        className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+        className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
       />
       {error && (
         <p role="alert" className="text-sm font-bold text-red-600 sm:col-span-2">

@@ -40,4 +40,17 @@ describe('ParentCompanyHeader', () => {
     // no booking/shop CTA at the parent level
     expect(screen.queryByText(/احجز|تسوّق|ابدأ شراكتك/)).toBeNull();
   });
+
+  it('offers customer login next to the admin/staff login', async () => {
+    render(
+      <LanguageProvider locale="ar">
+        <ParentCompanyHeader />
+      </LanguageProvider>
+    );
+
+    expect(await screen.findByRole('button', { name: 'دخول العملاء' })).toBeInTheDocument();
+    const adminLink = screen.getByTitle('دخول الإدارة والموظفين');
+    expect(adminLink).toHaveAttribute('href', '/admin/login/');
+    expect(adminLink).toHaveAttribute('target', '_blank');
+  });
 });

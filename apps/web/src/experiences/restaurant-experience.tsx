@@ -50,10 +50,10 @@ export function RestaurantExperience({ locale }: { locale: Locale }) {
         </div>
 
         <div className="mb-8 grid gap-3 sm:grid-cols-3">
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-white p-4 text-sm">
+          <div className="flex items-center gap-2 rounded-xl border border-line-soft bg-white p-4 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-sm">
             <Clock className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-ocean-400">{t('أوقات العمل')}</p>
+              <p className="text-xs font-bold text-ocean-500">{t('أوقات العمل')}</p>
               <p className="font-bold text-ocean-700" dir="ltr">
                 {RESTAURANT.hours}
               </p>
@@ -61,33 +61,33 @@ export function RestaurantExperience({ locale }: { locale: Locale }) {
           </div>
           <a
             href={'tel:' + RESTAURANT.phone}
-            className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-white p-4 text-sm transition-colors hover:border-emerald-300"
+            className="flex items-center gap-2 rounded-xl border border-line-soft bg-white p-4 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-sm"
           >
             <Phone className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-ocean-400">{t('اتصلوا بنا')}</p>
+              <p className="text-xs font-bold text-ocean-500">{t('اتصلوا بنا')}</p>
               <p className="font-bold text-ocean-700" dir="ltr">
                 {RESTAURANT.phone}
               </p>
             </div>
           </a>
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-white p-4 text-sm">
+          <div className="flex items-center gap-2 rounded-xl border border-line-soft bg-white p-4 text-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-sm">
             <Truck className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-ocean-400">{t('مناطق التوصيل')}</p>
+              <p className="text-xs font-bold text-ocean-500">{t('مناطق التوصيل')}</p>
               <p className="font-bold text-ocean-700">{RESTAURANT_DELIVERY_AREAS.join(' · ')}</p>
             </div>
           </div>
         </div>
 
-        <section className="mb-8 rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+        <section className="mb-8 rounded-2xl border border-line-soft bg-white p-7 md:p-8">
           <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">{t('القائمة')}</h2>
           {!loaded ? (
-            <p className="text-sm text-ocean-400">{t('جارٍ التحميل...')}</p>
+            <p className="text-sm text-ocean-500">{t('جارٍ التحميل...')}</p>
           ) : menu.length === 0 ? (
-            <p className="text-sm text-ocean-400">{t('لا توجد أطباق معروضة حاليًا.')}</p>
+            <p className="text-sm text-ocean-500">{t('لا توجد أطباق معروضة حاليًا.')}</p>
           ) : (
-            <ul className="divide-y divide-emerald-50">
+            <ul className="divide-y divide-line-soft">
               {menu.map((dish) => {
                 const text = getLocalizedProductText(dish, locale);
                 const price = dish.variants[0] ? dish.variants[0].priceMyr : 0;
@@ -99,7 +99,7 @@ export function RestaurantExperience({ locale }: { locale: Locale }) {
                     <div className="min-w-40 flex-1">
                       <p className="font-bold text-ocean-700">{text.name}</p>
                       {text.description ? (
-                        <p className="text-xs text-ocean-400">{text.description}</p>
+                        <p className="text-xs text-ocean-500">{text.description}</p>
                       ) : null}
                     </div>
                     <span className="font-display text-lg font-black text-emerald-600">

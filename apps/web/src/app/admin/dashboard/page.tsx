@@ -262,10 +262,10 @@ export default function AdminDashboard() {
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                   health
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    ? 'border-line bg-emerald-50 text-emerald-700'
                     : health === false
                       ? 'border-red-200 bg-red-50 text-red-700'
-                      : 'border-emerald-100 bg-white text-ocean-400'
+                      : 'border-line-soft bg-white text-ocean-400'
                 }`}
               >
                 <span
@@ -280,7 +280,7 @@ export default function AdminDashboard() {
                   key={name}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                     on
-                      ? 'border-emerald-100 bg-white text-ocean-600'
+                      ? 'border-line-soft bg-white text-ocean-600'
                       : 'border-red-200 bg-red-50 text-red-700'
                   }`}
                 >
@@ -312,7 +312,7 @@ export default function AdminDashboard() {
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-32 animate-pulse rounded-2xl border border-emerald-100 bg-white"
+                className="h-32 animate-pulse rounded-2xl border border-line-soft bg-white"
               />
             ))}
           </div>
@@ -353,7 +353,7 @@ export default function AdminDashboard() {
 
             <div className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
               {revenueSeries.length > 0 && (
-                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h3 className="font-display text-base font-black text-ocean-900">
                       {t('revenue30')}
@@ -395,7 +395,7 @@ export default function AdminDashboard() {
               )}
 
               {funnelStages.length > 0 && (
-                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
                   <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                     {t('funnel7')}
                   </h3>
@@ -429,8 +429,8 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm lg:col-span-2">
-                <div className="flex items-center justify-between border-b border-emerald-50 px-5 py-4 sm:px-6">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm lg:col-span-2">
+                <div className="flex items-center justify-between border-b border-line-soft px-5 py-4 sm:px-6">
                   <h3 className="font-display text-base font-black text-ocean-900">
                     {t('ordersTitle')}
                   </h3>
@@ -442,7 +442,7 @@ export default function AdminDashboard() {
                     <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </div>
-                <div className="divide-y divide-emerald-50">
+                <div className="divide-y divide-line-soft">
                   {recentOrders.length === 0 ? (
                     <div className="p-8 text-center text-sm text-ocean-400">{t('noOrders')}</div>
                   ) : (
@@ -483,7 +483,7 @@ export default function AdminDashboard() {
               </section>
 
               <div className="space-y-6">
-                <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+                <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
                   <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                     {t('quickActions')}
                   </h3>
@@ -515,8 +515,8 @@ export default function AdminDashboard() {
                   </div>
                 </section>
 
-                <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                  <div className="flex items-center justify-between border-b border-emerald-50 px-5 py-4">
+                <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
                     <h3 className="font-display text-base font-black text-ocean-900">
                       {t('leadsTitle')}
                     </h3>
@@ -528,7 +528,7 @@ export default function AdminDashboard() {
                       <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                   </div>
-                  <div className="divide-y divide-emerald-50">
+                  <div className="divide-y divide-line-soft">
                     {recentLeads.length === 0 ? (
                       <div className="p-8 text-center text-sm text-ocean-400">{t('noLeads')}</div>
                     ) : (
@@ -582,7 +582,7 @@ function StatCard({
   } as const;
   const palette = TONES[tone];
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ocean-900/5">
+    <div className="group relative overflow-hidden rounded-2xl border border-line-soft bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ocean-900/5">
       <div
         className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${palette.bar} opacity-80`}
         aria-hidden="true"
@@ -627,7 +627,7 @@ function QuickAction({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white p-2.5 text-start transition-all hover:border-emerald-200 hover:bg-sand-50/70"
+      className="group flex items-center gap-2.5 rounded-xl border border-line-soft bg-white p-2.5 text-start transition-all hover:border-line hover:bg-sand-50/70"
     >
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${TONES[tone]}`}

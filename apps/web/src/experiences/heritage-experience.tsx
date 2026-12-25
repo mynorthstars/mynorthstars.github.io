@@ -55,14 +55,14 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
         />
 
         {/* ---------- Hero ---------- */}
-        <section className="relative overflow-hidden border-b border-sand-200 bg-gradient-to-b from-sand-100 via-sand-50 to-white">
+        <section className="relative overflow-hidden border-b border-line-soft bg-gradient-to-b from-sand-100 via-sand-50 to-white">
           <div
             className="pointer-events-none absolute -top-20 end-1/4 h-64 w-64 rounded-full bg-gold-100/70 blur-3xl"
             aria-hidden="true"
           />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:py-16 lg:px-8">
             <div>
-              <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold-200 bg-white px-4 py-1.5 font-display text-[11px] font-black uppercase tracking-widest text-gold-600 shadow-sm">
+              <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold-400 bg-white px-4 py-1.5 font-display text-[11px] font-black uppercase tracking-widest text-gold-600 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 NorthStar eCommerce · Alyafie
               </p>
@@ -127,14 +127,14 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- Department navigation ---------- */}
-        <section className="border-b border-sand-200 bg-white">
+        <section className="border-b border-line-soft bg-white">
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
             <div className="flex flex-wrap gap-2">
               {HERITAGE_DEPARTMENTS.map((dept) => (
                 <a
                   key={dept.id}
                   href={'#' + dept.id}
-                  className="rounded-full border border-sand-200 bg-sand-50 px-4 py-2 text-sm font-bold text-ocean-700 transition-colors hover:border-gold-300 hover:bg-gold-50"
+                  className="rounded-full border border-line-soft bg-sand-50 px-4 py-2 text-sm font-bold text-ocean-700 transition-colors hover:border-gold-500 hover:bg-gold-50"
                 >
                   {heritageName(dept, locale)}
                 </a>
@@ -151,7 +151,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
               <section
                 key={dept.id}
                 id={dept.id}
-                className={`scroll-mt-24 border-b border-sand-200 py-12 md:py-16 ${
+                className={`scroll-mt-24 border-b border-line-soft py-12 md:py-16 ${
                   index % 2 === 1 ? 'bg-white' : 'bg-sand-50'
                 }`}
               >
@@ -176,7 +176,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
                       return (
                         <article
                           key={product.id}
-                          className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-[0_14px_35px_-28px_rgba(13,18,48,0.5)]"
+                          className="group flex flex-col overflow-hidden rounded-2xl border border-line-soft bg-white shadow-[0_14px_35px_-28px_rgba(13,18,48,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-xl"
                         >
                           <Link
                             href={localizePath(heritageProductHref(product), locale)}
@@ -242,7 +242,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- How it works ---------- */}
-        <section className="border-t border-sand-200 bg-sand-50 py-12 md:py-16">
+        <section className="border-t border-line-soft bg-sand-50 py-12 md:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-6 md:grid-cols-3">
               {[
@@ -259,7 +259,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
                   body: 'توصيل بدراجة نارية داخل المدينة وشحن وطني عبر PosLaju وDHL وFedEx.'
                 }
               ].map((step, index) => (
-                <div key={step.title} className="rounded-2xl border border-sand-200 bg-white p-6">
+                <div key={step.title} className="rounded-2xl border border-line-soft bg-white p-6">
                   <span className="mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold-400 font-display text-sm font-black text-ocean-900">
                     {index + 1}
                   </span>

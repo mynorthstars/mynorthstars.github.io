@@ -1008,7 +1008,7 @@ export default function AdminOrders() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => handleExport()}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-5 py-3 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
             </button>
@@ -1016,7 +1016,7 @@ export default function AdminOrders() {
               <button
                 onClick={runBackfill}
                 disabled={backfillBusy}
-                className="inline-flex items-center gap-2 rounded-xl border border-ocean-100 bg-white px-5 py-3 text-sm font-bold text-ocean-600 hover:bg-ocean-50 transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-5 py-3 text-sm font-bold text-ocean-600 hover:bg-ocean-50 transition-colors disabled:opacity-60"
               >
                 <Database className="h-4 w-4" aria-hidden="true" /> {t('backfill')}
               </button>
@@ -1034,15 +1034,15 @@ export default function AdminOrders() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-line-soft">
             <p className="text-xs font-bold text-ocean-400 mb-1">{t('paidOrders')}</p>
             <p className="font-display font-black text-2xl text-emerald-600">{orderCount}</p>
           </div>
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-line-soft">
             <p className="text-xs font-bold text-ocean-400 mb-1">{t('quoteRequests')}</p>
             <p className="font-display font-black text-2xl text-gold-600">{leadCount}</p>
           </div>
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-line-soft">
             <p className="text-xs font-bold text-ocean-400 mb-1">{t('allOrders')}</p>
             <p className="font-display font-black text-2xl text-ocean-700">{total}</p>
           </div>
@@ -1062,7 +1062,7 @@ export default function AdminOrders() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-xl border border-emerald-200 bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -1076,7 +1076,7 @@ export default function AdminOrders() {
                 className={`px-4 py-2 rounded-lg text-sm font-bold border transition-colors ${
                   typeFilter === f
                     ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white text-ocean-600 border-emerald-200 hover:bg-emerald-50'
+                    : 'bg-white text-ocean-600 border-line hover:bg-emerald-50'
                 }`}
               >
                 {f === 'all' ? t('allOrders') : f === 'order' ? t('order') : t('lead')}
@@ -1091,7 +1091,7 @@ export default function AdminOrders() {
                 setPage(1);
               }}
               aria-label={t('status')}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-bold text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-bold text-ocean-700"
             >
               <option value="">{t('allStatuses')}</option>
               <option value="paid">{t('paid')}</option>
@@ -1108,7 +1108,7 @@ export default function AdminOrders() {
                 setPage(1);
               }}
               aria-label={t('from')}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ocean-700"
             />
             <span className="text-ocean-400 text-sm">–</span>
             <input
@@ -1119,7 +1119,7 @@ export default function AdminOrders() {
                 setPage(1);
               }}
               aria-label={t('to')}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ocean-700"
             />
             {(fromDate || toDate || search || typeFilter !== 'all' || statusFilter) && (
               <button
@@ -1140,7 +1140,7 @@ export default function AdminOrders() {
         </div>
 
         {canEdit && selectedRefs.size > 0 && (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-gold-400 bg-gold-50 px-4 py-3">
             <span className="text-sm font-bold text-gold-700">
               {selectedRefs.size} {t('selected')}
             </span>
@@ -1151,7 +1151,7 @@ export default function AdminOrders() {
               id="bulkStatus"
               value={bulkStatus}
               onChange={(e) => setBulkStatus(e.target.value)}
-              className="rounded-lg border border-gold-200 bg-white px-3 py-1.5 text-sm font-bold text-ocean-700"
+              className="rounded-lg border border-gold-400 bg-white px-3 py-1.5 text-sm font-bold text-ocean-700"
             >
               <option value="paid">{t('paid')}</option>
               <option value="fulfilled">{t('fulfilled')}</option>
@@ -1166,7 +1166,7 @@ export default function AdminOrders() {
             </button>
             <button
               onClick={() => handleExport(true)}
-              className="rounded-lg border border-gold-200 bg-white px-4 py-1.5 text-sm font-bold text-gold-700 transition-colors hover:bg-gold-100"
+              className="rounded-lg border border-gold-400 bg-white px-4 py-1.5 text-sm font-bold text-gold-700 transition-colors hover:bg-gold-100"
             >
               {t('exportSelected')}
             </button>
@@ -1179,7 +1179,7 @@ export default function AdminOrders() {
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -1208,7 +1208,7 @@ export default function AdminOrders() {
                   <SortHeader label={t('status')} {...sortProps('status')} />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={'skeleton-' + i}>
@@ -1301,7 +1301,7 @@ export default function AdminOrders() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between px-4 py-3 border-t border-emerald-50 text-sm">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-line-soft text-sm">
             <span className="text-ocean-500 font-bold">
               {t('page')} {currentPage} {t('of')} {totalPages}
             </span>
@@ -1309,7 +1309,7 @@ export default function AdminOrders() {
               <button
                 onClick={() => setPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage <= 1}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 font-bold text-emerald-700 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-3 py-1.5 font-bold text-emerald-700 disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                 {t('prev')}
@@ -1317,7 +1317,7 @@ export default function AdminOrders() {
               <button
                 onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage >= totalPages}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 font-bold text-emerald-700 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-3 py-1.5 font-bold text-emerald-700 disabled:opacity-40"
               >
                 {t('next')}
                 <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -1327,8 +1327,8 @@ export default function AdminOrders() {
         </div>
 
         {can(user, 'returns.view') && (
-          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-            <div className="p-6 border-b border-emerald-50 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
+            <div className="p-6 border-b border-line-soft flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display font-bold text-lg text-ocean-700">{t('returnsTitle')}</h3>
               {returnFlash && (
                 <span className="text-xs font-bold text-ocean-500">{returnFlash}</span>
@@ -1356,7 +1356,7 @@ export default function AdminOrders() {
                     <th scope="col" className="px-4 py-3" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-50">
+                <tbody className="divide-y divide-line-soft">
                   {returnsList.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">
@@ -1398,7 +1398,7 @@ export default function AdminOrders() {
                                 <button
                                   onClick={() => handleReturn(r.id, 'approve')}
                                   disabled={returnBusy === r.id}
-                                  className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
                                 >
                                   {t('returnApprove')}
                                 </button>
@@ -1416,7 +1416,7 @@ export default function AdminOrders() {
                                 <button
                                   onClick={() => handleReturn(r.id, 'receive')}
                                   disabled={returnBusy === r.id}
-                                  className="rounded-lg border border-ocean-100 bg-white px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 disabled:opacity-60"
+                                  className="rounded-lg border border-line-soft bg-white px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 disabled:opacity-60"
                                 >
                                   {t('returnReceive')}
                                 </button>
@@ -1425,7 +1425,7 @@ export default function AdminOrders() {
                               <button
                                 onClick={() => refundReturn(r)}
                                 disabled={returnBusy === r.id}
-                                className="rounded-lg border border-gold-200 bg-white px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-50 disabled:opacity-60"
+                                className="rounded-lg border border-gold-400 bg-white px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-50 disabled:opacity-60"
                               >
                                 {t('returnRefund')}
                               </button>
@@ -1453,10 +1453,10 @@ export default function AdminOrders() {
             aria-modal="true"
             aria-labelledby="orderDetailTitle"
             tabIndex={-1}
-            className="bg-white rounded-2xl shadow-xl border border-emerald-100 w-full max-w-lg max-h-[90vh] overflow-y-auto focus:outline-none"
+            className="bg-white rounded-2xl shadow-xl border border-line-soft w-full max-w-lg max-h-[90vh] overflow-y-auto focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-5 border-b border-emerald-50">
+            <div className="flex items-center justify-between p-5 border-b border-line-soft">
               <h3 id="orderDetailTitle" className="font-display font-bold text-lg text-ocean-700">
                 {t('details')}
               </h3>
@@ -1592,7 +1592,7 @@ export default function AdminOrders() {
                   </div>
                 )}
                 {selected.refund_id && (
-                  <div className="col-span-2 rounded-xl border border-gold-200 bg-gold-50 p-3">
+                  <div className="col-span-2 rounded-xl border border-gold-400 bg-gold-50 p-3">
                     <p className="text-xs font-bold text-gold-700">
                       {t('refundId')}: <span dir="ltr">{selected.refund_id}</span>
                     </p>
@@ -1610,7 +1610,7 @@ export default function AdminOrders() {
               {selected.items && selected.items.length > 0 && (
                 <div>
                   <p className="mb-2 text-xs font-bold text-ocean-400">{t('items')}</p>
-                  <ul className="divide-y divide-emerald-50 rounded-xl border border-emerald-100">
+                  <ul className="divide-y divide-line-soft rounded-xl border border-line-soft">
                     {selected.items.map((item) => (
                       <li
                         key={item.id}
@@ -1687,7 +1687,7 @@ export default function AdminOrders() {
                   )}
                   <button
                     onClick={() => printPackingSlip(selected, lang)}
-                    className="mt-3 inline-flex items-center gap-2 rounded-lg border border-ocean-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-ocean-50"
+                    className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-ocean-50"
                   >
                     <Printer className="h-3.5 w-3.5" aria-hidden="true" /> {t('packingSlip')}
                   </button>
@@ -1706,7 +1706,7 @@ export default function AdminOrders() {
                   value={draftStatus}
                   disabled={!canEdit}
                   onChange={(e) => setDraftStatus(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-bold text-ocean-700 disabled:opacity-60"
+                  className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-bold text-ocean-700 disabled:opacity-60"
                 >
                   <option value="paid">{t('paid')}</option>
                   <option value="fulfilled">{t('fulfilled')}</option>
@@ -1728,7 +1728,7 @@ export default function AdminOrders() {
                   onChange={(e) => setDraftNotes(e.target.value)}
                   placeholder={t('notesPlaceholder')}
                   rows={3}
-                  className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-60"
+                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none disabled:opacity-60"
                 />
               </div>
 
@@ -1755,7 +1755,7 @@ export default function AdminOrders() {
                     target="_blank"
                     rel="noopener"
                     title={t('waMessage')}
-                    className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                    className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     {t('whatsapp')}: <span dir="ltr">{selected.phone}</span>
@@ -1765,7 +1765,7 @@ export default function AdminOrders() {
                   <button
                     onClick={resendReceipt}
                     disabled={receiptBusy}
-                    className="inline-flex items-center gap-2 rounded-full border border-ocean-100 px-5 py-2.5 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-full border border-line-soft px-5 py-2.5 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />
                     {receiptBusy ? t('sendingReceipt') : t('resendReceipt')}
@@ -1809,7 +1809,7 @@ export default function AdminOrders() {
                 <button
                   onClick={checkRisk}
                   disabled={riskBusy}
-                  className="inline-flex items-center gap-2 rounded-full border border-ocean-100 px-5 py-2.5 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-line-soft px-5 py-2.5 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
                 >
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                   {riskBusy ? t('saving') : t('riskCheck')}
@@ -1834,14 +1834,14 @@ export default function AdminOrders() {
               </div>
 
               {canFulfill && selected.source === 'store' && selected.paymentStatus === 'paid' && (
-                <div className="rounded-xl border border-emerald-100 bg-sand-50 p-4">
+                <div className="rounded-xl border border-line-soft bg-sand-50 p-4">
                   <p className="mb-3 text-xs font-bold text-ocean-500">{t('shipOrder')}</p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     <select
                       value={carrier}
                       onChange={(e) => setCarrier(e.target.value)}
                       aria-label={t('carrier')}
-                      className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm"
+                      className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
                     >
                       {['PosLaju', 'DHL', 'FedEx', 'UPS', 'EMS', 'other'].map((name) => (
                         <option key={name} value={name}>
@@ -1854,14 +1854,14 @@ export default function AdminOrders() {
                       onChange={(e) => setTrackingNumber(e.target.value)}
                       placeholder={t('trackingNumber')}
                       dir="ltr"
-                      className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                      className="rounded-lg border border-line px-3 py-2 text-sm"
                     />
                     <input
                       value={trackingUrl}
                       onChange={(e) => setTrackingUrl(e.target.value)}
                       placeholder={t('trackingUrl')}
                       dir="ltr"
-                      className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                      className="rounded-lg border border-line px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1876,7 +1876,7 @@ export default function AdminOrders() {
                       <button
                         onClick={markDelivered}
                         disabled={fulfillBusy}
-                        className="rounded-full border border-ocean-100 px-5 py-2 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
+                        className="rounded-full border border-line-soft px-5 py-2 text-sm font-bold text-ocean-600 transition-colors hover:bg-ocean-50 disabled:opacity-60"
                       >
                         {t('markDelivered')}
                       </button>

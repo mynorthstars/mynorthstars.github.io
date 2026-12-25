@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 
@@ -80,7 +80,7 @@ export function VideoEmbed({
       type="button"
       onClick={() => setPlaying(true)}
       aria-label={title}
-      className="group relative block aspect-video w-full overflow-hidden rounded-2xl border border-emerald-100 bg-ocean-800"
+      className="group relative block aspect-video w-full overflow-hidden rounded-2xl border border-line-soft bg-ocean-800"
     >
       {thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser

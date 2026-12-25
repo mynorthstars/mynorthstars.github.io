@@ -165,7 +165,7 @@ export default function AdminSessions() {
           </div>
           <button
             onClick={fetchSessions}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('refresh')}
           </button>
@@ -187,7 +187,7 @@ export default function AdminSessions() {
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -212,7 +212,7 @@ export default function AdminSessions() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">

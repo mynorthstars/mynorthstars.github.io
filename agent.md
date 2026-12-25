@@ -257,6 +257,28 @@ to Cairo / Tajawal (declared in the `@theme` font stacks of `globals.css`).
 Auth: OTP email login (Resend), 5 wrong codes → 15-minute lockout, sliding
 24-hour session with a 15-minute warning, RBAC enforced in the Worker.
 
+**Admin mode on public pages:** once the stored admin session is verified via
+`/api/admin/auth/me` (`lib/site-admin.ts` + `components/site-admin/`), the
+public site shows a floating admin bar (Edit page, edit-content link, share
+sheet, admin panel link) and inline product editing on product pages/cards
+(Modify product: fields, photos, variants, share). **Edit page** (requires
+`settings.manage`) turns on the full-site visual editor: click any text block
+or content photo in `<main>` to edit it; overrides live in D1
+`content_overrides` (migration `009_content_overrides.sql`, per path + locale)
+via `/api/admin/content` (`GET`/`PUT`) and `/api/admin/content/image` (R2
+upload), and are read publicly from `GET /api/content?scope=`. Visitors never
+see the controls; server RBAC still gates every write.
+
+**Customer accounts (public users):** separate from admin RBAC. The parent
+header shows **دخول العملاء / Customer login** next to the Admin/Staff login
+(`components/customer/customer-account-button.tsx` → `CustomerAuthModal`) and
+switches to the signed-in email + sign-out menu. APIs: `/api/auth/register`,
+`/api/auth/login`, `/api/auth/recover` (recovery-code password reset, rotates
+the code, revokes sessions), `/api/auth/logout`, `/api/profile`,
+`/api/profile/password`. Passwords/recovery codes are hashed in D1 `users`;
+sessions are HttpOnly cookies (`sessions` table). Sign-in/out fires
+`ns-customer-session` so the quote form updates live.
+
 ## Worker routes
 
 > **Full route map: `docs/api-map.md`** – every endpoint (public, admin,

@@ -373,7 +373,7 @@ export function StaffCall({
             type="button"
             onClick={() => startCall('audio')}
             aria-label={t.audioCall}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition-colors hover:bg-emerald-50"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-emerald-700 transition-colors hover:bg-emerald-50"
           >
             <Phone className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -381,7 +381,7 @@ export function StaffCall({
             type="button"
             onClick={() => startCall('video')}
             aria-label={t.videoCall}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 transition-colors hover:bg-emerald-50"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-emerald-700 transition-colors hover:bg-emerald-50"
           >
             <Video className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -410,7 +410,7 @@ export function StaffCall({
         <div
           role="alertdialog"
           aria-label={t.incomingCall}
-          className="fixed top-20 end-4 z-[90] w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-emerald-200 bg-white p-4 shadow-xl"
+          className="fixed top-20 end-4 z-[90] w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-4 shadow-xl"
         >
           <p className="mb-1 text-sm font-bold text-ocean-800">
             {t.incomingCall} – <span dir="ltr">{incoming.caller_email || ''}</span>

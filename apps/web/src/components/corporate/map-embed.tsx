@@ -29,7 +29,7 @@ export function MapEmbed({
     latitude + delta / 2
   ].join(',');
   return (
-    <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-line-soft bg-white">
       <iframe
         title={label}
         src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude},${longitude}`}

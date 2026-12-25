@@ -389,14 +389,14 @@ export default function AdminReports() {
             </button>
             <button
               onClick={fetchReports}
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               {t('refresh')}
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-white text-emerald-700 font-display font-bold text-sm px-5 py-2.5 transition-colors hover:bg-emerald-50"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               {t('print')}
@@ -420,7 +420,7 @@ export default function AdminReports() {
               <button
                 key={p.days}
                 onClick={() => setPreset(p.days)}
-                className="rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+                className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
               >
                 {p.label}
               </button>
@@ -431,7 +431,7 @@ export default function AdminReports() {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-bold text-ocean-500 hover:bg-sand-100 transition-colors"
+                className="rounded-full border border-line-soft bg-white px-3 py-1.5 text-xs font-bold text-ocean-500 hover:bg-sand-100 transition-colors"
               >
                 {t('clearRange')}
               </button>
@@ -443,7 +443,7 @@ export default function AdminReports() {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="ms-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm"
+              className="ms-2 rounded-xl border border-line bg-white px-3 py-2 text-sm"
             />
           </label>
           <label className="text-sm font-bold text-ocean-600">
@@ -452,12 +452,12 @@ export default function AdminReports() {
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="ms-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm"
+              className="ms-2 rounded-xl border border-line bg-white px-3 py-2 text-sm"
             />
           </label>
           <button
             onClick={handleExport}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
           </button>
@@ -475,7 +475,7 @@ export default function AdminReports() {
           )}
         </div>
 
-        <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+        <div className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6">
           <h3 className="font-display font-bold text-ocean-900 mb-4">{t('funnelTitle')}</h3>
           <div className="space-y-3">
             {funnelStages.map((s) => {
@@ -498,7 +498,7 @@ export default function AdminReports() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -543,7 +543,7 @@ export default function AdminReports() {
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   <tr>
                     <td

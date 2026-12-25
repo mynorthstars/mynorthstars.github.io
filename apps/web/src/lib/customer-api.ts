@@ -4,6 +4,9 @@
 // so same-origin fetch sends/sets it automatically.
 export const API = process.env.NEXT_PUBLIC_STORE_API || '';
 
+/** Fired on window whenever the signed-in customer changes (login/logout). */
+export const CUSTOMER_SESSION_EVENT = 'ns-customer-session';
+
 export interface CustomerProfile {
   id: string;
   email: string;
@@ -40,7 +43,10 @@ export async function fetchProfile(): Promise<CustomerProfile | null> {
   }
 }
 
-export async function registerCustomer(email: string, password: string): Promise<{
+export async function registerCustomer(
+  email: string,
+  password: string
+): Promise<{
   ok: boolean;
   user?: { id: string; email: string };
   recoveryCode?: string;
@@ -59,7 +65,10 @@ export async function registerCustomer(email: string, password: string): Promise
   }
 }
 
-export async function loginCustomer(email: string, password: string): Promise<{
+export async function loginCustomer(
+  email: string,
+  password: string
+): Promise<{
   ok: boolean;
   user?: { id: string; email: string };
   error?: string;
@@ -72,6 +81,25 @@ export async function loginCustomer(email: string, password: string): Promise<{
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, error: data.error || 'login_failed' };
     return { ok: true, user: data.user };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+
+/** Reset the password with the one-time recovery code; returns a fresh code. */
+export async function recoverCustomer(
+  email: string,
+  recoveryCode: string,
+  newPassword: string
+): Promise<{ ok: boolean; recoveryCode?: string; error?: string }> {
+  try {
+    const res = await json('/api/auth/recover', {
+      method: 'POST',
+      body: JSON.stringify({ email, recoveryCode, newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.error || 'recover_failed' };
+    return { ok: true, recoveryCode: data.recoveryCode };
   } catch {
     return { ok: false, error: 'network' };
   }
@@ -105,7 +133,10 @@ export async function updateProfile(profile: {
   }
 }
 
-export async function changePassword(currentPassword: string, newPassword: string): Promise<{
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{
   ok: boolean;
   pwChangesRemainingToday?: number;
   error?: string;

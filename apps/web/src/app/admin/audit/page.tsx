@@ -213,7 +213,7 @@ export default function AdminAudit() {
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               aria-label={t('from')}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ocean-700"
             />
             <span className="text-ocean-400 text-sm">–</span>
             <input
@@ -221,12 +221,12 @@ export default function AdminAudit() {
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               aria-label={t('to')}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ocean-700"
             />
             <select
               value={limit}
               onChange={(e) => setLimit(parseInt(e.target.value, 10))}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-bold text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-bold text-ocean-700"
               aria-label={t('limit')}
             >
               {[50, 100, 200, 500].map((n) => (
@@ -237,13 +237,13 @@ export default function AdminAudit() {
             </select>
             <button
               onClick={() => fetchLogs()}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('refresh')}
             </button>
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
             </button>
@@ -267,14 +267,14 @@ export default function AdminAudit() {
               placeholder={t('search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-emerald-200 bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
             />
           </div>
           <select
             value={userId}
             onChange={(e) => setUserId(e.target.value)}
             aria-label={t('actor')}
-            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+            className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold text-ocean-700"
           >
             <option value="">{t('allUsers')}</option>
             {facets.users.map((u) => (
@@ -287,7 +287,7 @@ export default function AdminAudit() {
             value={action}
             onChange={(e) => setAction(e.target.value)}
             aria-label={t('action')}
-            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+            className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold text-ocean-700"
           >
             <option value="">{t('allActions')}</option>
             {facets.actions.map((a) => (
@@ -300,7 +300,7 @@ export default function AdminAudit() {
             value={resourceType}
             onChange={(e) => setResourceType(e.target.value)}
             aria-label={t('resource')}
-            className="rounded-xl border border-emerald-200 bg-white px-3 py-3 text-sm font-bold text-ocean-700"
+            className="rounded-xl border border-line bg-white px-3 py-3 text-sm font-bold text-ocean-700"
           >
             <option value="">{t('allResources')}</option>
             {facets.resourceTypes.map((r) => (
@@ -311,7 +311,7 @@ export default function AdminAudit() {
           </select>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -336,7 +336,7 @@ export default function AdminAudit() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">
@@ -395,7 +395,7 @@ export default function AdminAudit() {
             <button
               onClick={() => fetchLogs(true)}
               disabled={loading}
-              className="rounded-full border border-emerald-200 bg-white px-6 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+              className="rounded-full border border-line bg-white px-6 py-2.5 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
             >
               {t('loadMore')} ({logs.length}/{total})
             </button>

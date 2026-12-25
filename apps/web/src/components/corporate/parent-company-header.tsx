@@ -8,6 +8,8 @@ import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, Container } from '@northstars/ui';
 import { ShieldCheck } from 'lucide-react';
 
+import { CustomerAccountButton } from '@/components/customer/customer-account-button';
+
 import { LanguageSwitcher } from './language-switcher';
 
 /**
@@ -44,8 +46,11 @@ export function ParentCompanyHeader() {
             >
               {t('تواصل معنا')}
             </a>
+            <CustomerAccountButton />
             <Link
               href="/admin/login/"
+              target="_blank"
+              rel="noopener noreferrer"
               title={t('دخول الإدارة والموظفين')}
               className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-sand-100 transition-colors hover:bg-white/20"
             >

@@ -74,7 +74,7 @@ export function SuccessPanel({ booking }: { booking: UseBooking }) {
         <button
           type="button"
           onClick={booking.restart}
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-7 py-3.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+          className="inline-flex items-center gap-2 rounded-full border border-line px-7 py-3.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
         >
           {t('حجز جديد')}
         </button>

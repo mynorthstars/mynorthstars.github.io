@@ -76,7 +76,7 @@ export function SearchWidget({ locale }: { locale: Locale }) {
         <div className="flex items-center gap-3 rounded-xl px-4 py-3 transition-colors hover:bg-emerald-50 md:rounded-full md:py-2">
           <MapPin className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
           <div className="w-full">
-            <label htmlFor="destInput" className="block text-[11px] font-bold text-ocean-400">
+            <label htmlFor="destInput" className="block text-[11px] font-bold text-ocean-500">
               {t('الوجهة')}
             </label>
             <select
@@ -94,10 +94,10 @@ export function SearchWidget({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border-t border-emerald-100 px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-r md:py-2 md:pt-2">
+        <div className="flex items-center gap-3 rounded-xl border-t border-line-soft px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-r md:py-2 md:pt-2">
           <Calendar className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
           <div className="w-full">
-            <label htmlFor="dateInput" className="block text-[11px] font-bold text-ocean-400">
+            <label htmlFor="dateInput" className="block text-[11px] font-bold text-ocean-500">
               {t('تاريخ السفر')}
             </label>
             <input
@@ -113,13 +113,13 @@ export function SearchWidget({ locale }: { locale: Locale }) {
 
         <div
           className={
-            'flex items-center gap-3 rounded-xl border-t border-emerald-100 px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-s md:py-2 md:pt-2 ' +
+            'flex items-center gap-3 rounded-xl border-t border-line-soft px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-s md:py-2 md:pt-2 ' +
             (expanded ? '' : 'max-md:hidden')
           }
         >
           <Users className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
           <div className="w-full">
-            <label htmlFor="guestsInput" className="block text-[11px] font-bold text-ocean-400">
+            <label htmlFor="guestsInput" className="block text-[11px] font-bold text-ocean-500">
               {t('الضيوف')}
             </label>
             <select
@@ -139,13 +139,13 @@ export function SearchWidget({ locale }: { locale: Locale }) {
 
         <div
           className={
-            'flex items-center gap-3 rounded-xl border-t border-emerald-100 px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-s md:py-2 md:pt-2 ' +
+            'flex items-center gap-3 rounded-xl border-t border-line-soft px-4 py-3 pt-4 transition-colors hover:bg-emerald-50 md:rounded-full md:border-t-0 md:border-s md:py-2 md:pt-2 ' +
             (expanded ? '' : 'max-md:hidden')
           }
         >
           <Package className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
           <div className="w-full">
-            <label htmlFor="packageInput" className="block text-[11px] font-bold text-ocean-400">
+            <label htmlFor="packageInput" className="block text-[11px] font-bold text-ocean-500">
               {t('نوع الباقة')}
             </label>
             <select

@@ -187,13 +187,13 @@ export default function AdminInquiries() {
         {flash && (
           <div
             role="status"
-            className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold"
+            className="mb-6 p-4 rounded-xl bg-emerald-50 border border-line text-emerald-700 text-sm font-bold"
           >
             {flash}
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -221,7 +221,7 @@ export default function AdminInquiries() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-ocean-400">
@@ -264,7 +264,7 @@ export default function AdminInquiries() {
                           {canReply && (
                             <button
                               onClick={() => openReply(lead)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                             >
                               <Mail className="h-3.5 w-3.5" aria-hidden="true" /> {t('reply')}
                             </button>
@@ -274,7 +274,7 @@ export default function AdminInquiries() {
                               href={'https://wa.me/' + normalizePhone(lead.phone)}
                               target="_blank"
                               rel="noopener"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                             >
                               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
                             </a>
@@ -301,7 +301,7 @@ export default function AdminInquiries() {
             aria-modal="true"
             aria-labelledby="inquiryReplyTitle"
             tabIndex={-1}
-            className="w-full max-w-lg rounded-2xl border border-emerald-100 bg-white p-6 shadow-xl focus:outline-none"
+            className="w-full max-w-lg rounded-2xl border border-line-soft bg-white p-6 shadow-xl focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -328,7 +328,7 @@ export default function AdminInquiries() {
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
                   dir="ltr"
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div>
@@ -343,7 +343,7 @@ export default function AdminInquiries() {
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div>
@@ -359,7 +359,7 @@ export default function AdminInquiries() {
                   rows={6}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <p className="text-[11px] text-ocean-400">{t('emailNote')}</p>

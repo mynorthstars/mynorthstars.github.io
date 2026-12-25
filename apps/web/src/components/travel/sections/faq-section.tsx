@@ -53,9 +53,9 @@ export function FaqSection({ locale }: { locale: Locale }) {
           <details
             key={faq.question}
             data-testid="faq-item"
-            className="group rounded-2xl border border-emerald-100 bg-white p-5"
+            className="group rounded-2xl border border-line-soft bg-white p-5"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display font-bold text-ocean-700">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-2 py-1 font-display font-bold text-ocean-700 transition-colors hover:bg-sand-50 hover:text-emerald-700">
               {t(faq.question)}
               <ChevronDown
                 className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"

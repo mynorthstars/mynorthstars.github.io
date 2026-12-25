@@ -23,11 +23,11 @@ export function StepReview({ booking }: { booking: UseBooking }) {
 
       <div
         data-testid="wizard-summary"
-        className="divide-y divide-emerald-50 rounded-xl border border-emerald-100 text-sm"
+        className="divide-y divide-line-soft rounded-xl border border-line-soft text-sm"
       >
         {rows.map((row) => (
           <div key={row.label} className="flex items-start justify-between gap-4 px-4 py-3">
-            <span className="shrink-0 text-ocean-400">{t(row.label)}</span>
+            <span className="shrink-0 text-ocean-500">{t(row.label)}</span>
             <span
               dir="auto"
               className={[
@@ -112,14 +112,14 @@ export function StepReview({ booking }: { booking: UseBooking }) {
             {['Visa', 'Mastercard', 'AMEX', 'GrabPay', 'Alipay', 'FPX', 'Maybank'].map((method) => (
               <span
                 key={method}
-                className="rounded-md border border-emerald-100 px-2 py-0.5 font-bold"
+                className="rounded-md border border-line-soft px-2 py-0.5 font-bold"
               >
                 {method}
               </span>
             ))}
           </div>
 
-          <p className="mt-2 text-[11px] text-ocean-400">
+          <p className="mt-2 text-[11px] text-ocean-500">
             {state.payMode === 'installments'
               ? t('التقسيط يتم عبر فواتير Stripe يرسلها لكم الفريق بعد تأكيد الطلب.')
               : state.payChannel === 'online'
@@ -129,12 +129,12 @@ export function StepReview({ booking }: { booking: UseBooking }) {
                   : t('اتصلوا بنا على +60 11-5782 9925 وسنسعد بخدمتكم هاتفيًا.')}
           </p>
           {quoted.season ? (
-            <p className="mt-1 text-[11px] text-ocean-400">
+            <p className="mt-1 text-[11px] text-ocean-500">
               {t('موسم مرتفع: يتم تأكيد السعر النهائي عبر واتساب للدفع الإلكتروني.')}
             </p>
           ) : null}
           {booking.currency !== 'MYR' ? (
-            <p className="mt-1 text-[11px] text-ocean-400">
+            <p className="mt-1 text-[11px] text-ocean-500">
               {t('الدفع النهائي عبر Stripe يتم بالرنغت الماليزي (MYR) — الأسعار المعروضة تقديرية.')}
             </p>
           ) : null}
@@ -158,7 +158,7 @@ export function StepReview({ booking }: { booking: UseBooking }) {
             {ADDONS.map((addon) => (
               <label
                 key={addon.id}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-100 p-3 transition-colors hover:bg-emerald-50"
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-line-soft p-3 transition-colors hover:bg-emerald-50"
               >
                 <input
                   type="checkbox"
@@ -169,7 +169,7 @@ export function StepReview({ booking }: { booking: UseBooking }) {
                 />
                 <span className="flex-1">
                   <span className="block font-bold text-ocean-700">{t(addon.label)}</span>
-                  <span className="block text-[11px] text-ocean-400">{t(addon.note)}</span>
+                  <span className="block text-[11px] text-ocean-500">{t(addon.note)}</span>
                   <span className="mt-1 block font-bold text-emerald-600">
                     {formatMoney(addon.price)}
                   </span>

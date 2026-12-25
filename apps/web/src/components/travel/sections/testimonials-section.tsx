@@ -55,7 +55,7 @@ export function TestimonialsSection({ locale }: { locale: Locale }) {
           <li
             key={testimonial.name}
             data-testid="testimonial-card"
-            className="w-[85%] shrink-0 snap-start rounded-2xl border border-emerald-100 bg-sand-100 p-7 sm:w-[45%] lg:w-[31%]"
+            className="w-[85%] shrink-0 snap-start rounded-2xl border border-line-soft bg-sand-100 p-7 sm:w-[45%] lg:w-[31%]"
           >
             <div className="mb-4 flex gap-1 text-gold-400" aria-hidden="true">
               {Array.from({ length: 5 }, (_, index) => (
@@ -76,7 +76,7 @@ export function TestimonialsSection({ locale }: { locale: Locale }) {
                 <p className="font-display text-sm font-bold text-ocean-700">
                   {t(testimonial.name)}
                 </p>
-                <p className="text-xs text-ocean-400">{t(testimonial.detail)}</p>
+                <p className="text-xs text-ocean-500">{t(testimonial.detail)}</p>
               </div>
             </div>
           </li>

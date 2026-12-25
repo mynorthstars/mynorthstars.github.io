@@ -9,8 +9,10 @@
   --color-emerald-50: #eaf7fd;
   --color-emerald-100: #cceffa;
   --color-emerald-200: #99dff5;
+  --color-emerald-300: #6cc8ec;
   --color-emerald-400: #29abe2;
-  --color-emerald-500: #1f8fc0;
+  /* AA-tuned text/accent midtone (was #1f8fc0, 3.7:1 on white → now 4.9:1) */
+  --color-emerald-500: #197ea8;
   --color-emerald-600: #146a8e;
   --color-emerald-700: #105a78;
   --color-emerald-800: #12526a;
@@ -19,7 +21,9 @@
   /* deep navy – from the logo's plane/swoosh */
   --color-ocean-50: #eceefa;
   --color-ocean-100: #ccd0f0;
-  --color-ocean-400: #4a55b0;
+  --color-ocean-200: #aab3e0;
+  --color-ocean-300: #7e8acb;
+  --color-ocean-400: #3f4aa0;
   --color-ocean-500: #2b3990;
   --color-ocean-600: #232f78;
   --color-ocean-700: #1b2560;
@@ -29,17 +33,28 @@
   /* sunset orange – from the logo's island/sun */
   --color-gold-50: #fff4e6;
   --color-gold-100: #ffe0b3;
+  --color-gold-200: #ffd699;
   --color-gold-300: #ffbf66;
   --color-gold-400: #f7941d;
   --color-gold-500: #e07d0a;
   /* AA-adjusted from the legacy #b86408 (4.17:1) – now 4.92:1 on sand */
   --color-gold-600: #a85a07;
+  --color-gold-700: #854707;
+  --color-gold-800: #63340a;
 
   /* warm neutrals */
   --color-sand-50: #fdfbf6;
   --color-sand-100: #faf6ec;
   --color-sand-200: #f3ecd9;
+  --color-sand-300: #d8cbb0;
+  --color-sand-400: #b8a987;
   --color-ink: #132420;
+
+  /* UI boundary tokens – visible grids, cards and form fields.
+     line: 3.5:1 on white (WCAG 1.4.11) for inputs and table grids.
+     line-soft: 2.8:1 + shadow for card outlines and dividers. */
+  --color-line: #7c88ad;
+  --color-line-soft: #9099bb;
 
   /* Site typography: Sora (display) + Manrope (body); Arabic glyphs fall back
      to Cairo / Tajawal (font variables come from next/font). */
@@ -114,8 +129,18 @@
   border-color: #24334f !important;
 }
 .admin-dark .border-gold-100,
-.admin-dark .border-gold-200 {
+.admin-dark .border-gold-200,
+.admin-dark .border-gold-300,
+.admin-dark .border-gold-400,
+.admin-dark .border-gold-500 {
   border-color: #4a3d1f !important;
+}
+.admin-dark .border-line,
+.admin-dark .border-line-soft {
+  border-color: #36476b !important;
+}
+.admin-dark .divide-line-soft > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2a3a5c !important;
 }
 .admin-dark .border-red-200 {
   border-color: #5a2a2e !important;
@@ -276,8 +301,68 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Form hints must stay readable (WCAG AA) on white/sand. */
+input::placeholder,
+textarea::placeholder {
+  color: #5b6685;
+  opacity: 1;
+}
+select:invalid,
+select option[value=''] {
+  color: #5b6685;
+}
+
+/* Interactive hover polish: pointer cursor + border feedback on form controls. */
+button:not(:disabled),
+summary,
+[role='button'] {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):hover,
+  select:hover,
+  textarea:hover {
+    border-color: #7c88ad;
+  }
+}
+
+/* Keyboard focus rings use the darker brand sky (4.9:1 on white). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: #197ea8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* ---- Visual page editor (admin "Edit page" mode) ---- */
+.content-edit-active main [data-content-key] {
+  outline: 1px dashed rgba(41, 171, 226, 0.65);
+  outline-offset: 3px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition:
+    outline-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.content-edit-active main [data-content-key]:hover {
+  outline: 2px solid #146a8e;
+  background-color: rgba(41, 171, 226, 0.1);
+}
+.content-edit-active main img[data-content-key] {
+  outline: 2px dashed rgba(247, 148, 29, 0.9);
+  outline-offset: 3px;
+}
+.content-edit-active main img[data-content-key]:hover {
+  outline: 3px solid #e07d0a;
+  background-color: transparent;
 }

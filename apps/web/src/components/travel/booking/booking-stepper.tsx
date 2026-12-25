@@ -23,7 +23,7 @@ export function BookingStepper({
   return (
     <ol
       data-testid="booking-stepper"
-      className="grid grid-cols-4 border-b border-emerald-100 text-center font-display text-xs font-bold select-none sm:text-sm"
+      className="grid grid-cols-4 border-b border-line-soft text-center font-display text-xs font-bold select-none sm:text-sm"
     >
       {STEPS.map(({ step, label }) => {
         const active = state.step === step;
@@ -38,9 +38,11 @@ export function BookingStepper({
               className={[
                 'flex w-full flex-col items-center border-b-2 px-1 py-4 transition-colors sm:px-2',
                 active
-                  ? 'border-emerald-500 text-emerald-600'
-                  : 'border-transparent text-ocean-400',
-                done ? 'cursor-pointer' : 'cursor-default'
+                  ? 'border-emerald-600 text-emerald-600'
+                  : 'border-transparent text-ocean-500',
+                done
+                  ? 'cursor-pointer hover:border-emerald-500 hover:bg-sand-50 hover:text-ocean-800'
+                  : 'cursor-default'
               ].join(' ')}
             >
               <span

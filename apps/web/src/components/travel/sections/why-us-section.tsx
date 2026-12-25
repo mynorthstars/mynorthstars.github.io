@@ -24,7 +24,7 @@ export function WhyUsSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
 
   return (
-    <section id="why-us" className="relative scroll-mt-24 overflow-hidden bg-ocean-700 py-20">
+    <section id="why-us" className="relative scroll-mt-24 overflow-hidden bg-ocean-800 py-20">
       <div
         aria-hidden="true"
         className="absolute inset-0 opacity-10"
@@ -41,7 +41,7 @@ export function WhyUsSection({ locale }: { locale: Locale }) {
           <h2 className="font-display text-3xl font-extrabold text-white md:text-4xl">
             {t('راحة قلبكم أولوية قصوى')}
           </h2>
-          <p className="mt-4 leading-relaxed text-sand-100/70">
+          <p className="mt-4 leading-relaxed text-sand-100/80">
             {t(
               'نحرص في كل تفصيل من رحلتكم على مراعاة القيم والاحتياجات الدينية والثقافية بكل دقة واحترافية.'
             )}
@@ -59,7 +59,7 @@ export function WhyUsSection({ locale }: { locale: Locale }) {
                 <Icon className="h-8 w-8 text-gold-300" aria-hidden="true" />
               </div>
               <h3 className="mb-2 font-display text-lg font-bold text-white">{t(title)}</h3>
-              <p className="text-sm leading-relaxed text-sand-100/70">{t(body)}</p>
+              <p className="text-sm leading-relaxed text-sand-100/80">{t(body)}</p>
             </div>
           ))}
         </div>

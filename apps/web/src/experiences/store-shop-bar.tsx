@@ -44,12 +44,12 @@ const SORT_OPTIONS = [
 ];
 
 const TAB_BASE =
-  'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2';
+  'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2';
 const TAB_ACTIVE = 'bg-ocean-900 text-white shadow-[0_10px_20px_-12px_rgba(13,18,48,0.8)]';
 const TAB_IDLE = 'text-ocean-600 hover:bg-white hover:text-ocean-900';
 
 const TOGGLE_CLASS =
-  'inline-flex h-10 cursor-pointer select-none items-center gap-2 rounded-xl border border-sand-200 bg-white px-3.5 text-[13px] font-bold text-ocean-700 shadow-[0_1px_2px_rgba(13,18,48,0.04)] transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_10px_20px_-12px_rgba(20,106,142,0.9)] peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-checked:[&_.chip-icon]:text-white';
+  'inline-flex h-10 cursor-pointer select-none items-center gap-2 rounded-xl border border-line-soft bg-white px-3.5 text-[13px] font-bold text-ocean-700 shadow-[0_1px_2px_rgba(13,18,48,0.04)] transition-all peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-[0_10px_20px_-12px_rgba(20,106,142,0.9)] peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500 peer-focus-visible:ring-offset-2 peer-checked:[&_.chip-icon]:text-white';
 
 /**
  * Search, category, sort and availability controls above the store grid.
@@ -85,7 +85,7 @@ export function StoreShopBar({
     filters.minRating > 0;
 
   return (
-    <div className="border-b border-sand-100 bg-white">
+    <div className="border-b border-line-soft bg-white">
       {/* Search band */}
       <div className="relative overflow-hidden bg-gradient-to-br from-ocean-900 via-ocean-800 to-emerald-800 px-5 py-5 sm:px-7 sm:py-6">
         <div
@@ -118,7 +118,7 @@ export function StoreShopBar({
               onChange={(e) => onChange({ q: e.target.value })}
               placeholder={t('ابحث عن منتج...')}
               aria-label={t('ابحث عن منتج...')}
-              className="h-14 w-full rounded-2xl border border-white/70 bg-white pe-4 ps-11 text-base font-semibold text-ocean-900 shadow-[0_18px_35px_-20px_rgba(0,0,0,0.55)] transition-colors placeholder:font-medium placeholder:text-ocean-400 focus:border-gold-300 focus:outline-none focus:ring-4 focus:ring-gold-400/30"
+              className="h-14 w-full rounded-2xl border border-white/70 bg-white pe-4 ps-11 text-base font-semibold text-ocean-900 shadow-[0_18px_35px_-20px_rgba(0,0,0,0.55)] transition-colors placeholder:font-medium placeholder:text-ocean-500 focus:border-gold-500 focus:outline-none focus:ring-4 focus:ring-gold-400/30"
             />
           </div>
 
@@ -156,7 +156,7 @@ export function StoreShopBar({
                 value={filters.sort}
                 onChange={(e) => onChange({ sort: e.target.value })}
                 aria-label={t('الترتيب')}
-                className="h-14 w-full cursor-pointer appearance-none rounded-2xl border border-white/70 bg-white ps-10 pe-10 text-sm font-bold text-ocean-900 shadow-[0_18px_35px_-20px_rgba(0,0,0,0.55)] transition-colors hover:bg-sand-50 focus:border-gold-300 focus:outline-none focus:ring-4 focus:ring-gold-400/30"
+                className="h-14 w-full cursor-pointer appearance-none rounded-2xl border border-white/70 bg-white ps-10 pe-10 text-sm font-bold text-ocean-900 shadow-[0_18px_35px_-20px_rgba(0,0,0,0.55)] transition-colors hover:bg-sand-50 focus:border-gold-500 focus:outline-none focus:ring-4 focus:ring-gold-400/30"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -213,7 +213,7 @@ export function StoreShopBar({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3 border-t border-sand-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-line-soft pt-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="me-1 inline-flex items-center gap-1.5 text-xs font-black text-ocean-700">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
@@ -281,14 +281,14 @@ export function StoreShopBar({
                     type="button"
                     onClick={() => onChange({ tag: active ? '' : facet.key })}
                     aria-pressed={active}
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
                       active
                         ? 'border-gold-400 bg-gold-400 text-ocean-900 shadow-sm'
-                        : 'border-sand-200 bg-white text-ocean-600 hover:border-gold-300 hover:bg-gold-50 hover:text-ocean-800'
+                        : 'border-line-soft bg-white text-ocean-600 hover:border-gold-500 hover:bg-gold-50 hover:text-ocean-800'
                     }`}
                   >
                     #{facet.key}
-                    <span className={active ? 'text-ocean-900/60' : 'text-ocean-400'}>
+                    <span className={active ? 'text-ocean-900/60' : 'text-ocean-500'}>
                       ({facet.count})
                     </span>
                   </button>
@@ -298,7 +298,7 @@ export function StoreShopBar({
           )}
         </div>
 
-        <div className="mt-4 flex min-h-8 flex-wrap items-center justify-between gap-3 border-t border-sand-100 pt-4">
+        <div className="mt-4 flex min-h-8 flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
           {total !== null ? (
             <p
               className="flex items-center gap-2 text-sm font-medium text-ocean-500"

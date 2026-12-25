@@ -5,8 +5,15 @@ import { useState } from 'react';
 import { Check, Copy, ExternalLink, Share2 } from 'lucide-react';
 
 import { QrCodeView } from '@/components/corporate/qr-code';
-import { adminFetch } from '@/components/admin/admin-shell';
 import { SHARE_LABELS, SHARE_PLATFORMS, shareLinks, type SharePlatform } from '@/lib/share-links';
+
+type ShareFetcher = (path: string, init?: RequestInit) => Promise<Response>;
+
+/** The admin panel's fetch is loaded lazily so public pages can reuse this sheet. */
+const defaultFetcher: ShareFetcher = async (path, init) => {
+  const { adminFetch } = await import('@/components/admin/admin-shell');
+  return adminFetch(path, init || {});
+};
 
 /**
  * Share sheet for a product/service: pick platforms (or select all), open the
@@ -17,12 +24,15 @@ export function SharePanel({
   url,
   caption: initialCaption,
   mediaUrl,
-  lang
+  lang,
+  fetcher
 }: {
   url: string;
   caption: string;
   mediaUrl?: string;
   lang: 'ar' | 'en';
+  /** API caller – defaults to the admin panel fetch, public pages pass theirs. */
+  fetcher?: ShareFetcher;
 }) {
   const t = (ar: string, en: string) => (lang === 'ar' ? ar : en);
   const [caption, setCaption] = useState(initialCaption);
@@ -50,7 +60,7 @@ export function SharePanel({
     setBusy(true);
     setFlash('');
     try {
-      const res = await adminFetch('/share', {
+      const res = await (fetcher || defaultFetcher)('/share', {
         method: 'POST',
         body: JSON.stringify({ url, caption, platforms: selected, mediaUrl })
       });
@@ -91,7 +101,7 @@ export function SharePanel({
   };
 
   return (
-    <div className="rounded-xl border border-emerald-100 bg-sand-50 p-4">
+    <div className="rounded-xl border border-line-soft bg-sand-50 p-4">
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
         <div>
           <label htmlFor="shareCaption" className="mb-1 block text-xs font-bold text-ocean-500">
@@ -101,7 +111,7 @@ export function SharePanel({
             id="shareCaption"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
           />
           <p className="mt-1 truncate text-[11px] text-ocean-400" dir="ltr">
             {url}
@@ -111,7 +121,7 @@ export function SharePanel({
             <button
               type="button"
               onClick={selectAll}
-              className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
+              className="rounded-full border border-line bg-white px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
             >
               {selected.length === SHARE_PLATFORMS.length
                 ? t('إلغاء الكل', 'Clear all')
@@ -120,7 +130,7 @@ export function SharePanel({
             {SHARE_PLATFORMS.map((platform) => (
               <label
                 key={platform}
-                className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-ocean-600"
+                className="flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-[11px] font-bold text-ocean-600"
               >
                 <input
                   type="checkbox"
@@ -137,7 +147,7 @@ export function SharePanel({
             <button
               type="button"
               onClick={openSelected}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               {t('فتح روابط المشاركة', 'Open share links')}
@@ -154,7 +164,7 @@ export function SharePanel({
             <button
               type="button"
               onClick={copy}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-ocean-600 hover:bg-emerald-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-ocean-600 hover:bg-emerald-50"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />

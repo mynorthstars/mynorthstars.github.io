@@ -517,7 +517,7 @@ export function AdminShell({
     <div className="flex h-full min-h-0 flex-col">
       {/* Brand */}
       <div
-        className={`flex h-16 shrink-0 items-center gap-3 border-b border-emerald-100 px-4 ${
+        className={`flex h-16 shrink-0 items-center gap-3 border-b border-line-soft px-4 ${
           collapsed && !isMobile ? 'justify-center px-2' : ''
         }`}
       >
@@ -597,7 +597,7 @@ export function AdminShell({
       </nav>
 
       {/* Account footer */}
-      <div className="shrink-0 border-t border-emerald-100 p-3">
+      <div className="shrink-0 border-t border-line-soft p-3">
         {(!collapsed || isMobile) && storedUser ? (
           <div className="mb-2 flex items-center gap-3 rounded-xl bg-sand-50 px-3 py-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ocean-700 to-emerald-600 text-xs font-black text-white">
@@ -643,7 +643,7 @@ export function AdminShell({
       <div className="flex min-h-screen">
         {/* Desktop sidebar */}
         <aside
-          className={`admin-sidebar sticky top-0 hidden h-screen shrink-0 flex-col border-e border-emerald-100 transition-[width] duration-200 lg:flex print:hidden ${
+          className={`admin-sidebar sticky top-0 hidden h-screen shrink-0 flex-col border-e border-line-soft transition-[width] duration-200 lg:flex print:hidden ${
             collapsed ? 'w-[76px]' : 'w-[268px]'
           }`}
         >
@@ -663,7 +663,7 @@ export function AdminShell({
               onClick={() => setMobileOpen(false)}
               className="absolute inset-0 bg-ocean-900/50 backdrop-blur-sm"
             />
-            <aside className="admin-sidebar admin-drawer absolute inset-y-0 start-0 flex w-[280px] max-w-[85vw] flex-col border-e border-emerald-100 shadow-2xl">
+            <aside className="admin-sidebar admin-drawer absolute inset-y-0 start-0 flex w-[280px] max-w-[85vw] flex-col border-e border-line-soft shadow-2xl">
               {sidebarInner(true)}
             </aside>
           </div>
@@ -671,7 +671,7 @@ export function AdminShell({
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar */}
-          <header className="admin-topbar sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-emerald-100 px-3 sm:px-6 print:hidden">
+          <header className="admin-topbar sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-line-soft px-3 sm:px-6 print:hidden">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -715,20 +715,20 @@ export function AdminShell({
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label={t('بحث سريع', 'Quick search')}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-sand-50/70 px-2.5 py-2 text-sm text-ocean-400 transition-colors hover:border-emerald-200 hover:bg-white hover:text-ocean-700 md:w-56 lg:w-64"
+                className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-sand-50/70 px-2.5 py-2 text-sm text-ocean-400 transition-colors hover:border-line hover:bg-white hover:text-ocean-700 md:w-56 lg:w-64"
               >
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden flex-1 text-start text-xs font-semibold md:inline">
                   {t('ابحث عن صفحة...', 'Search pages...')}
                 </span>
-                <kbd className="hidden rounded-md border border-emerald-100 bg-white px-1.5 py-0.5 font-sans text-[10px] font-bold text-ocean-400 md:inline">
+                <kbd className="hidden rounded-md border border-line-soft bg-white px-1.5 py-0.5 font-sans text-[10px] font-bold text-ocean-400 md:inline">
                   ⌘K
                 </kbd>
               </button>
 
               {/* Language segmented control */}
               <div
-                className="hidden items-center rounded-xl border border-emerald-100 bg-sand-50/70 p-0.5 sm:flex"
+                className="hidden items-center rounded-xl border border-line-soft bg-sand-50/70 p-0.5 sm:flex"
                 role="group"
                 aria-label={t('اللغة', 'Language')}
               >
@@ -784,9 +784,9 @@ export function AdminShell({
                 {accountOpen && (
                   <div
                     role="menu"
-                    className="admin-menu absolute end-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-emerald-100 bg-white p-1.5 shadow-xl shadow-ocean-900/10"
+                    className="admin-menu absolute end-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-line-soft bg-white p-1.5 shadow-xl shadow-ocean-900/10"
                   >
-                    <div className="border-b border-emerald-50 px-3 py-2.5">
+                    <div className="border-b border-line-soft px-3 py-2.5">
                       <p className="truncate text-xs font-bold text-ocean-800" dir="ltr">
                         {storedUser?.email || '—'}
                       </p>
@@ -847,7 +847,7 @@ export function AdminShell({
           {showExpiryWarning && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold-200 bg-gold-50 px-4 py-2.5 text-center text-sm font-bold text-gold-700 print:hidden"
+              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold-400 bg-gold-50 px-4 py-2.5 text-center text-sm font-bold text-gold-700 print:hidden"
             >
               <span>
                 {minutesLeft !== null && minutesLeft <= 0
@@ -866,7 +866,7 @@ export function AdminShell({
               </button>
               <a
                 href="/admin/login/"
-                className="rounded-full border border-gold-300 px-3 py-1 text-xs font-bold transition-colors hover:bg-gold-100"
+                className="rounded-full border border-gold-500 px-3 py-1 text-xs font-bold transition-colors hover:bg-gold-100"
               >
                 {t('تسجيل دخول جديد', 'Log in again')}
               </a>
@@ -893,8 +893,8 @@ export function AdminShell({
             onClick={() => setPaletteOpen(false)}
             className="absolute inset-0 bg-ocean-900/40 backdrop-blur-sm"
           />
-          <div className="admin-palette relative w-full max-w-xl overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl shadow-ocean-900/25">
-            <div className="flex items-center gap-3 border-b border-emerald-50 px-4">
+          <div className="admin-palette relative w-full max-w-xl overflow-hidden rounded-2xl border border-line-soft bg-white shadow-2xl shadow-ocean-900/25">
+            <div className="flex items-center gap-3 border-b border-line-soft px-4">
               <Search className="h-4 w-4 shrink-0 text-ocean-400" aria-hidden="true" />
               <input
                 ref={paletteInputRef}
@@ -909,7 +909,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={() => setPaletteOpen(false)}
-                className="rounded-lg border border-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-ocean-400 hover:bg-sand-50"
+                className="rounded-lg border border-line-soft px-1.5 py-0.5 text-[10px] font-bold text-ocean-400 hover:bg-sand-50"
               >
                 ESC
               </button>
@@ -965,13 +965,13 @@ export function AdminShell({
                 })
               )}
             </div>
-            <div className="flex items-center justify-between border-t border-emerald-50 bg-sand-50/60 px-4 py-2 text-[11px] font-semibold text-ocean-400">
+            <div className="flex items-center justify-between border-t border-line-soft bg-sand-50/60 px-4 py-2 text-[11px] font-semibold text-ocean-400">
               <span className="flex items-center gap-2">
-                <kbd className="rounded border border-emerald-100 bg-white px-1.5 py-0.5 font-sans font-bold">
+                <kbd className="rounded border border-line-soft bg-white px-1.5 py-0.5 font-sans font-bold">
                   ↑↓
                 </kbd>
                 {t('للتنقل', 'to navigate')}
-                <kbd className="rounded border border-emerald-100 bg-white px-1.5 py-0.5 font-sans font-bold">
+                <kbd className="rounded border border-line-soft bg-white px-1.5 py-0.5 font-sans font-bold">
                   ↵
                 </kbd>
                 {t('للانتقال', 'to open')}
@@ -1013,7 +1013,7 @@ export function AdminForbidden({ lang }: { lang: AdminLang }) {
   const ar = lang === 'ar';
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-md rounded-2xl border border-emerald-100 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto max-w-md rounded-2xl border border-line-soft bg-white p-8 text-center shadow-sm">
         <ShieldCheck className="mx-auto mb-4 h-12 w-12 text-gold-600" aria-hidden="true" />
         <h2 className="mb-2 font-display text-xl font-bold text-ocean-900">
           {ar ? 'الوصول غير مصرح به' : 'Access denied'}

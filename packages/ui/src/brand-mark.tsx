@@ -1,4 +1,4 @@
-import type { Brand } from '@northstars/branding';
+﻿import type { Brand } from '@northstars/branding';
 
 export type BrandMarkTone = 'onDark' | 'onLight';
 export type BrandMarkSize = 'sm' | 'md';
@@ -22,7 +22,7 @@ export interface BrandMarkProps {
 
 /**
  * The identity block of a brand: logo + name (+ descriptor/tagline).
- * Purely presentational – wrap it in a Link where it should navigate.
+ * Purely presentational â€“ wrap it in a Link where it should navigate.
  */
 export function BrandMark({
   brand,
@@ -38,7 +38,7 @@ export function BrandMark({
   const logoPx = size === 'md' ? 44 : 32;
   const logo = size === 'md' ? 'h-11 w-11' : 'h-8 w-8';
   const name = tone === 'onDark' ? 'text-white' : 'text-emerald-700';
-  const detail = tone === 'onDark' ? 'text-sand-100/60' : 'text-ocean-500';
+  const detail = tone === 'onDark' ? 'text-sand-100/80' : 'text-ocean-500';
   const secondary = showDescriptor
     ? (descriptor ?? brand.descriptor)
     : showTagline

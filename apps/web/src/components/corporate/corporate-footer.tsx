@@ -12,11 +12,11 @@ export function CorporateFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-emerald-100 bg-sand-100 text-xs text-ocean-400">
+    <footer className="border-t border-line-soft bg-sand-100 text-xs text-ocean-500">
       <Container className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <span>© {year} NorthStars by Alyafie Group</span>
-          <span className="text-ocean-400/90">
+          <span className="text-ocean-500/90">
             {t('نورث ستارز علامة تجارية معتمدة من مجموعة اليافعي')}
           </span>
         </div>

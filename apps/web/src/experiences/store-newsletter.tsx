@@ -42,7 +42,7 @@ export function StoreNewsletter({ locale }: { locale: Locale }) {
   };
 
   return (
-    <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+    <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
       <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
         {t('النشرة البريدية')}
       </h2>
@@ -60,7 +60,7 @@ export function StoreNewsletter({ locale }: { locale: Locale }) {
             aria-label={t('بريدكم الإلكتروني')}
             aria-invalid={failed || undefined}
             dir="ltr"
-            className="flex-1 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+            className="flex-1 rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
           />
           <button
             type="submit"

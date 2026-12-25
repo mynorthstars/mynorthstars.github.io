@@ -188,9 +188,9 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         />
 
         {/* ---------- Hero ---------- */}
-        <section className="relative overflow-hidden border-b border-teal-100 bg-gradient-to-br from-teal-50 via-sand-50 to-white">
+        <section className="relative overflow-hidden border-b border-line-soft bg-gradient-to-br from-emerald-50 via-sand-50 to-white">
           <div
-            className="pointer-events-none absolute -top-24 end-1/4 h-72 w-72 rounded-full bg-teal-100/70 blur-3xl"
+            className="pointer-events-none absolute -top-24 end-1/4 h-72 w-72 rounded-full bg-emerald-100/70 blur-3xl"
             aria-hidden="true"
           />
           <div
@@ -199,7 +199,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
           />
           <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-20">
             <div>
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white px-4 py-1.5 font-display text-xs font-black tracking-wide text-teal-700 shadow-sm">
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-1.5 font-display text-xs font-black tracking-wide text-emerald-700 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 Al-Gharamah Medical Tourism · ماليزيا
               </p>
@@ -216,14 +216,14 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                   href={WHATSAPP_GENERAL}
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-7 py-3.5 font-display font-bold text-white shadow-[0_18px_30px_-16px_rgba(15,118,110,0.8)] transition-colors hover:bg-teal-800"
+                  className="inline-flex items-center gap-2 rounded-full bg-emerald-700 px-7 py-3.5 font-display font-bold text-white shadow-[0_18px_30px_-16px_rgba(15,118,110,0.8)] transition-colors hover:bg-ocean-800"
                 >
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   {t('احجزوا استشارة مجانية')}
                 </a>
                 <a
                   href="#packages"
-                  className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white px-7 py-3.5 font-display font-bold text-teal-700 transition-colors hover:bg-teal-50"
+                  className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-7 py-3.5 font-display font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
                 >
                   {t('استكشفوا الباقات')}
                 </a>
@@ -235,7 +235,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                   'تنسيق كامل من الباب إلى الباب'
                 ].map((item) => (
                   <li key={item} className="inline-flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-teal-600" aria-hidden="true" />
+                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                     {t(item)}
                   </li>
                 ))}
@@ -258,7 +258,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                 />
                 <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                       <Languages className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
@@ -272,8 +272,8 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                   </div>
                 </div>
               </div>
-              <div className="absolute -start-4 top-6 hidden rounded-2xl border border-teal-100 bg-white p-3 shadow-lg sm:block">
-                <p className="font-display text-xl font-black text-teal-700">+23K</p>
+              <div className="absolute -start-4 top-6 hidden rounded-2xl border border-line-soft bg-white p-3 shadow-lg sm:block">
+                <p className="font-display text-xl font-black text-emerald-700">+23K</p>
                 <p className="text-[11px] font-bold text-ocean-500">
                   {t('إجراء قلبي سنوياً في IJN')}
                 </p>
@@ -283,16 +283,16 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- Stats ---------- */}
-        <section className="border-b border-sand-200 bg-white">
+        <section className="border-b border-line-soft bg-white">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
             {STATS.map((stat) => {
               const Icon = stat.icon;
               return (
                 <div
                   key={stat.label}
-                  className="flex items-center gap-3 rounded-2xl border border-teal-50 bg-teal-50/40 p-4"
+                  className="flex items-center gap-3 rounded-2xl border border-line-soft bg-emerald-50/40 p-4"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -310,7 +310,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         {/* ---------- End-to-end services ---------- */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto mb-12 max-w-2xl text-center">
-            <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-teal-700 before:inline-block before:h-0.5 before:w-7 before:bg-teal-500">
+            <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-emerald-700 before:inline-block before:h-0.5 before:w-7 before:bg-emerald-500">
               {t('رعاية متكاملة')}
             </p>
             <h2 className="font-display text-3xl font-extrabold text-ocean-800 md:text-4xl">
@@ -328,9 +328,9 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
               return (
                 <div
                   key={service.title}
-                  className="rounded-2xl border border-teal-100 bg-white p-5 shadow-[0_18px_40px_-30px_rgba(15,118,110,0.5)] transition-transform duration-300 hover:-translate-y-1"
+                  className="rounded-2xl border border-line-soft bg-white p-5 shadow-[0_18px_40px_-30px_rgba(15,118,110,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg"
                 >
-                  <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h3 className="mb-1.5 font-display font-bold text-ocean-800">
@@ -346,7 +346,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         {/* ---------- Packages ---------- */}
         <section
           id="packages"
-          className="scroll-mt-24 border-y border-teal-100 bg-gradient-to-b from-teal-50/50 via-white to-sand-50"
+          className="scroll-mt-24 border-y border-line-soft bg-gradient-to-b from-emerald-50/50 via-white to-sand-50"
         >
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
@@ -369,17 +369,17 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                 return (
                   <article
                     key={pkg.id}
-                    className="flex flex-col overflow-hidden rounded-3xl border border-teal-100 bg-white shadow-[0_24px_60px_-36px_rgba(15,118,110,0.5)]"
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-line-soft bg-white shadow-[0_24px_60px_-36px_rgba(15,118,110,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-xl"
                   >
-                    <div className="relative aspect-[4/3]">
+                    <div className="relative aspect-[4/3] overflow-hidden">
                       <Image
                         src={pkg.image}
                         alt={t(pkg.imageAlt)}
                         fill
                         sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-                        className="object-cover"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute start-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 font-display text-[11px] font-black text-teal-700 shadow-sm backdrop-blur">
+                      <span className="absolute start-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 font-display text-[11px] font-black text-emerald-700 shadow-sm backdrop-blur">
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                         {t('تقدير 2026')}
                       </span>
@@ -391,16 +391,16 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                       <p className="mb-4 text-sm leading-relaxed text-ocean-500">
                         {t(pkg.summary)}
                       </p>
-                      <div className="mb-4 flex items-center gap-1.5 text-xs font-bold text-teal-700">
+                      <div className="mb-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
                         <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                         {pkg.hospital}
                       </div>
-                      <div className="mb-5 flex items-end justify-between gap-3 border-t border-teal-50 pt-4">
+                      <div className="mb-5 flex items-end justify-between gap-3 border-t border-line-soft pt-4">
                         <div>
-                          <p className="text-[11px] font-bold text-ocean-400">
+                          <p className="text-[11px] font-bold text-ocean-500">
                             {t('تقدير تكلفة المستشفى')}
                           </p>
-                          <p className="font-display text-2xl font-black text-teal-700">
+                          <p className="font-display text-2xl font-black text-emerald-700">
                             <span className="text-sm">{t('من')} </span>RM{' '}
                             {pkg.priceFrom.toLocaleString('en-US')}
                           </p>
@@ -414,7 +414,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                         {pkg.includes.map((item) => (
                           <li key={item} className="flex items-start gap-2">
                             <CheckCircle2
-                              className="mt-0.5 h-4 w-4 shrink-0 text-teal-600"
+                              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
                               aria-hidden="true"
                             />
                             {t(item)}
@@ -425,7 +425,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                         href={packageLink(pkg.title)}
                         target="_blank"
                         rel="noopener"
-                        className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-teal-700 px-5 py-3 font-display text-sm font-bold text-white transition-colors hover:bg-teal-800"
+                        className="mt-auto inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3 font-display text-sm font-bold text-white transition-colors hover:bg-ocean-800"
                       >
                         <MessageCircle className="h-4 w-4" aria-hidden="true" />
                         {t('اطلبوا عرض سعر')}
@@ -435,7 +435,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                 );
               })}
             </div>
-            <p className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold-100 bg-gold-50/60 px-5 py-4 text-center text-xs leading-relaxed text-ocean-500">
+            <p className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold-300 bg-gold-50/60 px-5 py-4 text-center text-xs leading-relaxed text-ocean-500">
               {t(
                 'تنويه: الأسعار تقديرات منشورة من المستشفيات في 2026 وقد تتغير بحسب الحالة والطبيب ونوع الغرفة. لا تشمل هذه الأرقام تذاكر الطيران أو رسوم التأشيرة أو إقامة المرافقين.'
               )}
@@ -481,10 +481,10 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- Hospitals ---------- */}
-        <section id="hospitals" className="scroll-mt-24 border-y border-teal-100 bg-sand-50">
+        <section id="hospitals" className="scroll-mt-24 border-y border-line-soft bg-sand-50">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-teal-700 before:inline-block before:h-0.5 before:w-7 before:bg-teal-500">
+              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-emerald-700 before:inline-block before:h-0.5 before:w-7 before:bg-emerald-500">
                 {t('المستشفيات')}
               </p>
               <h2 className="font-display text-3xl font-extrabold text-ocean-800 md:text-4xl">
@@ -500,22 +500,22 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
               {MEDICAL_HOSPITALS.map((hospital) => (
                 <article
                   key={hospital.id}
-                  className="flex flex-col overflow-hidden rounded-3xl border border-teal-100 bg-white"
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-line-soft bg-white transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-xl"
                 >
-                  <div className="relative aspect-[16/10]">
+                  <div className="relative aspect-[16/10] overflow-hidden">
                     <Image
                       src={hospital.image}
                       alt={t(hospital.imageAlt)}
                       fill
                       sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="font-display text-lg font-extrabold text-ocean-800">
                       {hospital.name}
                     </h3>
-                    <p className="mt-1 text-xs font-bold text-teal-700">{t(hospital.area)}</p>
+                    <p className="mt-1 text-xs font-bold text-emerald-700">{t(hospital.area)}</p>
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-ocean-500">
                       {t(hospital.blurb)}
                     </p>
@@ -523,7 +523,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                       {hospital.stats.map((stat) => (
                         <li
                           key={stat}
-                          className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700"
+                          className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700"
                         >
                           {t(stat)}
                         </li>
@@ -533,7 +533,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                       href={hospital.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-5 inline-flex items-center justify-center gap-2 rounded-full border border-teal-200 px-4 py-2.5 font-display text-sm font-bold text-teal-700 transition-colors hover:bg-teal-50"
+                      className="mt-5 inline-flex items-center justify-center gap-2 rounded-full border border-line px-4 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
                     >
                       {t('موقع المستشفى')}
                     </a>
@@ -548,20 +548,20 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         <section id="process" className="scroll-mt-24 bg-white">
           <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-teal-700 before:inline-block before:h-0.5 before:w-7 before:bg-teal-500">
+              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-emerald-700 before:inline-block before:h-0.5 before:w-7 before:bg-emerald-500">
                 {t('كيف نعمل')}
               </p>
               <h2 className="font-display text-3xl font-extrabold text-ocean-800 md:text-4xl">
                 {t('رحلتكم خطوة بخطوة')}
               </h2>
             </div>
-            <ol className="relative space-y-4 border-s-2 border-teal-100 ps-6">
+            <ol className="relative space-y-4 border-s-2 border-line-soft ps-6">
               {PROCESS.map((step, index) => (
                 <li
                   key={step.title}
-                  className="relative rounded-2xl border border-teal-100 bg-white p-5"
+                  className="relative rounded-2xl border border-line-soft bg-white p-5"
                 >
-                  <span className="absolute -start-[2.6rem] top-5 flex h-9 w-9 items-center justify-center rounded-full bg-teal-700 font-display text-sm font-black text-white shadow">
+                  <span className="absolute -start-[2.6rem] top-5 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 font-display text-sm font-black text-white shadow">
                     {index + 1}
                   </span>
                   <h3 className="mb-1 font-display font-bold text-ocean-800">{t(step.title)}</h3>
@@ -573,10 +573,10 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         </section>
 
         {/* ---------- Why us ---------- */}
-        <section className="border-y border-teal-100 bg-teal-50/50">
+        <section className="border-y border-line-soft bg-emerald-50/50">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl text-center">
-              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-teal-700 before:inline-block before:h-0.5 before:w-7 before:bg-teal-500">
+              <p className="mb-3 inline-flex items-center gap-2 font-display text-sm font-bold text-emerald-700 before:inline-block before:h-0.5 before:w-7 before:bg-emerald-500">
                 {t('لماذا نحن')}
               </p>
               <h2 className="font-display text-3xl font-extrabold text-ocean-800 md:text-4xl">
@@ -590,10 +590,10 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
               {REASONS.map((reason) => (
                 <li
                   key={reason}
-                  className="flex items-start gap-3 rounded-2xl border border-teal-100 bg-white p-5 text-sm leading-relaxed text-ocean-600"
+                  className="flex items-start gap-3 rounded-2xl border border-line-soft bg-white p-5 text-sm leading-relaxed text-ocean-600"
                 >
                   <ShieldCheck
-                    className="mt-0.5 h-5 w-5 shrink-0 text-teal-600"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
                     aria-hidden="true"
                   />
                   {t(reason)}
@@ -609,13 +609,13 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
             {t('أسئلة متكررة')}
           </h2>
           <p className="mb-8 text-center text-ocean-500">{t('كل ما تحتاجون معرفته قبل السفر.')}</p>
-          <div className="divide-y divide-teal-50 rounded-3xl border border-teal-100 bg-white px-6 py-2">
+          <div className="divide-y divide-line-soft rounded-3xl border border-line-soft bg-white px-6 py-2">
             {FAQ.map((item) => (
               <details key={item.q} className="group py-4">
-                <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold text-ocean-800 marker:content-none">
+                <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold text-ocean-800 transition-colors hover:text-emerald-700 marker:content-none">
                   {t(item.q)}
                   <span
-                    className="text-teal-600 transition-transform group-open:rotate-45"
+                    className="text-emerald-600 transition-transform group-open:rotate-45"
                     aria-hidden="true"
                   >
                     +
@@ -630,7 +630,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
         {/* ---------- Contact ---------- */}
         <section
           id="contact"
-          className="scroll-mt-24 bg-gradient-to-br from-teal-700 via-teal-800 to-ocean-900 text-white"
+          className="scroll-mt-24 bg-gradient-to-br from-ocean-900 via-ocean-800 to-ocean-900 text-white"
         >
           <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 lg:px-8">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 font-display text-xs font-black text-gold-300">
@@ -686,7 +686,7 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
 
         {/* ---------- Disclaimer ---------- */}
         <section className="bg-sand-50 py-8">
-          <p className="mx-auto max-w-4xl px-4 text-center text-xs leading-relaxed text-ocean-400 sm:px-6">
+          <p className="mx-auto max-w-4xl px-4 text-center text-xs leading-relaxed text-ocean-500 sm:px-6">
             {t(
               'تنويه مهم: Al-Gharamah Medical Tourism منسّق سفر وخدمات مرضى وليس مقدم رعاية صحية. جميع القرارات الطبية والتكاليف النهائية تعود إلى المستشفى والطبيب المختص. الأسعار الواردة تقديرات منشورة من المستشفيات في 2026 وقد تتغير.'
             )}

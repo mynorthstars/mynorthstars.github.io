@@ -11,7 +11,7 @@ export function MobileCta({ locale }: { locale: Locale }) {
   return (
     <nav
       aria-label={t('إجراءات سريعة')}
-      className="fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t border-emerald-100 bg-sand-50/95 px-4 py-3 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t border-line-soft bg-sand-50/95 px-4 py-3 backdrop-blur md:hidden"
     >
       <a
         href="#book"

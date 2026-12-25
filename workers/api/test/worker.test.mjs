@@ -3,6 +3,7 @@
 // so they protect the existing API contract before any refactoring.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 import { loadWorker, createMockKV, makeRequest, stripeSignature } from './helpers/harness.mjs';
 
@@ -957,6 +958,203 @@ test('the public products endpoint returns stock availability per variant', asyn
   assert.equal(variants.find((v) => v.id === 'soya-250').availability, 'low_stock');
   assert.equal(variants.find((v) => v.id === 'soya-500').availability, 'out_of_stock');
   assert.equal(variants.find((v) => v.id === 'soya-1000').availability, 'untracked');
+});
+
+test('product payload keeps image ids so inline and admin delete work', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM products ')) {
+      return {
+        results: [
+          {
+            id: 'soya',
+            slug: 'soya',
+            name_ar: 'صويا',
+            name_en: 'Soya',
+            status: 'active',
+            sort_order: 0
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT pv.*')) return { results: [] };
+    if (s.startsWith('SELECT * FROM product_images')) {
+      return {
+        results: [
+          {
+            id: 'img-1',
+            product_id: 'soya',
+            url: 'https://northstars.my/api/media/products/soya.jpg',
+            alt_ar: '',
+            alt_en: '',
+            sort_order: 0
+          }
+        ]
+      };
+    }
+    if (s.startsWith('SELECT * FROM product_reviews')) return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/admin/products', { headers: AUTH_HEADER }));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.products[0].images[0].id, 'img-1');
+});
+
+test('inline page content overrides validate and save or reset', async () => {
+  const calls = [];
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO content_overrides')) {
+      calls.push(['upsert', args]);
+      return { meta: { changes: 1 } };
+    }
+    if (s.startsWith('DELETE FROM content_overrides')) {
+      calls.push(['delete', args]);
+      return { meta: { changes: 1 } };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const headers = { ...AUTH_HEADER, 'Content-Type': 'application/json' };
+  const save = await dispatch(
+    makeRequest('/api/admin/content', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({
+        scope: '/ventures',
+        selector: 't:3',
+        kind: 'text',
+        value: 'Edited heading'
+      })
+    })
+  );
+  assert.equal(save.status, 200);
+  assert.equal(calls[0][0], 'upsert');
+  assert.equal(calls[0][1][4], 'Edited heading');
+
+  const reset = await dispatch(
+    makeRequest('/api/admin/content', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({ scope: '/ventures', selector: 't:3', kind: 'text', value: '' })
+    })
+  );
+  assert.equal(reset.status, 200);
+  assert.equal(calls[1][0], 'delete');
+
+  const badSelector = await dispatch(
+    makeRequest('/api/admin/content', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({ scope: '/ventures', selector: 'x:1', kind: 'text', value: 'nope' })
+    })
+  );
+  assert.equal(badSelector.status, 400);
+
+  const badScope = await dispatch(
+    makeRequest('/api/admin/content', {
+      method: 'PUT',
+      headers,
+      body: jsonBody({ scope: '/admin/users', selector: 't:0', kind: 'text', value: 'nope' })
+    })
+  );
+  assert.equal(badScope.status, 400);
+});
+
+test('inline page content requires settings.manage permission', async () => {
+  const db = sessionD1({ role: 'staff' });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/content', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ scope: '/', selector: 't:0', kind: 'text', value: 'x' })
+    })
+  );
+  assert.equal(res.status, 403);
+});
+
+test('public content endpoint returns the overrides for one scope', async () => {
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT selector, kind, value FROM content_overrides')) {
+      return { results: [{ selector: 't:2', kind: 'text', value: 'Edited heading' }] };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(makeRequest('/api/content?scope=%2Fventures'));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.scope, '/ventures');
+  assert.equal(data.overrides['t:2'], 'Edited heading');
+  const invalid = await dispatch(makeRequest('/api/content?scope=../admin'));
+  assert.equal(invalid.status, 400);
+});
+
+test('a customer resets the password with the recovery code and gets a new code', async () => {
+  const code = 'ABCD1234EFGH';
+  const codeHash = createHash('sha256').update(code).digest('hex');
+  let passwordUpdated = null;
+  let sessionsDeleted = 0;
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT quantity, expires_at FROM rate_limits')) return null;
+    if (s.startsWith('SELECT id, recovery_code_hash FROM users')) {
+      return { id: 'cust_1', recovery_code_hash: codeHash };
+    }
+    if (s.startsWith('UPDATE users SET password_hash')) {
+      passwordUpdated = args;
+      return {};
+    }
+    if (s.startsWith('DELETE FROM sessions WHERE user_id')) {
+      sessionsDeleted++;
+      return {};
+    }
+    if (s.startsWith('DELETE FROM rate_limits') || s.startsWith('INSERT INTO rate_limits')) {
+      return {};
+    }
+    if (kind === 'run') return {};
+    if (kind === 'all') return { results: [] };
+    return null;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const headers = { 'Content-Type': 'application/json', Origin: 'https://northstars.my' };
+
+  const bad = await dispatch(
+    makeRequest('/api/auth/recover', {
+      method: 'POST',
+      headers,
+      body: jsonBody({ email: 'u@example.com', recoveryCode: 'WRONG', newPassword: 'newpass123' })
+    })
+  );
+  assert.equal(bad.status, 401);
+
+  const ok = await dispatch(
+    makeRequest('/api/auth/recover', {
+      method: 'POST',
+      headers,
+      body: jsonBody({ email: 'u@example.com', recoveryCode: code, newPassword: 'newpass123' })
+    })
+  );
+  assert.equal(ok.status, 200);
+  const data = await ok.json();
+  assert.equal(data.ok, true);
+  assert.ok(data.recoveryCode && data.recoveryCode !== code);
+  assert.ok(passwordUpdated, 'password hash was updated');
+  assert.equal(sessionsDeleted, 1);
 });
 
 test('a staff member without products.create cannot create a store product', async () => {

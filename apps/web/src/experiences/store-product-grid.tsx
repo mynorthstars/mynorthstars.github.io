@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
-import { Bell, Heart, Package, Plus, Search, ShieldCheck, Star, Truck } from 'lucide-react';
+import { Bell, Heart, Package, Pencil, Plus, Search, ShieldCheck, Star, Truck } from 'lucide-react';
 
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
+import { useSiteAdmin } from '@/components/site-admin/use-site-admin';
 import { STORE_PRODUCTS } from '@/data/storeProducts';
 import { trackEvent } from '@/lib/analytics';
 import { jsonLdHtml } from '@/lib/json-ld';
@@ -92,6 +93,8 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
   const cart = useStoreCart();
   const wishlist = useStoreWishlist();
   const recent = useRecentlyViewed();
+  const siteAdmin = useSiteAdmin();
+  const canEditProduct = siteAdmin.can('products.update');
   const t = (source: string) => translate(source, locale);
 
   // Funnel + product analytics (consent-gated, see lib/analytics.ts). The
@@ -259,7 +262,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
           <p
             role="status"
             aria-live="polite"
-            className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
+            className="rounded-2xl border border-line-soft bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
           >
             {notifyFlash}
           </p>
@@ -268,8 +271,8 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
 
       <div className="p-5 sm:p-7">
         {visible.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-sand-200 bg-sand-50/60 px-6 py-16 text-center">
-            <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-ocean-400 shadow-sm ring-1 ring-sand-200">
+          <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-line-soft bg-sand-50/60 px-6 py-16 text-center">
+            <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-ocean-500 shadow-sm ring-1 ring-sand-200">
               <Search className="h-6 w-6" aria-hidden="true" />
             </span>
             <p className="font-display text-lg font-black text-ocean-900">
@@ -302,7 +305,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                   key={card.key}
                   data-product-id={card.productId}
                   data-product-href={getProductHref(card)}
-                  className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-sand-200 bg-white shadow-[0_18px_45px_-36px_rgba(13,18,48,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-[0_28px_55px_-30px_rgba(13,18,48,0.38)]"
+                  className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-line-soft bg-white shadow-[0_18px_45px_-36px_rgba(13,18,48,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-line hover:shadow-[0_28px_55px_-30px_rgba(13,18,48,0.38)]"
                 >
                   <div className="relative m-2.5 mb-0 overflow-hidden rounded-[1.35rem] bg-sand-50">
                     <div className="relative aspect-[4/3] w-full">
@@ -372,7 +375,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                         onClick={() => wishlist.toggle(card.key)}
                         aria-pressed={saved}
                         aria-label={t(saved ? 'إزالة من المفضلة' : 'أضف إلى المفضلة')}
-                        className={`absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-[0_8px_20px_-10px_rgba(13,18,48,0.5)] ring-1 ring-black/5 backdrop-blur transition-all hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${
+                        className={`absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-[0_8px_20px_-10px_rgba(13,18,48,0.5)] ring-1 ring-black/5 backdrop-blur transition-all hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
                           saved ? 'text-red-500' : 'text-ocean-500 hover:text-red-500'
                         }`}
                       >
@@ -381,6 +384,17 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                           aria-hidden="true"
                         />
                       </button>
+
+                      {canEditProduct ? (
+                        <Link
+                          href={productHref + '?edit=1'}
+                          aria-label={t('تعديل المنتج')}
+                          title={t('تعديل المنتج')}
+                          className="absolute end-3 top-[3.6rem] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-ocean-900/95 text-gold-300 shadow-[0_8px_20px_-10px_rgba(13,18,48,0.5)] ring-1 ring-white/20 backdrop-blur transition-all hover:scale-105 hover:bg-ocean-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+                        >
+                          <Pencil className="h-[17px] w-[17px]" aria-hidden="true" />
+                        </Link>
+                      ) : null}
                     </div>
                   </div>
 
@@ -405,7 +419,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                     <h3 className="font-display text-[17px] font-black leading-snug tracking-[-0.01em] text-ocean-900 sm:text-lg">
                       <Link
                         href={productHref}
-                        className="line-clamp-2 rounded transition-colors hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
+                        className="line-clamp-2 rounded transition-colors hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                       >
                         {text.name}
                       </Link>
@@ -435,12 +449,12 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                                 placeholder={t('بريدكم الإلكتروني')}
                                 aria-label={t('بريدكم الإلكتروني')}
                                 dir="ltr"
-                                className="h-11 min-w-0 flex-1 rounded-xl border border-sand-200 bg-sand-50/70 px-3 text-sm text-ocean-800 placeholder:text-ocean-400/80 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100/70"
+                                className="h-11 min-w-0 flex-1 rounded-xl border border-line-soft bg-sand-50/70 px-3 text-sm text-ocean-800 placeholder:text-ocean-500/80 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100/70"
                               />
                               <button
                                 type="button"
                                 onClick={() => submitNotify(card.key)}
-                                className="h-11 shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
+                                className="h-11 shrink-0 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                               >
                                 {t('إرسال')}
                               </button>
@@ -453,7 +467,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                                 setNotifyEmail('');
                                 setNotifyFlash('');
                               }}
-                              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-sand-200 bg-sand-50/70 text-[13px] font-bold text-emerald-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
+                              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line-soft bg-sand-50/70 text-[13px] font-bold text-emerald-700 transition-colors hover:border-line hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                             >
                               <Bell className="h-4 w-4" aria-hidden="true" />
                               {t('أبلغوني عند التوفر')}
@@ -465,7 +479,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                       <div className="flex items-center justify-between gap-3">
                         <div className="font-display text-2xl font-black leading-none text-ocean-900">
                           {card.priceMyr}{' '}
-                          <span className="text-xs font-bold text-ocean-400">{t('ر.م')}</span>
+                          <span className="text-xs font-bold text-ocean-500">{t('ر.م')}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           {!soldOut && !sample && (
@@ -478,7 +492,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                                   priceMyr: card.priceMyr
                                 })
                               }
-                              className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-bold text-white transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 ${
+                              className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-bold text-white transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
                                 inCart
                                   ? 'bg-emerald-600 shadow-[0_10px_20px_-12px_rgba(20,106,142,0.9)] hover:bg-emerald-700'
                                   : 'bg-ocean-800 shadow-[0_10px_20px_-12px_rgba(13,18,48,0.85)] hover:bg-ocean-900'
@@ -499,7 +513,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                             </button>
                           )}
                           {sample && (
-                            <span className="inline-flex h-10 items-center rounded-xl bg-sand-100 px-4 text-sm font-bold text-ocean-400">
+                            <span className="inline-flex h-10 items-center rounded-xl bg-sand-100 px-4 text-sm font-bold text-ocean-500">
                               {t('غير متوفر')}
                             </span>
                           )}
@@ -518,7 +532,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={() => setVisibleLimit((value) => value + 9)}
-              className="inline-flex items-center gap-2 rounded-full bg-ocean-800 px-7 py-3.5 font-display text-sm font-black text-white shadow-[0_16px_30px_-16px_rgba(13,18,48,0.8)] transition-all hover:-translate-y-0.5 hover:bg-ocean-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-full bg-ocean-800 px-7 py-3.5 font-display text-sm font-black text-white shadow-[0_16px_30px_-16px_rgba(13,18,48,0.8)] transition-all hover:-translate-y-0.5 hover:bg-ocean-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
             >
               {t('عرض المزيد')}
             </button>
@@ -526,8 +540,8 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
         )}
 
         {recent.length > 0 && (
-          <div className="mt-8 border-t border-sand-100 pt-6">
-            <p className="mb-3 text-xs font-black uppercase tracking-[0.16em] text-ocean-400">
+          <div className="mt-8 border-t border-line-soft pt-6">
+            <p className="mb-3 text-xs font-black uppercase tracking-[0.16em] text-ocean-500">
               {t('شوهد مؤخرًا')}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -535,7 +549,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
                 <Link
                   key={item.slug}
                   href={localizePath(getProductHref(item), locale)}
-                  className="rounded-full border border-sand-200 bg-white px-4 py-2 text-[13px] font-bold text-ocean-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2"
+                  className="rounded-full border border-line-soft bg-white px-4 py-2 text-[13px] font-bold text-ocean-600 transition-colors hover:border-line hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                 >
                   {getLocalizedProductText(item, locale).name}
                 </Link>
@@ -545,7 +559,7 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-sand-100 bg-sand-50/70 px-5 py-5 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-t border-line-soft bg-sand-50/70 px-5 py-5 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
         <p className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-ocean-600">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <span>

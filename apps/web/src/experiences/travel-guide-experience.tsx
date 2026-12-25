@@ -16,7 +16,7 @@ export function TravelGuideExperience({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const home = localizePath('/', locale);
 
-  const card = 'rounded-2xl border border-emerald-100 bg-white p-7 md:p-8';
+  const card = 'rounded-2xl border border-line-soft bg-white p-7 md:p-8';
   const heading = 'mb-4 font-display text-2xl font-bold text-ocean-700';
   const body = 'leading-relaxed text-ocean-500';
   const pill =

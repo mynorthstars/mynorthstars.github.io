@@ -84,13 +84,7 @@ const BENEFITS = [
   'دعم تشغيلي محلي بعد الشراء والاستقرار'
 ];
 
-const MM2H_COLUMNS = [
-  'البند',
-  'SEZ / SFZ (غابة سيتي، جوهور)',
-  'سيلفر',
-  'غولد',
-  'بلاتينيوم'
-];
+const MM2H_COLUMNS = ['البند', 'SEZ / SFZ (غابة سيتي، جوهور)', 'سيلفر', 'غولد', 'بلاتينيوم'];
 
 const MM2H_ROWS = [
   [
@@ -100,13 +94,7 @@ const MM2H_ROWS = [
     '15 سنة، قابلة للتجديد',
     '20 سنة، قابلة للتجديد'
   ],
-  [
-    'الحد الأدنى للعمر',
-    '21',
-    '25',
-    '25',
-    '25'
-  ],
+  ['الحد الأدنى للعمر', '21', '25', '25', '25'],
   [
     'الوديعة الثابتة',
     '65,000 دولار أمريكي (العمر 21–49) أو 32,000 دولار أمريكي (50+)',
@@ -121,13 +109,7 @@ const MM2H_ROWS = [
     '1,000,000 رينغيت',
     '2,000,000 رينغيت'
   ],
-  [
-    'رسوم المشاركة لمرة واحدة',
-    '1,000 رينغيت',
-    '1,000 رينغيت',
-    '3,000 رينغيت',
-    '200,000 رينغيت'
-  ],
+  ['رسوم المشاركة لمرة واحدة', '1,000 رينغيت', '1,000 رينغيت', '3,000 رينغيت', '200,000 رينغيت'],
   ['رسوم التجديد', '300 رينغيت', '1,500 رينغيت', '3,000 رينغيت', '5,000 رينغيت'],
   ['العمل / التجارة مسموح به', 'لا', 'لا', 'لا', 'نعم']
 ];
@@ -174,7 +156,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <main id="workspace-content">
+      <main id="workspace-content" className="font-body">
         <BusinessPageHeader
           business="ventures"
           nav={[{ label: 'المنتجات', href: '/ecommerce/', icon: 'products' }]}
@@ -198,7 +180,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
 
           <article className="space-y-8">
             {/* Services */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('خدماتنا')}
               </h2>
@@ -208,7 +190,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   return (
                     <div
                       key={service.title}
-                      className="flex items-start gap-3 rounded-xl border border-emerald-50 p-4"
+                      className="flex items-start gap-3 rounded-xl border border-line-soft p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-emerald-50/40"
                     >
                       <Icon
                         className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
@@ -222,7 +204,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   );
                 })}
               </div>
-              <p className="mt-5 border-t border-emerald-50 pt-5 text-sm leading-relaxed text-ocean-500">
+              <p className="mt-5 border-t border-line-soft pt-5 text-sm leading-relaxed text-ocean-500">
                 {t(
                   'لدينا خبرة عملية في افتتاح عدة مطاعم بالتعاون مع مستثمرين أجانب — نعرف الطريق من الورق إلى التشغيل الفعلي.'
                 )}
@@ -230,13 +212,16 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* How we work */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('كيف نعمل')}
               </h2>
               <ol className="grid gap-4 text-sm text-ocean-600 sm:grid-cols-2">
                 {PROCESS.map((step, index) => (
-                  <li key={step.title} className="flex items-start gap-3 rounded-xl bg-sand-50 p-4">
+                  <li
+                    key={step.title}
+                    className="flex items-start gap-3 rounded-xl border border-transparent bg-sand-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-white hover:shadow-sm"
+                  >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-display text-sm font-black text-white">
                       {index + 1}
                     </span>
@@ -250,7 +235,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* Why us */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('لماذا نورث ستار')}
               </h2>
@@ -268,7 +253,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* Dual combo: Venture + Second Home */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
                 {t('باقة مزدوجة: الاستثمار والسكن الثاني')}
               </h2>
@@ -287,9 +272,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="mb-2 font-bold text-ocean-700">
-                    {t('فوائد الحزمة المزدوجة')}
-                  </h3>
+                  <h3 className="mb-2 font-bold text-ocean-700">{t('فوائد الحزمة المزدوجة')}</h3>
                   <ul className="space-y-2 text-sm text-ocean-600 list-disc pl-5">
                     {BENEFITS.map((item) => (
                       <li key={item}>{t(item)}</li>
@@ -300,7 +283,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* MM2H rules – Second Home */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
                 {t('قواعد ورسوم تأشيرة ماليزيا بيتك الثاني (MM2H)')}
               </h2>
@@ -311,14 +294,14 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
               </p>
 
               <div className="overflow-x-auto mb-6">
-                <table className="w-full text-sm border-collapse border border-emerald-200">
+                <table className="w-full text-sm border-collapse border border-line">
                   <caption className="sr-only">{t('مقارنة فئات MM2H')}</caption>
                   <thead>
                     <tr>
                       {MM2H_COLUMNS.map((col) => (
                         <th
                           key={col}
-                          className="border border-emerald-200 bg-sand-50 p-3 text-left font-bold text-ocean-700"
+                          className="border border-line bg-sand-200 p-3 text-start font-display font-bold text-ocean-800"
                         >
                           {t(col)}
                         </th>
@@ -327,15 +310,15 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                   </thead>
                   <tbody>
                     {MM2H_ROWS.map((row) => (
-                      <tr key={row[0]} className="border-b border-emerald-100">
-                        <td className="border border-emerald-200 p-3 font-bold text-ocean-700">
+                      <tr
+                        key={row[0]}
+                        className="border-b border-line-soft transition-colors hover:bg-sand-50"
+                      >
+                        <td className="border border-line p-3 font-display font-bold text-ocean-700">
                           {t(row[0]!)}
                         </td>
                         {row.slice(1).map((cell, i) => (
-                          <td
-                            key={i}
-                            className="border border-emerald-200 p-3 text-ocean-600"
-                          >
+                          <td key={i} className="border border-line p-3 text-ocean-600">
                             {cell}
                           </td>
                         ))}
@@ -354,9 +337,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                 ))}
               </ul>
               <p className="mt-4 text-sm text-ocean-500">
-                {t(
-                  'ملاحظة: تدير ستارا وساراواك برامج دولة منفصلة بقواعدها الخاصة.'
-                )}
+                {t('ملاحظة: تدير ستارا وساراواك برامج دولة منفصلة بقواعدها الخاصة.')}
               </p>
             </section>
 
@@ -408,7 +389,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* Lead form */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-2 font-display text-2xl font-bold text-ocean-700">
                 {t('ابدأ استشارتك')}
               </h2>
@@ -419,14 +400,14 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* FAQ */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('أسئلة متكررة')}
               </h2>
-              <div className="divide-y divide-emerald-50">
+              <div className="divide-y divide-line-soft">
                 {FAQ.map((item) => (
                   <details key={item.q} className="group py-3">
-                    <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold text-ocean-700 marker:content-none">
+                    <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-lg font-bold text-ocean-700 transition-colors hover:text-emerald-700 marker:content-none">
                       {t(item.q)}
                       <span
                         className="text-emerald-600 transition-transform group-open:rotate-45"
@@ -442,7 +423,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* Products teaser */}
-            <section className="rounded-2xl border border-emerald-100 bg-white p-7 text-center md:p-8">
+            <section className="rounded-2xl border border-line-soft bg-white p-7 text-center md:p-8">
               <h2 className="mb-2 font-display text-xl font-bold text-ocean-700">
                 {t('هل لديكم منتجات تريدون بيعها في ماليزيا؟')}
               </h2>

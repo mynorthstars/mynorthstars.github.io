@@ -30,7 +30,7 @@ export default function GlobalNotFound() {
           </a>
           <a
             href="/group/"
-            className="rounded-full border border-emerald-200 bg-white px-6 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:border-emerald-400"
+            className="rounded-full border border-line bg-white px-6 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:border-emerald-600"
           >
             نورث ستارز من مجموعة اليافعي / Group
           </a>

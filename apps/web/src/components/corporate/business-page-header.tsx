@@ -71,7 +71,7 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
   const href = (value: string) => (value.startsWith('/') ? localizePath(value, locale) : value);
 
   return (
-    <div className="border-b border-sand-200 bg-gradient-to-r from-white via-sand-50/80 to-gold-50/40">
+    <div className="border-b border-line-soft bg-gradient-to-r from-white via-sand-50/80 to-gold-50/40">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <BrandMark
           brand={brand}
@@ -93,7 +93,7 @@ export function BusinessPageHeader({ business, nav = [], cta }: BusinessPageHead
                 className={
                   featured
                     ? `${FEATURED_LINK_BASE} ${tone.link} ${tone.focus}`
-                    : 'group inline-flex items-center gap-2 rounded-full border border-sand-200 bg-white/85 py-1.5 pe-3 ps-1.5 font-display text-[13px] font-bold text-ocean-700 shadow-[0_8px_20px_-18px_rgba(13,18,48,0.5)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-300 hover:bg-gold-50 hover:text-ocean-900 hover:shadow-[0_14px_26px_-16px_rgba(168,90,7,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2'
+                    : 'group inline-flex items-center gap-2 rounded-full border border-line-soft bg-white/85 py-1.5 pe-3 ps-1.5 font-display text-[13px] font-bold text-ocean-700 shadow-[0_8px_20px_-18px_rgba(13,18,48,0.5)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-gold-500 hover:bg-gold-50 hover:text-ocean-900 hover:shadow-[0_14px_26px_-16px_rgba(168,90,7,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2'
                 }
               >
                 {featured && (

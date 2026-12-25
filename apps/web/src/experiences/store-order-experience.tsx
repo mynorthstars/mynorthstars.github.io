@@ -214,7 +214,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
       phase === 'not-found' ||
       phase === 'email-mismatch' ||
       phase === 'error' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-7">
+        <div className="rounded-2xl border border-line-soft bg-white p-7">
           <p className="mb-4 text-sm text-ocean-500">
             {t('ادخلوا رقم الطلب والبريد الإلكتروني لعرض حالة طلبكم.')}
           </p>
@@ -251,7 +251,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 onChange={(e) => setRef(e.target.value)}
                 placeholder="NS-S-…"
                 dir="ltr"
-                className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -265,7 +265,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 dir="ltr"
-                className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <button
@@ -279,15 +279,15 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
       ) : null}
 
       {phase === 'loading' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-10 text-center">
-          <Clock className="mx-auto mb-3 h-8 w-8 animate-pulse text-gold-500" aria-hidden="true" />
+        <div className="rounded-2xl border border-line-soft bg-white p-10 text-center">
+          <Clock className="mx-auto mb-3 h-8 w-8 animate-pulse text-gold-600" aria-hidden="true" />
           <p className="text-sm text-ocean-500">{t('جارٍ التحقق...')}</p>
         </div>
       ) : null}
 
       {phase === 'found' && order && statusInfo ? (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-emerald-100 bg-white p-7">
+          <div className="rounded-2xl border border-line-soft bg-white p-7">
             <div className="mb-4 flex items-center gap-3">
               <span
                 className={`flex h-12 w-12 items-center justify-center rounded-full ${statusInfo.tone}`}
@@ -298,27 +298,27 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 <p className="font-display text-lg font-bold text-ocean-700">
                   {t(statusInfo.label)}
                 </p>
-                <p className="text-sm text-ocean-400" dir="ltr">
+                <p className="text-sm text-ocean-500" dir="ltr">
                   {order.ref}
                   {order.at ? ' · ' + new Date(order.at).toLocaleString(locale) : ''}
                 </p>
               </div>
               <div className="ms-auto hidden text-center sm:block">
                 <QrCodeView text={trackingUrl} size={72} label={t('امسحوا لمتابعة الطلب')} />
-                <p className="mt-1 max-w-20 text-[10px] leading-tight text-ocean-400">
+                <p className="mt-1 max-w-20 text-[10px] leading-tight text-ocean-500">
                   {t('امسحوا لمتابعة الطلب')}
                 </p>
               </div>
             </div>
 
-            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-ocean-400">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-ocean-500">
               {t('المنتجات')}
             </h2>
-            <ul className="divide-y divide-emerald-50">
+            <ul className="divide-y divide-line-soft">
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span className="text-ocean-700">
-                    {t(item.name)} <span className="text-ocean-400">×{item.quantity}</span>
+                    {t(item.name)} <span className="text-ocean-500">×{item.quantity}</span>
                   </span>
                   <span className="font-bold text-ocean-800" dir="ltr">
                     {money(item.lineTotalCents)} {t('ر.م')}
@@ -326,7 +326,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 space-y-1 border-t border-emerald-50 pt-3 text-sm">
+            <div className="mt-3 space-y-1 border-t border-line-soft pt-3 text-sm">
               <div className="flex justify-between text-ocean-500">
                 <span>{t('الشحن')}</span>
                 <span dir="ltr">
@@ -343,7 +343,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
 
             {order.shipping && (order.shipping.line1 || order.shipping.city) ? (
               <div className="mt-4 rounded-xl bg-sand-50 p-3">
-                <p className="mb-1 text-xs font-bold text-ocean-400">{t('عنوان الشحن')}</p>
+                <p className="mb-1 text-xs font-bold text-ocean-500">{t('عنوان الشحن')}</p>
                 <p className="text-sm text-ocean-600" dir="ltr">
                   {[
                     order.shipping.name,
@@ -362,8 +362,8 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
           </div>
 
           {order.shipments.length > 0 ? (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-7">
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-400">
+            <div className="rounded-2xl border border-line-soft bg-white p-7">
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-500">
                 {t('تتبع الشحنة')}
               </h2>
               <ul className="space-y-2">
@@ -393,18 +393,18 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
           ) : null}
 
           {order.returns && order.returns.length > 0 ? (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-7">
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-400">
+            <div className="rounded-2xl border border-line-soft bg-white p-7">
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-500">
                 {t('المرتجعات')}
               </h2>
-              <ul className="divide-y divide-emerald-50">
+              <ul className="divide-y divide-line-soft">
                 {order.returns.map((ret) => (
                   <li
                     key={ret.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                   >
                     <span className="text-ocean-700">
-                      {t(ret.itemName)} <span className="text-ocean-400">×{ret.quantity}</span>
+                      {t(ret.itemName)} <span className="text-ocean-500">×{ret.quantity}</span>
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
@@ -424,23 +424,23 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
           ) : null}
 
           {paid ? (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-7">
-              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-400">
+            <div className="rounded-2xl border border-line-soft bg-white p-7">
+              <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-ocean-500">
                 {t('الإرجاع والتقييم')}
               </h2>
               <ul className="space-y-3">
                 {order.items.map((item) => (
-                  <li key={item.id} className="rounded-xl border border-emerald-50 p-3">
+                  <li key={item.id} className="rounded-xl border border-line-soft p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm text-ocean-700">
-                        {t(item.name)} <span className="text-ocean-400">×{item.quantity}</span>
+                        {t(item.name)} <span className="text-ocean-500">×{item.quantity}</span>
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {item.productId && (
                           <button
                             type="button"
                             onClick={() => openAction('review', item)}
-                            className="rounded-lg border border-ocean-100 bg-white px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
+                            className="rounded-lg border border-line-soft bg-white px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
                           >
                             {t('أضف تقييمًا')}
                           </button>
@@ -456,13 +456,13 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                     </div>
 
                     {actionItem === item.id && actionKind === 'return' && (
-                      <div className="mt-3 space-y-2 border-t border-emerald-50 pt-3">
+                      <div className="mt-3 space-y-2 border-t border-line-soft pt-3">
                         <div className="grid gap-2 sm:grid-cols-2">
                           <select
                             value={reasonCode}
                             onChange={(e) => setReasonCode(e.target.value)}
                             aria-label={t('سبب الإرجاع')}
-                            className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm"
+                            className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
                           >
                             {RETURN_REASONS.map((r) => (
                               <option key={r.code} value={r.code}>
@@ -478,14 +478,14 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                             onChange={(e) => setReasonQty(e.target.value)}
                             aria-label={t('الكمية')}
                             dir="ltr"
-                            className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                            className="rounded-lg border border-line px-3 py-2 text-sm"
                           />
                         </div>
                         <input
                           value={reasonNote}
                           onChange={(e) => setReasonNote(e.target.value)}
                           placeholder={t('ملاحظة (اختياري)')}
-                          className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                         />
                         <button
                           type="button"
@@ -499,7 +499,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                     )}
 
                     {actionItem === item.id && actionKind === 'review' && (
-                      <div className="mt-3 space-y-2 border-t border-emerald-50 pt-3">
+                      <div className="mt-3 space-y-2 border-t border-line-soft pt-3">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-ocean-500">{t('التقييم')}</span>
                           {[1, 2, 3, 4, 5].map((star) => (
@@ -510,7 +510,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                               aria-label={t('التقييم') + ' ' + star}
                               className={`text-lg leading-none ${
                                 star <= (parseInt(reviewRating, 10) || 0)
-                                  ? 'text-gold-500'
+                                  ? 'text-gold-600'
                                   : 'text-sand-200'
                               }`}
                             >
@@ -522,14 +522,14 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                           value={reviewTitle}
                           onChange={(e) => setReviewTitle(e.target.value)}
                           placeholder={t('عنوان التقييم')}
-                          className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                         />
                         <textarea
                           value={reviewBody}
                           onChange={(e) => setReviewBody(e.target.value)}
                           placeholder={t('رأيكم')}
                           rows={3}
-                          className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                         />
                         <button
                           type="button"
@@ -551,15 +551,15 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
           ) : null}
 
           {paid ? (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-7" id="invoice">
+            <div className="rounded-2xl border border-line-soft bg-white p-7" id="invoice">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wide text-ocean-400">
+                <h2 className="text-xs font-bold uppercase tracking-wide text-ocean-500">
                   {t('الفاتورة')}
                 </h2>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 print:hidden"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 print:hidden"
                 >
                   <Printer className="h-3.5 w-3.5" aria-hidden="true" /> {t('طباعة')}
                 </button>
@@ -588,7 +588,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
               </div>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-emerald-100 text-xs text-ocean-400">
+                  <tr className="border-b border-line-soft text-xs text-ocean-500">
                     <th scope="col" className="py-2 text-start font-bold">
                       {t('المنتجات')}
                     </th>
@@ -602,7 +602,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 </thead>
                 <tbody>
                   {order.items.map((item) => (
-                    <tr key={item.id} className="border-b border-emerald-50">
+                    <tr key={item.id} className="border-b border-line-soft">
                       <td className="py-2 text-ocean-700">{t(item.name)}</td>
                       <td className="py-2 text-center text-ocean-500" dir="ltr">
                         {item.quantity}
@@ -633,7 +633,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                   <dt>{t('الضريبة')} (SST)</dt>
                   <dd dir="ltr">{money(order.taxCents)}</dd>
                 </div>
-                <div className="flex justify-between border-t border-emerald-100 pt-1 font-bold text-ocean-800">
+                <div className="flex justify-between border-t border-line-soft pt-1 font-bold text-ocean-800">
                   <dt>{t('الإجمالي')}</dt>
                   <dd dir="ltr">
                     {money(order.totalCents)} {order.currency.toUpperCase()}
@@ -641,12 +641,12 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                 </div>
               </dl>
               {order.taxCents === 0 && (
-                <p className="mt-2 text-[11px] text-ocean-400">{t('ضريبة SST غير مطبقة')}</p>
+                <p className="mt-2 text-[11px] text-ocean-500">{t('ضريبة SST غير مطبقة')}</p>
               )}
             </div>
           ) : null}
 
-          <p className="text-center text-sm text-ocean-400">{t('شكرًا لطلبكم!')}</p>
+          <p className="text-center text-sm text-ocean-500">{t('شكرًا لطلبكم!')}</p>
         </div>
       ) : null}
     </div>

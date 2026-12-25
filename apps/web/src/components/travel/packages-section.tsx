@@ -171,7 +171,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
         data-testid="service-card"
         data-product-id={service.id}
         data-price-myr={service.myr ?? ''}
-        className="flex scroll-mt-28 flex-col rounded-2xl border-2 border-emerald-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl"
+        className="flex scroll-mt-28 flex-col rounded-2xl border-2 border-line bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-600 hover:shadow-xl"
       >
         <div className="mb-3 flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
@@ -180,7 +180,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
           <h3 className="font-display text-lg font-bold text-ocean-700">{t(service.title)}</h3>
         </div>
         {service.subtitle ? (
-          <p className="mb-2 text-sm text-ocean-400">{t(service.subtitle)}</p>
+          <p className="mb-2 text-sm text-ocean-500">{t(service.subtitle)}</p>
         ) : null}
         <p className="mb-5 text-sm leading-relaxed text-ocean-500">
           {t(service.description ?? '')}
@@ -248,7 +248,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
           </div>
         ) : null}
 
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-emerald-100 pb-2">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line-soft pb-2">
           <div
             role="tablist"
             aria-label={t('وجهات الباقات')}
@@ -308,8 +308,8 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                 className={[
                   'relative flex scroll-mt-28 flex-col rounded-2xl border-2 p-8 transition-all duration-200',
                   featured
-                    ? 'border-ocean-700 bg-ocean-600 text-white shadow-soft hover:-translate-y-1 hover:shadow-2xl'
-                    : 'border-emerald-200 bg-white shadow-sm hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl',
+                    ? 'border-ocean-700 bg-ocean-800 text-white shadow-2xl hover:-translate-y-1'
+                    : 'border-line bg-white shadow-sm hover:-translate-y-1 hover:border-emerald-600 hover:shadow-xl',
                   isMatch ? 'ring-2 ring-gold-400' : '',
                   query && matchedIds.length > 0 && !isMatch ? 'opacity-50' : '',
                   selected ? 'ring-2 ring-emerald-500' : ''
@@ -331,7 +331,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                 <p
                   className={
                     'mb-5 flex items-center gap-1.5 text-sm ' +
-                    (featured ? 'text-sand-100/70' : 'text-ocean-400')
+                    (featured ? 'text-sand-100/70' : 'text-ocean-500')
                   }
                 >
                   <MapPin className="h-4 w-4" aria-hidden="true" /> {t(product.cities)}
@@ -340,14 +340,14 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                   <p
                     className={
                       'mb-5 flex items-center gap-1.5 text-sm ' +
-                      (featured ? 'text-sand-100/70' : 'text-ocean-400')
+                      (featured ? 'text-sand-100/70' : 'text-ocean-500')
                     }
                   >
                     <MapPin className="h-4 w-4" aria-hidden="true" /> {t(product.location)}
                   </p>
                 ) : null}
                 <div
-                  className={'mb-1 text-xs ' + (featured ? 'text-sand-100/70' : 'text-ocean-400')}
+                  className={'mb-1 text-xs ' + (featured ? 'text-sand-100/70' : 'text-ocean-500')}
                 >
                   {t('يبدأ من')}
                 </div>
@@ -370,7 +370,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                         className={
                           'flex items-center gap-3 rounded-lg p-2 ' +
                           (highlighted
-                            ? 'bg-amber-50 border border-amber-200 text-ocean-700 font-bold'
+                            ? 'bg-gold-50 border border-gold-400 text-ocean-700 font-bold'
                             : featured
                               ? 'text-sand-100/90'
                               : 'text-ocean-600')
@@ -380,7 +380,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                           className={
                             'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ' +
                             (highlighted
-                              ? 'bg-amber-100'
+                              ? 'bg-gold-100'
                               : featured
                                 ? 'bg-white/10'
                                 : 'bg-emerald-50')
@@ -390,7 +390,7 @@ export function PackagesSection({ locale }: { locale: Locale }) {
                             className={
                               'h-4 w-4 ' +
                               (highlighted
-                                ? 'text-amber-600'
+                                ? 'text-gold-600'
                                 : featured
                                   ? 'text-gold-300'
                                   : 'text-emerald-600')

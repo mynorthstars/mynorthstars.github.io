@@ -23,9 +23,9 @@ export function LanguageSwitcher({ tone = 'onDark', className = '' }: LanguageSw
 
   const dark = tone === 'onDark';
 
-  const shellClass = dark ? 'border-white/20' : 'border-emerald-200';
+  const shellClass = dark ? 'border-white/20' : 'border-line';
   const selectClass = dark ? 'bg-white/10 text-sand-100' : 'bg-white text-ocean-600';
-  const dividerClass = dark ? 'border-white/20' : 'border-emerald-200';
+  const dividerClass = dark ? 'border-white/20' : 'border-line';
   // The English segment always keeps a filled gold background so it is
   // instantly visible whatever language the page is in.
   const englishClass =
@@ -72,7 +72,7 @@ export function LanguageSwitcher({ tone = 'onDark', className = '' }: LanguageSw
         <ChevronDown
           className={
             'pointer-events-none absolute end-2 h-3.5 w-3.5 ' +
-            (dark ? 'text-sand-100/70' : 'text-ocean-400')
+            (dark ? 'text-sand-100/70' : 'text-ocean-500')
           }
           aria-hidden="true"
         />

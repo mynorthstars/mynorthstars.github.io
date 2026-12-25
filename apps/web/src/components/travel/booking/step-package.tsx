@@ -27,7 +27,7 @@ export function StepPackage({ booking }: { booking: UseBooking }) {
         id="wizPackage"
         value={state.packageId}
         onChange={(event) => booking.set('packageId', event.target.value)}
-        className="w-full rounded-xl border border-emerald-100 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+        className="w-full rounded-xl border border-line-soft px-4 py-3 text-sm transition-colors hover:border-line focus:border-emerald-600 focus:outline-none"
       >
         {grouped.map((group) => (
           <optgroup key={group.label} label={t(group.label)}>
@@ -58,21 +58,21 @@ export function StepPackage({ booking }: { booking: UseBooking }) {
               aria-pressed={selected}
               onClick={() => booking.set('packageId', entry.id)}
               className={[
-                'rounded-xl border px-4 py-3 text-start text-sm transition-colors',
+                'group rounded-xl border px-4 py-3 text-start text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2',
                 selected
-                  ? 'border-emerald-500 bg-emerald-50'
-                  : 'border-emerald-100 hover:border-emerald-300'
+                  ? 'border-emerald-600 bg-emerald-50 shadow-sm ring-1 ring-emerald-500/40'
+                  : 'border-line-soft bg-white hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-50/70 hover:shadow-md active:translate-y-0'
               ].join(' ')}
             >
-              <span className="block font-display font-bold text-ocean-700">
+              <span className="block font-display font-bold text-ocean-700 transition-colors group-hover:text-ocean-900">
                 {entry.kind === 'package'
                   ? t(COUNTRIES.find((c) => c.key === entry.country)?.label ?? '') + ' · '
                   : ''}
                 {t(entry.title)}
               </span>
-              <span className="mt-1 flex items-center justify-between gap-2 text-xs text-ocean-400">
+              <span className="mt-1 flex items-center justify-between gap-2 text-xs text-ocean-500">
                 <span>{entry.kind === 'package' ? t(entry.cities) : t(entry.subtitle ?? '')}</span>
-                <span className="shrink-0 font-bold text-emerald-600">
+                <span className="shrink-0 font-bold text-emerald-600 transition-colors group-hover:text-emerald-700">
                   {entry.myr !== null ? formatMoney(entry.myr) : t('حسب الطلب')}
                 </span>
               </span>
@@ -83,7 +83,7 @@ export function StepPackage({ booking }: { booking: UseBooking }) {
 
       <div
         data-testid="wizard-package-info"
-        className="mt-4 rounded-xl border border-emerald-50 bg-sand-100 p-4 text-sm leading-relaxed text-ocean-600"
+        className="mt-4 rounded-xl border border-line-soft bg-sand-100 p-4 text-sm leading-relaxed text-ocean-600"
       >
         {product ? (
           <>

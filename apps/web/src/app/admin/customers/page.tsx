@@ -429,7 +429,7 @@ export default function AdminCustomers() {
           </div>
           <button
             onClick={exportCsv}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
           >
             <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
           </button>
@@ -454,11 +454,11 @@ export default function AdminCustomers() {
             placeholder={t('search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-white ps-10 pe-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
           />
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -489,7 +489,7 @@ export default function AdminCustomers() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={'skeleton-' + i}>
@@ -564,7 +564,7 @@ export default function AdminCustomers() {
                               target="_blank"
                               rel="noopener"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                             >
                               <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
                             </a>
@@ -616,7 +616,7 @@ export default function AdminCustomers() {
                               ))}
                             </ul>
                             {c.email && (
-                              <div className="mt-4 rounded-xl border border-emerald-100 bg-white p-3">
+                              <div className="mt-4 rounded-xl border border-line-soft bg-white p-3">
                                 <label
                                   className="mb-1 block text-xs font-bold text-ocean-400"
                                   htmlFor={'note-' + c.key}
@@ -628,7 +628,7 @@ export default function AdminCustomers() {
                                   value={noteDraft}
                                   onChange={(e) => setNoteDraft(e.target.value)}
                                   rows={2}
-                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                                 />
                                 <div className="mt-2 flex flex-wrap items-center gap-3">
                                   <label className="flex items-center gap-2 text-xs font-bold text-red-600">

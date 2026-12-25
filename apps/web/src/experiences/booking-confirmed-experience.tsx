@@ -88,7 +88,7 @@ export function BookingConfirmedExperience({ locale }: { locale: Locale }) {
               {t('المبلغ المدفوع')}: {(order.amount / 100).toLocaleString('en-US')}{' '}
               {order.currency.toUpperCase()}
             </p>
-            <p className="text-sm text-ocean-400">
+            <p className="text-sm text-ocean-500">
               {t('سيتواصل معكم فريقنا خلال 24 ساعة لتأكيد الحجز وتفاصيل الرحلة.')}
             </p>
           </>

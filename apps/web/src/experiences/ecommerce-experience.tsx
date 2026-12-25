@@ -125,7 +125,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         />
 
         {/* ---------- Hero ---------- */}
-        <section className="relative overflow-hidden border-b border-sand-200 bg-gradient-to-b from-sand-100 via-sand-50 to-white">
+        <section className="relative overflow-hidden border-b border-line-soft bg-gradient-to-b from-sand-100 via-sand-50 to-white">
           <div
             className="pointer-events-none absolute -top-24 start-1/4 h-64 w-64 rounded-full bg-gold-100/70 blur-3xl"
             aria-hidden="true"
@@ -135,7 +135,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
             aria-hidden="true"
           />
           <div className="relative mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 md:py-20">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-200 bg-white px-4 py-1.5 font-display text-xs font-black tracking-wide text-gold-600 shadow-sm">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-400 bg-white px-4 py-1.5 font-display text-xs font-black tracking-wide text-gold-600 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               NorthStar eCommerce · Yusof Product
             </p>
@@ -201,7 +201,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 return (
                   <article
                     key={pillar.key}
-                    className="flex flex-col overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-[0_18px_45px_-30px_rgba(13,18,48,0.55)]"
+                    className="flex flex-col overflow-hidden rounded-3xl border border-line-soft bg-white shadow-[0_18px_45px_-30px_rgba(13,18,48,0.55)]"
                   >
                     <div className="relative h-48 w-full">
                       <Image
@@ -327,7 +327,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
             <div className="mb-8 flex flex-col gap-6 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-3xl">
                 <p
-                  className="inline-flex items-center gap-2 rounded-full border border-gold-200/80 bg-white/85 px-4 py-2 font-display text-[11px] font-black uppercase tracking-[0.2em] text-gold-600 shadow-sm backdrop-blur"
+                  className="inline-flex items-center gap-2 rounded-full border border-gold-400/80 bg-white/85 px-4 py-2 font-display text-[11px] font-black uppercase tracking-[0.2em] text-gold-600 shadow-sm backdrop-blur"
                   dir="ltr"
                 >
                   <Store className="h-3.5 w-3.5" aria-hidden="true" />
@@ -341,11 +341,11 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 </p>
               </div>
               <div className="hidden shrink-0 flex-wrap items-center gap-2.5 sm:flex lg:justify-end">
-                <span className="inline-flex items-center gap-2 rounded-2xl border border-sand-200 bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
+                <span className="inline-flex items-center gap-2 rounded-2xl border border-line-soft bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   {t('دفع آمن عبر Stripe')}
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-2xl border border-sand-200 bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
+                <span className="inline-flex items-center gap-2 rounded-2xl border border-line-soft bg-white/85 px-4 py-2.5 text-xs font-bold text-ocean-600 shadow-sm backdrop-blur">
                   <Truck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   {t('شحن إلى جميع أنحاء ماليزيا')}
                 </span>
@@ -384,7 +384,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr]">
-              <div className="rounded-3xl border border-sand-200 bg-sand-50 p-6 sm:p-8">
+              <div className="rounded-3xl border border-line-soft bg-sand-50 p-6 sm:p-8">
                 <ul className="space-y-4">
                   <li className="flex items-start gap-3">
                     <MapPin
@@ -522,7 +522,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         {/* ---------- Dropshipping ---------- */}
         <section className="bg-white py-12 md:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-3xl border border-sand-200 bg-sand-50 p-6 sm:p-8">
+            <div className="rounded-3xl border border-line-soft bg-sand-50 p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div className="max-w-2xl">
                   <p className="inline-flex items-center gap-2 font-display text-sm font-black text-emerald-700">
@@ -571,9 +571,9 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                     href={waLink(idea.name)}
                     target="_blank"
                     rel="noopener"
-                    className="flex items-start gap-3 rounded-2xl border border-sand-200 bg-white p-4 transition-colors hover:border-gold-300 hover:bg-gold-50"
+                    className="flex items-start gap-3 rounded-2xl border border-line-soft bg-white p-4 transition-colors hover:border-gold-500 hover:bg-gold-50"
                   >
-                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-gold-500" aria-hidden="true" />
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" aria-hidden="true" />
                     <div>
                       <div className="text-[15px] font-black text-ocean-800">{t(idea.name)}</div>
                       <div className="mt-0.5 text-[13px] font-medium leading-relaxed text-ocean-600">
@@ -590,7 +590,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         {/* ---------- Payment, shipping & policies ---------- */}
         <section className="bg-white py-12 md:py-16">
           <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-            <div className="rounded-3xl border border-sand-200 bg-white p-6 shadow-[0_18px_45px_-30px_rgba(13,18,48,0.35)] sm:p-8">
+            <div className="rounded-3xl border border-line-soft bg-white p-6 shadow-[0_18px_45px_-30px_rgba(13,18,48,0.35)] sm:p-8">
               <h2 className="font-display text-2xl font-black text-ocean-800">
                 {t('الدفع والتوصيل')}
               </h2>
@@ -602,7 +602,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 {SHIPPING.map((carrier) => (
                   <span
                     key={carrier}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700"
                   >
                     <Package className="h-4 w-4" aria-hidden="true" /> {carrier}
                   </span>
@@ -613,7 +613,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-sand-200 bg-sand-50 p-6 sm:p-8">
+            <div className="rounded-3xl border border-line-soft bg-sand-50 p-6 sm:p-8">
               <h2 className="font-display text-2xl font-black text-ocean-800">
                 {t('سياسة الاسترجاع والشحن')}
               </h2>
@@ -641,7 +641,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
         <section className="bg-sand-50 py-12 md:py-16">
           <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
             <StoreNewsletter locale={locale} />
-            <div className="rounded-3xl border border-sand-200 bg-white p-7 sm:p-8">
+            <div className="rounded-3xl border border-line-soft bg-white p-7 sm:p-8">
               <h2 className="font-display text-2xl font-black text-ocean-800">
                 {t('تواصلوا معنا')}
               </h2>

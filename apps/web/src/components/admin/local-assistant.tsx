@@ -260,7 +260,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
 
   if (!supported) {
     return (
-      <div className="rounded-2xl border border-gold-200 bg-gold-50 p-6 text-sm text-gold-700">
+      <div className="rounded-2xl border border-gold-400 bg-gold-50 p-6 text-sm text-gold-700">
         {t(
           'المساعد المحلي يحتاج WebGPU (Chrome أو Edge حديثًا). يمكنكم استخدام «خادم زربيان» من الموقع بدلًا عنه.',
           'The local assistant needs WebGPU (recent Chrome or Edge). Use the website assistant instead.'
@@ -270,8 +270,8 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-100 bg-white shadow-sm">
-      <div className="flex items-center gap-2 border-b border-emerald-50 p-4">
+    <div className="rounded-2xl border border-line-soft bg-white shadow-sm">
+      <div className="flex items-center gap-2 border-b border-line-soft p-4">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
           <Bot className="h-5 w-5" aria-hidden="true" />
         </span>
@@ -286,12 +286,12 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-emerald-50 px-4 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-soft px-4 py-2">
         <select
           value={responseLang}
           onChange={(e) => setResponseLang(e.target.value as 'ar' | 'en' | 'ms')}
           aria-label={t('لغة الرد', 'Reply language')}
-          className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-bold text-ocean-700"
+          className="rounded-lg border border-line bg-white px-2 py-1 text-xs font-bold text-ocean-700"
         >
           <option value="ar">العربية</option>
           <option value="en">English</option>
@@ -306,7 +306,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
               className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${
                 listening
                   ? 'border-red-300 bg-red-50 text-red-600'
-                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                  : 'border-line text-emerald-700 hover:bg-emerald-50'
               }`}
             >
               <Mic className="h-3 w-3" aria-hidden="true" />
@@ -327,7 +327,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
           type="button"
           onClick={() => setSpeakReplies((value) => !value)}
           aria-pressed={speakReplies}
-          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
+          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
         >
           {speakReplies ? (
             <Volume2 className="h-3 w-3" aria-hidden="true" />
@@ -368,7 +368,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
         )}
       </div>
 
-      <div className="border-t border-emerald-50 p-4">
+      <div className="border-t border-line-soft p-4">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {QUICK_PROMPTS[responseLang].map((prompt) => (
             <button
@@ -376,7 +376,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
               type="button"
               onClick={() => send(prompt)}
               disabled={busy}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
             >
               <Sparkles className="h-3 w-3" aria-hidden="true" /> {prompt}
             </button>
@@ -394,7 +394,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('اكتبوا مهمتكم…', 'Type your task…')}
             aria-label={t('اكتبوا مهمتكم…', 'Type your task…')}
-            className="flex-1 rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+            className="flex-1 rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
           />
           {speechSupported && (
             <button
@@ -405,7 +405,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
               className={`rounded-full border p-2.5 transition-colors ${
                 listening
                   ? 'border-red-300 bg-red-50 text-red-600'
-                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                  : 'border-line text-emerald-700 hover:bg-emerald-50'
               }`}
             >
               <Mic className="h-4 w-4" aria-hidden="true" />

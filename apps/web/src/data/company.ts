@@ -22,6 +22,9 @@ export const COMPANY = {
       nameAr: 'الغرامة للسياحة العلاجية'
     },
     ecommerce: { name: 'NorthStar eCommerce', nameAr: 'المتجر الإلكتروني' },
-    ventures: { name: 'NorthStar Ventures & Second Home', nameAr: 'الاستثمار والأعمال والسكن الثاني' }
+    ventures: {
+      name: 'NorthStar Ventures & Second Home',
+      nameAr: 'الاستثمار والأعمال والسكن الثاني'
+    }
   }
 } as const;

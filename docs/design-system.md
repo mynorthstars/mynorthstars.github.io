@@ -34,10 +34,69 @@ They carry the legacy palette unchanged:
 | `--color-emerald-*` | Sky blue from the logo's globe | `bg-emerald-600` `#146a8e` |
 | `--color-ocean-*` | Deep navy from the logo's plane | `bg-ocean-900` `#0d1230` |
 | `--color-gold-*` | Sunset orange from the island/sun | `bg-gold-400` `#f7941d` |
-| `--color-sand-*` | Warm neutral backgrounds | `bg-sand-50` `#fdfbf6` |
+| `--color-sand-*` | Warm neutral backgrounds (`50`–`400`) | `bg-sand-50` `#fdfbf6` |
+| `--color-line` / `--color-line-soft` | Visible UI boundaries: inputs & grids (3.5:1) / cards & dividers (2.8:1) | `border-line`, `border-line-soft` |
 | `--color-ink` | Body text | `text-ink` `#132420` |
 | `--font-display` / `--font-body` | Sora / Manrope via `next/font`, Cairo / Tajawal Arabic fallback | `font-display` |
 | `--shadow-soft` / `--shadow-gold` | Elevation | `shadow-soft` |
+
+### Colour system (2026-12-25 audit)
+
+- **60 / 30 / 10 balance** – warm sand + white are the canvas (~60%),
+  navy (`ocean-800`/`ocean-900`) is the only dark anchor family (~30%),
+  sunset orange (`gold-400`) is the single primary-CTA accent (~10%); sky blue
+  (`emerald-600/700`) is reserved for secondary actions, links and small
+  informational tints. Large dark sections (hero, destinations, why-us, quote
+  form, booking wizard, store bands, medical CTA) all use the navy family – no
+  more teal blocks competing with navy.
+- **Contrast** – `text-ocean-500` and darker is the minimum for meaningful
+  copy (9.7:1 on white), `text-ocean-500` replaced the old pale
+  `text-ocean-400` for body text, `emerald-500` was darkened to `#197ea8`
+  (4.9:1), and gold text on light surfaces uses `gold-600` (≥ 4.9:1).
+  On navy surfaces, low-opacity sand text is at least `/80`.
+- **Neutral structure** – card and divider borders use warm `sand-200`
+  instead of pale blue; sky-blue tints (`emerald-50/100/200`) are kept only
+  for accents, icons and active states so accents stay meaningful.
+- **No off-brand scales** – public pages use only the brand tokens
+  (emerald/gold/ocean/sand); legacy `teal-*`, `slate-*` and `amber-*` classes
+  were mapped onto the brand palette.
+- **Missing token fix** – `emerald-300`, `ocean-200/300`, `gold-200/700/800`
+  were referenced by existing classes but absent from `@theme`; they are now
+  defined so those utilities render.
+- **Borders & grids (2026-12-25 follow-up)** – pale borders were invisible
+  (1.1–1.4:1). Added two boundary tokens: `line` (#7c88ad, 3.5:1 on white) for
+  form fields and table grids, and `line-soft` (#9099bb, 2.8:1 + shadow) for
+  cards and dividers. All `border-emerald-100/200`, `border-sand-100/200`,
+  pale gold borders and blue focus outlines were remapped to these tokens;
+  focus borders use `emerald-600` and focus rings `emerald-500`. Placeholders
+  use `#5b6685` (5.7:1) globally. MM2H table headers now use a distinct
+  `sand-200` fill. Admin dark mode remaps the new tokens to dark borders.
+- **Interaction polish (2026-12-25)** – every suitable card/row/button has a
+  hover state (lift + border + shadow + background): package cards, booking
+  channels, MM2H tiers, medical packages/hospitals (image zoom), Heritage
+  products, Group business cards, Ventures services/process items, restaurant
+  info cards, FAQ summaries, table rows; form controls get a hover border and
+  buttons/summaries a pointer cursor. The booking wizard's Back/Next bar is
+  **sticky** at the bottom of the viewport while scrolling a long step.
+- **Verification** – axe-core colour-contrast audit: 0 violations across
+  home, ecommerce, heritage, ventures, medical, group, travel guide, privacy,
+  restaurant, English and product pages; boundary contrast checked against
+  WCAG 1.4.11 (≥ 3:1 for inputs and grids).
+
+### Admin mode & visual editor (`components/site-admin/`)
+
+- Public pages verify the admin session with `/api/admin/auth/me`; visitors
+  never see any controls. The floating admin bar offers an **Edit page**
+  toggle (`settings.manage`), contextual admin links (open in a new tab) and a
+  share sheet.
+- **Edit page** highlights text blocks and content photos in `<main>`; clicking
+  edits text or replaces a photo (R2 upload). Overrides are stored per
+  path + locale in D1 `content_overrides` and applied for every visitor.
+- **Product editor** (`Modify product`) edits names/descriptions (AR/EN/MS),
+  photos and variants inline on product pages; product cards get an admin-only
+  pencil. Admin links deep-link to `/admin/products/?edit=<id>`.
+- Border/hover tokens above apply to the editor UI too; admin dark mode remaps
+  `line` / `line-soft` to dark borders.
 
 Typography site-wide (public pages **and** admin): **Sora** for display/headings
 and **Manrope** for body/UI text, loaded with `next/font/google` in

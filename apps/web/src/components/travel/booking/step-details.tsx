@@ -24,7 +24,7 @@ export function StepDetails({ booking }: { booking: UseBooking }) {
             min={minDate}
             value={state.date}
             onChange={(event) => booking.set('date', event.target.value)}
-            className="w-full rounded-xl border border-emerald-100 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+            className="w-full rounded-xl border border-line-soft px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
           />
         </div>
         <div>
@@ -35,7 +35,7 @@ export function StepDetails({ booking }: { booking: UseBooking }) {
             id="wizGuests"
             value={state.guestsIndex}
             onChange={(event) => booking.set('guestsIndex', Number(event.target.value))}
-            className="w-full rounded-xl border border-emerald-100 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+            className="w-full rounded-xl border border-line-soft px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
           >
             {GUEST_OPTIONS.map((option, index) => (
               <option key={option} value={index}>
@@ -54,7 +54,7 @@ export function StepDetails({ booking }: { booking: UseBooking }) {
             placeholder={t('أخبرونا عن رغباتكم الخاصة...')}
             value={state.notes}
             onChange={(event) => booking.set('notes', event.target.value)}
-            className="w-full rounded-xl border border-emerald-100 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+            className="w-full rounded-xl border border-line-soft px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
           />
         </div>
       </div>

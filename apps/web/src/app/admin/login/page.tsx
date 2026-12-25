@@ -352,7 +352,7 @@ export default function AdminLogin() {
               {features.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
-                  className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-xs font-bold text-ocean-900 shadow-md"
+                  className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs font-bold text-ocean-900 shadow-md"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   {label}
@@ -618,7 +618,7 @@ function OtpBoxes({
           onChange={(e) => handleChange(index, e.target.value)}
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
-          className="h-12 w-11 rounded-xl border-2 border-emerald-300 bg-sand-50 text-center font-mono text-lg font-bold text-ocean-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+          className="h-12 w-11 rounded-xl border-2 border-line bg-sand-50 text-center font-mono text-lg font-bold text-ocean-900 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
         />
       ))}
     </div>

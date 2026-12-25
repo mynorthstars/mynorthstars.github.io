@@ -18,7 +18,7 @@ const DESTINATIONS = [
     title: 'لنكاوي',
     body: 'جزيرة الشواطئ الفيروزية والمنتجعات الفاخرة المطلة على البحر.',
     badge: 'مثالي لشهر العسل',
-    badgeClass: 'bg-ocean-500 text-white'
+    badgeClass: 'bg-white/90 text-ocean-800'
   },
   {
     image: '/travel/dest-penang.jpg',
@@ -26,7 +26,7 @@ const DESTINATIONS = [
     title: 'بينانج',
     body: 'جورج تاون التاريخية، فن الشوارع، وأشهر المأكولات المحلية الحلال.',
     badge: 'تراث وثقافة',
-    badgeClass: 'bg-white/90 text-emerald-700'
+    badgeClass: 'bg-white/90 text-ocean-800'
   },
   {
     image: '/travel/dest-borneo.jpg',
@@ -34,7 +34,7 @@ const DESTINATIONS = [
     title: 'بورنيو',
     body: 'غابات مطيرة عمرها ملايين السنين، وحياة برية نادرة كإنسان الغاب.',
     badge: 'مغامرة طبيعية',
-    badgeClass: 'bg-gold-400 text-ocean-900'
+    badgeClass: 'bg-white/90 text-ocean-800'
   }
 ];
 
@@ -42,7 +42,7 @@ export function DestinationsSection({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
 
   return (
-    <section id="destinations" className="scroll-mt-24 bg-emerald-800 py-20">
+    <section id="destinations" className="scroll-mt-24 bg-ocean-900 py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-xl">
@@ -53,7 +53,7 @@ export function DestinationsSection({ locale }: { locale: Locale }) {
               {t('اختاروا وجهتكم القادمة')}
             </h2>
           </div>
-          <p className="max-w-sm text-sm leading-relaxed text-emerald-100">
+          <p className="max-w-sm text-sm leading-relaxed text-sand-100/80">
             {t('من ناطحات السحاب إلى الجزر النائية، كل وجهة تحمل قصة مختلفة بانتظاركم.')}
           </p>
         </div>

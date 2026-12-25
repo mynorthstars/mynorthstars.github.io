@@ -369,7 +369,7 @@ export default function AdminAnalytics() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center rounded-xl border border-emerald-100 bg-white p-0.5"
+              className="flex items-center rounded-xl border border-line-soft bg-white p-0.5"
               role="group"
             >
               {[7, 28, 90].map((range) => (
@@ -391,7 +391,7 @@ export default function AdminAnalytics() {
             <button
               type="button"
               onClick={() => load(days)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-sand-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-sand-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -422,14 +422,14 @@ export default function AdminAnalytics() {
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-28 animate-pulse rounded-2xl border border-emerald-100 bg-white"
+                className="h-28 animate-pulse rounded-2xl border border-line-soft bg-white"
               />
             ))}
           </div>
         ) : data && totals ? (
           <>
             {!hasTraffic && (
-              <div className="mb-6 rounded-xl border border-gold-200 bg-gold-50 p-4 text-sm font-bold text-gold-700">
+              <div className="mb-6 rounded-xl border border-gold-400 bg-gold-50 p-4 text-sm font-bold text-gold-700">
                 {t('noData')}
               </div>
             )}
@@ -474,7 +474,7 @@ export default function AdminAnalytics() {
 
             {/* Traffic chart + realtime */}
             <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-3">
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm xl:col-span-2">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm xl:col-span-2">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-base font-black text-ocean-900">
                     {t('traffic')}
@@ -525,7 +525,7 @@ export default function AdminAnalytics() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="font-display text-base font-black text-ocean-900">
                     {t('realtime')}
@@ -560,7 +560,7 @@ export default function AdminAnalytics() {
 
             {/* Funnel + sources */}
             <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
                 <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                   {t('funnel')}
                 </h3>
@@ -590,8 +590,8 @@ export default function AdminAnalytics() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                <h3 className="border-b border-emerald-50 px-5 py-4 font-display text-base font-black text-ocean-900">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                <h3 className="border-b border-line-soft px-5 py-4 font-display text-base font-black text-ocean-900">
                   {t('sources')}
                 </h3>
                 {data.sources.length === 0 ? (
@@ -607,7 +607,7 @@ export default function AdminAnalytics() {
                           <th className="px-5 py-2.5 text-end">{t('revenueCol')}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-emerald-50">
+                      <tbody className="divide-y divide-line-soft">
                         {data.sources.map((s) => (
                           <tr key={`${s.source}|${s.medium}`}>
                             <td className="px-5 py-2.5 font-bold text-ocean-800" dir="ltr">
@@ -635,8 +635,8 @@ export default function AdminAnalytics() {
 
             {/* Top pages + referrers */}
             <div className="mb-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                <h3 className="border-b border-emerald-50 px-5 py-4 font-display text-base font-black text-ocean-900">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                <h3 className="border-b border-line-soft px-5 py-4 font-display text-base font-black text-ocean-900">
                   {t('topPages')}
                 </h3>
                 {data.topPages.length === 0 ? (
@@ -651,7 +651,7 @@ export default function AdminAnalytics() {
                           <th className="px-5 py-2.5 text-end">{t('sessions')}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-emerald-50">
+                      <tbody className="divide-y divide-line-soft">
                         {data.topPages.slice(0, 10).map((p) => (
                           <tr key={p.path}>
                             <td
@@ -674,14 +674,14 @@ export default function AdminAnalytics() {
                 )}
               </section>
 
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                <h3 className="border-b border-emerald-50 px-5 py-4 font-display text-base font-black text-ocean-900">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                <h3 className="border-b border-line-soft px-5 py-4 font-display text-base font-black text-ocean-900">
                   {t('referrers')}
                 </h3>
                 {data.referrers.length === 0 ? (
                   <p className="p-6 text-center text-sm text-ocean-400">—</p>
                 ) : (
-                  <ul className="divide-y divide-emerald-50">
+                  <ul className="divide-y divide-line-soft">
                     {data.referrers.slice(0, 8).map((r) => {
                       const max = data.referrers[0]?.sessions || 1;
                       return (
@@ -712,7 +712,7 @@ export default function AdminAnalytics() {
 
             {/* Devices, countries, hourly */}
             <div className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
                 <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                   {t('devices')}
                 </h3>
@@ -758,7 +758,7 @@ export default function AdminAnalytics() {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
                 <h3 className="mb-4 flex items-center gap-2 font-display text-base font-black text-ocean-900">
                   <Globe className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   {t('countries')}
@@ -785,7 +785,7 @@ export default function AdminAnalytics() {
                 )}
               </section>
 
-              <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
                 <h3 className="mb-4 font-display text-base font-black text-ocean-900">
                   {t('hourly')}
                 </h3>
@@ -816,8 +816,8 @@ export default function AdminAnalytics() {
 
             {/* Products + events */}
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                <h3 className="border-b border-emerald-50 px-5 py-4 font-display text-base font-black text-ocean-900">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                <h3 className="border-b border-line-soft px-5 py-4 font-display text-base font-black text-ocean-900">
                   {t('products')}
                 </h3>
                 {data.products.length === 0 ? (
@@ -834,7 +834,7 @@ export default function AdminAnalytics() {
                           <th className="px-5 py-2.5 text-end">{t('revenueCol')}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-emerald-50">
+                      <tbody className="divide-y divide-line-soft">
                         {data.products.slice(0, 10).map((p) => (
                           <tr key={p.item_id}>
                             <td className="max-w-[220px] px-5 py-2.5">
@@ -865,8 +865,8 @@ export default function AdminAnalytics() {
                 )}
               </section>
 
-              <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-                <h3 className="flex items-center gap-2 border-b border-emerald-50 px-5 py-4 font-display text-base font-black text-ocean-900">
+              <section className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm">
+                <h3 className="flex items-center gap-2 border-b border-line-soft px-5 py-4 font-display text-base font-black text-ocean-900">
                   <MousePointerClick className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   {t('events')}
                 </h3>
@@ -882,7 +882,7 @@ export default function AdminAnalytics() {
                           <th className="px-5 py-2.5 text-end">{t('sessions')}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-emerald-50">
+                      <tbody className="divide-y divide-line-soft">
                         {data.events.map((ev) => (
                           <tr key={ev.event}>
                             <td className="px-5 py-2 text-start font-bold text-ocean-800" dir="ltr">
@@ -928,7 +928,7 @@ function Kpi({
     ocean: 'bg-ocean-50 text-ocean-600'
   } as const;
   return (
-    <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-line-soft bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-[11px] font-bold text-ocean-400">{label}</p>
         <span

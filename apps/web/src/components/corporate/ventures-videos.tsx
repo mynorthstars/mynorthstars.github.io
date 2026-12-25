@@ -36,7 +36,7 @@ export function VenturesVideos({ locale }: { locale: Locale }) {
   if (videos.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+    <section className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
       <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">{t('فيديوهاتنا')}</h2>
       <div className="grid gap-6 sm:grid-cols-2">
         {videos.map((url) => (

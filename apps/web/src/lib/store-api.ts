@@ -39,7 +39,7 @@ export interface StoreApiProduct {
   category: string;
   status: string;
   sortOrder: number;
-  images: Array<{ url: string; altAr: string; altEn: string }>;
+  images: Array<{ id?: string; url: string; altAr: string; altEn: string }>;
   ratingAverage: number | null;
   ratingCount: number;
   reviews: Array<{ rating: number; title: string; body: string; at: string }>;
@@ -143,11 +143,29 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 
 /** One live product by slug, or null (unknown slug or API unreachable). */
-export async function fetchStoreProduct(slug: string): Promise<StoreApiProduct | null> {
-  const data = await getJson<{ products: StoreApiProduct[] }>(
-    '/api/products/' + encodeURIComponent(slug)
-  );
-  return data && Array.isArray(data.products) && data.products[0] ? data.products[0] : null;
+export async function fetchStoreProduct(
+  slug: string,
+  options: { fresh?: boolean } = {}
+): Promise<StoreApiProduct | null> {
+  if (!options.fresh) {
+    const data = await getJson<{ products: StoreApiProduct[] }>(
+      '/api/products/' + encodeURIComponent(slug)
+    );
+    return data && Array.isArray(data.products) && data.products[0] ? data.products[0] : null;
+  }
+  // After an inline admin edit: bypass the HTTP cache so the page shows the
+  // just-saved values immediately.
+  try {
+    const res = await fetch(
+      STORE_API + '/api/products/' + encodeURIComponent(slug) + '?t=' + Date.now(),
+      { cache: 'no-store' }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { products?: StoreApiProduct[] };
+    return data && Array.isArray(data.products) && data.products[0] ? data.products[0] : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Live catalogue with the storefront query, or null when the API is unreachable. */

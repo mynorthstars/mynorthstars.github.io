@@ -552,13 +552,13 @@ export default function AdminUsers() {
           )}
 
           {message && (
-            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-line text-emerald-700 text-sm font-bold">
               {message}
             </div>
           )}
 
           {canSecurity && (
-            <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+            <div className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6">
               <h3 className="font-display font-bold text-lg text-ocean-700 mb-1">
                 {t('allowlistTitle')}
               </h3>
@@ -572,7 +572,7 @@ export default function AdminUsers() {
                 rows={2}
                 dir="ltr"
                 placeholder="203.0.113.0/24, 198.51.100.7"
-                className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
               />
               <div className="mt-3 flex items-center gap-3">
                 <button
@@ -590,7 +590,7 @@ export default function AdminUsers() {
           )}
 
           {creating && (
-            <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+            <div className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6">
               <h3 className="font-display font-bold text-lg text-ocean-700 mb-4">
                 {t('createUser')}
               </h3>
@@ -609,7 +609,7 @@ export default function AdminUsers() {
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="admin@northstars.my"
                     dir="ltr"
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -619,7 +619,7 @@ export default function AdminUsers() {
                   <input
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -631,7 +631,7 @@ export default function AdminUsers() {
                     value={newAlias}
                     onChange={(e) => setNewAlias(e.target.value)}
                     dir="ltr"
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -641,7 +641,7 @@ export default function AdminUsers() {
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   >
                     <option value="staff">{t('staff')}</option>
                     <option value="admin">{t('admin')}</option>
@@ -656,7 +656,7 @@ export default function AdminUsers() {
                     <select
                       value={newBusiness}
                       onChange={(e) => setNewBusiness(e.target.value)}
-                      className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                      className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                     >
                       {UNIT_KEYS.map((key) => (
                         <option key={key} value={key}>
@@ -676,7 +676,7 @@ export default function AdminUsers() {
                 <button
                   type="button"
                   onClick={() => setCreating(false)}
-                  className="rounded-full border border-emerald-200 text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
+                  className="rounded-full border border-line text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
                 >
                   {t('cancel')}
                 </button>
@@ -689,7 +689,7 @@ export default function AdminUsers() {
               const target = users.find((u) => u.id === permUserId);
               if (!target) return null;
               return (
-                <div className="mb-6 bg-white rounded-2xl shadow-sm border border-gold-200 p-6">
+                <div className="mb-6 bg-white rounded-2xl shadow-sm border border-gold-400 p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-display font-bold text-lg text-ocean-700">
@@ -700,7 +700,7 @@ export default function AdminUsers() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => setPermDraft({})}
-                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                        className="rounded-full border border-line px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                       >
                         {t('resetDefaults')}
                       </button>
@@ -713,7 +713,7 @@ export default function AdminUsers() {
                       </button>
                       <button
                         onClick={() => setPermUserId(null)}
-                        className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
+                        className="rounded-full border border-line px-4 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
                       >
                         {t('cancel')}
                       </button>
@@ -733,8 +733,8 @@ export default function AdminUsers() {
                                 key={permission}
                                 className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
                                   overridden
-                                    ? 'border-gold-300 bg-gold-50/40 text-ocean-800'
-                                    : 'border-emerald-100 text-ocean-600 hover:bg-sand-50'
+                                    ? 'border-gold-500 bg-gold-50/40 text-ocean-800'
+                                    : 'border-line-soft text-ocean-600 hover:bg-sand-50'
                                 }`}
                               >
                                 <input
@@ -760,7 +760,7 @@ export default function AdminUsers() {
               );
             })()}
 
-          <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-sand-100 text-ocean-600">
@@ -785,7 +785,7 @@ export default function AdminUsers() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-50">
+                <tbody className="divide-y divide-line-soft">
                   {loading ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">
@@ -820,7 +820,7 @@ export default function AdminUsers() {
                                 <img
                                   src={u.profile_photo_url}
                                   alt=""
-                                  className="h-7 w-7 rounded-full border border-emerald-100 object-cover"
+                                  className="h-7 w-7 rounded-full border border-line-soft object-cover"
                                 />
                               )}
                               <span>
@@ -848,7 +848,7 @@ export default function AdminUsers() {
                                 value={u.role}
                                 disabled={busyId === u.id}
                                 onChange={(e) => changeRole(u, e.target.value)}
-                                className="rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-xs font-bold text-ocean-700"
+                                className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs font-bold text-ocean-700"
                               >
                                 <option value="staff">{t('staff')}</option>
                                 <option value="admin">{t('admin')}</option>
@@ -875,21 +875,21 @@ export default function AdminUsers() {
                                   value={editName}
                                   onChange={(e) => setEditName(e.target.value)}
                                   placeholder={t('name')}
-                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                                 />
                                 <input
                                   value={editAlias}
                                   onChange={(e) => setEditAlias(e.target.value)}
                                   placeholder={t('alias')}
                                   dir="ltr"
-                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                                 />
                                 {isSupreme && (
                                   <select
                                     value={editBusiness}
                                     onChange={(e) => setEditBusiness(e.target.value)}
                                     aria-label={t('business')}
-                                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                    className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                                   >
                                     {UNIT_KEYS.map((key) => (
                                       <option key={key} value={key}>
@@ -903,7 +903,7 @@ export default function AdminUsers() {
                                   onChange={(e) => setEditPhoto(e.target.value)}
                                   placeholder={t('photo')}
                                   dir="ltr"
-                                  className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                                 />
                                 <div className="flex gap-2">
                                   <button
@@ -915,7 +915,7 @@ export default function AdminUsers() {
                                   </button>
                                   <button
                                     onClick={() => setEditingId(null)}
-                                    className="flex-1 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
+                                    className="flex-1 rounded-lg border border-line px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50"
                                   >
                                     {t('cancel')}
                                   </button>
@@ -929,8 +929,8 @@ export default function AdminUsers() {
                                     disabled={busyId === u.id}
                                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-50 ${
                                       u.is_active
-                                        ? 'border-gold-200 text-gold-700 hover:bg-gold-50'
-                                        : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                        ? 'border-gold-400 text-gold-700 hover:bg-gold-50'
+                                        : 'border-line text-emerald-700 hover:bg-emerald-50'
                                     }`}
                                   >
                                     <Power className="h-3.5 w-3.5" aria-hidden="true" />
@@ -951,7 +951,7 @@ export default function AdminUsers() {
                                   <button
                                     onClick={() => resendOtp(u)}
                                     disabled={busyId === u.id}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors disabled:opacity-50"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors disabled:opacity-50"
                                   >
                                     <Send className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                                     {t('resendOtp')}
@@ -975,7 +975,7 @@ export default function AdminUsers() {
                                 {!leader && canEditPermissions && u.id !== currentUser?.id && (
                                   <button
                                     onClick={() => openPermissions(u)}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-gold-200 px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-gold-400 px-3 py-1.5 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
                                   >
                                     <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                                     {t('permissions')}
@@ -983,7 +983,7 @@ export default function AdminUsers() {
                                 )}
                                 <button
                                   onClick={() => startEditUser(u)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                                 >
                                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> {t('edit')}
                                 </button>

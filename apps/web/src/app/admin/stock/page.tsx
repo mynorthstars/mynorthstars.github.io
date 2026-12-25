@@ -433,18 +433,18 @@ export default function AdminStock() {
             )}
             <button
               onClick={loadAll}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('refresh')}
             </button>
             <button
               onClick={handleExport}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <Download className="h-4 w-4" aria-hidden="true" /> {t('export')}
             </button>
             {canWrite && (
-              <label className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-ocean-600">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ocean-600">
                 <input
                   type="checkbox"
                   checked={alertsEnabled === true}
@@ -467,7 +467,7 @@ export default function AdminStock() {
         {creating && canWrite && (
           <form
             onSubmit={submitCreate}
-            className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
+            className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
           >
             <div>
               <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
@@ -477,7 +477,7 @@ export default function AdminStock() {
                 onChange={(e) => setNewId(e.target.value)}
                 placeholder="soya-250"
                 dir="ltr"
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -486,7 +486,7 @@ export default function AdminStock() {
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -494,7 +494,7 @@ export default function AdminStock() {
               <select
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as 'package' | 'service' | 'product')}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
               >
                 <option value="package">{t('package')}</option>
                 <option value="service">{t('service')}</option>
@@ -509,7 +509,7 @@ export default function AdminStock() {
                 type="number"
                 value={newQty}
                 onChange={(e) => setNewQty(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                 dir="ltr"
               />
             </div>
@@ -521,7 +521,7 @@ export default function AdminStock() {
                 type="number"
                 value={newThreshold}
                 onChange={(e) => setNewThreshold(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                 dir="ltr"
               />
             </div>
@@ -534,7 +534,7 @@ export default function AdminStock() {
                 step="0.01"
                 value={newCost}
                 onChange={(e) => setNewCost(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                 dir="ltr"
               />
             </div>
@@ -545,7 +545,7 @@ export default function AdminStock() {
               <input
                 value={newSupplier}
                 onChange={(e) => setNewSupplier(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
               />
             </div>
             <div className="flex gap-2">
@@ -559,7 +559,7 @@ export default function AdminStock() {
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="flex-1 rounded-full border border-emerald-200 text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
+                className="flex-1 rounded-full border border-line text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
               >
                 {t('cancel')}
               </button>
@@ -567,7 +567,7 @@ export default function AdminStock() {
           </form>
         )}
 
-        <div className="mb-6 rounded-2xl border border-gold-200 bg-gold-50 p-4">
+        <div className="mb-6 rounded-2xl border border-gold-400 bg-gold-50 p-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-gold-700">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             {t('lowStockAlertTitle')} ({lowStockItems.length})
@@ -579,7 +579,7 @@ export default function AdminStock() {
               {lowStockItems.map((item) => (
                 <span
                   key={item.id}
-                  className="rounded-full border border-gold-200 bg-white px-3 py-1 text-xs font-bold text-gold-700"
+                  className="rounded-full border border-gold-400 bg-white px-3 py-1 text-xs font-bold text-gold-700"
                 >
                   {item.name} ·{' '}
                   <span dir="ltr">
@@ -591,7 +591,7 @@ export default function AdminStock() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-sand-100 text-ocean-600">
@@ -619,7 +619,7 @@ export default function AdminStock() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-50">
+              <tbody className="divide-y divide-line-soft">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-ocean-400">
@@ -677,7 +677,7 @@ export default function AdminStock() {
                                     e.target.value as 'sale' | 'restock' | 'adjustment' | 'refund'
                                   )
                                 }
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm bg-white"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm bg-white"
                               >
                                 <option value="adjustment">{t('adjustment')}</option>
                                 <option value="restock">{t('restock')}</option>
@@ -689,7 +689,7 @@ export default function AdminStock() {
                                 value={adjustQty}
                                 onChange={(e) => setAdjustQty(e.target.value)}
                                 placeholder={t('changeQty')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                                 dir="ltr"
                               />
                               <input
@@ -697,7 +697,7 @@ export default function AdminStock() {
                                 value={adjustReason}
                                 onChange={(e) => setAdjustReason(e.target.value)}
                                 placeholder={t('reason')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                               />
                               <div className="flex gap-2">
                                 <button
@@ -709,7 +709,7 @@ export default function AdminStock() {
                                 </button>
                                 <button
                                   onClick={() => setAdjusting(null)}
-                                  className="flex-1 border border-emerald-200 text-emerald-600 font-bold text-sm py-2 rounded-lg hover:bg-emerald-50 transition-colors"
+                                  className="flex-1 border border-line text-emerald-600 font-bold text-sm py-2 rounded-lg hover:bg-emerald-50 transition-colors"
                                 >
                                   {t('cancel')}
                                 </button>
@@ -721,14 +721,14 @@ export default function AdminStock() {
                                 value={editName}
                                 onChange={(e) => setEditName(e.target.value)}
                                 placeholder={t('name')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                               />
                               <input
                                 type="number"
                                 value={editThreshold}
                                 onChange={(e) => setEditThreshold(e.target.value)}
                                 placeholder={t('threshold')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                                 dir="ltr"
                               />
                               <input
@@ -737,14 +737,14 @@ export default function AdminStock() {
                                 value={editCost}
                                 onChange={(e) => setEditCost(e.target.value)}
                                 placeholder={t('unitCost')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                                 dir="ltr"
                               />
                               <input
                                 value={editSupplier}
                                 onChange={(e) => setEditSupplier(e.target.value)}
                                 placeholder={t('supplier')}
-                                className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-line px-3 py-2 text-sm"
                               />
                               <div className="flex gap-2">
                                 <button
@@ -756,7 +756,7 @@ export default function AdminStock() {
                                 </button>
                                 <button
                                   onClick={() => setEditing(null)}
-                                  className="flex-1 border border-emerald-200 text-emerald-600 font-bold text-sm py-2 rounded-lg hover:bg-emerald-50 transition-colors"
+                                  className="flex-1 border border-line text-emerald-600 font-bold text-sm py-2 rounded-lg hover:bg-emerald-50 transition-colors"
                                 >
                                   {t('cancel')}
                                 </button>
@@ -767,7 +767,7 @@ export default function AdminStock() {
                               {canAdjust && (
                                 <button
                                   onClick={() => startAdjust(item.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
                                 >
                                   <Edit className="h-3.5 w-3.5" aria-hidden="true" /> {t('adjust')}
                                 </button>
@@ -775,7 +775,7 @@ export default function AdminStock() {
                               {canWrite && (
                                 <button
                                   onClick={() => startEdit(item)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                                 >
                                   {t('edit')}
                                 </button>
@@ -802,8 +802,8 @@ export default function AdminStock() {
         </div>
 
         {canWrite && (
-          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-            <div className="p-6 border-b border-emerald-50 flex items-center gap-2">
+          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
+            <div className="p-6 border-b border-line-soft flex items-center gap-2">
               <History className="h-5 w-5 text-emerald-600" aria-hidden="true" />
               <h3 className="font-display font-bold text-lg text-ocean-700">{t('history')}</h3>
             </div>
@@ -831,7 +831,7 @@ export default function AdminStock() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-50">
+                <tbody className="divide-y divide-line-soft">
                   {history.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-8 text-center text-ocean-400">

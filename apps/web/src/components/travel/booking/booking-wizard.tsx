@@ -60,7 +60,7 @@ export function BookingWizard() {
         </div>
 
         <div className="mb-10 text-center">
-          <p className="mb-3 text-xs font-bold text-sand-100/60">
+          <p className="mb-3 text-xs font-bold text-sand-100/80">
             {t('وسائل دفع مرنة وآمنة عبر Stripe')}
           </p>
           <ul className="flex list-none flex-wrap items-center justify-center gap-3 text-xs font-bold text-sand-100/80">
@@ -72,10 +72,7 @@ export function BookingWizard() {
           </ul>
         </div>
 
-        <div
-          data-ready={booking.ready}
-          className="overflow-hidden rounded-2xl bg-white text-start shadow-soft"
-        >
+        <div data-ready={booking.ready} className="rounded-2xl bg-white text-start shadow-soft">
           {success ? (
             <SuccessPanel booking={booking} />
           ) : !booking.ready ? (
@@ -109,12 +106,13 @@ export function BookingWizard() {
                   </p>
                 ) : null}
 
-                <div className="mt-8 flex items-center justify-between gap-3">
+                {/* Sticky action bar: Next/Back stay visible while scrolling a long step. */}
+                <div className="sticky bottom-0 z-20 -mx-5 mt-8 flex items-center justify-between gap-3 border-t border-line-soft bg-white/95 px-5 py-4 backdrop-blur md:-mx-8 md:px-8">
                   {state.step > 1 ? (
                     <button
                       type="button"
                       onClick={booking.back}
-                      className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-6 py-3 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                      className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 font-display text-sm font-bold text-emerald-700 transition-all hover:-translate-y-0.5 hover:bg-emerald-50 active:translate-y-0"
                     >
                       {t('السابق')}
                     </button>
@@ -125,7 +123,7 @@ export function BookingWizard() {
                     <button
                       type="button"
                       onClick={booking.next}
-                      className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-8 py-3 font-display text-sm font-bold text-ocean-900 transition-colors hover:bg-gold-500"
+                      className="inline-flex items-center gap-2 rounded-full bg-gold-400 px-8 py-3 font-display text-sm font-bold text-ocean-900 shadow-gold transition-all hover:-translate-y-0.5 hover:bg-gold-500 active:translate-y-0"
                     >
                       {t('التالي')}
                     </button>
@@ -133,7 +131,7 @@ export function BookingWizard() {
                     <button
                       type="submit"
                       disabled={booking.submitting}
-                      className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-8 py-3 font-display text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-8 py-3 font-display text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-emerald-700 active:translate-y-0 disabled:opacity-60"
                     >
                       {t(submitLabel)}
                     </button>
@@ -152,18 +150,18 @@ export function BookingWizard() {
                 href={href}
                 target={href.startsWith('http') ? '_blank' : undefined}
                 rel={href.startsWith('http') ? 'noopener' : undefined}
-                className="block rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:bg-white/10"
+                className="block rounded-2xl border border-white/10 bg-white/5 p-6 transition-all duration-200 hover:-translate-y-1 hover:border-gold-400/40 hover:bg-white/10"
               >
                 <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gold-400/15 text-gold-300">
                   <Icon className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <span className="mb-1 block font-display font-bold text-white">{t(label)}</span>
-                <span className="block text-sm text-sand-100/60">{t(detail)}</span>
+                <span className="block text-sm text-sand-100/80">{t(detail)}</span>
               </a>
             </li>
           ))}
         </ul>
-        <p className="mt-6 text-center text-sm text-sand-100/60">
+        <p className="mt-6 text-center text-sm text-sand-100/80">
           {t('نرد عادة خلال دقائق على واتساب والهاتف.')}
         </p>
       </div>

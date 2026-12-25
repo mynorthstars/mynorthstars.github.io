@@ -104,7 +104,7 @@ export function MarketingTags({ locale }: { locale: Locale }) {
   return (
     <aside
       aria-label={t('ملفات تعريف الارتباط')}
-      className="fixed inset-x-0 bottom-0 z-[70] border-t border-emerald-100 bg-white/95 p-4 shadow-lg backdrop-blur print:hidden"
+      className="fixed inset-x-0 bottom-0 z-[70] border-t border-line-soft bg-white/95 p-4 shadow-lg backdrop-blur print:hidden"
     >
       <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ocean-600">
@@ -120,7 +120,7 @@ export function MarketingTags({ locale }: { locale: Locale }) {
           <button
             type="button"
             onClick={() => storeConsent('denied')}
-            className="rounded-full border border-emerald-200 px-4 py-1.5 text-xs font-bold text-ocean-600 transition-colors hover:bg-emerald-50"
+            className="rounded-full border border-line px-4 py-1.5 text-xs font-bold text-ocean-600 transition-colors hover:bg-emerald-50"
           >
             {t('رفض')}
           </button>

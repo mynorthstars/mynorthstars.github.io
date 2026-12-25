@@ -44,7 +44,7 @@ export function ServicesSection({ locale }: { locale: Locale }) {
           <div
             key={title}
             data-testid="value-card"
-            className="rounded-2xl border border-emerald-50 bg-white p-7 shadow-sm transition-transform duration-300 hover:-translate-y-1.5"
+            className="rounded-2xl border border-line-soft bg-white p-7 shadow-sm transition-transform duration-300 hover:-translate-y-1.5"
           >
             <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-50">
               <Icon className="h-7 w-7 text-emerald-600" aria-hidden="true" />

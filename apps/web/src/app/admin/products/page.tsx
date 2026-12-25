@@ -47,6 +47,9 @@ const TR = {
     nameAr: 'الاسم (عربي)',
     nameEn: 'الاسم (إنجليزي)',
     nameMs: 'الاسم (ماليزي)',
+    descAr: 'الوصف (عربي)',
+    descEn: 'الوصف (إنجليزي)',
+    descMs: 'الوصف (ماليزي)',
     tags: 'الوسوم (مفصولة بفاصلة)',
     freeShipping: 'شحن مجاني',
     storefront: 'المتجر الفرعي',
@@ -142,6 +145,9 @@ const TR = {
     nameAr: 'Name (Arabic)',
     nameEn: 'Name (English)',
     nameMs: 'Name (Malay)',
+    descAr: 'Description (Arabic)',
+    descEn: 'Description (English)',
+    descMs: 'Description (Malay)',
     tags: 'Tags (comma separated)',
     freeShipping: 'Free shipping',
     storefront: 'Sub-store',
@@ -336,6 +342,9 @@ export default function AdminProducts() {
   const [editNameAr, setEditNameAr] = useState('');
   const [editNameEn, setEditNameEn] = useState('');
   const [editNameMs, setEditNameMs] = useState('');
+  const [editDescAr, setEditDescAr] = useState('');
+  const [editDescEn, setEditDescEn] = useState('');
+  const [editDescMs, setEditDescMs] = useState('');
   const [editTags, setEditTags] = useState('');
   const [editFreeShipping, setEditFreeShipping] = useState(false);
   const [editStorefront, setEditStorefront] = useState('northstar');
@@ -367,6 +376,7 @@ export default function AdminProducts() {
   const [importCsv, setImportCsv] = useState('');
   const [importBusy, setImportBusy] = useState(false);
   const [importResult, setImportResult] = useState('');
+  const [deepLinkDone, setDeepLinkDone] = useState(false);
 
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const canCreate = can(user, 'products.create');
@@ -462,6 +472,9 @@ export default function AdminProducts() {
     setEditNameAr(p.nameAr);
     setEditNameEn(p.nameEn);
     setEditNameMs(p.nameMs || '');
+    setEditDescAr(p.descriptionAr || '');
+    setEditDescEn(p.descriptionEn || '');
+    setEditDescMs(p.descriptionMs || '');
     setEditTags((p.tags || []).join(', '));
     setEditFreeShipping(Boolean(p.freeShipping));
     setEditStorefront(p.storefront || 'northstar');
@@ -470,6 +483,31 @@ export default function AdminProducts() {
     setEditCategory(p.category || '');
     setEditStatus(p.status);
   };
+
+  // Deep link from the public site's admin mode: /admin/products/?edit=<id|slug>
+  // opens that product's editor and scrolls it into view.
+  useEffect(() => {
+    if (deepLinkDone || loading) return;
+    if (!products.length) {
+      setDeepLinkDone(true);
+      return;
+    }
+    const wanted = new URLSearchParams(window.location.search).get('edit');
+    if (!wanted) {
+      setDeepLinkDone(true);
+      return;
+    }
+    const match = products.find((p) => p.id === wanted || p.slug === wanted);
+    setDeepLinkDone(true);
+    if (!match) return;
+    startEdit(match);
+    setTimeout(() => {
+      const node = document.getElementById('admin-product-' + match.id);
+      if (node && typeof node.scrollIntoView === 'function') {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  }, [deepLinkDone, loading, products]);
 
   const submitEdit = async (productId: string) => {
     if (saving) return;
@@ -483,6 +521,9 @@ export default function AdminProducts() {
           nameAr: editNameAr,
           nameEn: editNameEn,
           nameMs: editNameMs,
+          descriptionAr: editDescAr,
+          descriptionEn: editDescEn,
+          descriptionMs: editDescMs,
           tags: editTags,
           freeShipping: editFreeShipping,
           storefront: editStorefront,
@@ -822,7 +863,7 @@ export default function AdminProducts() {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm"
+        className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"
       >
         <option value="">{t('noStockItem')}</option>
         {stockItems.map((s) => (
@@ -837,7 +878,7 @@ export default function AdminProducts() {
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('stockItem')}
         dir="ltr"
-        className="w-full rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+        className="w-full rounded-lg border border-line px-3 py-2 text-sm"
       />
     );
 
@@ -866,7 +907,7 @@ export default function AdminProducts() {
             )}
             <button
               onClick={loadAll}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> {t('refresh')}
             </button>
@@ -874,13 +915,13 @@ export default function AdminProducts() {
               <>
                 <button
                   onClick={exportCsv}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" /> {t('exportCsv')}
                 </button>
                 <button
                   onClick={() => setImportOpen(!importOpen)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-ocean-100 bg-white px-4 py-2.5 text-sm font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl border border-line-soft bg-white px-4 py-2.5 text-sm font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" /> {t('importCsv')}
                 </button>
@@ -898,7 +939,7 @@ export default function AdminProducts() {
           </div>
         )}
         {flash && !error && (
-          <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+          <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-line text-emerald-700 text-sm font-bold">
             {flash}
           </div>
         )}
@@ -906,7 +947,7 @@ export default function AdminProducts() {
         {creating && canCreate && (
           <form
             onSubmit={submitCreate}
-            className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end"
+            className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end"
           >
             <div>
               <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
@@ -916,7 +957,7 @@ export default function AdminProducts() {
                 onChange={(e) => setNewId(e.target.value)}
                 placeholder="soya"
                 dir="ltr"
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -927,7 +968,7 @@ export default function AdminProducts() {
                 onChange={(e) => setNewSlug(e.target.value)}
                 placeholder="soya-milk"
                 dir="ltr"
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -936,7 +977,7 @@ export default function AdminProducts() {
                 required
                 value={newNameAr}
                 onChange={(e) => setNewNameAr(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -945,7 +986,7 @@ export default function AdminProducts() {
                 required
                 value={newNameEn}
                 onChange={(e) => setNewNameEn(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div>
@@ -955,7 +996,7 @@ export default function AdminProducts() {
               <input
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
-                className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
             </div>
             <div className="flex gap-2">
@@ -969,7 +1010,7 @@ export default function AdminProducts() {
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="flex-1 rounded-full border border-emerald-200 text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
+                className="flex-1 rounded-full border border-line text-emerald-600 font-bold text-sm py-2.5 hover:bg-emerald-50 transition-colors"
               >
                 {t('cancel')}
               </button>
@@ -978,7 +1019,7 @@ export default function AdminProducts() {
         )}
 
         {importOpen && canUpdate && (
-          <div className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+          <div className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6">
             <p className="mb-3 text-xs text-ocean-500">{t('importHint')}</p>
             <input
               type="file"
@@ -995,7 +1036,7 @@ export default function AdminProducts() {
               rows={6}
               dir="ltr"
               placeholder="variant_id,price_myr,status,stock_quantity"
-              className="w-full rounded-xl border border-emerald-200 px-3 py-2 font-mono text-xs focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-line px-3 py-2 font-mono text-xs focus:border-emerald-600 focus:outline-none"
             />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
@@ -1013,11 +1054,11 @@ export default function AdminProducts() {
         )}
 
         {loading ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-10 text-center text-ocean-400">
+          <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-10 text-center text-ocean-400">
             {t('loading')}
           </div>
         ) : products.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-10 text-center text-ocean-400">
+          <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-10 text-center text-ocean-400">
             {t('noProducts')}
           </div>
         ) : (
@@ -1025,9 +1066,10 @@ export default function AdminProducts() {
             {products.map((p) => (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden"
+                id={'admin-product-' + p.id}
+                className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden"
               >
-                <div className="p-6 border-b border-emerald-50 flex flex-wrap items-center justify-between gap-3">
+                <div className="p-6 border-b border-line-soft flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50">
                       <Package className="h-5 w-5 text-emerald-600" aria-hidden="true" />
@@ -1051,7 +1093,7 @@ export default function AdminProducts() {
                     {canUpdate && (
                       <button
                         onClick={() => startEdit(p)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                       >
                         <Edit className="h-3.5 w-3.5" aria-hidden="true" /> {t('edit')}
                       </button>
@@ -1059,7 +1101,7 @@ export default function AdminProducts() {
                     {canUpdate && (
                       <button
                         onClick={() => startVariant(p.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition-colors"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {t('addVariant')}
                       </button>
@@ -1075,7 +1117,7 @@ export default function AdminProducts() {
                     <button
                       onClick={() => setShareFor(shareFor === p.id ? null : p.id)}
                       aria-pressed={shareFor === p.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gold-200 bg-white px-3 py-2 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gold-400 bg-white px-3 py-2 text-xs font-bold text-gold-700 hover:bg-gold-50 transition-colors"
                     >
                       <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> {t('share')}
                     </button>
@@ -1083,7 +1125,7 @@ export default function AdminProducts() {
                 </div>
 
                 {shareFor === p.id && (
-                  <div className="border-b border-emerald-50 p-6">
+                  <div className="border-b border-line-soft p-6">
                     <SharePanel
                       url={'https://northstars.my' + getProductHref(p)}
                       caption={(lang === 'ar' ? p.nameAr : p.nameEn) + ' – NorthStar eCommerce'}
@@ -1094,7 +1136,7 @@ export default function AdminProducts() {
                 )}
 
                 {editing === p.id && (
-                  <div className="border-b border-emerald-50 bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                  <div className="border-b border-line-soft bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-ocean-500">
                         {t('slug')}
@@ -1103,7 +1145,7 @@ export default function AdminProducts() {
                         value={editSlug}
                         onChange={(e) => setEditSlug(e.target.value)}
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1113,7 +1155,7 @@ export default function AdminProducts() {
                       <input
                         value={editNameAr}
                         onChange={(e) => setEditNameAr(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1123,7 +1165,7 @@ export default function AdminProducts() {
                       <input
                         value={editNameEn}
                         onChange={(e) => setEditNameEn(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1133,7 +1175,7 @@ export default function AdminProducts() {
                       <input
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1143,7 +1185,42 @@ export default function AdminProducts() {
                       <input
                         value={editNameMs}
                         onChange={(e) => setEditNameMs(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-5">
+                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                        {t('descAr')}
+                      </label>
+                      <textarea
+                        value={editDescAr}
+                        onChange={(e) => setEditDescAr(e.target.value)}
+                        rows={2}
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-5">
+                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                        {t('descEn')}
+                      </label>
+                      <textarea
+                        value={editDescEn}
+                        onChange={(e) => setEditDescEn(e.target.value)}
+                        rows={2}
+                        dir="ltr"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-5">
+                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                        {t('descMs')}
+                      </label>
+                      <textarea
+                        value={editDescMs}
+                        onChange={(e) => setEditDescMs(e.target.value)}
+                        rows={2}
+                        dir="ltr"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1155,7 +1232,7 @@ export default function AdminProducts() {
                         onChange={(e) => setEditTags(e.target.value)}
                         placeholder="flash-deals, under-rm50"
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <label className="flex items-center gap-2 pb-2 text-sm font-bold text-ocean-600">
@@ -1174,7 +1251,7 @@ export default function AdminProducts() {
                       <select
                         value={editStorefront}
                         onChange={(e) => setEditStorefront(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
                       >
                         <option value="northstar">northstar</option>
                         <option value="grocery">grocery</option>
@@ -1191,7 +1268,7 @@ export default function AdminProducts() {
                         onChange={(e) => setEditOrigin(e.target.value.toUpperCase().slice(0, 2))}
                         placeholder="SA"
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <label className="flex items-center gap-2 pb-2 text-sm font-bold text-red-600">
@@ -1210,7 +1287,7 @@ export default function AdminProducts() {
                       <select
                         value={editStatus}
                         onChange={(e) => setEditStatus(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
                       >
                         <option value="draft">{t('draft')}</option>
                         <option value="active">{t('active')}</option>
@@ -1227,7 +1304,7 @@ export default function AdminProducts() {
                       </button>
                       <button
                         onClick={() => setEditing(null)}
-                        className="inline-flex items-center gap-2 rounded-full border border-emerald-200 text-emerald-600 font-bold text-sm px-6 py-2.5 hover:bg-emerald-50 transition-colors"
+                        className="inline-flex items-center gap-2 rounded-full border border-line text-emerald-600 font-bold text-sm px-6 py-2.5 hover:bg-emerald-50 transition-colors"
                       >
                         <X className="h-4 w-4" aria-hidden="true" /> {t('cancel')}
                       </button>
@@ -1236,7 +1313,7 @@ export default function AdminProducts() {
                 )}
 
                 {variantForm?.productId === p.id && (
-                  <div className="border-b border-emerald-50 bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                  <div className="border-b border-line-soft bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-ocean-500">
                         {t('variantId')}
@@ -1247,7 +1324,7 @@ export default function AdminProducts() {
                         onChange={(e) => setVNewId(e.target.value)}
                         placeholder="soya-250"
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm disabled:bg-sand-100"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm disabled:bg-sand-100"
                       />
                     </div>
                     <div>
@@ -1258,7 +1335,7 @@ export default function AdminProducts() {
                         value={vNameAr}
                         onChange={(e) => setVNameAr(e.target.value)}
                         placeholder="250 مل"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1270,7 +1347,7 @@ export default function AdminProducts() {
                         onChange={(e) => setVNameEn(e.target.value)}
                         placeholder="250 ml"
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1284,7 +1361,7 @@ export default function AdminProducts() {
                         value={vPrice}
                         onChange={(e) => setVPrice(e.target.value)}
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1296,7 +1373,7 @@ export default function AdminProducts() {
                         onChange={(e) => setVLink(e.target.value)}
                         placeholder="https://buy.stripe.com/…"
                         dir="ltr"
-                        className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
@@ -1316,7 +1393,7 @@ export default function AdminProducts() {
                       </button>
                       <button
                         onClick={() => setVariantForm(null)}
-                        className="inline-flex items-center gap-2 rounded-full border border-emerald-200 text-emerald-600 font-bold text-sm px-6 py-2.5 hover:bg-emerald-50 transition-colors"
+                        className="inline-flex items-center gap-2 rounded-full border border-line text-emerald-600 font-bold text-sm px-6 py-2.5 hover:bg-emerald-50 transition-colors"
                       >
                         <X className="h-4 w-4" aria-hidden="true" /> {t('cancel')}
                       </button>
@@ -1349,7 +1426,7 @@ export default function AdminProducts() {
                         <th scope="col" className="px-4 py-3" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-50">
+                    <tbody className="divide-y divide-line-soft">
                       {p.variants.length === 0 ? (
                         <tr>
                           <td colSpan={7} className="px-4 py-6 text-center text-ocean-400">
@@ -1404,7 +1481,7 @@ export default function AdminProducts() {
                                   <button
                                     onClick={() => startVariant(p.id, v)}
                                     aria-label={t('edit') + ' ' + v.id}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-ocean-100 bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 hover:bg-ocean-50 transition-colors"
                                   >
                                     <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                                   </button>
@@ -1427,11 +1504,11 @@ export default function AdminProducts() {
                   </table>
                 </div>
 
-                <div className="border-t border-emerald-50 p-4">
+                <div className="border-t border-line-soft p-4">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-bold text-ocean-500">{t('images')}</p>
                     {canUpdate && (
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">
                         <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                         {uploading === p.id ? t('uploading') : t('uploadImages')}
                         <input
@@ -1455,7 +1532,7 @@ export default function AdminProducts() {
                           <img
                             src={image.url}
                             alt=""
-                            className="h-16 w-16 rounded-lg border border-emerald-100 object-cover"
+                            className="h-16 w-16 rounded-lg border border-line-soft object-cover"
                           />
                           {canUpdate && image.id && (
                             <button
@@ -1480,7 +1557,7 @@ export default function AdminProducts() {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           {can(user, 'discounts.view') && (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ocean-700">
                 <Percent className="h-5 w-5 text-emerald-600" aria-hidden="true" />
                 {t('discountsTitle')}
@@ -1496,13 +1573,13 @@ export default function AdminProducts() {
                     onChange={(e) => setNewCode(e.target.value.toUpperCase())}
                     placeholder={t('code')}
                     dir="ltr"
-                    className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                    className="rounded-lg border border-line px-3 py-2 text-sm"
                   />
                   <select
                     value={newKind}
                     onChange={(e) => setNewKind(e.target.value as 'percent' | 'fixed')}
                     aria-label={t('kind')}
-                    className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm"
+                    className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
                   >
                     <option value="percent">{t('percent')}</option>
                     <option value="fixed">{t('fixed')}</option>
@@ -1515,7 +1592,7 @@ export default function AdminProducts() {
                     onChange={(e) => setNewValue(e.target.value)}
                     placeholder={t('value')}
                     dir="ltr"
-                    className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                    className="rounded-lg border border-line px-3 py-2 text-sm"
                   />
                   <input
                     type="number"
@@ -1524,7 +1601,7 @@ export default function AdminProducts() {
                     onChange={(e) => setNewMaxUses(e.target.value)}
                     placeholder={t('maxUses')}
                     dir="ltr"
-                    className="rounded-lg border border-emerald-200 px-3 py-2 text-sm"
+                    className="rounded-lg border border-line px-3 py-2 text-sm"
                   />
                   <button
                     type="submit"
@@ -1538,7 +1615,7 @@ export default function AdminProducts() {
               {discounts.length === 0 ? (
                 <p className="text-sm text-ocean-400">{t('noDiscounts')}</p>
               ) : (
-                <ul className="divide-y divide-emerald-50 text-sm">
+                <ul className="divide-y divide-line-soft text-sm">
                   {discounts.map((discount) => (
                     <li
                       key={discount.id}
@@ -1576,7 +1653,7 @@ export default function AdminProducts() {
           )}
 
           {can(user, 'reviews.moderate') && (
-            <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ocean-700">
                 <Star className="h-5 w-5 text-gold-500" aria-hidden="true" />
                 {t('reviewsTitle')}
@@ -1586,7 +1663,7 @@ export default function AdminProducts() {
               ) : (
                 <ul className="space-y-3 text-sm">
                   {reviews.map((review) => (
-                    <li key={review.id} className="rounded-xl border border-emerald-50 p-3">
+                    <li key={review.id} className="rounded-xl border border-line-soft p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-ocean-800">
                           {review.product_name || review.product_id}
@@ -1622,7 +1699,7 @@ export default function AdminProducts() {
                           <button
                             onClick={() => moderateReview(review, 'approved')}
                             disabled={discountBusy}
-                            className="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                            className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
                           >
                             {t('approve')}
                           </button>

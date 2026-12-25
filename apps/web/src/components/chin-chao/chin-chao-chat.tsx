@@ -442,7 +442,7 @@ export function ChinChaoChat() {
               )
             }
             disabled={generating}
-            className="inline-flex items-center gap-1 rounded-full border border-gold-300 bg-gold-50 px-2.5 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-full border border-gold-500 bg-gold-50 px-2.5 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
           >
             <Send className="h-3 w-3" aria-hidden="true" />
             {routeLocale === 'ar' ? pkg.name : pkg.nameEn}
@@ -465,7 +465,7 @@ export function ChinChaoChat() {
             target="_blank"
             rel="noopener"
             data-testid="store-buy"
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
           >
             <ShoppingBag className="h-3 w-3" aria-hidden="true" />
             {routeLocale === 'ar' ? product.name : product.nameEn} · {product.priceMyr} RM
@@ -493,7 +493,7 @@ export function ChinChaoChat() {
             target="_blank"
             rel="noopener"
             data-testid="pay-now"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
           >
             <MessageCircle className="h-3 w-3" aria-hidden="true" />
             {t.payNow}
@@ -505,7 +505,7 @@ export function ChinChaoChat() {
             target="_blank"
             rel="noopener"
             data-testid="pay-deposit"
-            className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100"
+            className="inline-flex items-center gap-1.5 rounded-full border border-gold-400 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100"
           >
             <MessageCircle className="h-3 w-3" aria-hidden="true" />
             {t.payDeposit}
@@ -542,7 +542,7 @@ export function ChinChaoChat() {
           aria-modal="false"
           aria-label={t.title}
           tabIndex={-1}
-          className="fixed bottom-20 end-4 z-[70] flex h-[min(34rem,72vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl focus:outline-none"
+          className="fixed bottom-20 end-4 z-[70] flex h-[min(34rem,72vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line-soft bg-white shadow-2xl focus:outline-none"
         >
           {/* Header */}
           <header className="flex items-center gap-2 bg-ocean-900 px-4 py-3 text-white">
@@ -599,7 +599,7 @@ export function ChinChaoChat() {
                   setStatus('idle');
                   setError('');
                 }}
-                className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                className="rounded-full border border-line px-4 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
               >
                 {t.retry}
               </button>
@@ -628,7 +628,7 @@ export function ChinChaoChat() {
                         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           m.role === 'user'
                             ? 'bg-emerald-600 text-white'
-                            : 'border border-emerald-100 bg-white text-ocean-800'
+                            : 'border border-line-soft bg-white text-ocean-800'
                         }`}
                       >
                         <div className="space-y-2 leading-relaxed">{renderText(m.content)}</div>
@@ -645,7 +645,7 @@ export function ChinChaoChat() {
                                 e.preventDefault();
                                 executeTarget(target);
                               }}
-                              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+                              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
                             >
                               <MapPin className="h-3 w-3" aria-hidden="true" />
                               {uiLang === 'ar' ? 'اذهب إلى' : 'Go to'}:{' '}
@@ -668,7 +668,7 @@ export function ChinChaoChat() {
                                       target="_blank"
                                       rel="noopener"
                                       data-testid="pay-now"
-                                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
                                     >
                                       <MessageCircle className="h-3 w-3" aria-hidden="true" />
                                       {t.payNow}
@@ -680,7 +680,7 @@ export function ChinChaoChat() {
                                       target="_blank"
                                       rel="noopener"
                                       data-testid="pay-deposit"
-                                      className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100"
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-gold-400 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100"
                                     >
                                       <MessageCircle className="h-3 w-3" aria-hidden="true" />
                                       {t.payDeposit}
@@ -712,7 +712,7 @@ export function ChinChaoChat() {
                           )
                         }
                         disabled={generating}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold-500 bg-gold-50 px-3 py-1 text-[11px] font-bold text-gold-700 transition-colors hover:bg-gold-100 disabled:opacity-50"
                       >
                         <MessageCircle className="h-3 w-3" aria-hidden="true" />
                         {routeLocale === 'ar' ? pkg.name : pkg.nameEn}
@@ -724,7 +724,7 @@ export function ChinChaoChat() {
                   <div className="flex justify-start">
                     <div
                       data-testid="streaming-message"
-                      className="max-w-[85%] rounded-2xl border border-emerald-100 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ocean-800"
+                      className="max-w-[85%] rounded-2xl border border-line-soft bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ocean-800"
                     >
                       {stripGoTags(streamText) ? (
                         <p className="whitespace-pre-wrap">{stripGoTags(streamText)}</p>
@@ -753,7 +753,7 @@ export function ChinChaoChat() {
                   e.preventDefault();
                   send(input);
                 }}
-                className="flex items-center gap-2 border-t border-emerald-100 bg-white p-3"
+                className="flex items-center gap-2 border-t border-line-soft bg-white p-3"
               >
                 <input
                   ref={inputRef}
@@ -765,7 +765,7 @@ export function ChinChaoChat() {
                   disabled={generating}
                   aria-label={t.placeholder}
                   data-testid="chin-chao-input"
-                  className="flex-1 rounded-full border-2 border-emerald-300 bg-emerald-50/60 px-4 py-2.5 text-sm text-ocean-800 placeholder:text-ocean-400 transition-colors focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
+                  className="flex-1 rounded-full border-2 border-line bg-emerald-50/60 px-4 py-2.5 text-sm text-ocean-800 placeholder:text-ocean-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
                 />
                 <button
                   type="submit"
@@ -781,7 +781,7 @@ export function ChinChaoChat() {
                   )}
                 </button>
               </form>
-              <p className="border-t border-emerald-50 bg-white px-3 pb-1.5 text-center text-[10px] text-ocean-300">
+              <p className="border-t border-line-soft bg-white px-3 pb-1.5 text-center text-[10px] text-ocean-300">
                 {t.poweredBy}
               </p>
             </>

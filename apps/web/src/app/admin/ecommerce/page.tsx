@@ -480,7 +480,7 @@ export default function AdminEcommerce() {
               id="days"
               value={days}
               onChange={(e) => setDays(parseInt(e.target.value, 10))}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-bold text-ocean-700"
+              className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold text-ocean-700"
             >
               <option value={7}>{t('day7')}</option>
               <option value={30}>{t('day30')}</option>
@@ -489,7 +489,7 @@ export default function AdminEcommerce() {
             <button
               onClick={() => load(days)}
               aria-label={t('refresh')}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -512,7 +512,7 @@ export default function AdminEcommerce() {
         )}
 
         {loading || !data ? (
-          <div className="bg-white rounded-2xl border border-emerald-100 p-10 text-center text-ocean-400">
+          <div className="bg-white rounded-2xl border border-line-soft p-10 text-center text-ocean-400">
             {t('loading')}
           </div>
         ) : (
@@ -538,7 +538,7 @@ export default function AdminEcommerce() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-8">
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
                   {t('series')}
                 </h3>
@@ -560,7 +560,7 @@ export default function AdminEcommerce() {
                 )}
               </div>
 
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-4 font-display text-lg font-bold text-ocean-700">
                   {t('funnel')}
                 </h3>
@@ -592,7 +592,7 @@ export default function AdminEcommerce() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 mb-8">
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
                   {t('topProducts')}
                 </h3>
@@ -615,7 +615,7 @@ export default function AdminEcommerce() {
                 )}
               </div>
 
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
                   {t('topSearches')}
                 </h3>
@@ -638,7 +638,7 @@ export default function AdminEcommerce() {
                 )}
               </div>
 
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
                   {t('stockValue')}
                 </h3>
@@ -655,7 +655,7 @@ export default function AdminEcommerce() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
                 <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
                   {t('pending')}
                 </h3>
@@ -687,7 +687,7 @@ export default function AdminEcommerce() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-lg font-bold text-ocean-700">
@@ -698,7 +698,7 @@ export default function AdminEcommerce() {
                 <button
                   onClick={runReconciliation}
                   disabled={reconBusy}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${reconBusy ? 'animate-spin' : ''}`}
@@ -742,7 +742,7 @@ export default function AdminEcommerce() {
               )}
             </div>
 
-            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="mt-8 rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-lg font-bold text-ocean-700">{t('payouts')}</h3>
@@ -751,7 +751,7 @@ export default function AdminEcommerce() {
                 <button
                   onClick={runPayouts}
                   disabled={payoutsBusy}
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
                 >
                   <RefreshCw
                     className={`h-4 w-4 ${payoutsBusy ? 'animate-spin' : ''}`}
@@ -784,7 +784,7 @@ export default function AdminEcommerce() {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-emerald-50">
+                      <tbody className="divide-y divide-line-soft">
                         {payouts.rows.map((row) => (
                           <tr key={row.date}>
                             <td className="px-3 py-2 text-ocean-600" dir="ltr">
@@ -813,7 +813,7 @@ export default function AdminEcommerce() {
               )}
             </div>
 
-            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="mt-8 rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <h3 className="mb-1 font-display text-lg font-bold text-ocean-700">{t('qrTitle')}</h3>
               <p className="mb-4 text-xs text-ocean-400">{t('qrHint')}</p>
               <div className="flex flex-wrap items-start gap-4">
@@ -823,11 +823,11 @@ export default function AdminEcommerce() {
                     onChange={(e) => setQrUrl(e.target.value)}
                     dir="ltr"
                     aria-label={t('qrTitle')}
-                    className="w-full rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <button
                     onClick={downloadQr}
-                    className="mt-2 rounded-full border border-emerald-200 px-5 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                    className="mt-2 rounded-full border border-line px-5 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
                   >
                     {t('qrDownload')}
                   </button>
@@ -837,7 +837,10 @@ export default function AdminEcommerce() {
             </div>
 
             {canSettings && (
-              <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+              <div
+                id="site-settings"
+                className="mt-8 scroll-mt-24 rounded-2xl border border-line-soft bg-white p-6 shadow-sm"
+              >
                 <h3 className="mb-1 font-display text-lg font-bold text-ocean-700">
                   {t('settingsTitle')}
                 </h3>
@@ -849,7 +852,7 @@ export default function AdminEcommerce() {
                     placeholder={t('ga4Label')}
                     aria-label={t('ga4Label')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     value={metaInput}
@@ -857,7 +860,7 @@ export default function AdminEcommerce() {
                     placeholder={t('metaLabel')}
                     aria-label={t('metaLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     value={hookInput}
@@ -865,7 +868,7 @@ export default function AdminEcommerce() {
                     placeholder={t('deployHookLabel')}
                     aria-label={t('deployHookLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     value={mediaInput}
@@ -873,7 +876,7 @@ export default function AdminEcommerce() {
                     placeholder={t('mediaBaseLabel')}
                     aria-label={t('mediaBaseLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     type="number"
@@ -885,7 +888,7 @@ export default function AdminEcommerce() {
                     placeholder={t('taxRateLabel')}
                     aria-label={t('taxRateLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <textarea
                     value={videosInput}
@@ -894,7 +897,7 @@ export default function AdminEcommerce() {
                     aria-label={t('venturesVideosLabel')}
                     rows={3}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
                   />
                   <input
                     value={modelInput}
@@ -902,7 +905,7 @@ export default function AdminEcommerce() {
                     placeholder={t('localModelLabel')}
                     aria-label={t('localModelLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
                   />
                   <input
                     value={fallbackHostInput}
@@ -910,7 +913,7 @@ export default function AdminEcommerce() {
                     placeholder={t('fallbackHostLabel')}
                     aria-label={t('fallbackHostLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
                   />
                   <input
                     value={socialEndpointInput}
@@ -918,7 +921,7 @@ export default function AdminEcommerce() {
                     placeholder={t('socialEndpointLabel')}
                     aria-label={t('socialEndpointLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     type="password"
@@ -931,7 +934,7 @@ export default function AdminEcommerce() {
                     aria-label={t('socialKeyLabel')}
                     dir="ltr"
                     autoComplete="new-password"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <input
                     value={socialPlatformsInput}
@@ -939,7 +942,7 @@ export default function AdminEcommerce() {
                     placeholder={t('socialPlatformsLabel')}
                     aria-label={t('socialPlatformsLabel')}
                     dir="ltr"
-                    className="rounded-xl border border-emerald-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none sm:col-span-2"
+                    className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -953,7 +956,7 @@ export default function AdminEcommerce() {
                   <button
                     onClick={testHook}
                     disabled={settingsBusy || !hookInput}
-                    className="rounded-full border border-emerald-200 px-5 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-60"
+                    className="rounded-full border border-line px-5 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-60"
                   >
                     {t('testHook')}
                   </button>
@@ -964,7 +967,7 @@ export default function AdminEcommerce() {
               </div>
             )}
 
-            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <div className="mt-8 rounded-2xl border border-line-soft bg-white p-6 shadow-sm">
               <h3 className="mb-3 font-display text-lg font-bold text-ocean-700">
                 {t('mediaTitle')}
               </h3>
@@ -1018,7 +1021,7 @@ function Kpi({
   value: number | string;
 }) {
   return (
-    <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>

@@ -223,7 +223,7 @@ export default function AdminProfile() {
           </div>
         )}
         {message && (
-          <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+          <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-line text-emerald-700 text-sm font-bold">
             {message}
           </div>
         )}
@@ -231,14 +231,14 @@ export default function AdminProfile() {
         {loading ? (
           <div className="text-center text-ocean-400 py-12">{t('loading')}</div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8">
+          <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-6 sm:p-8">
             <div className="flex items-center gap-4 mb-8">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={photo}
                   alt={name || profile?.email || ''}
-                  className="h-16 w-16 rounded-full object-cover border border-emerald-100"
+                  className="h-16 w-16 rounded-full object-cover border border-line-soft"
                 />
               ) : (
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
@@ -274,7 +274,7 @@ export default function AdminProfile() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   dir="ltr"
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
                 <p className="mt-1.5 text-xs text-ocean-400">{t('emailHint')}</p>
               </div>
@@ -290,7 +290,7 @@ export default function AdminProfile() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div>
@@ -307,7 +307,7 @@ export default function AdminProfile() {
                   onChange={(e) => setPhoto(e.target.value)}
                   placeholder="https://..."
                   dir="ltr"
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
                 <p className="mt-1.5 text-xs text-ocean-400">{t('photoHint')}</p>
               </div>
@@ -322,7 +322,7 @@ export default function AdminProfile() {
                 </button>
                 <a
                   href="/admin/sessions/"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold px-6 py-3 transition-colors hover:bg-emerald-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white text-emerald-700 font-display font-bold px-6 py-3 transition-colors hover:bg-emerald-50"
                 >
                   {t('sessions')}
                 </a>
@@ -332,7 +332,7 @@ export default function AdminProfile() {
         )}
 
         {!loading && (
-          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8">
+          <div className="mt-8 bg-white rounded-2xl shadow-sm border border-line-soft p-6 sm:p-8">
             <h3 className="font-display font-bold text-lg text-ocean-900 mb-1">
               {t('backupTitle')}
             </h3>
@@ -344,13 +344,13 @@ export default function AdminProfile() {
               <button
                 onClick={generateBackupCodes}
                 disabled={generating}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200 bg-white text-emerald-700 font-display font-bold px-6 py-2.5 text-sm transition-colors hover:bg-emerald-50 disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white text-emerald-700 font-display font-bold px-6 py-2.5 text-sm transition-colors hover:bg-emerald-50 disabled:opacity-60"
               >
                 {generating ? t('generating') : t('generateCodes')}
               </button>
             </div>
             {backupCodes.length > 0 && (
-              <div className="mt-4 rounded-xl border border-gold-200 bg-gold-50 p-4">
+              <div className="mt-4 rounded-xl border border-gold-400 bg-gold-50 p-4">
                 <p className="mb-2 text-xs font-bold text-gold-700">{t('backupCodesShownOnce')}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" dir="ltr">
                   {backupCodes.map((code) => (

@@ -2,6 +2,9 @@ import type { Locale } from '@northstars/i18n';
 import { LanguageProvider } from '@northstars/i18n/react';
 import type { ReactNode } from 'react';
 
+import { PageContentEditor } from '@/components/site-admin/page-content-editor';
+import { SiteAdminBar } from '@/components/site-admin/site-admin-bar';
+
 import { AnalyticsTracker } from './analytics-tracker';
 import { BusinessTabs } from './business-tabs';
 import { MarketingTags } from './marketing-tags';
@@ -20,6 +23,8 @@ export function CorporateShell({ locale, children }: { locale: Locale; children:
       <ParentCompanyHeader />
       <BusinessTabs />
       {children}
+      <SiteAdminBar locale={locale} />
+      <PageContentEditor />
     </LanguageProvider>
   );
 }

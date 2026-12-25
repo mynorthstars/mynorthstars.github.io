@@ -91,7 +91,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
             return (
               <div
                 key={key}
-                className="flex flex-col rounded-2xl border border-emerald-100 bg-white p-6 text-center"
+                className="flex flex-col rounded-2xl border border-line-soft bg-white p-6 text-center transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg"
               >
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50">
                   <Icon className="h-6 w-6 text-emerald-600" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
                 </p>
                 <Link
                   href={localizePath(brand.href, locale)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2.5 font-display text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100 hover:text-emerald-800"
                 >
                   {t('الموقع')}
                 </Link>
@@ -112,7 +112,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
         </div>
 
         {/* CEO note */}
-        <div className="mt-8 rounded-2xl border border-emerald-100 border-s-4 border-s-gold-400 bg-white p-7 md:p-8">
+        <div className="mt-8 rounded-2xl border border-line-soft border-s-4 border-s-gold-400 bg-white p-7 md:p-8">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold-50">
               <Quote className="h-5 w-5 text-gold-600" aria-hidden="true" />
@@ -128,14 +128,14 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           </p>
           <div className="mt-5">
             <p className="font-display font-bold text-ocean-700">Yusof Nasir Al-Gharamah</p>
-            <p className="text-xs text-ocean-400">
+            <p className="text-xs text-ocean-500">
               {t('المؤسس والرئيس التنفيذي (CEO) – NorthStars by Alyafie Group')}
             </p>
           </div>
         </div>
 
         {/* Revenue separation */}
-        <div className="mt-8 flex items-start gap-4 rounded-2xl border border-emerald-100 bg-white p-7">
+        <div className="mt-8 flex items-start gap-4 rounded-2xl border border-line-soft bg-white p-7">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-50">
             <Wallet className="h-5 w-5 text-gold-600" aria-hidden="true" />
           </div>

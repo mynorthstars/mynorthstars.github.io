@@ -86,7 +86,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
   };
 
   return (
-    <section id="cart" className="rounded-2xl border border-emerald-100 bg-white p-7 md:p-8">
+    <section id="cart" className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
       <h2 className="mb-5 flex items-center gap-2 font-display text-2xl font-bold text-ocean-700">
         <ShoppingBag className="h-6 w-6 text-emerald-600" aria-hidden="true" />
         {t('السلة')}
@@ -94,7 +94,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           {cart.count}
         </span>
       </h2>
-      <ul className="divide-y divide-emerald-50">
+      <ul className="divide-y divide-line-soft">
         {cart.lines.map((line) => (
           <li key={line.variantId} className="flex flex-wrap items-center gap-3 py-3">
             <span className="min-w-40 flex-1 text-sm font-bold text-ocean-700">{t(line.name)}</span>
@@ -103,7 +103,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
                 type="button"
                 onClick={() => cart.setQuantity(line.variantId, line.quantity - 1)}
                 aria-label={t('أنقص الكمية')}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-emerald-700 hover:bg-emerald-50"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -114,7 +114,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
                 type="button"
                 onClick={() => cart.setQuantity(line.variantId, line.quantity + 1)}
                 aria-label={t('زد الكمية')}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-emerald-700 hover:bg-emerald-50"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -133,13 +133,13 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center justify-between border-t border-emerald-50 pt-4">
+      <div className="mt-4 flex items-center justify-between border-t border-line-soft pt-4">
         <span className="text-sm font-bold text-ocean-600">{t('المجموع الفرعي')}</span>
         <span className="font-display text-xl font-black text-emerald-600" dir="ltr">
           {cart.subtotalMyr.toFixed(2)} {t('ر.م')}
         </span>
       </div>
-      <p className="mt-1 text-xs text-ocean-400">
+      <p className="mt-1 text-xs text-ocean-500">
         {t('الشحن يُحسب عند الدفع: ١٠ ر.م داخل ماليزيا، ٣٠ ر.م دوليًا.')}{' '}
         {t('المجموع تقديري ويُحتسب نهائيًا عند الدفع.')}
       </p>
@@ -152,7 +152,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           aria-label={t('البريد الإلكتروني (لتتبع الطلب)')}
           autoComplete="email"
           dir="ltr"
-          className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+          className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
         />
         <input
           type="tel"
@@ -162,7 +162,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
           aria-label={t('الجوال (اختياري)')}
           autoComplete="tel"
           dir="ltr"
-          className="rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+          className="rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
         />
       </div>
       <input
@@ -171,7 +171,7 @@ export function StoreCartPanel({ locale }: { locale: Locale }) {
         placeholder={t('رمز الخصم')}
         aria-label={t('رمز الخصم')}
         dir="ltr"
-        className="mt-3 w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+        className="mt-3 w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
       />
       <div className="mt-3 space-y-2">
         <label className="flex items-start gap-2 text-xs text-ocean-500">

@@ -9,7 +9,7 @@ export function StepContact({ booking }: { booking: UseBooking }) {
   const { state } = booking;
 
   const fieldClass =
-    'w-full rounded-xl border border-emerald-100 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none';
+    'w-full rounded-xl border border-line-soft px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none';
 
   return (
     <fieldset>

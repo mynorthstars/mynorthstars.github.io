@@ -34,7 +34,7 @@ export function TravelHeader() {
     <nav
       aria-label={t('التنقل الرئيسي')}
       data-testid="travel-header"
-      className="sticky top-0 z-40 border-b border-emerald-100 bg-sand-50/95 backdrop-blur transition-shadow"
+      className="sticky top-0 z-40 border-b border-line-soft bg-sand-50/95 backdrop-blur transition-shadow"
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
         <Link href={localizePath('/', locale)} className="shrink-0">
@@ -84,7 +84,7 @@ export function TravelHeader() {
               value={currency}
               onChange={(event) => setCurrency(event.target.value as (typeof CURRENCIES)[number])}
               dir="ltr"
-              className="cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-ocean-600 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
+              className="cursor-pointer rounded-full border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ocean-600 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
             >
               {CURRENCIES.map((code) => (
                 <option key={code} value={code}>
@@ -117,14 +117,14 @@ export function TravelHeader() {
       {open ? (
         <ul
           id="travel-mobile-menu"
-          className="mx-auto flex max-w-7xl list-none flex-col gap-1 border-t border-emerald-100 bg-sand-50 px-4 py-3 motion-safe:animate-[travel-menu-in_0.2s_ease-out] sm:px-6 lg:hidden"
+          className="mx-auto flex max-w-7xl list-none flex-col gap-1 border-t border-line-soft bg-sand-50 px-4 py-3 motion-safe:animate-[travel-menu-in_0.2s_ease-out] sm:px-6 lg:hidden"
         >
           {TRAVEL_NAV.map((item) => (
             <li key={item.href}>
               <a
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="block border-b border-emerald-50 py-3 font-display font-semibold text-ocean-600 last:border-0"
+                className="block border-b border-line-soft py-3 font-display font-semibold text-ocean-600 last:border-0"
               >
                 {t(item.label)}
               </a>

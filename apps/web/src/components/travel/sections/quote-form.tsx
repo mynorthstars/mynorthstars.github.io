@@ -1,7 +1,7 @@
 'use client';
 
-import { Send, User, Lock, Info, ArrowRight } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Send, User, Lock, Info } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
@@ -10,9 +10,9 @@ import { trackEvent } from '@/lib/analytics';
 import { STORE_API } from '@/lib/store-api';
 import {
   changePassword,
+  CUSTOMER_SESSION_EVENT,
   fetchProfile,
   logoutCustomer,
-  registerCustomer,
   submitCustomerInquiry,
   updateProfile
 } from '@/lib/customer-api';
@@ -69,7 +69,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    const loadProfile = async () => {
       const p = await fetchProfile();
       if (mounted) {
         setProfile(p);
@@ -82,9 +82,14 @@ export function QuoteForm({ locale }: { locale: Locale }) {
         }
         setChecking(false);
       }
-    })();
+    };
+    void loadProfile();
+    // Keep the form in sync when the customer signs in/out from the header.
+    const onSession = () => void loadProfile();
+    window.addEventListener(CUSTOMER_SESSION_EVENT, onSession);
     return () => {
       mounted = false;
+      window.removeEventListener(CUSTOMER_SESSION_EVENT, onSession);
     };
   }, []);
 
@@ -206,7 +211,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
     reset();
   }
 
-  async function handleLogin(email: string) {
+  async function handleLogin(_email: string) {
     const p = await fetchProfile();
     if (p) {
       setProfile(p);
@@ -220,17 +225,8 @@ export function QuoteForm({ locale }: { locale: Locale }) {
     setError('');
   }
 
-  async function handleRegister(email: string, password: string) {
-    const result = await registerCustomer(email, password);
-    if (!result.ok) {
-      setError(result.error || t('فشل إنشاء الحساب.'));
-      return;
-    }
-    setError(t('تم إنشاء الحساب — الرجاء تسجيل الدخول'));
-  }
-
   return (
-    <section id="quote" className="relative scroll-mt-24 overflow-hidden bg-emerald-600 py-20">
+    <section id="quote" className="relative scroll-mt-24 overflow-hidden bg-ocean-900 py-20">
       <div
         aria-hidden="true"
         className="absolute inset-0 opacity-10"
@@ -247,7 +243,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
           <h2 className="font-display text-3xl font-extrabold text-white md:text-4xl">
             {t('عروض مخصصة تناسبكم')}
           </h2>
-          <p className="mt-4 leading-relaxed text-sand-100/70">
+          <p className="mt-4 leading-relaxed text-sand-100/80">
             {t(
               'أرسلوا بياناتكم وسيتواصل معكم مستشار السفر خلال دقائق بعرض سعر مخصص — بدون التزام بالدفع.'
             )}
@@ -272,7 +268,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
             // ---------- Logged out: single required email ----------
             <div className="space-y-4">
               <div>
-                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-500">
                   {t('البريد الإلكتروني (مطلوب)')}
                 </label>
                 <input
@@ -284,18 +280,18 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                   placeholder="name@example.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="qDest" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                <label htmlFor="qDest" className="mb-1 block text-[11px] font-bold text-ocean-500">
                   {t('الوجهة المفضلة (اختياري)')}
                 </label>
                 <select
                   id="qDest"
                   value={destination}
                   onChange={(event) => setDestination(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 >
                   {DESTINATIONS.map((option) => (
                     <option key={option} value={option}>
@@ -305,7 +301,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-500">
                   {t('رغباتكم الخاصة (اختياري)')}
                 </label>
                 <textarea
@@ -314,19 +310,19 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                   placeholder={t('عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...')}
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div className="flex items-start gap-2 text-sm text-ocean-600 mt-2">
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-bold text-emerald-700 hover:bg-emerald-50"
                 >
                   <User className="h-4 w-4" aria-hidden="true" />
                   {t('تسجيل الدخول لربط الطلب بحسابكم')}
                 </button>
-                <span className="text-[10px] text-ocean-400">
+                <span className="text-[10px] text-ocean-500">
                   {t('اختياري — يمكنكم الاستمرار كزائر')}
                 </span>
               </div>
@@ -335,7 +331,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
             // ---------- Logged in: prefilled optional profile ----------
             <div className="space-y-4">
               <div>
-                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                <label htmlFor="qEmail" className="mb-1 block text-[11px] font-bold text-ocean-500">
                   {t('البريد الإلكتروني')}
                 </label>
                 <input
@@ -345,12 +341,15 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                   autoComplete="email"
                   dir="ltr"
                   value={email}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm bg-sand-50 focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm bg-sand-50 focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="qName" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  <label
+                    htmlFor="qName"
+                    className="mb-1 block text-[11px] font-bold text-ocean-500"
+                  >
                     {t('الاسم الكامل (اختياري)')}
                   </label>
                   <input
@@ -360,11 +359,14 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                     placeholder={t('أحمد السالم')}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="qPhone" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  <label
+                    htmlFor="qPhone"
+                    className="mb-1 block text-[11px] font-bold text-ocean-500"
+                  >
                     {t('رقم الجوال (اختياري)')}
                   </label>
                   <input
@@ -375,11 +377,14 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                     placeholder="+966 5X XXX XXXX"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="qAddress" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  <label
+                    htmlFor="qAddress"
+                    className="mb-1 block text-[11px] font-bold text-ocean-500"
+                  >
                     {t('العنوان (اختياري)')}
                   </label>
                   <input
@@ -389,11 +394,14 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                     placeholder={t('شقة ١، برج XYZ، كوالالمبور')}
                     value={address}
                     onChange={(event) => setAddress(event.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="qNotes" className="mb-1 block text-[11px] font-bold text-ocean-400">
+                  <label
+                    htmlFor="qNotes"
+                    className="mb-1 block text-[11px] font-bold text-ocean-500"
+                  >
                     {t('ملاحظاتكم (اختياري)')}
                   </label>
                   <textarea
@@ -402,12 +410,12 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                     placeholder={t('عدد الأيام، عدد الأشخاص، المناسبة (شهر عسل، عائلة، عمل)...')}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="mt-2 pt-2 border-t border-emerald-100 flex items-center justify-between gap-3 text-sm">
+              <div className="mt-2 pt-2 border-t border-line-soft flex items-center justify-between gap-3 text-sm">
                 <div className="flex items-center gap-2 text-emerald-600 font-semibold">
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   {t('تغيير كلمة المرور: ')}
@@ -515,7 +523,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
             onClick={() => setChangePasswordOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative mx-auto w-full max-w-md rounded-2xl border border-emerald-200 bg-white p-6 md:p-8 shadow-2xl">
+          <div className="relative mx-auto w-full max-w-md rounded-2xl border border-line bg-white p-6 md:p-8 shadow-2xl">
             <h2 className="mb-6 font-display text-xl font-bold text-ocean-700">
               {t('تغيير كلمة المرور')}
             </h2>
@@ -550,7 +558,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
               <div>
                 <label
                   htmlFor="cpCurrent"
-                  className="mb-1 block text-[11px] font-bold text-ocean-400"
+                  className="mb-1 block text-[11px] font-bold text-ocean-500"
                 >
                   {t('كلمة المرور الحالية')}
                 </label>
@@ -561,14 +569,11 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                   autoComplete="current-password"
                   value={cpCurrent}
                   onChange={(event) => setCpCurrent(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label
-                  htmlFor="cpNew"
-                  className="mb-1 block text-[11px] font-bold text-ocean-400"
-                >
+                <label htmlFor="cpNew" className="mb-1 block text-[11px] font-bold text-ocean-500">
                   {t('كلمة المرور الجديدة')}
                 </label>
                 <input
@@ -579,7 +584,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
                   minLength={8}
                   value={cpNew}
                   onChange={(event) => setCpNew(event.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               {cpError && (

@@ -67,13 +67,13 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
       <h1 className="mb-4 font-display text-3xl font-extrabold text-ocean-700">{t('طلباتي')}</h1>
 
       {phase === 'loading' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-10 text-center text-sm text-ocean-500">
+        <div className="rounded-2xl border border-line-soft bg-white p-10 text-center text-sm text-ocean-500">
           {t('جارٍ التحميل...')}
         </div>
       ) : null}
 
       {phase === 'invalid' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-7">
+        <div className="rounded-2xl border border-line-soft bg-white p-7">
           <p className="mb-4 text-sm font-bold text-red-600">
             {t('رابط الدخول غير صالح أو منتهي.')}
           </p>
@@ -88,7 +88,7 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               dir="ltr"
-              className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
             />
             <button
               type="submit"
@@ -107,7 +107,7 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
       ) : null}
 
       {phase === 'idle' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-7">
+        <div className="rounded-2xl border border-line-soft bg-white p-7">
           <form onSubmit={submit} className="space-y-3">
             <label
               htmlFor="accountEmail"
@@ -123,7 +123,7 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               dir="ltr"
-              className="w-full rounded-xl border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
             />
             <button
               type="submit"
@@ -142,14 +142,14 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
       ) : null}
 
       {phase === 'ready' ? (
-        <div className="rounded-2xl border border-emerald-100 bg-white p-7">
-          <p className="mb-4 text-xs font-bold text-ocean-400" dir="ltr">
+        <div className="rounded-2xl border border-line-soft bg-white p-7">
+          <p className="mb-4 text-xs font-bold text-ocean-500" dir="ltr">
             {accountEmail}
           </p>
           {orders.length === 0 ? (
             <p className="text-sm text-ocean-500">{t('لا توجد طلبات لهذا البريد.')}</p>
           ) : (
-            <ul className="divide-y divide-emerald-50">
+            <ul className="divide-y divide-line-soft">
               {orders.map((order) => (
                 <li
                   key={order.ref}
@@ -170,7 +170,7 @@ export function StoreAccountExperience({ locale }: { locale: Locale }) {
                       <ReceiptText className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                       {order.ref}
                     </Link>
-                    <p className="text-xs text-ocean-400" dir="ltr">
+                    <p className="text-xs text-ocean-500" dir="ltr">
                       {order.created_at
                         ? new Date(order.created_at.replace(' ', 'T') + 'Z').toLocaleString(locale)
                         : ''}

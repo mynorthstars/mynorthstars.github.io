@@ -358,7 +358,7 @@ export default function AdminChat() {
         {creating && (
           <form
             onSubmit={createThread}
-            className="mb-6 bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 space-y-4"
+            className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -373,7 +373,7 @@ export default function AdminChat() {
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-sm focus:border-emerald-400 focus:outline-none"
+                  className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
               <div>
@@ -384,7 +384,7 @@ export default function AdminChat() {
                   id="threadType"
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
-                  className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm"
+                  className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm"
                 >
                   <option value="direct">{t('direct')}</option>
                   {canCreateDepartment && <option value="department">{t('department')}</option>}
@@ -403,7 +403,7 @@ export default function AdminChat() {
                     id="threadBusiness"
                     value={newBusiness}
                     onChange={(e) => setNewBusiness(e.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm"
+                    className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm"
                   >
                     {UNIT_KEYS.filter((k) => isSuper || k === myBusiness).map((k) => (
                       <option key={k} value={k}>
@@ -426,8 +426,8 @@ export default function AdminChat() {
                         key={c.id}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
                           newMemberIds.has(c.id)
-                            ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
-                            : 'border-emerald-100 text-ocean-600 hover:bg-sand-50'
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                            : 'border-line-soft text-ocean-600 hover:bg-sand-50'
                         }`}
                       >
                         <input
@@ -453,7 +453,7 @@ export default function AdminChat() {
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-bold text-emerald-600 hover:bg-emerald-50"
+                className="rounded-full border border-line px-5 py-2.5 text-sm font-bold text-emerald-600 hover:bg-emerald-50"
               >
                 {t('cancel')}
               </button>
@@ -463,8 +463,8 @@ export default function AdminChat() {
 
         <div className="grid gap-6 lg:grid-cols-[20rem_1fr] min-h-[32rem]">
           {/* Thread list */}
-          <aside className="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
-            <div className="border-b border-emerald-50 p-4">
+          <aside className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
+            <div className="border-b border-line-soft p-4">
               <h3 className="font-display font-bold text-ocean-700">{t('threads')}</h3>
             </div>
             <div className="max-h-[28rem] overflow-y-auto">
@@ -477,7 +477,7 @@ export default function AdminChat() {
                   <button
                     key={th.id}
                     onClick={() => setActiveId(th.id)}
-                    className={`w-full border-b border-emerald-50 p-4 text-start transition-colors ${
+                    className={`w-full border-b border-line-soft p-4 text-start transition-colors ${
                       th.id === activeId ? 'bg-emerald-50' : 'hover:bg-sand-50'
                     }`}
                   >
@@ -504,14 +504,14 @@ export default function AdminChat() {
           </aside>
 
           {/* Message pane */}
-          <section className="flex flex-col bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+          <section className="flex flex-col bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
             {!activeThread ? (
               <div className="flex flex-1 items-center justify-center p-8 text-sm text-ocean-400">
                 {t('pickThread')}
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-3 border-b border-emerald-50 p-4">
+                <div className="flex items-center justify-between gap-3 border-b border-line-soft p-4">
                   <div>
                     <h3 className="font-display font-bold text-ocean-700">{activeThread.title}</h3>
                     <p className="text-xs text-ocean-400">
@@ -522,7 +522,7 @@ export default function AdminChat() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={archiveThread}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-ocean-100 px-4 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-ocean-50"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-line-soft px-4 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-ocean-50"
                     >
                       <Archive className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('archive')}
@@ -554,7 +554,7 @@ export default function AdminChat() {
                             className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                               mine
                                 ? 'bg-emerald-600 text-white'
-                                : 'border border-emerald-100 bg-white text-ocean-800'
+                                : 'border border-line-soft bg-white text-ocean-800'
                             }`}
                           >
                             {!mine && (
@@ -576,7 +576,7 @@ export default function AdminChat() {
                 </div>
                 <form
                   onSubmit={sendMessage}
-                  className="flex items-center gap-2 border-t border-emerald-100 p-3"
+                  className="flex items-center gap-2 border-t border-line-soft p-3"
                 >
                   <input
                     type="text"
@@ -584,7 +584,7 @@ export default function AdminChat() {
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={t('placeholder')}
                     aria-label={t('placeholder')}
-                    className="flex-1 rounded-full border border-emerald-200 px-4 py-2.5 text-sm focus:border-emerald-400 focus:outline-none"
+                    className="flex-1 rounded-full border border-line px-4 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -595,7 +595,7 @@ export default function AdminChat() {
                     <Send className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                   </button>
                 </form>
-                <p className="border-t border-emerald-50 bg-white px-3 pb-1.5 text-center text-[10px] text-ocean-300">
+                <p className="border-t border-line-soft bg-white px-3 pb-1.5 text-center text-[10px] text-ocean-300">
                   {t('systemNote')}
                 </p>
               </>

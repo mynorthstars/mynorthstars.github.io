@@ -22,6 +22,22 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 | POST | `/store/newsletter` | Newsletter opt-in |
 | GET | `/media/*` | Product photos from R2 (long cache, ETag) |
 | GET | `/site-config` | Public runtime config: GA4 / Meta pixel ids, Ventures videos |
+| GET | `/content` | Inline page content overrides for one page scope (`?scope=/path`); returns `{ scope, overrides }` – used by the public visual editor |
+
+## Public – customer accounts
+
+Cookie-based customer accounts (email + password, optional – guests always stay
+open). Sessions are HttpOnly, Secure, SameSite=Lax cookies; customer accounts
+are separate from admin RBAC.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/register` | Create a customer account; returns a one-time recovery code |
+| POST | `/auth/login` | Sign in; sets the session cookie (rate limited / lockout) |
+| POST | `/auth/recover` | Reset the password with the recovery code; rotates the code and revokes sessions |
+| POST | `/auth/logout` | Clear the session cookie |
+| GET / PATCH | `/profile` | Read / update the customer profile (session) |
+| POST | `/profile/password` | Change the password (max 5 changes/day) |
 
 ## Public – travel & shared
 
@@ -74,6 +90,9 @@ permission checks. Permissions are documented in `docs/access-control.md`.
 | POST / DELETE | `/admin/social/posts/:id(/publish)` | `settings.manage` (publish now / cancel) |
 | GET / PUT | `/admin/settings` | `settings.manage` |
 | POST | `/admin/settings/test-deploy` | `settings.manage` |
+| GET | `/admin/content` | `settings.manage` — list stored inline page-content overrides (optional `?scope=`) |
+| PUT | `/admin/content` | `settings.manage` — save/reset one override (`scope`, `selector` t:n / i:n, `kind`, `value`; empty value deletes) |
+| POST | `/admin/content/image` | `settings.manage` — multipart photo upload for inline page editing (R2 `content/`, 2 MB cap) |
 
 ## Admin – orders, fulfillment, returns & reviews
 
