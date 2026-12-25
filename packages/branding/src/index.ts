@@ -38,7 +38,7 @@ export const GROUP: Brand = {
   href: '/group/',
   icon: 'landmark',
   accent: '#f7941d',
-  logo: '/brand/logo.svg'
+  logo: '/brand/alyafie-group-mark.png'
 };
 
 // ---------- Email architecture ----------

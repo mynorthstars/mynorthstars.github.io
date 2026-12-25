@@ -121,7 +121,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
       type: 'website',
       images: [
         {
-          url: '/brand/logo.png',
+          url: '/brand/alyafie-group-icon-1024.png',
           width: 1024,
           height: 1024,
           alt: 'NorthStars by Alyafie Group'
@@ -132,7 +132,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
       card: 'summary',
       title,
       description,
-      images: ['/brand/logo.png']
+      images: ['/brand/alyafie-group-icon-1024.png']
     }
   };
 }
@@ -229,7 +229,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         name: 'NorthStars by Alyafie Group',
         email: GROUP_EMAIL,
         url: 'https://northstars.my',
-        logo: 'https://northstars.my/brand/logo.png',
+        logo: 'https://northstars.my/brand/alyafie-group-mark.png',
         address: {
           '@type': 'PostalAddress',
           streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',

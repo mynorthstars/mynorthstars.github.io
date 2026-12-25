@@ -523,7 +523,7 @@ export function AdminShell({
       >
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-ocean-800 to-emerald-600 shadow-lg shadow-emerald-600/20">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo.png" alt="" className="h-8 w-8 object-contain" />
+          <img src="/brand/alyafie-group-mark.png" alt="" className="h-8 w-8 object-contain" />
         </span>
         {(!collapsed || isMobile) && (
           <div className="min-w-0 flex-1">

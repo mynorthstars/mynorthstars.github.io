@@ -25,7 +25,7 @@ const TURNSTILE_SITE_KEY =
   typeof RAW_TURNSTILE_KEY === 'string' && /^0x[0-9A-Za-z_-]+$/.test(RAW_TURNSTILE_KEY)
     ? RAW_TURNSTILE_KEY
     : '';
-const LOGO_URL = '/brand/logo.png';
+const LOGO_URL = '/brand/alyafie-group-mark-light.png';
 
 declare global {
   interface Window {

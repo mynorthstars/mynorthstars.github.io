@@ -256,7 +256,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - pkg-malaysia-5: Langkawi escape 3 days / 2 nights (/?tab=malaysia#pkg-malaysia-5)
 - pkg-malaysia-6: Explorer package (/?tab=malaysia#pkg-malaysia-6)
 - pkg-malaysia-7: Malaysia second-home scouting tour (/?tab=malaysia#pkg-malaysia-7)
-- pkg-malaysia-8: Islamic Tour Package – 7 days / 6 nights (/?tab=malaysia#pkg-malaysia-8)
+- pkg-malaysia-8: Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First (/?tab=malaysia#pkg-malaysia-8)
 - pkg-thailand-0: Thailand 7 days / 6 nights (/?tab=thailand#pkg-thailand-0)
 - pkg-thailand-1: Thailand 8 days / 7 nights (/?tab=thailand#pkg-thailand-1)
 - pkg-thailand-2: Thailand 10 days / 9 nights (/?tab=thailand#pkg-thailand-2)
@@ -381,18 +381,18 @@ Explorer package | Malaysia | 10 RM | Pay in full or 20% deposit. Book: /?tab=ma
 
 Malaysia second-home scouting tour | Malaysia | 2500 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-7 or WhatsApp +60 11-5782 9925.
 
-## Islamic Tour Package – 7 days / 6 nights
+## Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First
 
 - id: `package-malaysia-8`
-- tags: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ, Islamic Tour Package – 7 days / 6 nights, ماليزيا, Malaysia, كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد, عائلة, مجموعة, مساجد, إسلامية, مأكولات شعبية
+- tags: باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ, Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First, ماليزيا, Malaysia, كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد, عائلة, مجموعة, مساجد, إسلامية, مأكولات شعبية
 
 **AR**
 
-باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (Islamic Tour Package – 7 days / 6 nights) | ماليزيا | 2200 RM للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت) | كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-8 أو عبر واتساب +60 11-5782 9925.
+باقة الجولة الإسلامية – 7 أيام / 6 ليالٍ (Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First) | ماليزيا | 2200 RM للشخص (الحد الأدنى 4 أفراد) (طيران + فندق قريب من المساجد + سائق خاص + جولات يومية + صلاة في مسجد مختلف كل يوم + مأكولات شوارع حلال + استقبال مطار + شريحة إنترنت) | كوالالمبور · مساجد مختارة · مأكولات الشوارع – الحد الأدنى 4 أفراد. الحجز والدفع: /?tab=malaysia#pkg-malaysia-8 أو عبر واتساب +60 11-5782 9925.
 
 **EN**
 
-Islamic Tour Package – 7 days / 6 nights | Malaysia | 2200 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-8 or WhatsApp +60 11-5782 9925.
+Malaysia Masjid & Islamic Life Experience – 7 Days / 6 Nights: Get to Know Your Second Home First | Malaysia | 2200 RM | Pay in full or 20% deposit. Book: /?tab=malaysia#pkg-malaysia-8 or WhatsApp +60 11-5782 9925.
 
 ## Thailand 7 days / 6 nights
 
