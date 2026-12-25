@@ -8,6 +8,7 @@ import { Bell, Heart, Package, Pencil, Plus, Search, ShieldCheck, Star, Truck } 
 
 import { localizePath, translate, type Locale } from '@northstars/i18n';
 
+import { PaymentMethods } from '@/components/payment-methods';
 import { useSiteAdmin } from '@/components/site-admin/use-site-admin';
 import { STORE_PRODUCTS } from '@/data/storeProducts';
 import { trackEvent } from '@/lib/analytics';
@@ -560,21 +561,24 @@ export function StoreProductGrid({ locale }: { locale: Locale }) {
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line-soft bg-sand-50/70 px-5 py-5 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
-        <p className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-ocean-600">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-          <span>
-            {t('دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو')}{' '}
-            <a
-              className="font-bold text-emerald-700 underline decoration-emerald-200 underline-offset-4 transition-colors hover:decoration-emerald-600"
-              href={WHATSAPP}
-              target="_blank"
-              rel="noopener"
-            >
-              {t('اطلبوا عبر واتساب')}
-            </a>
-            .
-          </span>
-        </p>
+        <div className="flex flex-col gap-2.5">
+          <p className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-ocean-600">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>
+              {t('دفع آمن عبر Stripe (بطاقة، AMEX، Apple Pay أو FPX) — أو')}{' '}
+              <a
+                className="font-bold text-emerald-700 underline decoration-emerald-200 underline-offset-4 transition-colors hover:decoration-emerald-600"
+                href={WHATSAPP}
+                target="_blank"
+                rel="noopener"
+              >
+                {t('اطلبوا عبر واتساب')}
+              </a>
+              .
+            </span>
+          </p>
+          <PaymentMethods size="sm" className="justify-start" label={t('وسائل الدفع:')} />
+        </div>
         {shipping && (
           <p className="flex items-start gap-2.5 text-xs font-semibold leading-relaxed text-ocean-500 lg:max-w-xs">
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />

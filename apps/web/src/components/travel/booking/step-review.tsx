@@ -6,6 +6,7 @@ import { localizePath } from '@northstars/i18n';
 import { ADDONS } from '@/booking/types';
 import type { UseBooking } from '@/booking/use-booking';
 import { BANK_DETAILS, paymentContext, quoteFor, summaryRows } from '@/booking/wizard';
+import { PaymentMethods } from '@/components/payment-methods';
 
 export function StepReview({ booking }: { booking: UseBooking }) {
   const { t, locale } = useLanguage();
@@ -109,14 +110,7 @@ export function StepReview({ booking }: { booking: UseBooking }) {
 
           <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-ocean-500">
             <span className="font-bold text-ocean-700">{t('وسائل الدفع:')}</span>
-            {['Visa', 'Mastercard', 'AMEX', 'GrabPay', 'Alipay', 'FPX', 'Maybank'].map((method) => (
-              <span
-                key={method}
-                className="rounded-md border border-line-soft px-2 py-0.5 font-bold"
-              >
-                {method}
-              </span>
-            ))}
+            <PaymentMethods size="sm" className="justify-start" label={t('وسائل الدفع:')} />
           </div>
 
           <p className="mt-2 text-[11px] text-ocean-500">

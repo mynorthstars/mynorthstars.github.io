@@ -25,6 +25,7 @@ import {
   ShoppingCart,
   Store,
   Sun,
+  Target,
   UserCircle,
   Users,
   Users2,
@@ -247,6 +248,34 @@ const NAV_GROUPS: Array<{ id: string; labelAr: string; labelEn: string; items: N
         labelAr: 'التحليلات',
         labelEn: 'Analytics',
         icon: BarChart3,
+        permission: 'reports.view'
+      }
+    ]
+  },
+  {
+    id: 'intelligence',
+    labelAr: 'الذكاء التجاري',
+    labelEn: 'Business Intelligence',
+    items: [
+      {
+        href: '/admin/insights/',
+        labelAr: 'لوحة التحليلات',
+        labelEn: 'Insights Dashboard',
+        icon: BarChart3,
+        permission: 'reports.view'
+      },
+      {
+        href: '/admin/insights/customers/',
+        labelAr: 'العملاء الموحدون',
+        labelEn: 'Unified Customers',
+        icon: Users2,
+        permission: 'reports.view'
+      },
+      {
+        href: '/admin/insights/conversion/',
+        labelAr: 'تحليل التحويل',
+        labelEn: 'Conversion Analysis',
+        icon: Target,
         permission: 'reports.view'
       }
     ]

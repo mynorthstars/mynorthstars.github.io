@@ -6,6 +6,7 @@ import { EMAILS } from '@northstars/branding';
 import { useLanguage } from '@northstars/i18n/react';
 
 import { useBooking } from '@/booking/use-booking';
+import { PaymentMethods } from '@/components/payment-methods';
 
 import { BookingStepper } from './booking-stepper';
 import { StepContact } from './step-contact';
@@ -63,13 +64,7 @@ export function BookingWizard() {
           <p className="mb-3 text-xs font-bold text-sand-100/80">
             {t('وسائل دفع مرنة وآمنة عبر Stripe')}
           </p>
-          <ul className="flex list-none flex-wrap items-center justify-center gap-3 text-xs font-bold text-sand-100/80">
-            {['VISA', 'Mastercard', 'AMEX', 'GrabPay', 'Alipay', 'FPX'].map((method) => (
-              <li key={method} className="rounded-full border border-white/10 bg-white/5 px-3 py-1">
-                {method}
-              </li>
-            ))}
-          </ul>
+          <PaymentMethods label={t('وسائل الدفع:')} />
         </div>
 
         <div data-ready={booking.ready} className="rounded-2xl bg-white text-start shadow-soft">

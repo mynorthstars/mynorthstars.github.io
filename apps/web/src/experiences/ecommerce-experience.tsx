@@ -26,6 +26,7 @@ import { localizePath, translate, type Locale } from '@northstars/i18n';
 import { BusinessPageHeader } from '@/components/corporate/business-page-header';
 import { CorporateFooter } from '@/components/corporate/corporate-footer';
 import { MapEmbed } from '@/components/corporate/map-embed';
+import { PaymentMethods } from '@/components/payment-methods';
 import { GROCERY_STORE, RESTAURANT, RESTAURANT_DELIVERY_AREAS } from '@/data/businessLocations';
 
 import { StoreCartPanel } from './store-cart-panel';
@@ -598,6 +599,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 {t('دفع آمن عبر')} <strong className="text-ocean-800">Stripe</strong>{' '}
                 {t('(بطاقات Visa / Mastercard / AMEX، أو FPX / Online Banking).')}
               </p>
+              <PaymentMethods size="sm" className="mt-4 justify-start" label={t('وسائل الدفع:')} />
               <div className="mt-5 flex flex-wrap gap-2">
                 {SHIPPING.map((carrier) => (
                   <span

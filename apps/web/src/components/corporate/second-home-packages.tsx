@@ -19,6 +19,7 @@ import { makeReference } from '@northstars/travel-core';
 
 import { SECOND_HOME_PACKAGES, type PackageProduct, type TravelProduct } from '@/catalogue';
 import { CustomerAuthModal } from '@/components/customer/CustomerAuthModal';
+import { PaymentMethods } from '@/components/payment-methods';
 import { CurrencyProvider, displayPrice, useCurrency } from '@/components/travel/currency-context';
 import { fetchProfile } from '@/lib/customer-api';
 
@@ -238,6 +239,7 @@ function SecondHomeCards({ locale }: { locale: Locale }) {
       <p className="mt-4 text-center text-xs text-ocean-500">
         {t('سجّلوا الدخول أو أنشئوا حسابًا ثم أتمّوا الدفع الآمن عبر Stripe.')}
       </p>
+      <PaymentMethods size="sm" className="mt-3" label={t('وسائل الدفع:')} />
 
       <CustomerAuthModal
         locale={locale}
