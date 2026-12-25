@@ -101,7 +101,7 @@ NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات �
 
 **EN**
 
-NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the "Get to Know Your Second Home First: Second Home Explore Package" (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
+NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the "Get to Know Your Second Home First: Explorer Package" (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: v.info@northstars.my · v.sales@northstars.my · v.contact@northstars.my. Page: /ventures/
 
 ## Business deals and partnerships
 
@@ -242,7 +242,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - medical-hospitals: Hospitals (/medical/#hospitals)
 - ecommerce: Online store (/ecommerce/)
 - ventures: Investment, business and second home (/ventures/)
-- ventures-packages: Get to Know Your Second Home First: Second Home Explore Package (/ventures/#second-home-packages)
+- ventures-packages: Get to Know Your Second Home First: Explorer Package (/ventures/#second-home-packages)
 - group: NorthStars by Alyafie Group (/group/)
 - travel-guide: Travel guide (/travel-guide/)
 - tab-malaysia: Malaysia tab (/?tab=malaysia#packages)
