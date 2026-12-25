@@ -727,7 +727,7 @@
   "5,000 رينغيت": "RM 5,000",
   "لا": "No",
   "نعم": "Yes",
-  "القواعد المبسطة للزوار الأجانب": "Ready-to-paste rules for foreign visitors",
+  "القواعد المبسطة للزوار الأجانب": "Key visitor rules",
   "الأهلية: مفتوحة لمواطني الدول التي تقيم علاقات دبلوماسية مع ماليزيا.": "Eligibility: Open to citizens of countries that have diplomatic ties with Malaysia.",
   "سحب الوديعة الثابتة: يمكن سحب ما يصل إلى 50% من الوديعة بعد الموافقة لدفع ثمن منزل، تعليم، رعاية طبية، أو سياحة داخل ماليزيا.": "Fixed deposit withdrawal: You may withdraw up to 50% of the deposit after approval to pay for a home, education, medical care, or tourism inside Malaysia.",
   "شراء منزل إلزامي والاحتفاظ به 10 سنوات: تتطلب كل فئة رئيسية شراء منزل في ماليزيا، ولا يمكن بيعه لمدة 10 سنوات إلا إذا تم الترقية إلى منزل ذي قيمة أعلى. لا تزال حدود الأسعار للمشترين الأجانب في الولايات تسري عندما تكون أعلى (مثلاً، 1,000,000 رينغيت في كوالالمبور).": "Mandatory home purchase & 10-year hold: Every mainland tier requires buying a home in Malaysia, and you cannot sell it for 10 years unless you upgrade to a higher-value home. State foreign-buyer price floors still apply when higher (for example, RM 1,000,000 in Kuala Lumpur).",
@@ -1155,5 +1155,10 @@
   "باقة استكشاف السكن الثاني": "Get to Know Your Second Home First: Explorer Package",
   "حصري لمستكشفي السكن الثاني": "Exclusive for second-home explorers",
   "باقات مختارة حصريًا لمستكشفي السكن الثاني في ماليزيا — استكشفوا قبل التعهد بالسكن.": "Handpicked packages exclusively for second-home explorers in Malaysia — explore before you commit.",
-  "أرغب بهذه الباقة:": "I would like this package:"
+  "أرغب بهذه الباقة:": "I would like this package:",
+  "جولة استكشاف السكن الثاني": "Second-Home Scouting Tour",
+  "كوالالمبور · سيلانجور · بينانج · لنكاوي": "Kuala Lumpur · Selangor · Penang · Langkawi",
+  "هل يمكنني بيع منزلي قبل مرور ١٠ سنوات؟": "Can I sell my home before the 10-year hold period ends?",
+  "نعم، لكن فقط إذا قمت بالترقية إلى منزل ذي قيمة أعلى، وإلا فلا يمكن بيعه لمدة ١٠ سنوات.": "Yes, but only if you upgrade to a higher-value home; otherwise it cannot be sold for 10 years.",
+  "كيف يتم تقسيم دفعة التقديم ٢٠٪ / ٨٠٪؟": "How is the 20% / 80% application payment split structured?"
 }

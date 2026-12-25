@@ -52,6 +52,11 @@ function SecondHomeCards({ locale }: { locale: Locale }) {
   const t = (source: string) => translate(source, locale);
   const { currency } = useCurrency();
 
+  // Sort lowest commitment first: RM 10 Discovery → RM 2,200 Masjid → RM 2,500 Scouting
+  const sorted = [...SECOND_HOME_PACKAGES].sort(
+    (a, b) => (a.myr ?? Infinity) - (b.myr ?? Infinity)
+  );
+
   return (
     <>
       <p className="mb-2 inline-flex items-center gap-2.5 font-display text-sm font-bold text-gold-600 before:inline-block before:h-0.5 before:w-7 before:bg-gold-400">
@@ -68,7 +73,7 @@ function SecondHomeCards({ locale }: { locale: Locale }) {
       </p>
 
       <div className="grid items-stretch gap-6 md:grid-cols-3">
-        {SECOND_HOME_PACKAGES.map((product) => {
+        {sorted.map((product) => {
           const featured = Boolean(product.featured);
           return (
             <article

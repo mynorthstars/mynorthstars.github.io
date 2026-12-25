@@ -47,6 +47,14 @@ export function CorporateFooter() {
                 {t('الشروط والأحكام')}
               </Link>
             </li>
+            <li>
+              <Link
+                href={localizePath('/ecommerce/', locale)}
+                className="hover:text-emerald-600"
+              >
+                {t('زيارة المتجر')}
+              </Link>
+            </li>
           </ul>
         </nav>
       </Container>
