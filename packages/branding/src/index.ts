@@ -110,7 +110,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
     href: '/',
     icon: 'plane',
     accent: '#29abe2',
-    logo: '/brand/travel-icon.png'
+    logo: '/brand/travel-mark.png'
   },
   medical: {
     key: 'medical',
