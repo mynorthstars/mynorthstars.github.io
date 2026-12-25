@@ -46,7 +46,7 @@ declare global {
 
 const TR = {
   ar: {
-    brand: 'NorthStars by Alyafie Group',
+    brand: 'Alyafie Group',
     title: 'تسجيل الدخول للإدارة',
     subtitle: 'بوابة الإدارة والموظفين',
     emailLabel: 'البريد الإلكتروني',
@@ -80,7 +80,7 @@ const TR = {
     featureSecure: 'محمي ومراقب'
   },
   en: {
-    brand: 'NorthStars by Alyafie Group',
+    brand: 'Alyafie Group',
     title: 'Admin Login',
     subtitle: 'Admin & Staff Portal',
     emailLabel: 'Email Address',

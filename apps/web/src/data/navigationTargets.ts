@@ -99,7 +99,7 @@ const targets: Record<string, NavigationTarget> = {
   },
   group: {
     label: 'نورث ستارز من مجموعة اليافعي',
-    labelEn: 'NorthStars by Alyafie Group',
+    labelEn: 'Alyafie Group',
     href: '/group/',
     sectionId: 'top'
   },

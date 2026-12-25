@@ -11,11 +11,11 @@ Every admin account belongs to exactly one unit (`admin_users.business`):
 
 | Unit | Key | Covers |
 | --- | --- | --- |
-| NorthStars by Alyafie Group | `group` | Parent company, shared/legal pages, automated reports |
+| Alyafie Group | `group` | Parent company, shared/legal pages, automated reports |
 | NorthStar Travel | `travel` | Travel site, bookings, travel stock |
 | Al-Gharamah Medical Tourism | `medical` | Medical tourism page, programmes, patient enquiries |
-| NorthStar eCommerce | `ecommerce` | Store, orders, eCommerce stock |
-| NorthStar Ventures | `ventures` | Partnerships, consulting, ventures |
+| Alyafie eCommerce | `ecommerce` | Store, orders, eCommerce stock |
+| Yusof Ventures | `ventures` | Partnerships, consulting, ventures |
 
 Rules:
 - Super admins (the two Supreme Leaders) can reach every unit; their own unit is `group`.

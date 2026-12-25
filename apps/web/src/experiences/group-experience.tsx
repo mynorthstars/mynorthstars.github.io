@@ -40,7 +40,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
       <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 max-w-2xl text-center">
           <p className="mb-3 font-display text-sm font-bold text-gold-600">
-            NorthStars by Alyafie Group
+            Alyafie Group
           </p>
           <h1 className="mb-4 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
             {t('نورث ستارز من مجموعة اليافعي')}
@@ -67,7 +67,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           <span className="mb-3 inline-block rounded-full bg-gold-400 px-3 py-0.5 font-display text-[11px] font-bold text-ocean-900">
             {t('الشركة الأم')}
           </span>
-          <h2 className="mb-1 font-display text-2xl font-extrabold">NorthStars by Alyafie Group</h2>
+          <h2 className="mb-1 font-display text-2xl font-extrabold">Alyafie Group</h2>
           <p className="mb-2 text-sm text-sand-100/70">{t('المالكة لجميع الشركات التابعة')}</p>
           <p className="font-display font-bold text-gold-300">Yusof Nasir Al-Gharamah</p>
           <p className="text-xs text-sand-100/70">{t('المؤسس والرئيس التنفيذي (CEO)')}</p>
@@ -123,13 +123,13 @@ export function GroupExperience({ locale }: { locale: Locale }) {
           </div>
           <p className="mb-3 leading-relaxed text-ocean-600">
             {t(
-              'في NorthStars by Alyafie Group نبني أكثر من شركة — نبني ثقة. بدأنا بخدمة المسافر العربي في ماليزيا، وننمو اليوم في التجارة الإلكترونية والاستثمار، وكل شركة تحمل مسؤوليتها وإيراداتها الخاصة. هدفنا واحد: خدمة ترضيكم، ووضوح كامل في كل تعامل. يسعدنا أن نكون في خدمتكم في أي من شركاتنا.'
+              'في Alyafie Group نبني أكثر من شركة — نبني ثقة. بدأنا بخدمة المسافر العربي في ماليزيا، وننمو اليوم في التجارة الإلكترونية والاستثمار، وكل شركة تحمل مسؤوليتها وإيراداتها الخاصة. هدفنا واحد: خدمة ترضيكم، ووضوح كامل في كل تعامل. يسعدنا أن نكون في خدمتكم في أي من شركاتنا.'
             )}
           </p>
           <div className="mt-5">
             <p className="font-display font-bold text-ocean-700">Yusof Nasir Al-Gharamah</p>
             <p className="text-xs text-ocean-500">
-              {t('المؤسس والرئيس التنفيذي (CEO) – NorthStars by Alyafie Group')}
+              {t('المؤسس والرئيس التنفيذي (CEO) – Alyafie Group')}
             </p>
           </div>
         </div>

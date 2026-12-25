@@ -64,7 +64,7 @@ export function HeritageExperience({ locale }: { locale: Locale }) {
             <div>
               <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold-400 bg-white px-4 py-1.5 font-display text-[11px] font-black uppercase tracking-widest text-gold-600 shadow-sm">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                NorthStar eCommerce · Alyafie
+                Alyafie eCommerce · Alyafie
               </p>
               <h1 className="font-display text-4xl font-black leading-tight text-ocean-800 md:text-5xl">
                 {t('متجر التراث والحياة العربية')}

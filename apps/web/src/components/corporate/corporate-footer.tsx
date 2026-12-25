@@ -39,11 +39,11 @@ export function CorporateFooter() {
             </div>
           </div>
 
-          <nav aria-label="NorthStars by Alyafie Group">
+          <nav aria-label="Alyafie Group">
             <ul className="flex list-none flex-wrap items-center gap-x-4 gap-y-1">
               <li>
                 <Link href={localizePath(GROUP.href, locale)} className="hover:text-emerald-600">
-                  NorthStars by Alyafie Group™
+                  Alyafie Group™
                 </Link>
               </li>
               {BUSINESS_ORDER.map((key) => (
@@ -79,7 +79,7 @@ export function CorporateFooter() {
         </div>
 
         <p className="mt-6 text-center text-[10px] text-ocean-500/80">
-          © {year} Alyafie Group® · NorthStars by Alyafie Group™ · northstars.my
+          © {year} Alyafie Group® · Alyafie Group™ · northstars.my
         </p>
       </Container>
     </footer>

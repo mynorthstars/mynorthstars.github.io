@@ -1,11 +1,11 @@
-// NorthStars by Alyafie Group brand definitions.
+// Alyafie Group brand definitions.
 //
 // The corporate hierarchy lives here, once:
-//   NorthStars by Alyafie Group (parent)
+//   Alyafie Group (parent)
 //   ├── NorthStar Travel
 //   ├── Al-Gharamah Medical Tourism
-//   ├── NorthStar eCommerce
-//   └── NorthStar Ventures
+//   ├── Alyafie eCommerce
+//   └── Yusof Ventures
 //
 // Colours come from the brand palette; `accent` is the per-business highlight colour.
 
@@ -32,7 +32,7 @@ export interface Brand {
 
 export const GROUP: Brand = {
   key: 'group',
-  name: 'NorthStars by Alyafie Group',
+  name: 'Alyafie Group',
   descriptor: 'الشركة الأم',
   tagline: 'TRAVEL · MEDICAL · ECOMMERCE · VENTURES',
   href: '/group/',
@@ -46,11 +46,11 @@ export const GROUP: Brand = {
 // Each business owns its own mailboxes so staff only see mail for the
 // business they belong to. The parent (group) keeps the shared inbox:
 //
-//   NorthStars by Alyafie Group   group@
+//   Alyafie Group   group@
 //   NorthStar Travel   t.info@  t.sales@  t.contact@
 //   Al-Gharamah Medical Tourism   m.info@  m.sales@  m.contact@
-//   NorthStar eCommerce e.info@ e.sales@  e.contact@
-//   NorthStar Ventures v.info@  v.sales@  v.contact@
+//   Alyafie eCommerce e.info@ e.sales@  e.contact@
+//   Yusof Ventures v.info@  v.sales@  v.contact@
 //
 // The old generic addresses (info@, sales@, contact@, travel@, ecommerce@,
 // venture@) are retired.
@@ -124,7 +124,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
   },
   ecommerce: {
     key: 'ecommerce',
-    name: 'NorthStar eCommerce',
+    name: 'Alyafie eCommerce',
     descriptor: 'المتجر الإلكتروني',
     tagline: 'Yusof Product',
     href: '/ecommerce/',
@@ -134,7 +134,7 @@ export const BUSINESSES: Record<BusinessKey, Brand> = {
   },
   ventures: {
     key: 'ventures',
-    name: 'NorthStar Ventures',
+    name: 'Yusof Ventures',
     descriptor: 'الاستثمار والأعمال',
     tagline: 'Yusof Business Partnership',
     href: '/ventures/',

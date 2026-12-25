@@ -41,9 +41,9 @@ export const fontClassName = `${sora.variable} ${manrope.variable} ${cairo.varia
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL('https://northstars.my'),
-  title: { default: 'NorthStars by Alyafie Group', template: '%s · NorthStars by Alyafie Group' },
+  title: { default: 'Alyafie Group', template: '%s · Alyafie Group' },
   description:
-    'NorthStars by Alyafie Group – the parent company of NorthStar Travel, NorthStar eCommerce and NorthStar Ventures.'
+    'Alyafie Group – the parent company of NorthStar Travel, Alyafie eCommerce and Yusof Ventures.'
 };
 
 /**

@@ -1,16 +1,16 @@
-# NorthStars by Alyafie Group Design System
+# Alyafie Group Design System
 
 Status: Phase 2 of the Next.js migration (`migration/nextjs`)
-Owner: NorthStars by Alyafie Group · Applies to: `apps/web` and every `@northstars/*` package
+Owner: Alyafie Group · Applies to: `apps/web` and every `@northstars/*` package
 
 The design system encodes the corporate hierarchy once and reuses it everywhere:
 
 ```
-NorthStars by Alyafie Group            ← parent identity (never a tab)
+Alyafie Group            ← parent identity (never a tab)
 ├── NorthStar Travel              ← sibling business
 ├── Al-Gharamah Medical Tourism   ← sibling business
-├── NorthStar eCommerce           ← sibling business
-└── NorthStar Ventures            ← sibling business
+├── Alyafie eCommerce           ← sibling business
+└── Yusof Ventures            ← sibling business
 ```
 
 ## 1. Packages
@@ -113,7 +113,7 @@ same font class. Stacks are declared in the `@theme` block of `globals.css`
 ```ts
 import { GROUP, BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
 
-GROUP.name                       // 'NorthStars by Alyafie Group'
+GROUP.name                       // 'Alyafie Group'
 BUSINESSES.travel.name           // 'NorthStar Travel'
 BUSINESS_ORDER                  // ['travel', 'medical', 'ecommerce', 'ventures'] – Travel first
 businessForPath('/ecommerce/')   // 'ecommerce'

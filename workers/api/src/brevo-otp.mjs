@@ -46,14 +46,14 @@ export function timingSafeEqualHex(a, b) {
 export async function sendOtpEmail(env, email, otp) {
   const apiKey = env.BREVO_API_KEY || '';
   const senderEmail = env.BREVO_SENDER_EMAIL || 'no-reply@auth.yourdomain.com';
-  const senderName = 'NorthStars by Alyafie Group';
+  const senderName = 'Alyafie Group';
   const subject = 'رمز إعادة تعيين كلمة المرور – نورث ستار';
   const textContent =
     'رمز إعادة تعيين كلمة المرور الخاص بك هو: ' +
     otp +
     '\nينتهي الصلاحية خلال 15 دقيقة.\n' +
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
-    'NorthStars by Alyafie Group';
+    'Alyafie Group';
   if (!apiKey) {
     return { ok: false, status: 0, reason: 'email_not_configured' };
   }

@@ -12,18 +12,18 @@ It must NEVER contain secrets – only where to find them.
 
 ## Project
 
-**NorthStars by Alyafie Group** – multi-business website for an Arabic-first group based in
+**Alyafie Group** – multi-business website for an Arabic-first group based in
 Kuala Lumpur, Malaysia. Live: https://northstars.my (Cloudflare Pages).
 Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
 
-**Group structure:** the mother company **NorthStars by Alyafie Group** is owned and led by
+**Group structure:** the mother company **Alyafie Group** is owned and led by
 **Yusof Nasir Al-Gharamah** (founder & CEO) and owns four businesses with
 independent revenue:
 
 - **NorthStar Travel** – `/` (travel agency: packages, guide, booking)
 - **Al-Gharamah Medical Tourism** – `/medical/` (medical tourism: Malaysian hospitals, health screening & treatment packages, visa, stay, Arabic companion)
-- **NorthStar eCommerce** – `/ecommerce/` (umbrella: **Alyafie Online Store** plus the Al-Gharamah grocery with its physical storeroom and dropshipping; the Al-Gharamah restaurant is at `/restaurant/`) – see `docs/business-guidelines.md`
-- **NorthStar Ventures** – `/ventures/` (business partnership, company setup, consulting, and second-home scouting / MM2H — "Venture & Second Home")
+- **Alyafie eCommerce** – `/ecommerce/` (umbrella: **Alyafie Online Store** plus the Al-Gharamah grocery with its physical storeroom and dropshipping; the Al-Gharamah restaurant is at `/restaurant/`) – see `docs/business-guidelines.md`
+- **Yusof Ventures** – `/ventures/` (business partnership, company setup, consulting, and second-home scouting / MM2H — "Venture & Second Home")
 
 The group overview is `/group/`. Staff of one company do not expect revenue from the others.
 

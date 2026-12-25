@@ -32,8 +32,8 @@ e2e/                      Playwright: new app, legacy baseline, parity suites
 docs/                     Architecture, inventory, specs, cutover plan (see below)
 ```
 
-Corporate hierarchy: **NorthStars by Alyafie Group** (parent) → NorthStar Travel,
-Al-Gharamah Medical Tourism, NorthStar eCommerce, NorthStar Ventures (siblings).
+Corporate hierarchy: **Alyafie Group** (parent) → NorthStar Travel,
+Al-Gharamah Medical Tourism, Alyafie eCommerce, Yusof Ventures (siblings).
 Travel is the default business.
 
 ## Immediate outstanding work (in priority order)

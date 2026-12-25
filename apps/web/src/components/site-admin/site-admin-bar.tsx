@@ -42,7 +42,7 @@ export function SiteAdminBar({ locale }: { locale: Locale }) {
   useEffect(() => {
     if (!shareOpen) return;
     setShareUrl(window.location.origin + window.location.pathname);
-    setShareCaption(document.title || 'NorthStars by Alyafie Group');
+    setShareCaption(document.title || 'Alyafie Group');
   }, [shareOpen]);
 
   if (!ready || !user) return null;

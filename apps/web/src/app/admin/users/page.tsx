@@ -174,7 +174,7 @@ function parseOverrides(raw?: string): Record<string, boolean> {
 const UNIT_KEYS = ['group', 'travel', 'medical', 'ecommerce', 'ventures'] as const;
 
 const UNIT_LABELS: Record<string, string> = {
-  group: 'NorthStars by Alyafie Group',
+  group: 'Alyafie Group',
   travel: BUSINESSES.travel.name,
   medical: BUSINESSES.medical.name,
   ecommerce: BUSINESSES.ecommerce.name,

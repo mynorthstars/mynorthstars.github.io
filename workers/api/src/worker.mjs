@@ -91,7 +91,7 @@
 //   ADMIN_SEED_EMAIL       email of the first super_admin (auto-created on init)
 //   WHATSAPP_TOKEN, PHONE_NUMBER_ID, ADMIN_PHONE, WHATSAPP_TEMPLATE
 //   CALLMEBOT_KEY          optional CallMeBot API key
-//   ALLOWED_ORIGIN         CORS origin (default https://northstars.my)
+//   ALLOWED_ORIGIN         CORS origins, comma-separated (default northstars.my + alyafie.my)
 
 // ---------- Constants ----------
 
@@ -150,11 +150,11 @@ function businessEmail(business, kind = 'info') {
 }
 
 const SENDER_NAMES = {
-  group: 'NorthStars by Alyafie Group',
+  group: 'Alyafie Group',
   travel: 'NorthStar Travel',
   medical: 'Al-Gharamah Medical Tourism',
-  ecommerce: 'NorthStar eCommerce',
-  ventures: 'NorthStar Ventures'
+  ecommerce: 'Alyafie eCommerce',
+  ventures: 'Yusof Ventures'
 };
 
 /** From header for a business mailbox, e.g. "NorthStar Travel <t.info@northstars.my>". */
@@ -448,6 +448,24 @@ function cors(allowedOrigin) {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE, PUT',
     'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature, Authorization'
   };
+}
+
+/** Browser origins allowed to call the API (comma-separated env, with defaults). */
+function allowedOrigins(env) {
+  const raw =
+    typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
+      ? env.ALLOWED_ORIGIN
+      : 'https://northstars.my,https://alyafie.my,https://www.alyafie.my';
+  return String(raw)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
+/** Echo the request Origin when it is allowlisted; otherwise the primary origin. */
+function corsOriginFor(request, origins) {
+  const origin = request.headers.get('origin') || '';
+  return origins.includes(origin) ? origin : origins[0] || 'https://northstars.my';
 }
 
 async function readBody(request) {
@@ -1757,7 +1775,7 @@ function otpEmailHtml(otp) {
       <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5efe9;">
         <tr>
           <td style="background-color:#0d1230;padding:24px 32px;text-align:center;">
-            <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">NorthStars by Alyafie Group</div>
+            <div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">Alyafie Group</div>
             <div style="color:#f2c14e;font-size:12px;margin-top:6px;">Admin Portal</div>
           </td>
         </tr>
@@ -1783,7 +1801,7 @@ function otpEmailHtml(otp) {
         </tr>
         <tr>
           <td style="background-color:#f7f5f0;padding:16px 32px;text-align:center;color:#8a9aa3;font-size:11px;line-height:1.6;">
-            NorthStars by Alyafie Group &ndash; Management Team<br>northstars.my
+            Alyafie Group &ndash; Management Team<br>northstars.my
           </td>
         </tr>
       </table>
@@ -1795,7 +1813,7 @@ function otpEmailHtml(otp) {
 
 async function sendOtpEmail(env, email, otp, purpose = 'login') {
   const apiKey = env.RESEND_KEY || '';
-  const from = env.EMAIL_FROM || 'NorthStars by Alyafie Group <' + GROUP_EMAIL + '>';
+  const from = env.EMAIL_FROM || 'Alyafie Group <' + GROUP_EMAIL + '>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
     purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
@@ -1807,7 +1825,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
     OTP_TTL_MINUTES +
     ' دقائق.\n' +
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
-    'NorthStars by Alyafie Group – فريق الإدارة';
+    'Alyafie Group – فريق الإدارة';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -2894,7 +2912,7 @@ async function sendDeliveredEmail(env, ORDERS, order) {
     '',
     'Delivered – we hope you enjoy it!',
     'شكرًا لثقتكم / Thank you,',
-    'NorthStar eCommerce'
+    'Alyafie eCommerce'
   ].join(NL);
   return sendEmail(
     env,
@@ -4085,7 +4103,7 @@ async function buildAnalyticsReport(env) {
     '<div style="max-width:640px;margin:0 auto;border-radius:16px;border:1px solid #e2e8f2;overflow:hidden;background:#ffffff;">' +
     // Header
     '<div style="background:#0f172a;padding:24px 28px;color:#ffffff;">' +
-    '<div style="font-size:20px;font-weight:800;letter-spacing:.3px;color:#ffffff;">NorthStars by Alyafie Group</div>' +
+    '<div style="font-size:20px;font-weight:800;letter-spacing:.3px;color:#ffffff;">Alyafie Group</div>' +
     '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#f2c14e;">' +
     escapeHtml(subject) +
     '</div>' +
@@ -4238,11 +4256,9 @@ async function handleRequest(request, env, _ctx) {
   const path = url.pathname;
   const method = request.method;
 
-  // Allowed browser origin.
-  const allowedOrigin =
-    typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
-      ? env.ALLOWED_ORIGIN
-      : 'https://northstars.my';
+  // Allowed browser origins (northstars.my + alyafie.my).
+  const origins = allowedOrigins(env);
+  const allowedOrigin = corsOriginFor(request, origins);
   const corsHeaders = cors(allowedOrigin);
 
   if (method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
@@ -4251,7 +4267,7 @@ async function handleRequest(request, env, _ctx) {
   // Server-to-server callers (Stripe webhook, WhatsApp) send no Origin.
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
     const origin = request.headers.get('origin');
-    if (origin && origin !== allowedOrigin) {
+    if (origin && !origins.includes(origin)) {
       return json({ error: 'forbidden_origin' }, 403, corsHeaders);
     }
   }
@@ -10418,7 +10434,7 @@ async function handleRequest(request, env, _ctx) {
         'فريقنا سيتواصل معك قريبًا لتأكيد باقي التفاصيل.',
         'للتواصل عبر واتساب: +601157829925',
         '',
-        'NorthStars by Alyafie Group – فريق الإدارة'
+        'Alyafie Group – فريق الإدارة'
       ];
       const mail = await sendEmail(
         env,
@@ -11911,10 +11927,7 @@ export default {
       } catch {
         /* alerting is best effort */
       }
-      const allowedOrigin =
-        typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
-          ? env.ALLOWED_ORIGIN
-          : 'https://northstars.my';
+      const allowedOrigin = corsOriginFor(request, allowedOrigins(env));
       return json({ error: 'internal_error' }, 500, cors(allowedOrigin));
     }
   },

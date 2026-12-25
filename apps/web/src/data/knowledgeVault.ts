@@ -42,7 +42,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
   const sections: KnowledgeSection[] = [
     {
       id: 'company',
-      title: 'NorthStars by Alyafie Group',
+      title: 'Alyafie Group',
       tags: [
         'company',
         'about',
@@ -59,13 +59,13 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'المدير'
       ],
       ar: [
-        `${COMPANY.nameAr} هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، NorthStar eCommerce، NorthStar Ventures. المقر: كوالالمبور، ماليزيا.`,
+        `${COMPANY.nameAr} هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، Alyafie eCommerce، Yusof Ventures. المقر: كوالالمبور، ماليزيا.`,
         `المؤسس والرئيس التنفيذي (CEO): ${COMPANY.ceo.name} – البريد: ${COMPANY.ceo.email}.`,
         `القادة الأعلى (Super Admins): ${COMPANY.supremeLeaders.join(' و ')}.`,
         `الموقع الرسمي: ${COMPANY.website}`
       ].join('\n'),
       en: [
-        `${COMPANY.name} is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, NorthStar eCommerce and NorthStar Ventures, headquartered in Kuala Lumpur, Malaysia.`,
+        `${COMPANY.name} is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, Alyafie eCommerce and Yusof Ventures, headquartered in Kuala Lumpur, Malaysia.`,
         `Founder & CEO: ${COMPANY.ceo.name} – ${COMPANY.ceo.email}.`,
         `Supreme Leaders (super admins): ${COMPANY.supremeLeaders.join(' and ')}.`,
         `Official website: ${COMPANY.website}`
@@ -151,7 +151,7 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
     },
     {
       id: 'business-ecommerce',
-      title: 'NorthStar eCommerce',
+      title: 'Alyafie eCommerce',
       tags: [
         'ecommerce',
         'store',
@@ -166,15 +166,15 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'مطعم',
         'بقالة'
       ],
-      ar: `NorthStar eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم الغرامة العربي (/restaurant/)، وبقالة الغرامة العربية (Al-Gharamah Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: ${businessEmails('ecommerce')}.`,
+      ar: `Alyafie eCommerce (Yusof Product) – ثلاثة أنشطة تحت مظلته: متجر اليافعي الإلكتروني (حليب الصويا والمنتجات الحلال مع التوصيل والدفع عبر Stripe)، مطعم الغرامة العربي (/restaurant/)، وبقالة الغرامة العربية (Al-Gharamah Arab Food & Grocery) بمخزن فعلي في كوالالمبور. كلها في الصفحة /ecommerce/. البريد: ${businessEmails('ecommerce')}.`,
       en:
-        'NorthStar eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Gharamah Arab Restaurant (/restaurant/) and Al-Gharamah Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: ' +
+        'Alyafie eCommerce (Yusof Product) – three businesses under one umbrella: Alyafie Online Store (halal products and soy milk, shipping across Malaysia, Stripe payments), Al-Gharamah Arab Restaurant (/restaurant/) and Al-Gharamah Arab Food & Grocery, a real storeroom in Kuala Lumpur. All on /ecommerce/. Email: ' +
         businessEmails('ecommerce') +
         '.'
     },
     {
       id: 'business-ventures',
-      title: 'NorthStar Ventures & Second Home',
+      title: 'Yusof Ventures & Second Home',
       tags: [
         'ventures',
         'second home',
@@ -188,9 +188,9 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'تأسيس شركة',
         'استشارات'
       ],
-      ar: `NorthStar Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد، مع "باقة استكشاف السكن الثاني" (3 باقات حصرية لمستكشفي السكن الثاني) في /ventures/#second-home-packages. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
+      ar: `Yusof Ventures & Second Home (Yusof Business Partnership) – شراكات أعمال، تأسيس شركات أجنبية في ماليزيا، ضمان محلي، استشارات وإدارة عمليات، وجولات استكشاف مخصصة للسكن الثاني قبل التعهد، مع "باقة استكشاف السكن الثاني" (3 باقات حصرية لمستكشفي السكن الثاني) في /ventures/#second-home-packages. البريد: ${businessEmails('ventures')}. الصفحة: /ventures/`,
       en:
-        'NorthStar Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the "Get to Know Your Second Home First: Explorer Package" (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: ' +
+        'Yusof Ventures & Second Home (Yusof Business Partnership) – business partnerships, foreign company setup in Malaysia, local guarantor, consulting and operations, plus tailored second-home scouting tours before you commit, with the "Get to Know Your Second Home First: Explorer Package" (3 exclusive second-home explorer packages) at /ventures/#second-home-packages. Email: ' +
         businessEmails('ventures') +
         '. Page: /ventures/'
     },
@@ -216,8 +216,8 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'مورد',
         'جملة'
       ],
-      ar: 'للتعاون التجاري والشراكات والاستثمار والتوريد: NorthStar Ventures – v.sales@northstars.my أو v.contact@northstars.my. يمكن أيضًا التواصل مع الرئيس التنفيذي: yusof@northstars.my أو group@northstars.my. الصفحة: /ventures/',
-      en: 'For business deals, partnerships, investment or wholesale: NorthStar Ventures – v.sales@northstars.my or v.contact@northstars.my. You can also reach the CEO: yusof@northstars.my or group@northstars.my. Page: /ventures/'
+      ar: 'للتعاون التجاري والشراكات والاستثمار والتوريد: Yusof Ventures – v.sales@northstars.my أو v.contact@northstars.my. يمكن أيضًا التواصل مع الرئيس التنفيذي: yusof@northstars.my أو group@northstars.my. الصفحة: /ventures/',
+      en: 'For business deals, partnerships, investment or wholesale: Yusof Ventures – v.sales@northstars.my or v.contact@northstars.my. You can also reach the CEO: yusof@northstars.my or group@northstars.my. Page: /ventures/'
     },
     {
       id: 'conversation',

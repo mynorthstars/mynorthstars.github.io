@@ -34,7 +34,7 @@ export function productMetadata(slug: string, locale: Locale): Metadata {
         },
         locale
       )
-    : { name: 'NorthStar eCommerce', description: '' };
+    : { name: 'Alyafie eCommerce', description: '' };
   const path = '/products/' + slug + '/';
   return {
     title: text.name,

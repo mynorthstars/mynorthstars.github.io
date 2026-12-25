@@ -60,6 +60,11 @@ bucket_name = "northstar-media"
 pattern = "northstars.my/api/*"
 zone_name = "northstars.my"
 
+# Second domain: same site + API on alyafie.my (zone created 2026-12-26).
+[[routes]]
+pattern = "alyafie.my/api/*"
+zone_name = "alyafie.my"
+
 # Daily jobs at 21:00 Malaysia time (13:00 UTC):
 #   - the existing operations report (WhatsApp/email)
 #   - the analytics email report (GraphQL Analytics → insights → email)

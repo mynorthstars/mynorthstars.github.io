@@ -28,7 +28,7 @@ test('language switching navigates to the locale routes and persists', async ({ 
 
 test('locale pages are directly reachable with hreflang alternates', async ({ page }) => {
   await page.goto('/en/ecommerce/');
-  await expect(page.getByRole('link', { name: /NorthStar eCommerce/ }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Alyafie eCommerce/ }).first()).toHaveAttribute(
     'aria-current',
     'page'
   );

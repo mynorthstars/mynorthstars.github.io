@@ -30,16 +30,16 @@ export const PAGES = {
   ecommerce: {
     title: 'متجر اليافعي الإلكتروني',
     description:
-      'متجر اليافعي الإلكتروني للمنتجات الحلال، مطعم الغرامة العربي، وبقالة الغرامة العربية — تحت مظلة NorthStar eCommerce في كوالالمبور.'
+      'متجر اليافعي الإلكتروني للمنتجات الحلال، مطعم الغرامة العربي، وبقالة الغرامة العربية — تحت مظلة Alyafie eCommerce في كوالالمبور.'
   },
   ventures: {
-    title: 'NorthStar Ventures',
+    title: 'Yusof Ventures',
     description: 'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.'
   },
   group: {
     title: 'نورث ستارز من مجموعة اليافعي',
     description:
-      'NorthStars by Alyafie Group – الشركة الأم التي تضم NorthStar Travel و Al-Gharamah Medical Tourism و eCommerce و Ventures.'
+      'Alyafie Group – الشركة الأم التي تضم NorthStar Travel و Al-Gharamah Medical Tourism و eCommerce و Ventures.'
   },
   'booking-confirmed': {
     title: 'تم الاستلام',
@@ -104,8 +104,8 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
   const description = translate(page.description, locale);
   const url = `https://northstars.my${localizePath(path, locale)}`;
   return {
-    // Avoid "NorthStars by Alyafie Group · NorthStars by Alyafie Group" when the title is the site name.
-    title: title.includes('NorthStars by Alyafie Group') ? { absolute: title } : title,
+    // Avoid "Alyafie Group · Alyafie Group" when the title is the site name.
+    title: title.includes('Alyafie Group') ? { absolute: title } : title,
     description,
     ...(page.noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: {
@@ -121,7 +121,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
       title,
       description,
       url,
-      siteName: 'NorthStars by Alyafie Group',
+      siteName: 'Alyafie Group',
       locale: locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms',
       type: 'website',
       images: [
@@ -129,7 +129,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
           url: '/brand/alyafie-group-icon-1024.png',
           width: 1024,
           height: 1024,
-          alt: 'NorthStars by Alyafie Group'
+          alt: 'Alyafie Group'
         }
       ]
     },
@@ -204,7 +204,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   } else if (key === 'ecommerce') {
     Object.assign(node, {
       '@type': ['WebPage', 'Store'],
-      // The storefront brand is Alyafie; NorthStar eCommerce is the umbrella.
+      // The storefront brand is Alyafie; Alyafie eCommerce is the umbrella.
       name: 'Alyafie Online Store',
       alternateName: 'متجر اليافعي الإلكتروني',
       email: EMAILS.ecommerce.contact,
@@ -213,13 +213,13 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   } else if (key === 'ventures') {
     Object.assign(node, {
       '@type': ['WebPage', 'Organization'],
-      name: 'NorthStar Ventures',
+      name: 'Yusof Ventures',
       email: EMAILS.ventures.contact
     });
   } else if (key === 'group') {
     Object.assign(node, {
       '@type': ['WebPage', 'Organization'],
-      name: 'NorthStars by Alyafie Group',
+      name: 'Alyafie Group',
       email: EMAILS.group.info
     });
   }
@@ -231,7 +231,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       {
         '@type': 'Organization',
         '@id': orgId,
-        name: 'NorthStars by Alyafie Group',
+        name: 'Alyafie Group',
         email: GROUP_EMAIL,
         url: 'https://northstars.my',
         logo: 'https://northstars.my/brand/alyafie-group-mark.png',
@@ -247,7 +247,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         '@type': 'WebSite',
         '@id': siteId,
         url: 'https://northstars.my',
-        name: 'NorthStars by Alyafie Group',
+        name: 'Alyafie Group',
         publisher: { '@id': orgId },
         inLanguage
       },

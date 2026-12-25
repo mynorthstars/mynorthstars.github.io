@@ -111,6 +111,27 @@ test('the allowed origin is a deployment setting (preview can differ)', async ()
   );
 });
 
+test('the alyafie.my origin is accepted and echoed', async () => {
+  const { dispatch } = await setup();
+  const response = await dispatch(
+    makeRequest('/api/lead', { method: 'OPTIONS', headers: { Origin: 'https://alyafie.my' } })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://alyafie.my');
+});
+
+test('a foreign origin is rejected for state-changing requests', async () => {
+  const { dispatch } = await setup();
+  const response = await dispatch(
+    makeRequest('/api/lead', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+      body: '{}'
+    })
+  );
+  assert.equal(response.status, 403);
+});
+
 test('unknown order reference returns 404 with paid:false', async () => {
   const { dispatch } = await setup();
   const response = await dispatch(makeRequest('/api/order/NS-UNKNOWN'));

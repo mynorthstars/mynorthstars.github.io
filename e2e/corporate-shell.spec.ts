@@ -5,7 +5,7 @@ test.describe('parent company header', () => {
     await page.goto('/');
 
     const parent = page.locator('header').first();
-    await expect(parent.getByText('NorthStars by Alyafie Group')).toBeVisible();
+    await expect(parent.getByText('Alyafie Group')).toBeVisible();
 
     // The parent header must not show a business-specific CTA
     await expect(
@@ -40,29 +40,29 @@ test.describe('business tabs', () => {
   }) => {
     await page.goto('/');
     await page
-      .getByRole('link', { name: /NorthStar eCommerce/ })
+      .getByRole('link', { name: /Alyafie eCommerce/ })
       .first()
       .click();
 
     await expect(page).toHaveURL(/\/ecommerce\/$/);
-    await expect(page.getByRole('link', { name: /NorthStar eCommerce/ }).first()).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Alyafie eCommerce/ }).first()).toHaveAttribute(
       'aria-current',
       'page'
     );
     await expect(page.locator('main h1')).toContainText('متجر اليافعي');
     await expect(
-      page.locator('header').first().getByText('NorthStars by Alyafie Group')
+      page.locator('header').first().getByText('Alyafie Group')
     ).toBeVisible();
   });
 
   test('direct navigation and refresh keep the active business', async ({ page }) => {
     await page.goto('/ventures/');
-    await expect(page.getByRole('link', { name: /NorthStar Ventures/ }).first()).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Yusof Ventures/ }).first()).toHaveAttribute(
       'aria-current',
       'page'
     );
     await page.reload();
-    await expect(page.getByRole('link', { name: /NorthStar Ventures/ }).first()).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Yusof Ventures/ }).first()).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -72,19 +72,19 @@ test.describe('business tabs', () => {
   test('back and forward move between business experiences', async ({ page }) => {
     await page.goto('/');
     await page
-      .getByRole('link', { name: /NorthStar eCommerce/ })
+      .getByRole('link', { name: /Alyafie eCommerce/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/ecommerce\/$/);
     await page
-      .getByRole('link', { name: /NorthStar Ventures/ })
+      .getByRole('link', { name: /Yusof Ventures/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/ventures\/$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/ecommerce\/$/);
-    await expect(page.getByRole('link', { name: /NorthStar eCommerce/ }).first()).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Alyafie eCommerce/ }).first()).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -98,8 +98,8 @@ test.describe('business tabs', () => {
     for (const name of [
       /NorthStar Travel/,
       /Al-Gharamah Medical Tourism/,
-      /NorthStar eCommerce/,
-      /NorthStar Ventures/
+      /Alyafie eCommerce/,
+      /Yusof Ventures/
     ]) {
       await expect(page.getByRole('link', { name }).first()).toBeVisible();
     }

@@ -1,4 +1,4 @@
-// NorthStar eCommerce product catalogue – the build-time fallback snapshot.
+// Alyafie eCommerce product catalogue – the build-time fallback snapshot.
 //
 // D1 is the source of truth at runtime: the storefront reads GET /api/products
 // and only falls back to this list when the API is unreachable. Ids must match

@@ -249,7 +249,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
     '@type': 'Product',
     name: text.name,
     description: text.description,
-    brand: { '@type': 'Brand', name: 'NorthStar eCommerce' },
+    brand: { '@type': 'Brand', name: 'Alyafie eCommerce' },
     sku: product.variants[0]?.id || product.slug,
     url: 'https://northstars.my' + getProductHref(product),
     // No offers block when there is no sellable variant: price must be a real
@@ -262,7 +262,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
             priceCurrency: 'MYR',
             price: minPrice,
             availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            seller: { '@type': 'Organization', name: 'NorthStar eCommerce' }
+            seller: { '@type': 'Organization', name: 'Alyafie eCommerce' }
           }
         }),
     ...(product.ratingAverage
@@ -329,7 +329,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
                       ? window.location.origin + window.location.pathname
                       : 'https://northstars.my' + getProductHref(product)
                   }
-                  caption={text.name + ' – NorthStar eCommerce'}
+                  caption={text.name + ' – Alyafie eCommerce'}
                   mediaUrl={product.images[0]?.url}
                   lang={locale === 'ar' ? 'ar' : 'en'}
                   fetcher={siteAdminFetch}

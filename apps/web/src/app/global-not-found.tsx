@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { RootDocument } from '@/components/corporate/root-document';
 
-export const metadata: Metadata = { title: 'الصفحة غير موجودة · NorthStars by Alyafie Group' };
+export const metadata: Metadata = { title: 'الصفحة غير موجودة · Alyafie Group' };
 
 export default function GlobalNotFound() {
   return (

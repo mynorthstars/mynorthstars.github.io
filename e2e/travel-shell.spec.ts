@@ -15,7 +15,7 @@ test.describe('Travel shell', () => {
   test('keeps the corporate header and the active Travel tab', async ({ page }) => {
     await page.goto('/');
     const parent = page.locator('header').first();
-    await expect(parent.getByText('NorthStars by Alyafie Group')).toBeVisible();
+    await expect(parent.getByText('Alyafie Group')).toBeVisible();
     await expect(page.getByRole('link', { name: /NorthStar Travel/ }).first()).toHaveAttribute(
       'aria-current',
       'page'
@@ -115,7 +115,7 @@ test.describe('Travel shell', () => {
     );
 
     await page
-      .getByRole('link', { name: /NorthStar eCommerce/ })
+      .getByRole('link', { name: /Alyafie eCommerce/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/ecommerce\/$/);

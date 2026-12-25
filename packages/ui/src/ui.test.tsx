@@ -23,14 +23,14 @@ async function expectAccessible(container: HTMLElement) {
 describe('BrandMark', () => {
   it('renders the parent identity with its tagline', async () => {
     const { container } = render(<BrandMark brand={GROUP} showTagline tone="onDark" />);
-    expect(screen.getByText('NorthStars by Alyafie Group')).toBeInTheDocument();
+    expect(screen.getByText('Alyafie Group')).toBeInTheDocument();
     expect(screen.getByText(GROUP.tagline)).toBeInTheDocument();
     await expectAccessible(container);
   });
 
   it('can show a business descriptor instead', () => {
     render(<BrandMark brand={BUSINESSES.ecommerce} showDescriptor tone="onLight" />);
-    expect(screen.getByText('NorthStar eCommerce')).toBeInTheDocument();
+    expect(screen.getByText('Alyafie eCommerce')).toBeInTheDocument();
     expect(screen.getByText('المتجر الإلكتروني')).toBeInTheDocument();
   });
 });

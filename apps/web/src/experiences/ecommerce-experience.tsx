@@ -138,7 +138,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
           <div className="relative mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 md:py-20">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-400 bg-white px-4 py-1.5 font-display text-xs font-black tracking-wide text-gold-600 shadow-sm">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              NorthStar eCommerce · Yusof Product
+              Alyafie eCommerce · Yusof Product
             </p>
             <h1 className="font-display text-4xl font-black leading-tight text-ocean-800 md:text-6xl">
               {t('متجر اليافعي الإلكتروني')}
@@ -191,7 +191,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
                 {t('أنشطتنا الثلاثة')}
               </h2>
               <p className="mt-2 text-base font-medium leading-relaxed text-ocean-600">
-                {t('كل نشاط له صفحته وأوقاته — وكلها تحت إدارة NorthStars by Alyafie Group.')}
+                {t('كل نشاط له صفحته وأوقاته — وكلها تحت إدارة Alyafie Group.')}
               </p>
             </div>
 
@@ -266,7 +266,7 @@ export function EcommerceExperience({ locale }: { locale: Locale }) {
               </h2>
               <p className="mt-3 max-w-xl text-base font-medium leading-relaxed text-sand-100/85">
                 {t(
-                  'قسم جديد داخل NorthStar eCommerce: أزياء محتشمة ورجالية، مستلزمات صلاة، عطور عربية وهدايا مناسبات — نستوردها لكم من موردينا في الدول العربية.'
+                  'قسم جديد داخل Alyafie eCommerce: أزياء محتشمة ورجالية، مستلزمات صلاة، عطور عربية وهدايا مناسبات — نستوردها لكم من موردينا في الدول العربية.'
                 )}
               </p>
               <ul className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-sand-50">

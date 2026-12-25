@@ -56,7 +56,7 @@ describe('catalogue structure', () => {
     expect(COUNTRIES).toHaveLength(5);
   });
 
-  it('keeps the 3 second-home explorer packages for NorthStar Ventures only', () => {
+  it('keeps the 3 second-home explorer packages for Yusof Ventures only', () => {
     expect(SECOND_HOME_PACKAGES.map((p) => p.id)).toEqual([
       'malaysia-6',
       'malaysia-7',

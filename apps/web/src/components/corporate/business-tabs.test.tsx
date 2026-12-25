@@ -41,10 +41,10 @@ describe('BusinessTabs', () => {
       'aria-current',
       'page'
     );
-    expect(screen.getByRole('link', { name: /NorthStar eCommerce/ })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Alyafie eCommerce/ })).not.toHaveAttribute(
       'aria-current'
     );
-    expect(screen.getByRole('link', { name: /NorthStar Ventures/ })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Yusof Ventures/ })).not.toHaveAttribute(
       'aria-current'
     );
     expect(screen.getByRole('link', { name: /Al-Gharamah Medical Tourism/ })).not.toHaveAttribute(
@@ -63,7 +63,7 @@ describe('BusinessTabs', () => {
 
     route.pathname = '/ecommerce/';
     const { unmount } = renderTabs();
-    expect(screen.getByRole('link', { name: /NorthStar eCommerce/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Alyafie eCommerce/ })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -71,7 +71,7 @@ describe('BusinessTabs', () => {
 
     route.pathname = '/ventures/';
     renderTabs();
-    expect(screen.getByRole('link', { name: /NorthStar Ventures/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Yusof Ventures/ })).toHaveAttribute(
       'aria-current',
       'page'
     );

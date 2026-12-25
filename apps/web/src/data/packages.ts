@@ -27,7 +27,7 @@ export interface PackageInfo {
   summary: string;
   /** Free-form tags to help the assistant match requests. */
   tags: string[];
-  /** True for NorthStar Ventures packages (Second Home Explore Package). */
+  /** True for Yusof Ventures packages (Second Home Explore Package). */
   venture?: boolean;
 }
 

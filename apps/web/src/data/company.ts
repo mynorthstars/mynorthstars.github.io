@@ -1,7 +1,7 @@
 // Company facts used by the website and the assistant's knowledge vault.
 
 export const COMPANY = {
-  name: 'NorthStars by Alyafie Group',
+  name: 'Alyafie Group',
   nameAr: 'نورث ستارز من مجموعة اليافعي',
   website: 'https://northstars.my',
   ceo: {
@@ -21,9 +21,9 @@ export const COMPANY = {
       name: 'Al-Gharamah Medical Tourism',
       nameAr: 'الغرامة للسياحة العلاجية'
     },
-    ecommerce: { name: 'NorthStar eCommerce', nameAr: 'المتجر الإلكتروني' },
+    ecommerce: { name: 'Alyafie eCommerce', nameAr: 'المتجر الإلكتروني' },
     ventures: {
-      name: 'NorthStar Ventures & Second Home',
+      name: 'Yusof Ventures & Second Home',
       nameAr: 'الاستثمار والأعمال والسكن الثاني'
     }
   }

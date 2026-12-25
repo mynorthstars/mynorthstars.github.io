@@ -900,7 +900,7 @@ export default function AdminOrders() {
           (o.currency || 'MYR').toUpperCase()
         : '',
       ar ? 'شكرًا لثقتك بنا.' : 'Thank you for choosing us.',
-      'NorthStars by Alyafie Group'
+      'Alyafie Group'
     ].filter(Boolean);
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'));
   };
@@ -1982,7 +1982,7 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
 </style></head><body>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
     <div>
-      <h1>NorthStar eCommerce</h1>
+      <h1>Alyafie eCommerce</h1>
       <p class="muted">northstars.my · e.sales@northstars.my</p>
       <h2 style="font-size:16px;margin-top:18px">${lang === 'ar' ? 'بوليصة تجهيز / تعبئة' : 'Packing slip'} · ${esc(order.ref)}</h2>
       <p class="muted">${esc(order.at ? (parseAdminDate(order.at)?.toLocaleString('en-GB') ?? '') : '')}</p>
