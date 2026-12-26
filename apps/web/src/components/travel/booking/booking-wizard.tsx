@@ -20,7 +20,7 @@ const CHANNELS = [
     detail: 'عبدالرحمن العذربي – مسؤول خدمة العملاء',
     href: 'https://wa.me/601157829925'
   },
-  { icon: Phone, label: 'اتصال هاتفي', detail: '+60 11-5782 9925', href: 'tel:+601157829925' },
+  { icon: Phone, label: 'اتصال هاتفي', detail: '+60 18-251 8164', href: 'tel:+60182518164' },
   {
     icon: Mail,
     label: 'بريد إلكتروني',

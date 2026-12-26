@@ -131,7 +131,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       name: 'NorthStar Travel',
       description,
       url,
-      telephone: '+601157829925',
+      telephone: '+60182518164',
       priceRange: 'RM 10 - RM 9,599',
       address: {
         '@type': 'PostalAddress',
@@ -158,7 +158,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         locale
       ),
       url,
-      telephone: '+601157829925'
+      telephone: '+60182518164'
     };
   }
 
@@ -172,7 +172,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         locale
       ),
       url,
-      telephone: '+601157829925'
+      telephone: '+60182518164'
     };
   }
 
