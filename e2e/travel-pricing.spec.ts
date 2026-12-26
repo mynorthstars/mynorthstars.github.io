@@ -62,21 +62,11 @@ test('package selection and date survive a refresh', async ({ page }) => {
 });
 
 test.describe('quote form', () => {
-  test('validates name, phone and email', async ({ page }) => {
+  test('validates the guest email', async ({ page }) => {
     await page.goto('/');
-    await page.locator('#qName').fill('A');
-    await page.locator('#qSubmit').click();
-    await expect(page.locator('#qError')).toContainText('اسم صحيح');
-
-    await page.locator('#qName').fill('Quote Tester');
-    await page.locator('#qPhone').fill('abc');
-    await page.locator('#qSubmit').click();
-    await expect(page.locator('#qError')).toContainText('رقم جوال');
-
-    await page.locator('#qPhone').fill('+60123456789');
     await page.locator('#qEmail').fill('not-an-email');
     await page.locator('#qSubmit').click();
-    await expect(page.locator('#qError')).toContainText('بريد');
+    await expect(page.locator('#qError')).toContainText('بريد إلكتروني صحيح');
   });
 
   test('hands the lead to WhatsApp with a prefilled message', async ({ page }) => {
@@ -88,8 +78,6 @@ test.describe('quote form', () => {
       };
     });
     await page.goto('/');
-    await page.locator('#qName').fill('Quote Tester');
-    await page.locator('#qPhone').fill('+60123456789');
     await page.locator('#qEmail').fill('quote@example.com');
     await page.locator('#qNotes').fill('عائلة من 4');
     await page.locator('#qSubmit').click();
@@ -100,9 +88,9 @@ test.describe('quote form', () => {
     const waUrl = opened.find((u) => String(u).startsWith('https://wa.me/'));
     expect(waUrl).toMatch(/^https:\/\/wa\.me\/601157829925\?text=/);
     const message = decodeURIComponent(String(waUrl).split('text=')[1]);
-    expect(message).toContain('Quote Tester');
+    expect(message).toContain('quote@example.com');
     expect(message).toContain('عائلة من 4');
     // Fields are cleared after a successful handoff
-    await expect(page.locator('#qName')).toHaveValue('');
+    await expect(page.locator('#qEmail')).toHaveValue('');
   });
 });

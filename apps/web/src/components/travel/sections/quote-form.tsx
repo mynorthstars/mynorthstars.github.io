@@ -137,7 +137,7 @@ export function QuoteForm({ locale }: { locale: Locale }) {
       });
       if (!upd.ok) {
         // Non-fatal: still send the inquiry with the logged-in email.
-        setError(upd.error || t('تعذر تحديث الملف الشخصي، سيُرسل الطلب comunque.'));
+        setError(upd.error || t('تعذر تحديث الملف الشخصي، سيُرسل الطلب على أي حال.'));
       }
     }
 

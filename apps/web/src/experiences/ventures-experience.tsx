@@ -361,7 +361,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                           </td>
                           {row.slice(1).map((cell, i) => (
                             <td key={i} className="border border-line p-3 text-ocean-600">
-                              {cell}
+                              {t(cell)}
                             </td>
                           ))}
                         </tr>

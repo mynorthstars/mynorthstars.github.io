@@ -177,7 +177,7 @@ export function TravelFooter({ locale }: { locale: Locale }) {
               </li>
               <li className="flex items-center gap-2.5">
                 <UserRound className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
-                {t('عبدالرحمن العذاربي – مسؤول خدمة العملاء')}
+                {t('عبدالرحمن العذربي – مسؤول خدمة العملاء')}
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />

@@ -136,13 +136,11 @@ export default function Mm2hPricingSection({
             {MM2H_ADD_ONS.map((addon) => (
               <div
                 key={addon.id}
-                className="border-b border-line-soft pb-3 last:border-b-0 last:pb-0"
+                className="grid grid-cols-[1fr_auto] items-baseline gap-x-2 gap-y-1 border-b border-line-soft pb-3 last:border-b-0 last:pb-0"
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <dt className="font-semibold text-ocean-900">{addon.title}</dt>
-                  <dd className="shrink-0 font-medium text-emerald-700">{addon.priceLabel}</dd>
-                </div>
-                <p className="mt-1 text-xs text-ocean-500">{addon.detail}</p>
+                <dt className="font-semibold text-ocean-900">{addon.title}</dt>
+                <dd className="shrink-0 font-medium text-emerald-700">{addon.priceLabel}</dd>
+                <dd className="col-span-2 mt-1 text-xs text-ocean-500">{addon.detail}</dd>
               </div>
             ))}
           </dl>

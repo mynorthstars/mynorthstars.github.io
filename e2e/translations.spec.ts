@@ -72,8 +72,8 @@ for (const route of ['/en/', '/ms/']) {
     });
     expect(summary).toEqual([]);
 
-    // Quote-form validation message
-    await page.locator('#qName').fill('A');
+    // Quote-form validation message (guests only need a valid email)
+    await page.locator('#qEmail').fill('not-an-email');
     await page.locator('#qSubmit').click();
     const error = await page.locator('#qError').innerText();
     expect(error).not.toMatch(/[\u0600-\u06FF]/);

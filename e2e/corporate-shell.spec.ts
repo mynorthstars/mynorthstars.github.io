@@ -66,7 +66,7 @@ test.describe('business tabs', () => {
       'aria-current',
       'page'
     );
-    await expect(page.locator('h1')).toContainText('بوابتكم للأعمال');
+    await expect(page.locator('h1')).toContainText('بوابتكم للاستثمار والسكن الثاني');
   });
 
   test('back and forward move between business experiences', async ({ page }) => {

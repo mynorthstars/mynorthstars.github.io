@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import { BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
 import { localizePath, stripLocale } from '@northstars/i18n';
@@ -17,7 +18,14 @@ import { BusinessIcon } from './business-icon';
 export function BusinessTabs() {
   const pathname = usePathname();
   const { t, locale } = useLanguage();
-  const active = businessForPath(stripLocale(pathname));
+  const [host, setHost] = useState('');
+  useEffect(() => {
+    setHost(window.location.hostname);
+  }, []);
+  const plain = stripLocale(pathname);
+  // alyafie.my's root is rewritten to the eCommerce page at the edge.
+  const alyafieRoot = (host === 'alyafie.my' || host === 'www.alyafie.my') && plain === '/';
+  const active = alyafieRoot ? 'ecommerce' : businessForPath(plain);
 
   return (
     <nav

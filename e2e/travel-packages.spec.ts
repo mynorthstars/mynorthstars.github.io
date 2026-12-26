@@ -11,16 +11,16 @@ test('every country tab shows package cards', async ({ page }) => {
   }
 });
 
-test('the services grid shows 16 service cards', async ({ page }) => {
+test('the services grid shows 15 service cards', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('service-card')).toHaveCount(16);
+  await expect(page.getByTestId('service-card')).toHaveCount(15);
 });
 
-test('six bookable services are distinguished from ten on-request ones', async ({ page }) => {
+test('six bookable services are distinguished from nine on-request ones', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('service-card').locator('button')).toHaveCount(6);
   const quoteLinks = page.getByTestId('service-card').locator('a[href*="wa.me"]');
-  await expect(quoteLinks).toHaveCount(10);
+  await expect(quoteLinks).toHaveCount(9);
 
   const first = await quoteLinks.first().getAttribute('href');
   expect(decodeURIComponent(first ?? '')).toContain('مرشد لمدوني الطعام العالميين');
@@ -28,6 +28,8 @@ test('six bookable services are distinguished from ten on-request ones', async (
 
 test('choosing a product records it and the booking notice shows it', async ({ page }) => {
   await page.goto('/');
+  // Wait for client hydration so the click is not lost under parallel load.
+  await expect(page.locator('[data-ready="true"]')).toBeVisible();
   await page
     .locator('[data-product-id="malaysia-2"]')
     .getByRole('button', { name: 'اختر هذه الباقة' })

@@ -411,10 +411,19 @@ const ADMIN_PATH_PREFIX = '/api/admin/';
 
 // ---------- Helpers ----------
 
+// Baseline headers for every JSON response. Sensitive endpoints opt into
+// caching explicitly (public catalogue) with a matching Cache-Control header.
+const JSON_BASE_HEADERS = {
+  'Content-Type': 'application/json',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store'
+};
+
 function json(data, status, headers) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: Object.assign({ 'Content-Type': 'application/json' }, headers)
+    headers: Object.assign({}, JSON_BASE_HEADERS, headers)
   });
 }
 
@@ -481,7 +490,10 @@ function cors(allowedOrigin) {
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE, PUT',
-    'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature, Authorization'
+    'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature, Authorization',
+    // The allowed origin is echoed from the request, so shared caches must
+    // key on Origin to avoid serving one origin's CORS headers to another.
+    Vary: 'Origin'
   };
 }
 
@@ -503,12 +515,22 @@ function corsOriginFor(request, origins) {
   return origins.includes(origin) ? origin : origins[0] || 'https://alyafie.my';
 }
 
+// Hard cap for JSON/form request bodies (1 MiB). Multipart uploads use their
+// own per-route size limits.
+const MAX_REQUEST_BYTES = 1024 * 1024;
+
 async function readBody(request) {
   const ct = request.headers.get('content-type') || '';
   try {
-    if (ct.includes('application/json')) return await request.json();
+    if (ct.includes('application/json')) {
+      const raw = await request.text();
+      if (raw.length > MAX_REQUEST_BYTES) return {};
+      return raw ? JSON.parse(raw) : {};
+    }
     if (ct.includes('form-urlencoded')) {
-      const form = await request.formData();
+      const raw = await request.text();
+      if (raw.length > MAX_REQUEST_BYTES) return {};
+      const form = new URLSearchParams(raw);
       const obj = {};
       for (const [k, v] of form) obj[k] = v;
       return obj;
@@ -524,6 +546,9 @@ async function readBody(request) {
 const RATE_LIMITS = {
   '/api/admin/auth/request-otp': { max: 5, window: 300 },
   '/api/admin/auth/verify-otp': { max: 10, window: 300 },
+  '/api/admin/auth/refresh': { max: 30, window: 60 },
+  '/api/admin/orders/backfill': { max: 2, window: 300 },
+  '/api/admin/analytics/report': { max: 5, window: 60 },
   '/api/admin/stock/adjust': { max: 20, window: 60 },
   '/api/admin/users': { max: 10, window: 60 },
   // Staff messaging / calls / customer email replies.
@@ -536,6 +561,13 @@ const RATE_LIMITS = {
   '/api/ai/itinerary': { max: 20, window: 60 },
   // Public write endpoints that burn KV / email / Stripe quota.
   '/api/lead': { max: 10, window: 60 },
+  // Customer accounts – per-IP layer on top of the per-email login lockout.
+  '/api/auth/login': { max: 20, window: 300 },
+  '/api/auth/register': { max: 10, window: 300 },
+  '/api/auth/recover': { max: 10, window: 300 },
+  '/api/auth/forgot-password': { max: 5, window: 300 },
+  '/api/auth/reset-password': { max: 10, window: 300 },
+  '/api/profile': { max: 30, window: 60 },
   '/api/store/checkout': { max: 10, window: 60 },
   '/api/store/order': { max: 10, window: 60 },
   '/api/store/account': { max: 5, window: 300 },
@@ -4305,6 +4337,13 @@ async function handleRequest(request, env, _ctx) {
     if (origin && !origins.includes(origin)) {
       return json({ error: 'forbidden_origin' }, 403, corsHeaders);
     }
+  }
+
+  // Reject oversized JSON/form bodies before any route parses them. The
+  // nearest proxies always send Content-Length; chunked bodies are capped
+  // inside readBody().
+  if (Number(request.headers.get('content-length') || 0) > MAX_REQUEST_BYTES) {
+    return json({ error: 'payload_too_large' }, 413, corsHeaders);
   }
 
   // Initialize D1 schema once per isolate (idempotent).
