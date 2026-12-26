@@ -3795,3 +3795,88 @@ test('social posts: configured allowed platforms restrict what can be queued', a
   assert.equal(blocked.status, 400);
   assert.equal((await blocked.json()).error, 'no_platforms');
 });
+
+// ---------- Hardening regression tests ----------
+
+test('JSON responses carry baseline security headers and CORS varies on Origin', async () => {
+  const { dispatch } = await setup();
+  const res = await dispatch(
+    makeRequest('/api/stats', { headers: { Origin: 'https://alyafie.my' } })
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  assert.equal(res.headers.get('Vary'), 'Origin');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://alyafie.my');
+});
+
+test('oversized request bodies are rejected with 413 before parsing', async () => {
+  const { dispatch } = await setup();
+  const res = await dispatch(
+    makeRequest('/api/lead', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://alyafie.my',
+        'Content-Length': String(1024 * 1024 + 1)
+      },
+      body: '{}'
+    })
+  );
+  assert.equal(res.status, 413);
+  assert.equal((await res.json()).error, 'payload_too_large');
+});
+
+test('customer auth routes are covered by per-IP rate limits', async () => {
+  const future = new Date(Date.now() + 120000).toISOString();
+  const db = createMockD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (
+      s.startsWith('SELECT quantity, expires_at FROM rate_limits') &&
+      String(args[0] || '').startsWith('rl:')
+    ) {
+      return { quantity: 999, expires_at: future };
+    }
+    if (s.startsWith('SELECT id FROM users')) return null;
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  for (const [path, body] of [
+    ['/api/auth/register', { email: 'a@example.com', password: 'password123' }],
+    ['/api/auth/login', { email: 'a@example.com', password: 'password123' }],
+    ['/api/auth/forgot-password', { email: 'a@example.com' }]
+  ]) {
+    const res = await dispatch(
+      makeRequest(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://alyafie.my' },
+        body: jsonBody(body)
+      })
+    );
+    assert.equal(res.status, 429, path + ' should be rate limited');
+    assert.equal((await res.json()).error, 'rate_limited');
+  }
+});
+
+test('customer passwords are length-capped to bound PBKDF2 work', async () => {
+  const db = createMockD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT id FROM users')) return null;
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://alyafie.my' },
+      body: jsonBody({ email: 'new@example.com', password: 'x'.repeat(201) })
+    })
+  );
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'password_too_long');
+});

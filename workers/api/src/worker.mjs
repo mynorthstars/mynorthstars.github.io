@@ -519,6 +519,18 @@ function corsOriginFor(request, origins) {
 // own per-route size limits.
 const MAX_REQUEST_BYTES = 1024 * 1024;
 
+/**
+ * fetch() with a hard timeout so a hung upstream (Stripe, Resend, Turnstile,
+ * GraphQL…) cannot pin a Worker invocation until the platform kills it.
+ */
+function fetchT(url, init = {}, timeoutMs = 10000) {
+  const signal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(timeoutMs)
+      : undefined;
+  return fetch(url, signal ? Object.assign({}, init, { signal }) : init);
+}
+
 async function readBody(request) {
   const ct = request.headers.get('content-type') || '';
   try {
@@ -1521,13 +1533,19 @@ CREATE INDEX IF NOT EXISTS idx_content_overrides_scope ON content_overrides(scop
 
 // Run the idempotent schema setup at most once per isolate.
 let schemaReady = false;
+let schemaErrorLogged = false;
 async function ensureSchemaOnce(env) {
   if (schemaReady) return;
   try {
     await ensureSchema(env);
     schemaReady = true;
-  } catch {
-    /* D1 may not be configured yet – retry on the next request */
+  } catch (err) {
+    // D1 may not be configured yet – retry on the next request, but make the
+    // failure visible instead of silently returning 400s from D1 routes.
+    if (!schemaErrorLogged) {
+      schemaErrorLogged = true;
+      console.error('[schema] ensureSchema failed:', String((err && err.message) || err));
+    }
   }
 }
 
@@ -1733,7 +1751,7 @@ async function getAccessKeys(teamDomain) {
   if (accessJwksCache.keys && Date.now() - accessJwksCache.fetchedAt < 3600_000) {
     return accessJwksCache.keys;
   }
-  const res = await fetch('https://' + teamDomain + '/cdn-cgi/access/certs');
+  const res = await fetchT('https://' + teamDomain + '/cdn-cgi/access/certs');
   if (!res.ok) throw new Error('access_jwks_unavailable');
   const data = await res.json();
   accessJwksCache.keys = data.keys || [];
@@ -1894,7 +1912,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
     'إذا لم تطلب هذا الرمز، يُرجى تجاهل هذه الرسالة.\n\n' +
     'Alyafie Group – فريق الإدارة';
   try {
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetchT('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + apiKey,
@@ -3055,7 +3073,7 @@ async function notifyCatalogueChanged(env, ctx) {
     const last = parseInt((await env.ORDERS.get('deploy:last')) || '0', 10);
     if (Date.now() - last < 60000) return;
     await env.ORDERS.put('deploy:last', String(Date.now()));
-    const run = fetch(hook, { method: 'POST' }).catch(() => {});
+    const run = fetchT(hook, { method: 'POST' }).catch(() => {});
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(run);
     else await run;
   } catch {
@@ -3191,7 +3209,7 @@ async function logSearchTerm(ORDERS, term) {
   const payload = { post: text, platforms: providerPlatforms(platforms, endpoint) };
   if (post.media_url && /^https:\/\//.test(post.media_url)) payload.mediaUrls = [post.media_url];
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetchT(endpoint, {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -3395,7 +3413,7 @@ async function sendEmail(env, ORDERS, subject, text, recipients, options = {}) {
   try {
     const payload = { from, to, subject: safeSubject, text };
     if (replyTo) payload.reply_to = replyTo;
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetchT('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -3549,7 +3567,7 @@ async function sendWhatsApp(env, ORDERS, text) {
       text: { body: text }
     };
   }
-  const res = await fetch('https://graph.facebook.com/v20.0/' + phoneId + '/messages', {
+  const res = await fetchT('https://graph.facebook.com/v20.0/' + phoneId + '/messages', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -3571,7 +3589,7 @@ async function sendCallMeBot(env, ORDERS, text) {
     encodeURIComponent(text) +
     '&apikey=' +
     encodeURIComponent(apiKey);
-  const res = await fetch(url);
+  const res = await fetchT(url);
   const body = await res.text().catch(() => '');
   return { channel: 'callmebot', sent: res.ok, reason: res.ok ? '' : body.slice(0, 200) };
 }
@@ -3681,7 +3699,7 @@ function fmt(n) {
 async function analyticsGraphql(env, query, variables) {
   const token = env.CF_ANALYTICS_TOKEN;
   if (!token) throw new Error('analytics_not_configured');
-  const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+  const res = await fetchT('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables })
@@ -4294,7 +4312,7 @@ async function sendAnalyticsReportEmail(env) {
   }
   if (!result.sent && env.RESEND_KEY) {
     try {
-      const res = await fetch('https://api.resend.com/emails', {
+      const res = await fetchT('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + env.RESEND_KEY,
@@ -5467,7 +5485,7 @@ async function handleRequest(request, env, _ctx) {
       let couponData = {};
       let couponOk = false;
       try {
-        const couponRes = await fetch('https://api.stripe.com/v1/coupons', {
+        const couponRes = await fetchT('https://api.stripe.com/v1/coupons', {
           method: 'POST',
           headers: {
             Authorization: 'Bearer ' + stripeKey,
@@ -5490,7 +5508,7 @@ async function handleRequest(request, env, _ctx) {
     let data = {};
     let ok = false;
     try {
-      const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+      const res = await fetchT('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + stripeKey,
@@ -5957,7 +5975,7 @@ async function handleRequest(request, env, _ctx) {
     if (turnstileSecret && turnstileToken) {
       let verifyData;
       try {
-        const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        const verifyRes = await fetchT('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body:
@@ -6072,7 +6090,7 @@ async function handleRequest(request, env, _ctx) {
     form.set('metadata[travel_date]', date);
     if (addons.length) form.set('metadata[addons]', addons.join(',').slice(0, 500));
 
-    const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    const res = await fetchT('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + stripeKey,
@@ -6222,6 +6240,22 @@ async function handleRequest(request, env, _ctx) {
     return CUSTOMER_SESSION_COOKIE;
   }
 
+  // Bounds on credential input: keeps PBKDF2 work and D1 rows predictable.
+  const MAX_PASSWORD_LENGTH = 200;
+  const MAX_EMAIL_LENGTH = 254;
+  function validCustomerEmail(email) {
+    return (
+      typeof email === 'string' &&
+      email.length <= MAX_EMAIL_LENGTH &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    );
+  }
+  function customerPasswordError(password) {
+    if (!password || password.length < 8) return 'password_too_short';
+    if (password.length > MAX_PASSWORD_LENGTH) return 'password_too_long';
+    return '';
+  }
+
   /** Rate-limit failed customer logins per email (reuse rate_limits table). */
   async function checkCustomerLoginRateLimit(DB, email) {
     const id = 'clogin:' + String(email || '').toLowerCase();
@@ -6299,11 +6333,12 @@ async function handleRequest(request, env, _ctx) {
         .toLowerCase()
         .trim();
       const password = String(body.password || '');
-      if (!email || !email.includes('@')) {
+      if (!validCustomerEmail(email)) {
         return json({ error: 'invalid_email' }, 400, corsHeaders);
       }
-      if (!password || password.length < 8) {
-        return json({ error: 'password_too_short' }, 400, corsHeaders);
+      const passwordError = customerPasswordError(password);
+      if (passwordError) {
+        return json({ error: passwordError }, 400, corsHeaders);
       }
       const existing = await DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
       if (existing) {
@@ -6336,8 +6371,11 @@ async function handleRequest(request, env, _ctx) {
         .toLowerCase()
         .trim();
       const password = String(body.password || '');
-      if (!email || !password) {
+      if (!email || !password || email.length > MAX_EMAIL_LENGTH) {
         return json({ error: 'missing_credentials' }, 400, corsHeaders);
+      }
+      if (password.length > MAX_PASSWORD_LENGTH) {
+        return json({ error: 'invalid_credentials' }, 401, corsHeaders);
       }
       const limited = await checkCustomerLoginRateLimit(DB, email);
       if (!limited.allowed) {
@@ -6394,11 +6432,12 @@ async function handleRequest(request, env, _ctx) {
         .trim()
         .toUpperCase();
       const newPassword = String(body.newPassword || '');
-      if (!email || !email.includes('@') || !recoveryCode) {
+      if (!validCustomerEmail(email) || !recoveryCode) {
         return json({ error: 'missing_fields' }, 400, corsHeaders);
       }
-      if (!newPassword || newPassword.length < 8) {
-        return json({ error: 'password_too_short' }, 400, corsHeaders);
+      const passwordError = customerPasswordError(newPassword);
+      if (passwordError) {
+        return json({ error: passwordError }, 400, corsHeaders);
       }
       const limited = await checkCustomerLoginRateLimit(DB, email);
       if (!limited.allowed) {
@@ -6513,7 +6552,11 @@ async function handleRequest(request, env, _ctx) {
       const email = String(body.email || '').trim().toLowerCase();
       const otp = String(body.otp || '');
       const newPassword = String(body.newPassword || '');
-      if (!email || !email.includes('@') || !/^\d{6}$/.test(otp) || newPassword.length < 8) {
+      if (
+        !validCustomerEmail(email) ||
+        !/^\d{6}$/.test(otp) ||
+        customerPasswordError(newPassword)
+      ) {
         return json({ error: 'invalid_or_expired' }, 400, corsHeaders);
       }
       const now = Math.floor(Date.now() / 1000);
@@ -6620,8 +6663,12 @@ async function handleRequest(request, env, _ctx) {
       if (!currentPassword || !newPassword) {
         return json({ error: 'missing_password' }, 400, corsHeaders);
       }
-      if (newPassword.length < 8) {
-        return json({ error: 'password_too_short' }, 400, corsHeaders);
+      const passwordError = customerPasswordError(newPassword);
+      if (passwordError) {
+        return json({ error: passwordError }, 400, corsHeaders);
+      }
+      if (currentPassword.length > MAX_PASSWORD_LENGTH) {
+        return json({ error: 'invalid_current_password' }, 401, corsHeaders);
       }
       const today = new Date().toISOString().slice(0, 10);
       let day = sessionUser.pw_change_day;
@@ -6799,7 +6846,7 @@ async function handleRequest(request, env, _ctx) {
       if (turnstileSecret && turnstileToken) {
         let verifyData;
         try {
-          const verifyRes = await fetch(
+          const verifyRes = await fetchT(
             'https://challenges.cloudflare.com/turnstile/v0/siteverify',
             {
               method: 'POST',
@@ -8051,7 +8098,7 @@ async function handleRequest(request, env, _ctx) {
       const hook = await env.ORDERS.get('config:pages_deploy_hook');
       if (!hook) return json({ error: 'deploy_hook_not_set' }, 400, corsHeaders);
       try {
-        const res = await fetch(hook, { method: 'POST' });
+        const res = await fetchT(hook, { method: 'POST' });
         return json({ ok: res.ok, status: res.status }, 200, corsHeaders);
       } catch {
         return json({ ok: false, status: 0 }, 200, corsHeaders);
@@ -8240,7 +8287,7 @@ async function handleRequest(request, env, _ctx) {
           .trim()
           .slice(0, 500);
         try {
-          const res = await fetch(endpoint, {
+          const res = await fetchT(endpoint, {
             method: 'POST',
             headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -8678,7 +8725,7 @@ async function handleRequest(request, env, _ctx) {
       const issues = [];
       let checked = 0;
       for (const order of localOrders.results || []) {
-        const res = await fetch(
+        const res = await fetchT(
           'https://api.stripe.com/v1/checkout/sessions/' +
             encodeURIComponent(order.stripe_session_id),
           { headers: { Authorization: 'Bearer ' + stripeKey } }
@@ -8739,7 +8786,7 @@ async function handleRequest(request, env, _ctx) {
           'https://api.stripe.com/v1/balance_transactions?limit=100&created[gte]=' +
           since +
           (startingAfter ? '&starting_after=' + encodeURIComponent(startingAfter) : '');
-        const res = await fetch(stripeUrl, { headers: { Authorization: 'Bearer ' + stripeKey } });
+        const res = await fetchT(stripeUrl, { headers: { Authorization: 'Bearer ' + stripeKey } });
         if (!res.ok) return json({ error: 'stripe_error' }, 502, corsHeaders);
         const data = await res.json().catch(() => ({}));
         for (const tx of data.data || []) {
@@ -10181,7 +10228,7 @@ async function handleRequest(request, env, _ctx) {
       let paymentIntent = (d1Order && d1Order.stripe_payment_intent) || '';
       if (!paymentIntent && kvRecord && kvRecord.sessionId) {
         // Legacy records: the session knows its payment intent.
-        const sessionRes = await fetch(
+        const sessionRes = await fetchT(
           'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(kvRecord.sessionId),
           { headers: { Authorization: 'Bearer ' + stripeKey } }
         );
@@ -10189,7 +10236,7 @@ async function handleRequest(request, env, _ctx) {
         paymentIntent = sessionData.payment_intent || '';
       }
       if (!paymentIntent) return json({ error: 'no_payment_intent' }, 400, corsHeaders);
-      const res = await fetch(
+      const res = await fetchT(
         'https://api.stripe.com/v1/payment_intents/' +
           encodeURIComponent(paymentIntent) +
           '?expand[]=latest_charge',
@@ -10539,7 +10586,7 @@ async function handleRequest(request, env, _ctx) {
       }
       const stripeKey = await stripeKeyForBusiness(env, env.ORDERS, refundBusiness);
       if (!stripeKey) return json({ error: 'stripe_not_configured' }, 503, corsHeaders);
-      const sessionRes = await fetch(
+      const sessionRes = await fetchT(
         'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(record.sessionId),
         { headers: { Authorization: 'Bearer ' + stripeKey } }
       );
@@ -10567,7 +10614,7 @@ async function handleRequest(request, env, _ctx) {
         }
         refundForm.set('amount', String(amount));
       }
-      const refundRes = await fetch('https://api.stripe.com/v1/refunds', {
+      const refundRes = await fetchT('https://api.stripe.com/v1/refunds', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + stripeKey,
@@ -11225,7 +11272,7 @@ async function handleRequest(request, env, _ctx) {
         const turnKeyToken =
           env.TURN_KEY_API_TOKEN || (await env.ORDERS.get('config:turn_key_api_token'));
         if (turnKeyId && turnKeyToken) {
-          const res = await fetch(
+          const res = await fetchT(
             'https://rtc.live.cloudflare.com/v1/turn/keys/' +
               encodeURIComponent(turnKeyId) +
               '/credentials/generate',
@@ -11975,7 +12022,24 @@ export default {
   async scheduled(controller, env, _ctx) {
     // The owner can pause automatic reports from the admin panel.
     const reportEnabled = (await env.ORDERS.get('config:report_enabled')) !== '0';
-    if (reportEnabled) await runDailyReport(env, env.ORDERS);
+    if (reportEnabled) {
+      // A failing report (KV/D1 hiccup, email outage) must never abort the
+      // rest of the nightly job (analytics email, retention, stock alerts).
+      try {
+        await runDailyReport(env, env.ORDERS);
+      } catch (err) {
+        try {
+          await opsAlert(
+            env,
+            env.ORDERS,
+            'Daily report failed',
+            String((err && err.message) || err).slice(0, 300)
+          );
+        } catch {
+          /* alerting is best effort */
+        }
+      }
+    }
 
     // Daily analytics email (GraphQL Analytics → insights → HTML email).
     try {
