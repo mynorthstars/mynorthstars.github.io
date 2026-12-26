@@ -121,7 +121,7 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
 
   // Model id + fallback mirror are admin settings (read with the session cookie).
   useEffect(() => {
-    const api = process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin';
+    const api = process.env.NEXT_PUBLIC_ADMIN_API || '/api/admin';
     fetch(api + '/settings', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { localLlmModel?: string; localLlmFallbackHost?: string } | null) => {

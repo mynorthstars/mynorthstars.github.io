@@ -22,7 +22,7 @@ export const TRAVEL_NAV = [
 ] as const;
 
 const WHATSAPP = 'https://wa.me/601157829925';
-const PHONE = 'tel:+601157829925';
+const PHONE = 'tel:+60182518164';
 
 export function TravelHeader() {
   const { t, locale } = useLanguage();

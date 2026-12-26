@@ -12,16 +12,22 @@ test.describe('Stripe sandbox', () => {
     test.setTimeout(150_000);
     await page.goto(SANDBOX_LINK, { waitUntil: 'domcontentloaded' });
 
-    const email = page.locator('input[type="email"], input[name="email"]').first();
-    if (await email.count()) await email.fill('sandbox-test@example.com');
-
     // Hosted checkout renders the card fields either in-page or in an iframe.
     const card = page.locator('input[autocomplete="cc-number"], input[name="cardnumber"]').first();
     const frame = page.frameLocator('iframe[title*="card" i], iframe[title*="Card" i]').first();
-    await expect(card.or(frame.locator('input[name="cardnumber"]'))).toBeVisible({
-      timeout: 30_000
-    });
-    if (await card.count()) {
+    let inPage = true;
+    try {
+      await card.waitFor({ state: 'visible', timeout: 30_000 });
+    } catch {
+      inPage = false;
+    }
+
+    // The email field is re-rendered with the payment form, so fill it only
+    // after the card field is present.
+    const email = page.locator('input[type="email"], input[name="email"]').first();
+    if (await email.count()) await email.fill('sandbox-test@example.com');
+
+    if (inPage) {
       await card.fill('4242424242424242');
       await page
         .locator('input[autocomplete="cc-exp"], input[name="exp-date"]')
@@ -38,7 +44,10 @@ test.describe('Stripe sandbox', () => {
       await frame.locator('input[name="cvc"]').fill('123');
     }
 
-    await page.getByRole('button', { name: /pay|subscribe|complete|place order/i }).first().click();
+    await page
+      .getByRole('button', { name: /pay|subscribe|complete|place order/i })
+      .first()
+      .click();
     await expect(page.getByText(/thanks for your payment/i)).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('body')).toContainText('4242');
   });

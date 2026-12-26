@@ -6,9 +6,10 @@
 // in localStorage never unlocks anything, and the Worker enforces every
 // permission on the actual write.
 
-export const SITE_ADMIN_API = (
-  process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin'
-).replace(/\/+$/, '');
+export const SITE_ADMIN_API = (process.env.NEXT_PUBLIC_ADMIN_API || '/api/admin').replace(
+  /\/+$/,
+  ''
+);
 
 export interface SiteAdminUser {
   id: string;

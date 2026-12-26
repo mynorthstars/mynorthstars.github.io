@@ -155,11 +155,11 @@ export function TravelFooter({ locale }: { locale: Locale }) {
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
                 <a
-                  href="tel:+601157829925"
+                  href="tel:+60182518164"
                   dir="ltr"
                   className="transition-colors hover:text-gold-300"
                 >
-                  +60 11-5782 9925
+                  +60 18-251 8164
                 </a>
               </li>
               <li className="flex items-center gap-2.5">

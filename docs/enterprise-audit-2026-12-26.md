@@ -65,6 +65,8 @@ gate unless noted.
 | F3 | Client JS errors were only counted silently. | `/api/event/js_error` now raises a throttled (1/hour) ops alert with the message + script URL. |
 | F4 | Admin panel had no e2e / axe coverage. | `e2e/admin-panel.spec.ts`: login-page axe scan, unauthenticated redirect, authenticated users-page render (mocked admin API). Runs in the CI desktop e2e job. |
 | F5 | CORS headers had no `Access-Control-Allow-Credentials`. | Added for allowlisted origins only (the origin is validated before being echoed), needed for cookie sessions on subdomain admin pages. |
+| F6 | `/api/admin/orders` loaded every unit's orders + all child rows, then filtered in memory. | Business-unit scope pushed into the D1 orders query; order_items / shipments / order_events are fetched via a scoped subquery (regression test added). |
+| F7 | Stripe sandbox flow was unverified. | Real test-mode purchase executed against the sandbox Payment Link with the documented test card (Playwright, success page confirmed) and saved as the opt-in `e2e/stripe-sandbox.spec.ts` (`E2E_STRIPE=1 pnpm test:stripe-sandbox`). |
 
 ## Residual recommendations (not blocking)
 
@@ -80,10 +82,11 @@ are not lost.
    Worker + Logpush consumer) for aggregation and tracing.
 3. **Rate limiting inside D1** — works and is tested, but each write hits D1
    twice. At scale move to Cloudflare Rate Limiting rules for the hot paths.
-4. **Orders list query** — `/api/admin/orders` loads up to 2,000 orders and
-   all line items into memory before paginating (PENDING follow-up).
-5. **Stripe TEST-mode key** — still an owner-provided prerequisite for a real
-   sandbox contract run (see PENDING).
+4. **Orders list query** — business scope and child rows are now filtered in
+   D1; the merged KV/D1 search + pagination is still in memory (fine at
+   current volume).
+5. **Stripe TEST-mode key** — the sandbox Payment Link purchase is verified
+   (opt-in e2e); API-level sandbox contract tests still need a test API key.
 6. **Worker module size** — `worker.mjs` is ~12k lines; split into
    `src/routes/*.mjs` + `src/lib/*.mjs` to reduce change risk.
 7. **`AUTH_PEPPER` secret** — optional owner action; set it so D1 exports

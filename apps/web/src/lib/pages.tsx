@@ -170,7 +170,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       legalName: 'Northstar Travel',
       name: 'NorthStar Travel',
       email: EMAILS.travel.contact,
-      telephone: '+601157829925',
+      telephone: '+60182518164',
       priceRange: 'RM 10 - RM 9,599',
       address: {
         '@type': 'PostalAddress',
@@ -189,7 +189,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       alternateName: 'الغرامة للسياحة العلاجية',
       serviceType: 'Medical tourism coordination',
       email: EMAILS.medical.contact,
-      telephone: '+601157829925',
+      telephone: '+60182518164',
       priceRange: 'RM 600 - RM 55,000',
       areaServed: ['MY'],
       address: {
@@ -208,7 +208,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       name: 'Alyafie Online Store',
       alternateName: 'متجر اليافعي الإلكتروني',
       email: EMAILS.ecommerce.contact,
-      telephone: '+601157829925'
+      telephone: '+60182518164'
     });
   } else if (key === 'ventures') {
     Object.assign(node, {

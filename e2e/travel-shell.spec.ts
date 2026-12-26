@@ -77,7 +77,7 @@ test.describe('Travel shell', () => {
     await expect(footer.getByText('روابط سريعة')).toBeVisible();
     await expect(footer.getByText('وجهات شهيرة')).toBeVisible();
     await expect(footer.getByText('تواصلوا معنا')).toBeVisible();
-    await expect(footer.locator('a[href="tel:+601157829925"]')).toBeVisible();
+    await expect(footer.locator('a[href="tel:+60182518164"]')).toBeVisible();
     await expect(footer.locator('a[href="mailto:t.info@northstars.my"]').first()).toBeVisible();
     await expect(footer.locator('a[href="/privacy/"]')).toBeVisible();
     await expect(footer.locator('a[href="/terms/"]')).toBeVisible();

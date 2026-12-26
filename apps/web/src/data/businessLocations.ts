@@ -23,7 +23,7 @@ export const GROCERY_STORE: BusinessLocation = {
   addressEn: 'Kuala Lumpur, Malaysia',
   latitude: 3.1578,
   longitude: 101.7123,
-  phone: '+601157829925',
+  phone: '+60182518164',
   whatsapp: 'https://wa.me/601157829925',
   hours: '10:00 – 22:00'
 };
@@ -35,7 +35,7 @@ export const RESTAURANT: BusinessLocation = {
   addressEn: 'Kuala Lumpur, Malaysia',
   latitude: 3.1578,
   longitude: 101.7123,
-  phone: '+601157829925',
+  phone: '+60182518164',
   whatsapp: 'https://wa.me/601157829925',
   hours: '11:00 – 23:00'
 };
