@@ -1,0 +1,9 @@
+/products.html          /ecommerce/        301
+/partnership.html       /ventures/         301
+/group.html             /group/            301
+# Stripe returns to the legacy confirmation URL – keep it working after cutover
+/booking-confirmed.html /booking-confirmed/ 301
+# Legal pages keep their legacy URLs working
+/privacy.html           /privacy/          301
+/terms.html             /terms/            301
+/travel-guide.html      /travel-guide/     301

@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,37918,a=>{"use strict";var b=a.i(1742);a.s(["StaffPwa",0,function(){return(0,b.useEffect)(()=>{"serviceWorker"in navigator&&navigator.serviceWorker.register("/staff-sw.js",{scope:"/admin/"}).catch(()=>{})},[]),null}])}]);

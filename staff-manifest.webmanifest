@@ -1,0 +1,32 @@
+{
+  "name": "Alyafie Group Staff – فريق مجموعة اليافعي",
+  "short_name": "Alyafie Group",
+  "description": "Alyafie Group staff portal: team chat, inquiries, orders and reports.",
+  "start_url": "/admin/dashboard/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0d1230",
+  "theme_color": "#0d1230",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/brand/alyafie-group-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/alyafie-group-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/alyafie-group-icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

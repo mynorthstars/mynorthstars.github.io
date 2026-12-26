@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Northstar Travel logo">
+  <defs>
+    <clipPath id="disc">
+      <circle cx="256" cy="256" r="238"/>
+    </clipPath>
+    <clipPath id="envelope">
+      <path d="M256,108 C312,108 342,150 342,196 C342,242 302,272 272,296 L270,308 L242,308 L240,296 C210,272 170,242 170,196 C170,150 200,108 256,108 Z"/>
+    </clipPath>
+    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#29abe2"/>
+      <stop offset="1" stop-color="#146a8e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Light disc -->
+  <circle cx="256" cy="256" r="244" fill="#fdfbf6"/>
+  <circle cx="256" cy="256" r="244" fill="none" stroke="#f7941d" stroke-width="6"/>
+
+  <g clip-path="url(#disc)">
+    <!-- Land: sandy shore on the left -->
+    <path d="M0,330 C70,322 130,352 172,396 C194,418 214,430 240,438 L0,478 Z" fill="#f7941d" opacity="0.5"/>
+    <!-- Sea -->
+    <path d="M0,404 C60,384 120,424 180,404 C240,384 300,424 360,404 C420,384 470,414 512,399 L512,512 L0,512 Z" fill="url(#seaGrad)"/>
+    <!-- Foam line -->
+    <path d="M0,436 C60,416 120,456 180,436 C240,416 300,456 360,436 C420,416 470,446 512,431" fill="none" stroke="#fdfbf6" stroke-width="5" opacity="0.7"/>
+
+    <!-- Coconut palm on the sand -->
+    <g>
+      <path d="M92,396 C92,370 100,346 116,328" fill="none" stroke="#b86408" stroke-width="9" stroke-linecap="round"/>
+      <g fill="#146a8e">
+        <path d="M116,328 Q112,296 122,272 Q128,300 116,328 Z"/>
+        <path d="M116,328 Q144,304 174,310 Q144,322 116,328 Z"/>
+        <path d="M116,328 Q148,330 170,350 Q140,338 116,328 Z"/>
+        <path d="M116,328 Q88,304 58,310 Q88,322 116,328 Z"/>
+        <path d="M116,328 Q84,330 62,350 Q92,338 116,328 Z"/>
+        <path d="M116,328 Q132,340 140,362 Q124,344 116,328 Z"/>
+      </g>
+      <circle cx="110" cy="334" r="5" fill="#b86408"/>
+      <circle cx="121" cy="337" r="5" fill="#b86408"/>
+    </g>
+  </g>
+
+  <!-- Hot air balloon -->
+  <g>
+    <!-- Colored gores -->
+    <g clip-path="url(#envelope)">
+      <rect x="170" y="100" width="34.4" height="220" fill="#146a8e"/>
+      <rect x="204.4" y="100" width="34.4" height="220" fill="#29abe2"/>
+      <rect x="238.8" y="100" width="34.4" height="220" fill="#f7941d"/>
+      <rect x="273.2" y="100" width="34.4" height="220" fill="#29abe2"/>
+      <rect x="307.6" y="100" width="34.4" height="220" fill="#146a8e"/>
+    </g>
+    <!-- Envelope outline -->
+    <path d="M256,108 C312,108 342,150 342,196 C342,242 302,272 272,296 L270,308 L242,308 L240,296 C210,272 170,242 170,196 C170,150 200,108 256,108 Z"
+          fill="none" stroke="#0d1230" stroke-width="5" stroke-linejoin="round"/>
+
+    <!-- Burner neck -->
+    <path d="M244,296 L242,312 L270,312 L268,296 Z" fill="#f7941d" stroke="#0d1230" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- Ropes -->
+    <path d="M247,312 L245,334 M265,312 L267,334" stroke="#0d1230" stroke-width="2.5"/>
+
+    <!-- Basket -->
+    <rect x="238" y="334" width="36" height="26" rx="6" fill="#b86408" stroke="#0d1230" stroke-width="4"/>
+    <rect x="238" y="342" width="36" height="5" fill="#f7941d"/>
+  </g>
+
+  <!-- North Star -->
+  <path fill="#f7941d"
+        d="M130,82 L134.85,108.29 L156.87,93.13 L141.71,115.15 L168,120 L141.71,124.85 L156.87,146.87 L134.85,131.71 L130,158 L125.15,131.71 L103.13,146.87 L118.29,124.85 L92,120 L118.29,115.15 L103.13,93.13 L125.15,108.29 Z"/>
+
+  <!-- Sparkle -->
+  <path fill="#29abe2" d="M395,105 L398,116 L409,119 L398,122 L395,133 L392,122 L381,119 L392,116 Z"/>
+</svg>

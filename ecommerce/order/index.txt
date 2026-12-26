@@ -1,0 +1,61 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2i5bt8063o2ro.js"
+3:I[91279,["$2"],"default"]
+4:I[12609,["$2"],"default"]
+7:"/_next/static/chunks/0y7po3a3lnmjz.js"
+8:"/_next/static/chunks/0igftz33_gh1h.js"
+9:"/_next/static/chunks/3q1qb0bcnlm_8.js"
+a:"/_next/static/chunks/3ef7k0r97ik-o.js"
+b:"/_next/static/chunks/0d7-r4_78cizq.js"
+c:"/_next/static/chunks/0eo9cl_4xagxq.js"
+d:"/_next/static/chunks/01x_t8r_i-h4z.js"
+e:"/_next/static/chunks/01hbpat76sd8u.js"
+f:"/_next/static/chunks/451hvk46qqofi.js"
+10:I[83955,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"ErrorBeacon"]
+11:"LanguageProvider"
+12:I[66239,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$11"]
+13:I[84306,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"MarketingTags"]
+14:"AnalyticsTracker"
+15:I[26452,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$14"]
+16:"ParentCompanyHeader"
+17:I[35038,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$16"]
+18:I[11302,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"BusinessTabs"]
+19:I[7641,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"SiteAdminBar"]
+1a:"PageContentEditor"
+1b:I[83332,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$1a"]
+1c:I[47094,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"ChinChaoChat"]
+20:"/_next/static/chunks/1ur1us-1bjt69.js"
+21:"StoreOrderExperience"
+22:I[41700,["$7","$8","$9","$a","$b","$c","$d","$e","$f","$20"],"$21"]
+23:I[48762,["$2"],"OutletBoundary"]
+24:"$Sreact.suspense"
+26:"ViewportBoundary"
+27:I[48762,["$2"],"$26"]
+29:"MetadataBoundary"
+2a:I[48762,["$2"],"$29"]
+2c:I[43783,[],"default",1]
+:HL["/_next/static/chunks/3ckr2x8ob31-_.css","style"]
+:HL["/_next/static/chunks/3tluh-r4y66yn.css","style"]
+:HL["/_next/static/media/1dd910b1dd15841f-s.p.2cslzs_83-cos.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/25749dd09fc345e8-s.p.0ji0xjltb6ro5.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/33937fdcfd95f425-s.p.24y4-vc3jpn8m.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/413a98817cfac2ae-s.p.44lktk7jzy0s-.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/4fb4363ca5982ca4-s.p.40_3w74kn95bo.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/9292cc51100ab9bf-s.p.29wj_gp5e064a.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/abc90e3a599e849c-s.p.2y2uoi4t910qy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/d4244c886cf74367-s.p.2g2pkky1i4_-n.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/f24afcaf82da7927-s.p.14yttwb5hb7vt.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/f9a7f4f17784fbaa-s.p.08tn9snzkmifr.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/ff0a99819acba747-s.p.0i035u9dx55k8.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+5:X
+1f:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"id":"workspace-content","className":"flex-1 px-4 py-20","children":["$","$L22",null,{"locale":"ar"}]}],[["$","script","script-0",{"src":"/_next/static/chunks/1ur1us-1bjt69.js","async":true,"nonce":"$undefined"}]],["$","$L23",null,{"children":["$","$24",null,{"name":"Next.MetadataOutlet","children":"$@25"}]}]]}],"p":false,"v":null}}]]
+1e:[["children",{"s":"order","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q1f"}]]
+1d:[["children",{"s":"ecommerce","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q1e"}]]
+6:[["children",{"s":"(ar)","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/3ckr2x8ob31-_.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3tluh-r4y66yn.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/0y7po3a3lnmjz.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/0igftz33_gh1h.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/_next/static/chunks/3q1qb0bcnlm_8.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/_next/static/chunks/3ef7k0r97ik-o.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/_next/static/chunks/0d7-r4_78cizq.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/_next/static/chunks/0eo9cl_4xagxq.js","async":true,"nonce":"$undefined"}],["$","script","script-6",{"src":"/_next/static/chunks/01x_t8r_i-h4z.js","async":true,"nonce":"$undefined"}],["$","script","script-7",{"src":"/_next/static/chunks/01hbpat76sd8u.js","async":true,"nonce":"$undefined"}],["$","script","script-8",{"src":"/_next/static/chunks/451hvk46qqofi.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"ar","dir":"rtl","className":"NRXCBa_variable oFK0sW_variable K3T_BW_variable y35cMq_variable","children":["$","body",null,{"className":"bg-sand-50 font-body text-ink antialiased","children":[["$","$L10",null,{}],["$","$L12",null,{"locale":"ar","children":[["$","$L13",null,{"locale":"ar"}],["$","$L15",null,{}],["$","$L17",null,{}],["$","$L18",null,{}],["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}],["$","$L19",null,{"locale":"ar"}],["$","$L1b",null,{}]]}],["$","$L1c",null,{}]]}]}]]}],"p":false,"v":null},"c":"$Q1d"}]]
+0:{"P":null,"c":["","ecommerce","order",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q6"},"h":{"r":["$","$1","h",{"children":[null,["$","$L27",null,{"children":"$L28"}],["$","$L2a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$24",null,{"name":"Next.Metadata","children":"$L2b"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$2c",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"_sVL1jCcD2u7LXqT9MFuh"}
+5:C
+28:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+2d:I[53044,["$2"],"IconMark"]
+25:null
+2b:[["$","title","0",{"children":"متابعة الطلب · Alyafie Group"}],["$","meta","1",{"name":"description","content":"التحقق من حالة طلب المتجر والشحنة برقم الطلب أو جلسة الدفع."}],["$","meta","2",{"name":"robots","content":"noindex, nofollow"}],["$","link","3",{"rel":"canonical","href":"https://alyafie.my/ecommerce/order/"}],["$","link","4",{"rel":"alternate","hrefLang":"ar","href":"https://alyafie.my/ecommerce/order/"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"https://alyafie.my/en/ecommerce/order/"}],["$","link","6",{"rel":"alternate","hrefLang":"ms","href":"https://alyafie.my/ms/ecommerce/order/"}],["$","link","7",{"rel":"alternate","hrefLang":"x-default","href":"https://alyafie.my/ecommerce/order/"}],["$","meta","8",{"property":"og:title","content":"متابعة الطلب"}],["$","meta","9",{"property":"og:description","content":"التحقق من حالة طلب المتجر والشحنة برقم الطلب أو جلسة الدفع."}],["$","meta","10",{"property":"og:url","content":"https://alyafie.my/ecommerce/order/"}],["$","meta","11",{"property":"og:site_name","content":"Alyafie Group"}],["$","meta","12",{"property":"og:locale","content":"ar"}],["$","meta","13",{"property":"og:image","content":"https://alyafie.my/brand/alyafie-group-icon-1024.png"}],["$","meta","14",{"property":"og:image:width","content":"1024"}],["$","meta","15",{"property":"og:image:height","content":"1024"}],["$","meta","16",{"property":"og:image:alt","content":"Alyafie Group"}],["$","meta","17",{"property":"og:type","content":"website"}],["$","meta","18",{"name":"twitter:card","content":"summary"}],["$","meta","19",{"name":"twitter:title","content":"متابعة الطلب"}],["$","meta","20",{"name":"twitter:description","content":"التحقق من حالة طلب المتجر والشحنة برقم الطلب أو جلسة الدفع."}],["$","meta","21",{"name":"twitter:image","content":"https://alyafie.my/brand/alyafie-group-icon-1024.png"}],["$","link","22",{"rel":"icon","href":"/icon.svg?icon.2ejnj3e8401p0.svg","sizes":"any","type":"image/svg+xml"}],["$","$L2d","23",{}]]

@@ -1,0 +1,64 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2i5bt8063o2ro.js"
+3:I[91279,["$2"],"default"]
+4:I[12609,["$2"],"default"]
+7:"/_next/static/chunks/0y7po3a3lnmjz.js"
+8:"/_next/static/chunks/0igftz33_gh1h.js"
+9:"/_next/static/chunks/3q1qb0bcnlm_8.js"
+a:"/_next/static/chunks/3ef7k0r97ik-o.js"
+b:"/_next/static/chunks/0d7-r4_78cizq.js"
+c:"/_next/static/chunks/0eo9cl_4xagxq.js"
+d:"/_next/static/chunks/01x_t8r_i-h4z.js"
+e:"/_next/static/chunks/01hbpat76sd8u.js"
+f:"/_next/static/chunks/451hvk46qqofi.js"
+10:I[83955,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"ErrorBeacon"]
+11:"LanguageProvider"
+12:I[66239,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$11"]
+13:I[84306,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"MarketingTags"]
+14:"AnalyticsTracker"
+15:I[26452,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$14"]
+16:"ParentCompanyHeader"
+17:I[35038,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$16"]
+18:I[11302,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"BusinessTabs"]
+19:I[7641,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"SiteAdminBar"]
+1a:"PageContentEditor"
+1b:I[83332,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"$1a"]
+1c:I[47094,["$7","$8","$9","$a","$b","$c","$d","$e","$f"],"ChinChaoChat"]
+21:I[48762,["$2"],"OutletBoundary"]
+23:"ViewportBoundary"
+24:I[48762,["$2"],"$23"]
+26:"MetadataBoundary"
+27:I[48762,["$2"],"$26"]
+28:"$Sreact.suspense"
+2a:I[43783,[],"default",1]
+:HL["/_next/static/chunks/3ckr2x8ob31-_.css","style"]
+:HL["/_next/static/chunks/3tluh-r4y66yn.css","style"]
+:HL["/_next/static/media/1dd910b1dd15841f-s.p.2cslzs_83-cos.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/25749dd09fc345e8-s.p.0ji0xjltb6ro5.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/33937fdcfd95f425-s.p.24y4-vc3jpn8m.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/413a98817cfac2ae-s.p.44lktk7jzy0s-.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/4fb4363ca5982ca4-s.p.40_3w74kn95bo.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/9292cc51100ab9bf-s.p.29wj_gp5e064a.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/abc90e3a599e849c-s.p.2y2uoi4t910qy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/d4244c886cf74367-s.p.2g2pkky1i4_-n.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/f24afcaf82da7927-s.p.14yttwb5hb7vt.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/f9a7f4f17784fbaa-s.p.08tn9snzkmifr.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/ff0a99819acba747-s.p.0i035u9dx55k8.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+5:X
+1f:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":["$L20",[["$","script","script-0",{"src":"/_next/static/chunks/0eot8x2_lpoe9.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/2zly9ivkd-2y9.js","async":true,"nonce":"$undefined"}]],["$","$L21",null,{"children":"$L22"}]]}],"p":false,"v":null}}]]
+1e:[["children",{"s":{"n":"slug","t":"d","k":"eid-gift-box","s":[]},"h":131584,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q1f"}]]
+1d:[["children",{"s":"products","h":262656,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q1e"}]]
+6:[["children",{"s":"(ar)","h":262672,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/3ckr2x8ob31-_.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3tluh-r4y66yn.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/0y7po3a3lnmjz.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/0igftz33_gh1h.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/_next/static/chunks/3q1qb0bcnlm_8.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/_next/static/chunks/3ef7k0r97ik-o.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/_next/static/chunks/0d7-r4_78cizq.js","async":true,"nonce":"$undefined"}],["$","script","script-5",{"src":"/_next/static/chunks/0eo9cl_4xagxq.js","async":true,"nonce":"$undefined"}],["$","script","script-6",{"src":"/_next/static/chunks/01x_t8r_i-h4z.js","async":true,"nonce":"$undefined"}],["$","script","script-7",{"src":"/_next/static/chunks/01hbpat76sd8u.js","async":true,"nonce":"$undefined"}],["$","script","script-8",{"src":"/_next/static/chunks/451hvk46qqofi.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"ar","dir":"rtl","className":"NRXCBa_variable oFK0sW_variable K3T_BW_variable y35cMq_variable","children":["$","body",null,{"className":"bg-sand-50 font-body text-ink antialiased","children":[["$","$L10",null,{}],["$","$L12",null,{"locale":"ar","children":[["$","$L13",null,{"locale":"ar"}],["$","$L15",null,{}],["$","$L17",null,{}],["$","$L18",null,{}],["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}],["$","$L19",null,{"locale":"ar"}],["$","$L1b",null,{}]]}],["$","$L1c",null,{}]]}]}]]}],"p":false,"v":null},"c":"$Q1d"}]]
+0:{"P":null,"c":["","products","eid-gift-box",""],"q":"","i":false,"t":{"t":{"s":"","h":262672,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$5"},"c":"$Q6"},"h":{"r":["$","$1","h",{"children":[null,["$","$L24",null,{"children":"$L25"}],["$","$L27",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$28",null,{"name":"Next.Metadata","children":"$L29"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$2a",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"_sVL1jCcD2u7LXqT9MFuh"}
+5:C
+22:["$","$28",null,{"name":"Next.MetadataOutlet","children":"$@2b"}]
+2c:"/_next/static/chunks/0eot8x2_lpoe9.js"
+2d:"/_next/static/chunks/2zly9ivkd-2y9.js"
+2e:"StoreProductExperience"
+2f:I[54006,["$7","$8","$9","$a","$b","$c","$d","$e","$f","$2c","$2d"],"$2e"]
+20:["$","main",null,{"id":"workspace-content","className":"flex-1 px-4 py-16","children":["$","$L2f",null,{"locale":"ar","slug":"eid-gift-box"}]}]
+25:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+30:I[53044,["$2"],"IconMark"]
+2b:null
+29:[["$","title","0",{"children":"صندوق هدايا العيد · Alyafie Group"}],["$","meta","1",{"name":"description","content":"مجموعة العيد: مصحف، مسبحة، بخور وعطر في تغليف فاخر."}],["$","link","2",{"rel":"canonical","href":"https://alyafie.my/products/eid-gift-box/"}],["$","link","3",{"rel":"alternate","hrefLang":"ar","href":"https://alyafie.my/products/eid-gift-box/"}],["$","link","4",{"rel":"alternate","hrefLang":"en","href":"https://alyafie.my/en/products/eid-gift-box/"}],["$","link","5",{"rel":"alternate","hrefLang":"ms","href":"https://alyafie.my/ms/products/eid-gift-box/"}],["$","link","6",{"rel":"alternate","hrefLang":"x-default","href":"https://alyafie.my/products/eid-gift-box/"}],["$","link","7",{"rel":"icon","href":"/icon.svg?icon.2ejnj3e8401p0.svg","sizes":"any","type":"image/svg+xml"}],["$","$L30","8",{}]]
