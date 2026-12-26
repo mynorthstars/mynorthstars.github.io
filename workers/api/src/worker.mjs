@@ -130,6 +130,32 @@ const ROLE_HIERARCHY = {
   staff: 1
 };
 
+// Platforms supported by the unified social publisher (Ayrshare-style names).
+// Kept in sync with apps/web/src/data/socialAssistant.ts and the admin UIs.
+const SOCIAL_PLATFORMS = [
+  'facebook',
+  'instagram',
+  'tiktok',
+  'youtube',
+  'x',
+  'linkedin',
+  'telegram',
+  'whatsapp',
+  'pinterest',
+  'snapchat',
+  'wechat',
+  'threads',
+  'bluesky',
+  'reddit',
+  'line'
+];
+
+// Provider-side names differ slightly (Ayrshare expects "twitter" for X).
+function providerPlatforms(platforms, endpoint) {
+  const isAyrshare = /ayrshare\.com/i.test(String(endpoint || ''));
+  return platforms.map((platform) => (isAyrshare && platform === 'x' ? 'twitter' : platform));
+}
+
 // ---------- Email architecture ----------
 // Each business owns its own info/sales/contact mailbox so staff only see mail
 // for the business they belong to. group@ is the parent inbox for shared mail
@@ -3121,7 +3147,7 @@ async function logSearchTerm(ORDERS, term) {
     .filter(Boolean);
   if (!platforms.length) return { ok: false, reason: 'no_platforms' };
   const text = post.url ? (post.caption ? post.caption + ' ' + post.url : post.url) : post.caption;
-  const payload = { post: text, platforms };
+  const payload = { post: text, platforms: providerPlatforms(platforms, endpoint) };
   if (post.media_url && /^https:\/\//.test(post.media_url)) payload.mediaUrls = [post.media_url];
   try {
     const res = await fetch(endpoint, {
@@ -7952,22 +7978,10 @@ async function handleRequest(request, env, _ctx) {
         await save('config:social_api_key', '');
       }
       if (body.socialPlatforms !== undefined) {
-        const allowed = [
-          'whatsapp',
-          'facebook',
-          'instagram',
-          'tiktok',
-          'youtube',
-          'x',
-          'linkedin',
-          'telegram',
-          'snapchat',
-          'pinterest'
-        ];
         const list = String(body.socialPlatforms || '')
           .split(',')
           .map((item) => item.trim().toLowerCase())
-          .filter((item) => allowed.includes(item));
+          .filter((item) => SOCIAL_PLATFORMS.includes(item));
         await save('config:social_platforms', [...new Set(list)].join(','));
       }
       await audit(
@@ -8156,24 +8170,12 @@ async function handleRequest(request, env, _ctx) {
         x: 'https://twitter.com/intent/tweet?text=' + enc(caption) + '&url=' + enc(shareUrl),
         linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(shareUrl)
       };
-      const allowedPlatforms = [
-        'whatsapp',
-        'facebook',
-        'instagram',
-        'tiktok',
-        'youtube',
-        'x',
-        'linkedin',
-        'telegram',
-        'snapchat',
-        'pinterest'
-      ];
       const platforms = Array.isArray(body.platforms)
         ? [
             ...new Set(
               body.platforms
                 .map((item) => String(item || '').toLowerCase())
-                .filter((item) => allowedPlatforms.includes(item))
+                .filter((item) => SOCIAL_PLATFORMS.includes(item))
             )
           ].slice(0, 10)
         : [];
@@ -8194,7 +8196,7 @@ async function handleRequest(request, env, _ctx) {
             headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
             body: JSON.stringify({
               post: text,
-              platforms,
+              platforms: providerPlatforms(platforms, endpoint),
               ...(mediaUrl && /^https:\/\//.test(mediaUrl) ? { mediaUrls: [mediaUrl] } : {})
             })
           });
@@ -8967,24 +8969,12 @@ async function handleRequest(request, env, _ctx) {
         return json({ error: 'invalid_url' }, 400, corsHeaders);
       }
       if (!caption && !shareUrl) return json({ error: 'empty_post' }, 400, corsHeaders);
-      const allowedPlatforms = [
-        'whatsapp',
-        'facebook',
-        'instagram',
-        'tiktok',
-        'youtube',
-        'x',
-        'linkedin',
-        'telegram',
-        'snapchat',
-        'pinterest'
-      ];
       const platforms = Array.isArray(body.platforms)
         ? [
             ...new Set(
               body.platforms
                 .map((item) => String(item || '').toLowerCase())
-                .filter((item) => allowedPlatforms.includes(item))
+                .filter((item) => SOCIAL_PLATFORMS.includes(item))
             )
           ]
         : [];

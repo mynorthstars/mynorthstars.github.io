@@ -16,7 +16,12 @@ const PLATFORMS = [
   'telegram',
   'whatsapp',
   'pinterest',
-  'snapchat'
+  'snapchat',
+  'wechat',
+  'threads',
+  'bluesky',
+  'reddit',
+  'line'
 ];
 
 const TR = {

@@ -146,4 +146,30 @@ describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
       )
     );
   });
+
+  it('saves the publisher endpoint, API key and allowed platforms from the admin panel', async () => {
+    render(<SocialManager lang="en" />);
+    fireEvent.change(screen.getByLabelText('Publishing endpoint'), {
+      target: { value: 'https://api.ayrshare.com/api/post' }
+    });
+    fireEvent.change(screen.getByLabelText('API key'), {
+      target: { value: 'sk-test-key' }
+    });
+    // the first 'wechat' checkbox is the publishing-settings one
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'wechat' })[0]!);
+    fireEvent.click(screen.getByTestId('social-settings-save'));
+
+    await waitFor(() => {
+      expect(
+        fetchCalls.some((call) => call.url.endsWith('/settings') && call.method === 'PUT')
+      ).toBe(true);
+    });
+    const put = fetchCalls.find(
+      (call) => call.url.endsWith('/settings') && call.method === 'PUT'
+    );
+    const body = JSON.parse(put?.body || '{}');
+    expect(body.socialApiEndpoint).toBe('https://api.ayrshare.com/api/post');
+    expect(body.socialApiKey).toBe('sk-test-key');
+    expect(String(body.socialPlatforms).split(',')).toContain('wechat');
+  });
 });

@@ -21,7 +21,12 @@ export const SOCIAL_PLATFORMS = [
   'telegram',
   'whatsapp',
   'pinterest',
-  'snapchat'
+  'snapchat',
+  'wechat',
+  'threads',
+  'bluesky',
+  'reddit',
+  'line'
 ] as const;
 
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
@@ -138,6 +143,7 @@ export function buildSocialManagerPrompt(lang: SocialLang): string {
     'Rules for content generation mode:',
     '- Return 1-8 posts. Each caption is at most 400 characters.',
     '- "platforms" must be from: ' + SOCIAL_PLATFORMS.join(', ') + '.',
+    '- Platform notes: TikTok, Instagram and YouTube are video-first (short, punchy hooks); X is concise text; LinkedIn is professional; Facebook is community text with a link; WeChat targets the Chinese-speaking audience; WhatsApp/Telegram are short broadcast messages.',
     '- "url" is optional and must be an https link from the website links above.',
     '- "scheduledAt" is optional; use ISO UTC date-time, spaced a day or more apart when there are several posts.',
     '- Use only the real prices and facts from the catalogue above. Never invent prices, offers or claims.',

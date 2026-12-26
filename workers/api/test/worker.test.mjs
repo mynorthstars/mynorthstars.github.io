@@ -3609,3 +3609,62 @@ test('social posts: a post without valid platforms is rejected', async () => {
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, 'no_platforms');
 });
+
+test('social posts: Ayrshare endpoint maps X to twitter and accepts the expanded platforms', async () => {
+  const posts = [];
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO social_posts')) {
+      posts.push({
+        id: args[0],
+        caption: args[1],
+        url: args[2],
+        media_url: args[3],
+        platforms: args[4],
+        scheduled_at: args[5],
+        created_by: args[6]
+      });
+      return {};
+    }
+    if (s.startsWith('SELECT * FROM social_posts WHERE id = ? AND status')) {
+      const found = posts.find((p) => p.id === args[0]);
+      return found ? { ...found, status: 'pending' } : null;
+    }
+    return undefined;
+  });
+  const kv = createMockKV({
+    'config:social_api_endpoint': 'https://api.ayrshare.com/api/post',
+    'config:social_api_key': 'ayr-key'
+  });
+  const calls = [];
+  const fetchMock = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ status: 'success' }), { status: 200 });
+  };
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+
+  const create = await dispatch(
+    makeRequest('/api/admin/social/posts', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ caption: 'Hello WeChat', platforms: ['x', 'wechat', 'threads'] })
+    })
+  );
+  assert.equal(create.status, 200);
+  const created = await create.json();
+
+  const publish = await dispatch(
+    makeRequest('/api/admin/social/posts/' + created.id + '/publish', {
+      method: 'POST',
+      headers: AUTH_HEADER
+    })
+  );
+  assert.equal(publish.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].body.post, 'Hello WeChat');
+  assert.deepEqual(calls[0].body.platforms, ['twitter', 'wechat', 'threads']);
+});

@@ -60,6 +60,12 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState('');
 
+  // Unified publisher settings (e.g. Ayrshare endpoint + API key).
+  const [endpointInput, setEndpointInput] = useState('');
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [allowedPlatforms, setAllowedPlatforms] = useState<string[]>([]);
+  const [savingSettings, setSavingSettings] = useState(false);
+
   // Brief / request form.
   const [brief, setBrief] = useState('');
   const [count, setCount] = useState(4);
@@ -99,10 +105,53 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
         if (typeof data.localLlmFallbackHost === 'string') {
           setFallbackHost(data.localLlmFallbackHost);
         }
+        if (typeof data.socialApiEndpoint === 'string') setEndpointInput(data.socialApiEndpoint);
+        const savedPlatforms = String(data.socialPlatforms || '')
+          .split(',')
+          .map((item) => item.trim().toLowerCase())
+          .filter(Boolean);
+        setAllowedPlatforms(savedPlatforms);
         setSocialConfigured(Boolean(data.socialApiConfigured));
       })
       .catch(() => {});
   }, []);
+
+  const saveSocialSettings = async () => {
+    if (savingSettings) return;
+    setSavingSettings(true);
+    setFlash('');
+    try {
+      const res = await adminFetch('/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          socialApiEndpoint: endpointInput,
+          socialPlatforms: allowedPlatforms.join(','),
+          ...(apiKeyInput.trim() ? { socialApiKey: apiKeyInput } : {})
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFlash(
+          data.error === 'invalid_social_endpoint'
+            ? t('رابط خدمة النشر غير صالح (يجب أن يبدأ بـ https://)', 'Invalid publisher endpoint (must start with https://)')
+            : t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.')
+        );
+        return;
+      }
+      if (apiKeyInput.trim()) setSocialConfigured(true);
+      setApiKeyInput('');
+      setFlash(t('تم حفظ إعدادات النشر.', 'Publishing settings saved.'));
+    } catch {
+      setFlash(t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const toggleAllowedPlatform = (platform: string) =>
+    setAllowedPlatforms((prev) =>
+      prev.includes(platform) ? prev.filter((item) => item !== platform) : [...prev, platform]
+    );
 
   const loadQueue = useCallback(() => {
     adminFetch('/social/posts')
@@ -304,6 +353,73 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
+        <h3 className="mb-1 font-display text-base font-bold text-ocean-800">
+          {t('إعدادات النشر على وسائل التواصل', 'Social publishing settings')}
+        </h3>
+        <p className="mb-3 text-xs text-ocean-400">
+          {t(
+            'ألصقوا رابط خدمة النشر الموحدة (مثل Ayrshare) ومفتاح API ثم اختاروا المنصات المسموحة. تعمل مع YouTube وFacebook وInstagram وTikTok وX وLinkedIn وTelegram وWhatsApp وPinterest وSnapchat وWeChat وThreads وBluesky وReddit وLine.',
+            'Paste the unified publisher endpoint (e.g. Ayrshare) and API key, then pick the allowed platforms. Works with YouTube, Facebook, Instagram, TikTok, X, LinkedIn, Telegram, WhatsApp, Pinterest, Snapchat, WeChat, Threads, Bluesky, Reddit and Line.'
+          )}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            value={endpointInput}
+            onChange={(e) => setEndpointInput(e.target.value)}
+            placeholder="https://api.ayrshare.com/api/post"
+            aria-label={t('رابط خدمة النشر', 'Publishing endpoint')}
+            dir="ltr"
+            className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
+          />
+          <input
+            type="password"
+            value={apiKeyInput}
+            onChange={(e) => setApiKeyInput(e.target.value)}
+            placeholder={
+              t('مفتاح API (سرّي)', 'API key (secret)') +
+              (socialConfigured ? ' · ' + t('مهيأ', 'configured') : '')
+            }
+            aria-label={t('مفتاح API', 'API key')}
+            dir="ltr"
+            autoComplete="new-password"
+            className="rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {SOCIAL_PLATFORMS.map((platform) => (
+            <label
+              key={platform}
+              className="flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1 text-[11px] font-bold text-ocean-600"
+            >
+              <input
+                type="checkbox"
+                checked={allowedPlatforms.includes(platform)}
+                onChange={() => toggleAllowedPlatform(platform)}
+                className="h-3.5 w-3.5 accent-emerald-600"
+              />
+              {platform}
+            </label>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={saveSocialSettings}
+            disabled={savingSettings}
+            data-testid="social-settings-save"
+            className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {savingSettings
+              ? t('جارٍ الحفظ…', 'Saving…')
+              : t('حفظ إعدادات النشر', 'Save publishing settings')}
+          </button>
+          <span className="text-[11px] font-bold text-ocean-400">
+            {t('اتركوا المنصات فارغة للسماح بالكل', 'Leave platforms empty to allow all')}
+          </span>
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm">
         <div className="mb-1 flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
