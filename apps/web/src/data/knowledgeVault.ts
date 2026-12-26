@@ -7,6 +7,7 @@
 // docs/knowledge/website.md, and the test suite fails if that snapshot is stale
 // or if any catalogue item is missing from the vault.
 import { EMAILS } from '@northstars/branding';
+import { translate } from '@northstars/i18n';
 
 import { CHAT_FAQ } from './chatFaq';
 import { COMPANY } from './company';
@@ -133,19 +134,36 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'treatment',
         'visa',
         'medical tourism',
+        'sick',
+        'ill',
+        'illness',
+        'unwell',
+        'pain',
+        'doctor',
+        'surgery',
+        'checkup',
+        'check up',
+        'screening',
         'سياحة علاجية',
         'علاج',
         'مستشفى',
         'فحص',
         'تأشيرة',
-        'طبي'
+        'طبي',
+        'مريض',
+        'مرض',
+        'تعبان',
+        'وجع',
+        'دكتور',
+        'عملية',
+        'جراحة'
       ],
-      ar: `الغرامة للسياحة العلاجية (${COMPANY.businesses.medical.nameAr}) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: ${MEDICAL_HOSPITALS.map((h) => h.name).join('، ')}. الباقات: ${MEDICAL_PACKAGES.map((p) => p.title).join('، ')}. البريد: ${businessEmails('medical')}. الصفحة: /medical/`,
+      ar: `الغرامة للسياحة العلاجية (${COMPANY.businesses.medical.nameAr}) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: ${MEDICAL_HOSPITALS.map((h) => h.name).join('، ')}. الباقات: ${MEDICAL_PACKAGES.map((p) => `${p.title} (من ${p.priceFrom} RM)`).join('، ')}. البريد: ${businessEmails('medical')}. الصفحة: /medical/`,
       en:
         'Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: ' +
         MEDICAL_HOSPITALS.map((h) => h.name).join(', ') +
         '. Packages: ' +
-        MEDICAL_PACKAGES.map((p) => p.title).join(', ') +
+        MEDICAL_PACKAGES.map((p) => `${translate(p.title, 'en')} (from ${p.priceFrom} RM)`).join(', ') +
         '. Email: ' +
         businessEmails('medical') +
         '. Page: /medical/'
@@ -158,6 +176,10 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'store',
         'product',
         'shipping',
+        'restaurant',
+        'grocery',
+        'supermarket',
+        'storeroom',
         'متجر',
         'منتجات',
         'شراء',
@@ -183,6 +205,9 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'partnership',
         'consulting',
         'company setup',
+        'mm2h',
+        'residency',
+        'retirement',
         'استثمار',
         'سكن ثاني',
         'شراكات',

@@ -67,20 +67,20 @@ NorthStar Travel – travel agency in Kuala Lumpur: tour packages, tours, bookin
 ## Al-Gharamah Medical Tourism
 
 - id: `business-medical`
-- tags: medical, health, hospital, treatment, visa, medical tourism, سياحة علاجية, علاج, مستشفى, فحص, تأشيرة, طبي
+- tags: medical, health, hospital, treatment, visa, medical tourism, sick, ill, illness, unwell, pain, doctor, surgery, checkup, check up, screening, سياحة علاجية, علاج, مستشفى, فحص, تأشيرة, طبي, مريض, مرض, تعبان, وجع, دكتور, عملية, جراحة
 
 **AR**
 
-الغرامة للسياحة العلاجية (الغرامة للسياحة العلاجية) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: Prince Court Medical Centre، Gleneagles Hospital Kuala Lumpur، Sunway Medical Centre، Pantai Hospital Kuala Lumpur، Subang Jaya Medical Centre، Institut Jantung Negara (IJN). الباقات: فحص صحي أساسي، فحص صحي شامل (تنفيذي)، تقييم القلب والقسطرة، استبدال مفصل الركبة، برنامج أطفال الأنابيب (IVF)، جراحات السمنة والتمثيل الغذائي. البريد: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. الصفحة: /medical/
+الغرامة للسياحة العلاجية (الغرامة للسياحة العلاجية) – تنسيق كامل للعلاج في ماليزيا: الفحوصات والباقات التخصصية، المستشفيات، التأشيرة، الاستقبال، الإقامة، المرافق الناطق بالعربية والمتابعة. المستشفيات: Prince Court Medical Centre، Gleneagles Hospital Kuala Lumpur، Sunway Medical Centre، Pantai Hospital Kuala Lumpur، Subang Jaya Medical Centre، Institut Jantung Negara (IJN). الباقات: فحص صحي أساسي (من 600 RM)، فحص صحي شامل (تنفيذي) (من 1500 RM)، تقييم القلب والقسطرة (من 9000 RM)، استبدال مفصل الركبة (من 28888 RM)، برنامج أطفال الأنابيب (IVF) (من 14000 RM)، جراحات السمنة والتمثيل الغذائي (من 25000 RM). البريد: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. الصفحة: /medical/
 
 **EN**
 
-Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: Prince Court Medical Centre, Gleneagles Hospital Kuala Lumpur, Sunway Medical Centre, Pantai Hospital Kuala Lumpur, Subang Jaya Medical Centre, Institut Jantung Negara (IJN). Packages: فحص صحي أساسي, فحص صحي شامل (تنفيذي), تقييم القلب والقسطرة, استبدال مفصل الركبة, برنامج أطفال الأنابيب (IVF), جراحات السمنة والتمثيل الغذائي. Email: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. Page: /medical/
+Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: Prince Court Medical Centre, Gleneagles Hospital Kuala Lumpur, Sunway Medical Centre, Pantai Hospital Kuala Lumpur, Subang Jaya Medical Centre, Institut Jantung Negara (IJN). Packages: Essential health screening (from 600 RM), Comprehensive (executive) health screening (from 1500 RM), Cardiac assessment & angiography (from 9000 RM), Knee replacement (from 28888 RM), IVF programme (from 14000 RM), Bariatric & metabolic surgery (from 25000 RM). Email: m.info@northstars.my · m.sales@northstars.my · m.contact@northstars.my. Page: /medical/
 
 ## Alyafie eCommerce
 
 - id: `business-ecommerce`
-- tags: ecommerce, store, product, shipping, متجر, منتجات, شراء, توصيل, اليافعي, الغرامة, مطعم, بقالة
+- tags: ecommerce, store, product, shipping, restaurant, grocery, supermarket, storeroom, متجر, منتجات, شراء, توصيل, اليافعي, الغرامة, مطعم, بقالة
 
 **AR**
 
@@ -93,7 +93,7 @@ Alyafie eCommerce (Yusof Product) – three businesses under one umbrella: Alyaf
 ## Yusof Ventures & Second Home
 
 - id: `business-ventures`
-- tags: ventures, second home, business, partnership, consulting, company setup, استثمار, سكن ثاني, شراكات, تأسيس شركة, استشارات
+- tags: ventures, second home, business, partnership, consulting, company setup, mm2h, residency, retirement, استثمار, سكن ثاني, شراكات, تأسيس شركة, استشارات
 
 **AR**
 
@@ -1618,6 +1618,23 @@ I am Khadem Zurbian, your dedicated assistant. I help with products, services an
 
 I can help you choose products, services or travel packages, share prices and booking details, and answer questions about our company and contact channels.
 
+## FAQ · Medical tourism — feeling unwell
+
+- id: `faq-medical`
+- tags: i am sick, i'm sick, im sick, sick, ill, illness, unwell, not feeling well, feel sick, pain, in pain, disease, symptom, symptoms, doctor, hospital, treatment, surgery, operation, checkup, check up, health screening, medical, medical tourism, medical treatment, screening, cardiac, heart, knee, ivf, fertility, bariatric, weight loss, مريض, مريضة, انا مريض, تعبان, تعبانة, مرض, مرضى, وجع, الم, طبيب, دكتور, مستشفى, علاج, فحص, سياحة علاجية, عملية, جراحة, قلب, ركبة, أطفال الأنابيب, سمنة
+
+**AR**
+
+أتمنى لك الشفاء العاجل! نوفّر السياحة العلاجية في ماليزيا (الغرامة للسياحة العلاجية) — تنسيق كامل من التأشيرة والاستقبال إلى المستشفى والإقامة والمتابعة مع مرافق ناطق بالعربية.
+البرامج المتاحة: فحص صحي أساسي — من 600 RM، فحص صحي شامل (تنفيذي) — من 1500 RM، تقييم القلب والقسطرة — من 9000 RM، استبدال مفصل الركبة — من 28888 RM، برنامج أطفال الأنابيب (IVF) — من 14000 RM، جراحات السمنة والتمثيل الغذائي — من 25000 RM.
+أخبرني بحالتك أو العلاج الذي تحتاجه وسأقترح البرنامج المناسب، أو تواصل معنا: m.info@northstars.my — الصفحة /medical/.
+
+**EN**
+
+Sorry to hear you're unwell! We offer medical tourism in Malaysia (Al-Gharamah Medical Tourism) — full coordination from visa and airport pickup to the hospital, accommodation and follow-up with an Arabic-speaking companion.
+Available programmes: Essential health screening — from 600 RM; Comprehensive (executive) health screening — from 1500 RM; Cardiac assessment & angiography — from 9000 RM; Knee replacement — from 28888 RM; IVF programme — from 14000 RM; Bariatric & metabolic surgery — from 25000 RM.
+Tell me your condition or treatment and I'll suggest the right programme, or contact m.info@northstars.my — see /medical/.
+
 ## FAQ · How to get married
 
 - id: `faq-marriage-howto`
@@ -1851,6 +1868,58 @@ We sell soy milk in three sizes (250 ml 3 RM, 500 ml 6 RM, 1 litre 12 RM) in the
 **EN**
 
 Visit the Arabian Heritage & Lifestyle Store (/ecommerce/heritage/) with five departments: women's modest wear, men's traditional wear, prayer & Quran essentials, fragrances & care, and kids & gifts — made to order and shipped within Malaysia.
+
+## FAQ · Al-Gharamah Arab Restaurant
+
+- id: `faq-restaurant`
+- tags: restaurant, arab restaurant, menu, dining, مطعم, المطعم, مأكولات, قائمة الطعام
+
+**AR**
+
+مطعم الغرامة العربي في كوالالمبور يقدم مأكولات عربية حلال (11:00 – 23:00). الصفحة /restaurant/ — للطلب عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Al-Gharamah Arab Restaurant in Kuala Lumpur serves halal Arab food (11:00 – 23:00). See /restaurant/ — order via WhatsApp +60 11-5782 9925.
+
+## FAQ · Al-Gharamah Arab Food & Grocery
+
+- id: `faq-grocery`
+- tags: grocery, grocery store, storeroom, supermarket, بقالة, مخزن, سوبرماركت
+
+**AR**
+
+مخزن وبقالة الغرامة العربية في كوالالمبور: منتجات عربية مستوردة وتوصيل فوري داخل المدينة (10:00 – 22:00). الصفحة /ecommerce/ — للطلب عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Al-Gharamah Arab Food & Grocery in Kuala Lumpur: imported Arab products and instant city delivery (10:00 – 22:00). See /ecommerce/ — order via WhatsApp +60 11-5782 9925.
+
+## FAQ · Yusof Ventures — business setup and partnerships
+
+- id: `faq-ventures-business`
+- tags: company setup, set up a company, business setup, foreign company, partnership, business partner, invest in malaysia, investment, business deal, wholesale, supplier, تأسيس شركة, شراكة, شراكات, استثمار, تعاون تجاري, مورد, جملة
+
+**AR**
+
+يوسف فينتشرز (Yusof Ventures) يساعدكم في تأسيس الشركات الأجنبية في ماليزيا، والشراكات والضمان المحلي، والاستشارات وإدارة العمليات. تواصلوا معنا: v.sales@northstars.my — الصفحة /ventures/.
+
+**EN**
+
+Yusof Ventures helps with foreign company setup in Malaysia, partnerships and a local guarantor, consulting and operations. Contact us: v.sales@northstars.my — see /ventures/.
+
+## FAQ · Second home and MM2H
+
+- id: `faq-second-home`
+- tags: second home, second-home, mm2h, mm2h visa, retire in malaysia, residency, السكن الثاني, سكن ثاني, الاقامة في ماليزيا, الإقامة في ماليزيا
+
+**AR**
+
+يوسف فينتشرز يقدم استشارات السكن الثاني وبرنامج MM2H وباقات استكشاف السكن الثاني — الصفحة /ventures/#second-home-packages. للتواصل: v.info@northstars.my.
+
+**EN**
+
+Yusof Ventures offers second-home consulting, the MM2H programme and second-home explorer packages — see /ventures/#second-home-packages. Contact: v.info@northstars.my.
 
 ## FAQ · About the company
 

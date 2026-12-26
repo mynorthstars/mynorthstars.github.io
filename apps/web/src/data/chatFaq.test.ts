@@ -37,6 +37,26 @@ describe('matchFaq', () => {
     expect(matchFaq('how to book a packge')?.id).toBe('booking');
   });
 
+  it('routes medical questions to the medical tourism answer', () => {
+    expect(matchFaq('i am sick')?.id).toBe('medical');
+    expect(matchFaq("i'm not feeling well")?.id).toBe('medical');
+    expect(matchFaq('أنا مريض')?.id).toBe('medical');
+    expect(matchFaq('I need a hospital for surgery')?.id).toBe('medical');
+    expect(matchFaq('ivf treatment')?.id).toBe('medical');
+    expect(matchFaq('أريد علاج في مستشفى')?.id).toBe('medical');
+    const answer = matchFaq('i am sick')!.answer.en;
+    expect(answer).toContain('medical tourism');
+    expect(answer).toContain('m.info@northstars.my');
+  });
+
+  it('covers ecommerce and ventures intents', () => {
+    expect(matchFaq('restaurant')?.id).toBe('restaurant');
+    expect(matchFaq('do you have a grocery store')?.id).toBe('grocery');
+    expect(matchFaq('company setup in malaysia')?.id).toBe('ventures-business');
+    expect(matchFaq('MM2H visa')?.id).toBe('second-home');
+    expect(matchFaq('أريد سكن ثاني في ماليزيا')?.id).toBe('second-home');
+  });
+
   it('returns null for unrelated messages so the model can answer', () => {
     expect(matchFaq('lankw')).toBeNull();
     expect(matchFaq('i want a family trip to Malaysia for a week')).toBeNull();

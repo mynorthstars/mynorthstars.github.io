@@ -39,6 +39,15 @@ describe('knowledge vault', () => {
     expect(retrieveKnowledge('can i talk to a human').map((section) => section.id)).toContain(
       'conversation'
     );
+    expect(retrieveKnowledge('i am sick').map((section) => section.id)).toContain(
+      'business-medical'
+    );
+    expect(retrieveKnowledge('mm2h second home').map((section) => section.id)).toContain(
+      'business-ventures'
+    );
+    expect(retrieveKnowledge('grocery store').map((section) => section.id)).toContain(
+      'business-ecommerce'
+    );
     expect(retrieveKnowledge('x')).toEqual([]);
   });
 

@@ -5,12 +5,24 @@
 // those instantly on the client (no Workers AI call, no wasted server time),
 // and the same entries are added to the knowledge vault so the model stays
 // grounded when a message does need it.
+import { translate } from '@northstars/i18n';
+
 import { GROCERY_STORE, RESTAURANT } from './businessLocations';
 import { COMPANY } from './company';
+import { MEDICAL_PACKAGES } from './medicalCatalogue';
 import { PACKAGES } from './packages';
 
 export type ChatFaqTopic =
-  'identity' | 'romance' | 'booking' | 'contact' | 'store' | 'travel' | 'company' | 'smalltalk';
+  | 'identity'
+  | 'romance'
+  | 'booking'
+  | 'contact'
+  | 'store'
+  | 'travel'
+  | 'medical'
+  | 'ventures'
+  | 'company'
+  | 'smalltalk';
 
 export interface ChatFaqIntent {
   id: string;
@@ -37,6 +49,13 @@ const HONEYMOON_AR = HONEYMOON.map((pkg) => `${pkg.name} — ${pkg.priceMyr} RM 
 const HONEYMOON_EN = HONEYMOON.map((pkg) => `${pkg.nameEn} — ${pkg.priceMyr} RM for two`).join(
   '; '
 );
+
+const MEDICAL_AR = MEDICAL_PACKAGES.map(
+  (pkg) => `${pkg.title} — من ${pkg.priceFrom} RM`
+).join('، ');
+const MEDICAL_EN = MEDICAL_PACKAGES.map(
+  (pkg) => `${translate(pkg.title, 'en')} — from ${pkg.priceFrom} RM`
+).join('; ');
 
 const ROMANCE_AR =
   'أرى أنك في مزاج رومانسي! رتّب علاقتك أولًا ثم احجز معنا باقة شهر عسل أو رحلة رومانسية. ' +
@@ -98,6 +117,71 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
     answer: {
       ar: 'أساعدك في اختيار المنتجات أو الخدمات أو الباقات السياحية، وأعرض الأسعار وتفاصيل الحجز، وأجيب عن أسئلة الشركة ووسائل التواصل.',
       en: 'I can help you choose products, services or travel packages, share prices and booking details, and answer questions about our company and contact channels.'
+    }
+  },
+  {
+    id: 'medical',
+    title: 'Medical tourism — feeling unwell',
+    topic: 'medical',
+    keywords: [
+      'i am sick',
+      "i'm sick",
+      'im sick',
+      'sick',
+      'ill',
+      'illness',
+      'unwell',
+      'not feeling well',
+      'feel sick',
+      'pain',
+      'in pain',
+      'disease',
+      'symptom',
+      'symptoms',
+      'doctor',
+      'hospital',
+      'treatment',
+      'surgery',
+      'operation',
+      'checkup',
+      'check up',
+      'health screening',
+      'medical',
+      'medical tourism',
+      'medical treatment',
+      'screening',
+      'cardiac',
+      'heart',
+      'knee',
+      'ivf',
+      'fertility',
+      'bariatric',
+      'weight loss',
+      'مريض',
+      'مريضة',
+      'انا مريض',
+      'تعبان',
+      'تعبانة',
+      'مرض',
+      'مرضى',
+      'وجع',
+      'الم',
+      'طبيب',
+      'دكتور',
+      'مستشفى',
+      'علاج',
+      'فحص',
+      'سياحة علاجية',
+      'عملية',
+      'جراحة',
+      'قلب',
+      'ركبة',
+      'أطفال الأنابيب',
+      'سمنة'
+    ],
+    answer: {
+      ar: `أتمنى لك الشفاء العاجل! نوفّر السياحة العلاجية في ماليزيا (الغرامة للسياحة العلاجية) — تنسيق كامل من التأشيرة والاستقبال إلى المستشفى والإقامة والمتابعة مع مرافق ناطق بالعربية.\nالبرامج المتاحة: ${MEDICAL_AR}.\nأخبرني بحالتك أو العلاج الذي تحتاجه وسأقترح البرنامج المناسب، أو تواصل معنا: m.info@northstars.my — الصفحة /medical/.`,
+      en: `Sorry to hear you're unwell! We offer medical tourism in Malaysia (Al-Gharamah Medical Tourism) — full coordination from visa and airport pickup to the hospital, accommodation and follow-up with an Arabic-speaking companion.\nAvailable programmes: ${MEDICAL_EN}.\nTell me your condition or treatment and I'll suggest the right programme, or contact m.info@northstars.my — see /medical/.`
     }
   },
   {
@@ -522,6 +606,85 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
     answer: {
       ar: 'يوجد متجر التراث والحياة العربية (/ecommerce/heritage/) بخمسة أقسام: أزياء نسائية محتشمة، أزياء رجالية تقليدية، مستلزمات الصلاة والقرآن، العطور والعناية، والأطفال والهدايا — تجهيز عند الطلب وشحن داخل ماليزيا.',
       en: "Visit the Arabian Heritage & Lifestyle Store (/ecommerce/heritage/) with five departments: women's modest wear, men's traditional wear, prayer & Quran essentials, fragrances & care, and kids & gifts — made to order and shipped within Malaysia."
+    }
+  },
+  {
+    id: 'restaurant',
+    title: 'Al-Gharamah Arab Restaurant',
+    topic: 'store',
+    keywords: [
+      'restaurant',
+      'arab restaurant',
+      'menu',
+      'dining',
+      'مطعم',
+      'المطعم',
+      'مأكولات',
+      'قائمة الطعام'
+    ],
+    answer: {
+      ar: `مطعم الغرامة العربي في كوالالمبور يقدم مأكولات عربية حلال (${RESTAURANT.hours}). الصفحة /restaurant/ — للطلب عبر واتساب +60 11-5782 9925.`,
+      en: `Al-Gharamah Arab Restaurant in Kuala Lumpur serves halal Arab food (${RESTAURANT.hours}). See /restaurant/ — order via WhatsApp +60 11-5782 9925.`
+    }
+  },
+  {
+    id: 'grocery',
+    title: 'Al-Gharamah Arab Food & Grocery',
+    topic: 'store',
+    keywords: ['grocery', 'grocery store', 'storeroom', 'supermarket', 'بقالة', 'مخزن', 'سوبرماركت'],
+    answer: {
+      ar: `مخزن وبقالة الغرامة العربية في كوالالمبور: منتجات عربية مستوردة وتوصيل فوري داخل المدينة (${GROCERY_STORE.hours}). الصفحة /ecommerce/ — للطلب عبر واتساب +60 11-5782 9925.`,
+      en: `Al-Gharamah Arab Food & Grocery in Kuala Lumpur: imported Arab products and instant city delivery (${GROCERY_STORE.hours}). See /ecommerce/ — order via WhatsApp +60 11-5782 9925.`
+    }
+  },
+  {
+    id: 'ventures-business',
+    title: 'Yusof Ventures — business setup and partnerships',
+    topic: 'ventures',
+    keywords: [
+      'company setup',
+      'set up a company',
+      'business setup',
+      'foreign company',
+      'partnership',
+      'business partner',
+      'invest in malaysia',
+      'investment',
+      'business deal',
+      'wholesale',
+      'supplier',
+      'تأسيس شركة',
+      'شراكة',
+      'شراكات',
+      'استثمار',
+      'تعاون تجاري',
+      'مورد',
+      'جملة'
+    ],
+    answer: {
+      ar: 'يوسف فينتشرز (Yusof Ventures) يساعدكم في تأسيس الشركات الأجنبية في ماليزيا، والشراكات والضمان المحلي، والاستشارات وإدارة العمليات. تواصلوا معنا: v.sales@northstars.my — الصفحة /ventures/.',
+      en: 'Yusof Ventures helps with foreign company setup in Malaysia, partnerships and a local guarantor, consulting and operations. Contact us: v.sales@northstars.my — see /ventures/.'
+    }
+  },
+  {
+    id: 'second-home',
+    title: 'Second home and MM2H',
+    topic: 'ventures',
+    keywords: [
+      'second home',
+      'second-home',
+      'mm2h',
+      'mm2h visa',
+      'retire in malaysia',
+      'residency',
+      'السكن الثاني',
+      'سكن ثاني',
+      'الاقامة في ماليزيا',
+      'الإقامة في ماليزيا'
+    ],
+    answer: {
+      ar: 'يوسف فينتشرز يقدم استشارات السكن الثاني وبرنامج MM2H وباقات استكشاف السكن الثاني — الصفحة /ventures/#second-home-packages. للتواصل: v.info@northstars.my.',
+      en: 'Yusof Ventures offers second-home consulting, the MM2H programme and second-home explorer packages — see /ventures/#second-home-packages. Contact: v.info@northstars.my.'
     }
   },
   {
