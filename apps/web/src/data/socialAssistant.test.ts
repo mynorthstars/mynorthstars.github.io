@@ -103,6 +103,40 @@ describe('parseSocialDrafts', () => {
     expect(parseSocialDrafts('Post at 9am on Instagram about the Malaysia package.')).toEqual([]);
     expect(parseSocialDrafts('')).toEqual([]);
   });
+
+  it('normalises media urls, string platform lists, long captions and extra keys', () => {
+    const longCaption = 'x'.repeat(600);
+    const reply = JSON.stringify({
+      posts: [
+        {
+          caption: longCaption,
+          platforms: 'Facebook, WeChat',
+          mediaUrl: 'https://cdn.example/img.png',
+          extra: true
+        },
+        {
+          caption: 'Bad media',
+          platforms: ['x'],
+          mediaUrl: 'javascript:alert(1)',
+          scheduledAt: 'not-a-date'
+        }
+      ]
+    });
+    const drafts = parseSocialDrafts(reply);
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0]?.caption.length).toBe(500);
+    expect(drafts[0]?.platforms).toEqual(['facebook', 'wechat']);
+    expect(drafts[0]?.mediaUrl).toBe('https://cdn.example/img.png');
+    expect(drafts[1]).toEqual({ caption: 'Bad media', platforms: ['x'] });
+  });
+
+  it('caps the number of drafts at 20', () => {
+    const posts = Array.from({ length: 25 }, (_, i) => ({
+      caption: `Post ${i}`,
+      platforms: ['facebook']
+    }));
+    expect(parseSocialDrafts(JSON.stringify({ posts }))).toHaveLength(20);
+  });
 });
 
 describe('draftToQueuePayload', () => {

@@ -231,6 +231,9 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
         fallbackHost: fallbackHost || undefined
       } satisfies ChinChaoInbound);
     }
+    const parsedStart = startDate ? new Date(startDate) : null;
+    const startIso =
+      parsedStart && !Number.isNaN(parsedStart.getTime()) ? parsedStart.toISOString() : undefined;
     worker.postMessage({
       type: 'generate',
       messages: [
@@ -239,7 +242,7 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
           content: buildSocialTaskMessage({
             brief,
             platforms,
-            startDate: startDate ? new Date(startDate).toISOString() : undefined,
+            startDate: startIso,
             count,
             lang: copyLang
           })
@@ -278,24 +281,30 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
     if (!drafts.length || busy) return;
     setBusy(true);
     setFlash('');
+    const remaining: SocialDraft[] = [];
     let added = 0;
     try {
       for (const draft of drafts) {
-        const res = await adminFetch('/social/posts', {
-          method: 'POST',
-          body: JSON.stringify(draftToQueuePayload(draft))
-        });
-        if (res.ok) added += 1;
+        try {
+          const res = await adminFetch('/social/posts', {
+            method: 'POST',
+            body: JSON.stringify(draftToQueuePayload(draft))
+          });
+          if (res.ok) added += 1;
+          else remaining.push(draft);
+        } catch {
+          remaining.push(draft);
+        }
       }
-      setDrafts((prev) => prev.slice(added));
+      // Keep drafts that failed so the admin can retry them.
+      setDrafts(remaining);
       if (added) {
         setFlash(t('أُضيفت المنشورات إلى الجدول', 'Posts added to the queue'));
         loadQueue();
-      } else {
+      }
+      if (!added) {
         setFlash(t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.'));
       }
-    } catch {
-      setFlash(t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.'));
     } finally {
       setBusy(false);
     }

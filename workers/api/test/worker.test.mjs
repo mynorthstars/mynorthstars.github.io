@@ -3668,3 +3668,130 @@ test('social posts: Ayrshare endpoint maps X to twitter and accepts the expanded
   assert.equal(calls[0].body.post, 'Hello WeChat');
   assert.deepEqual(calls[0].body.platforms, ['twitter', 'wechat', 'threads']);
 });
+
+test('social posts: publish reports social_not_configured when the publisher key is missing', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM social_posts WHERE id = ? AND status')) {
+      return {
+        id: 'p9',
+        caption: 'Hello',
+        platforms: 'facebook',
+        status: 'pending',
+        scheduled_at: '2026-12-27 09:00:00'
+      };
+    }
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/social/posts/p9/publish', { method: 'POST', headers: AUTH_HEADER })
+  );
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).reason, 'social_not_configured');
+});
+
+test('social posts: a failing publisher marks the post failed', async () => {
+  let updateArgs = null;
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('SELECT * FROM social_posts WHERE id = ? AND status')) {
+      return {
+        id: 'p10',
+        caption: 'Hello',
+        platforms: 'facebook',
+        status: 'pending',
+        scheduled_at: '2026-12-27 09:00:00'
+      };
+    }
+    if (s.startsWith('UPDATE social_posts SET status = ?')) {
+      updateArgs = args;
+      return {};
+    }
+    return undefined;
+  });
+  const kv = createMockKV({
+    'config:social_api_endpoint': 'https://publisher.example/api/post',
+    'config:social_api_key': 'k'
+  });
+  const fetchMock = async () =>
+    new Response(JSON.stringify({ error: 'bad gateway' }), { status: 500 });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/social/posts/p10/publish', { method: 'POST', headers: AUTH_HEADER })
+  );
+  assert.equal(res.status, 502);
+  assert.equal(updateArgs && updateArgs[0], 'failed');
+});
+
+test('social settings: PUT filters the allowed platforms and GET reports configured state', async () => {
+  const db = superAdminD1();
+  const kv = createMockKV();
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const put = await dispatch(
+    makeRequest('/api/admin/settings', {
+      method: 'PUT',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        socialApiEndpoint: 'https://api.ayrshare.com/api/post',
+        socialApiKey: 'key-123',
+        socialPlatforms: 'facebook, WeChat, myspace, tiktok'
+      })
+    })
+  );
+  assert.equal(put.status, 200);
+  assert.equal(kv.store.get('config:social_platforms'), 'facebook,wechat,tiktok');
+  assert.equal(kv.store.get('config:social_api_endpoint'), 'https://api.ayrshare.com/api/post');
+  assert.equal(kv.store.get('config:social_api_key'), 'key-123');
+
+  const get = await dispatch(makeRequest('/api/admin/settings', { headers: AUTH_HEADER }));
+  const data = await get.json();
+  assert.equal(data.socialApiConfigured, true);
+  assert.equal(data.socialPlatforms, 'facebook,wechat,tiktok');
+  assert.equal(data.socialApiEndpoint, 'https://api.ayrshare.com/api/post');
+});
+
+test('social posts: configured allowed platforms restrict what can be queued', async () => {
+  const posts = [];
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO social_posts')) {
+      posts.push({ id: args[0], platforms: args[4] });
+      return {};
+    }
+    return undefined;
+  });
+  const kv = createMockKV({ 'config:social_platforms': 'facebook' });
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const allowed = await dispatch(
+    makeRequest('/api/admin/social/posts', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ caption: 'Filtered', platforms: ['facebook', 'tiktok'] })
+    })
+  );
+  assert.equal(allowed.status, 200);
+  assert.equal(posts[0].platforms, 'facebook');
+
+  const blocked = await dispatch(
+    makeRequest('/api/admin/social/posts', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ caption: 'Blocked', platforms: ['tiktok'] })
+    })
+  );
+  assert.equal(blocked.status, 400);
+  assert.equal((await blocked.json()).error, 'no_platforms');
+});

@@ -36,6 +36,8 @@ class FakeWorker {
 }
 
 const fetchCalls: Array<{ url: string; method: string; body?: string }> = [];
+let queuePosts: Array<Record<string, unknown>> = [];
+let postFailsRemaining = 0;
 
 function mockFetch() {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -43,25 +45,71 @@ function mockFetch() {
     const method = (init?.method || 'GET').toUpperCase();
     fetchCalls.push({ url, method, body: init?.body ? String(init.body) : undefined });
     if (url.endsWith('/settings')) {
+      if (method === 'PUT') return new Response(JSON.stringify({ ok: true }), { status: 200 });
       return new Response(
-        JSON.stringify({ localLlmModel: 'onnx-community/Qwen3.5-4B-ONNX', socialApiConfigured: true }),
+        JSON.stringify({
+          localLlmModel: 'onnx-community/Qwen3.5-4B-ONNX',
+          socialApiConfigured: true
+        }),
         { status: 200 }
       );
     }
     if (url.endsWith('/social/posts') && method === 'GET') {
-      return new Response(JSON.stringify({ posts: [] }), { status: 200 });
+      return new Response(JSON.stringify({ posts: queuePosts }), { status: 200 });
     }
     if (url.endsWith('/social/posts') && method === 'POST') {
+      if (postFailsRemaining > 0) {
+        postFailsRemaining -= 1;
+        return new Response(JSON.stringify({ error: 'boom' }), { status: 500 });
+      }
       return new Response(JSON.stringify({ ok: true, id: 'post-1' }), { status: 200 });
+    }
+    if (/\/social\/posts\/[^/]+\/publish$/.test(url) && method === 'POST') {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (/\/social\/posts\/[^/]+$/.test(url) && method === 'DELETE') {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
     return new Response('{}', { status: 200 });
   });
+}
+
+function generateTwoDrafts() {
+  FakeWorker.reply = [
+    '```json',
+    JSON.stringify({
+      posts: [
+        {
+          caption: 'Discover Malaysia with our 7-day package ✈️',
+          platforms: ['instagram', 'facebook'],
+          url: 'https://alyafie.my/',
+          scheduledAt: '2026-12-27T09:00:00Z'
+        },
+        {
+          caption: 'Fresh soy milk delivered across Malaysia',
+          platforms: ['facebook']
+        }
+      ]
+    }),
+    '```'
+  ].join('\n');
+}
+
+async function renderWithDrafts() {
+  render(<SocialManager lang="en" />);
+  fireEvent.change(screen.getByLabelText('Campaign brief'), {
+    target: { value: 'Weekly content plan for Malaysia packages' }
+  });
+  fireEvent.click(screen.getByTestId('social-generate'));
+  await waitFor(() => expect(screen.getByText('Suggested posts')).toBeInTheDocument());
 }
 
 beforeEach(() => {
   fetchCalls.length = 0;
   FakeWorker.last = null;
   FakeWorker.reply = '';
+  queuePosts = [];
+  postFailsRemaining = 0;
   vi.stubGlobal('Worker', FakeWorker);
   vi.stubGlobal('fetch', mockFetch());
 });
@@ -73,25 +121,7 @@ afterEach(() => {
 
 describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
   it('generates drafts with the social coordinator prompt and queues them', async () => {
-    FakeWorker.reply = [
-      '```json',
-      JSON.stringify({
-        posts: [
-          {
-            caption: 'Discover Malaysia with our 7-day package ✈️',
-            platforms: ['instagram', 'facebook'],
-            url: 'https://alyafie.my/',
-            scheduledAt: '2026-12-27T09:00:00Z'
-          },
-          {
-            caption: 'Fresh soy milk delivered across Malaysia',
-            platforms: ['facebook']
-          }
-        ]
-      }),
-      '```'
-    ].join('\n');
-
+    generateTwoDrafts();
     render(<SocialManager lang="en" />);
 
     fireEvent.change(screen.getByLabelText('Campaign brief'), {
@@ -100,7 +130,9 @@ describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
     fireEvent.click(screen.getByTestId('social-generate'));
 
     await waitFor(() => expect(screen.getByText('Suggested posts')).toBeInTheDocument());
-    expect(screen.getByDisplayValue('Discover Malaysia with our 7-day package ✈️')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('Discover Malaysia with our 7-day package ✈️')
+    ).toBeInTheDocument();
 
     // The Qwen worker received the social-manager prompt and a bigger token budget.
     const generateMessage = FakeWorker.last?.posted.find((m) => m.type === 'generate');
@@ -128,6 +160,79 @@ describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
     expect(JSON.parse(postCalls[1]!.body || '{}')).toEqual({
       caption: 'Fresh soy milk delivered across Malaysia',
       platforms: ['facebook']
+    });
+  });
+
+  it('lets the admin edit a draft caption and queue just that draft', async () => {
+    generateTwoDrafts();
+    await renderWithDrafts();
+
+    const firstCaption = screen.getByDisplayValue('Discover Malaysia with our 7-day package ✈️');
+    fireEvent.change(firstCaption, { target: { value: 'Edited caption for Malaysia ✈️' } });
+    fireEvent.click(screen.getAllByTestId('social-queue-draft')[0]!);
+
+    await waitFor(() => {
+      const postCalls = fetchCalls.filter(
+        (call) => call.url.endsWith('/social/posts') && call.method === 'POST'
+      );
+      expect(postCalls).toHaveLength(1);
+    });
+    const post = fetchCalls.find(
+      (call) => call.url.endsWith('/social/posts') && call.method === 'POST'
+    );
+    expect(JSON.parse(post?.body || '{}').caption).toBe('Edited caption for Malaysia ✈️');
+
+    // The unqueued draft is still there for later.
+    expect(screen.getByDisplayValue('Fresh soy milk delivered across Malaysia')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Edited caption for Malaysia ✈️')).not.toBeInTheDocument();
+  });
+
+  it('keeps only the failed drafts when one of the queued posts fails', async () => {
+    generateTwoDrafts();
+    await renderWithDrafts();
+
+    postFailsRemaining = 1; // the first POST returns 500
+    fireEvent.click(screen.getByTestId('social-queue-all'));
+
+    await waitFor(() => {
+      expect(
+        screen.getByDisplayValue('Discover Malaysia with our 7-day package ✈️')
+      ).toBeInTheDocument();
+    });
+    // The second draft was queued successfully and removed.
+    expect(
+      screen.queryByDisplayValue('Fresh soy milk delivered across Malaysia')
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows queued posts and supports publish now and cancel', async () => {
+    queuePosts = [
+      {
+        id: 'p1',
+        caption: 'Scheduled post',
+        platforms: 'facebook',
+        status: 'pending',
+        scheduled_at: '2026-12-27 09:00:00'
+      }
+    ];
+    render(<SocialManager lang="en" />);
+
+    await waitFor(() => expect(screen.getByText('Scheduled post')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+
+    await waitFor(() => {
+      expect(
+        fetchCalls.some(
+          (call) => call.url.endsWith('/social/posts/p1/publish') && call.method === 'POST'
+        )
+      ).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(
+        fetchCalls.some((call) => call.url.endsWith('/social/posts/p1') && call.method === 'DELETE')
+      ).toBe(true);
     });
   });
 

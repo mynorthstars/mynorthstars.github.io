@@ -156,6 +156,15 @@ function providerPlatforms(platforms, endpoint) {
   return platforms.map((platform) => (isAyrshare && platform === 'x' ? 'twitter' : platform));
 }
 
+// Platforms the admin allowed in Site settings (empty config = all platforms).
+async function allowedSocialPlatforms(env) {
+  const configured = String((await env.ORDERS.get('config:social_platforms')) || '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter((item) => SOCIAL_PLATFORMS.includes(item));
+  return configured.length ? configured : SOCIAL_PLATFORMS;
+}
+
 // ---------- Email architecture ----------
 // Each business owns its own info/sales/contact mailbox so staff only see mail
 // for the business they belong to. group@ is the parent inbox for shared mail
@@ -8170,12 +8179,13 @@ async function handleRequest(request, env, _ctx) {
         x: 'https://twitter.com/intent/tweet?text=' + enc(caption) + '&url=' + enc(shareUrl),
         linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(shareUrl)
       };
+      const allowedSharePlatforms = await allowedSocialPlatforms(env);
       const platforms = Array.isArray(body.platforms)
         ? [
             ...new Set(
               body.platforms
                 .map((item) => String(item || '').toLowerCase())
-                .filter((item) => SOCIAL_PLATFORMS.includes(item))
+                .filter((item) => allowedSharePlatforms.includes(item))
             )
           ].slice(0, 10)
         : [];
@@ -8969,12 +8979,13 @@ async function handleRequest(request, env, _ctx) {
         return json({ error: 'invalid_url' }, 400, corsHeaders);
       }
       if (!caption && !shareUrl) return json({ error: 'empty_post' }, 400, corsHeaders);
+      const allowedPostPlatforms = await allowedSocialPlatforms(env);
       const platforms = Array.isArray(body.platforms)
         ? [
             ...new Set(
               body.platforms
                 .map((item) => String(item || '').toLowerCase())
-                .filter((item) => SOCIAL_PLATFORMS.includes(item))
+                .filter((item) => allowedPostPlatforms.includes(item))
             )
           ]
         : [];
