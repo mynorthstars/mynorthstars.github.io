@@ -40,6 +40,8 @@ import {
 } from '@/data/medicalCatalogue';
 
 const WHATSAPP_NUMBER = '601157829925';
+const PHONE_DISPLAY = '+60 18-251 8164';
+const PHONE_TEL = 'tel:+60182518164';
 const MEDICAL_EMAILS = EMAILS.medical;
 
 const WHATSAPP_GENERAL =
@@ -656,11 +658,11 @@ export function MedicalExperience({ locale }: { locale: Locale }) {
                 {t('تواصل عبر واتساب')}
               </a>
               <a
-                href={`tel:+${WHATSAPP_NUMBER}`}
+                href={PHONE_TEL}
                 className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-6 py-3.5 font-display font-bold text-white transition-colors hover:bg-white/20"
               >
                 <Phone className="h-4 w-4" aria-hidden="true" />
-                <span dir="ltr">+{WHATSAPP_NUMBER}</span>
+                <span dir="ltr">{PHONE_DISPLAY}</span>
               </a>
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-sand-100/80">
