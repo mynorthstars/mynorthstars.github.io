@@ -102,7 +102,7 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
   const path = pagePath(key);
   const title = translate(page.title, locale);
   const description = translate(page.description, locale);
-  const url = `https://northstars.my${localizePath(path, locale)}`;
+  const url = `https://alyafie.my${localizePath(path, locale)}`;
   return {
     // Avoid "Alyafie Group · Alyafie Group" when the title is the site name.
     title: title.includes('Alyafie Group') ? { absolute: title } : title,
@@ -146,12 +146,12 @@ export function pageMetadata(key: PageKey, locale: Locale): Metadata {
 export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown> {
   const page: PageDefinition = PAGES[key];
   const path = pagePath(key);
-  const url = `https://northstars.my${localizePath(path, locale)}`;
+  const url = `https://alyafie.my${localizePath(path, locale)}`;
   const name = translate(page.title, locale);
   const description = translate(page.description, locale);
   const inLanguage = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'ms';
-  const orgId = 'https://northstars.my/#organization';
-  const siteId = 'https://northstars.my/#website';
+  const orgId = 'https://alyafie.my/#organization';
+  const siteId = 'https://alyafie.my/#website';
 
   const node: Record<string, unknown> = {
     '@type': 'WebPage',
@@ -233,8 +233,8 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
         '@id': orgId,
         name: 'Alyafie Group',
         email: GROUP_EMAIL,
-        url: 'https://northstars.my',
-        logo: 'https://northstars.my/brand/alyafie-group-mark.png',
+        url: 'https://alyafie.my',
+        logo: 'https://alyafie.my/brand/alyafie-group-mark.png',
         address: {
           '@type': 'PostalAddress',
           streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
@@ -246,7 +246,7 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
       {
         '@type': 'WebSite',
         '@id': siteId,
-        url: 'https://northstars.my',
+        url: 'https://alyafie.my',
         name: 'Alyafie Group',
         publisher: { '@id': orgId },
         inLanguage

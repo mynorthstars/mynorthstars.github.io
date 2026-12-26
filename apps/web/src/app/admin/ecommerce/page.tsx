@@ -270,7 +270,7 @@ export default function AdminEcommerce() {
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [payoutsBusy, setPayoutsBusy] = useState(false);
   const [mediaUsage, setMediaUsage] = useState<MediaUsage | null>(null);
-  const [qrUrl, setQrUrl] = useState('https://northstars.my/ecommerce/');
+  const [qrUrl, setQrUrl] = useState('https://alyafie.my/ecommerce/');
   const [ga4Input, setGa4Input] = useState('');
   const [metaInput, setMetaInput] = useState('');
   const [hookInput, setHookInput] = useState('');

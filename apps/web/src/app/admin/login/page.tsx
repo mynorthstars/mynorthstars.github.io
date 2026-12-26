@@ -15,7 +15,7 @@ import {
   Users
 } from 'lucide-react';
 
-const API_BASE = (process.env.NEXT_PUBLIC_ADMIN_API || 'https://northstars.my/api/admin') + '/auth';
+const API_BASE = (process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin') + '/auth';
 
 // Cloudflare Turnstile site key - set via NEXT_PUBLIC_TURNSTILE_SITE_KEY.
 // Turnstile keys are strings starting with "0x"; anything else disables the

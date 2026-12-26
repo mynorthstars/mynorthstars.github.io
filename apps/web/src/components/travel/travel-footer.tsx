@@ -72,11 +72,11 @@ export function TravelFooter({ locale }: { locale: Locale }) {
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-bold text-white">Alyafie Group®</span>
                 <a
-                  href="https://northstars.my"
+                  href="https://alyafie.my"
                   className="text-xs text-sand-100/70 underline underline-offset-2 hover:text-white"
                   dir="ltr"
                 >
-                  northstars.my
+                  alyafie.my
                 </a>
               </div>
             </div>

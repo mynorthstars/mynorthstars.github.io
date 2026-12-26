@@ -76,7 +76,7 @@ export function SocialQueue({ lang }: { lang: 'ar' | 'en' }) {
   const t = (key: keyof typeof TR.ar) => TR[lang][key];
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [caption, setCaption] = useState('');
-  const [url, setUrl] = useState('https://northstars.my/ecommerce/');
+  const [url, setUrl] = useState('https://alyafie.my/ecommerce/');
   const [selected, setSelected] = useState<string[]>(['facebook', 'instagram']);
   const [scheduledAt, setScheduledAt] = useState('');
   const [busy, setBusy] = useState(false);

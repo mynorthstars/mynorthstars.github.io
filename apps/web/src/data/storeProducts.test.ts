@@ -49,9 +49,9 @@ describe('store products', () => {
     const sitemap = readFileSync(resolve(process.cwd(), 'apps/web/public/sitemap.xml'), 'utf8');
     const slugs = [...new Set(STORE_PRODUCTS.map((p) => p.slug))];
     slugs.forEach((slug) => {
-      expect(sitemap, slug).toContain('https://northstars.my/products/' + slug + '/');
-      expect(sitemap, slug).toContain('https://northstars.my/en/products/' + slug + '/');
-      expect(sitemap, slug).toContain('https://northstars.my/ms/products/' + slug + '/');
+      expect(sitemap, slug).toContain('https://alyafie.my/products/' + slug + '/');
+      expect(sitemap, slug).toContain('https://alyafie.my/en/products/' + slug + '/');
+      expect(sitemap, slug).toContain('https://alyafie.my/ms/products/' + slug + '/');
     });
   });
 });

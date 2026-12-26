@@ -20,28 +20,28 @@ if (!slugs.length) {
 }
 
 const altLinks = (path) =>
-  `<xhtml:link rel="alternate" hreflang="ar" href="https://northstars.my${path}"/>` +
-  `<xhtml:link rel="alternate" hreflang="en" href="https://northstars.my/en${path}"/>` +
-  `<xhtml:link rel="alternate" hreflang="ms" href="https://northstars.my/ms${path}"/>`;
+  `<xhtml:link rel="alternate" hreflang="ar" href="https://alyafie.my${path}"/>` +
+  `<xhtml:link rel="alternate" hreflang="en" href="https://alyafie.my/en${path}"/>` +
+  `<xhtml:link rel="alternate" hreflang="ms" href="https://alyafie.my/ms${path}"/>`;
 
 const entries = [];
 const pagePaths = ['/ecommerce/heritage/'];
 for (const path of pagePaths) {
-  if (!sitemap.includes('https://northstars.my' + path + '</loc>')) {
+  if (!sitemap.includes('https://alyafie.my' + path + '</loc>')) {
     entries.push(
-      `  <url><loc>https://northstars.my${path}</loc>${altLinks(path)}</url>`,
-      `  <url><loc>https://northstars.my/en${path}</loc>${altLinks(path)}</url>`,
-      `  <url><loc>https://northstars.my/ms${path}</loc>${altLinks(path)}</url>`
+      `  <url><loc>https://alyafie.my${path}</loc>${altLinks(path)}</url>`,
+      `  <url><loc>https://alyafie.my/en${path}</loc>${altLinks(path)}</url>`,
+      `  <url><loc>https://alyafie.my/ms${path}</loc>${altLinks(path)}</url>`
     );
   }
 }
 for (const slug of slugs) {
   const path = `/products/${slug}/`;
-  if (sitemap.includes('https://northstars.my' + path + '</loc>')) continue;
+  if (sitemap.includes('https://alyafie.my' + path + '</loc>')) continue;
   entries.push(
-    `  <url><loc>https://northstars.my${path}</loc>${altLinks(path)}<xhtml:link rel="alternate" hreflang="x-default" href="https://northstars.my${path}"/></url>`,
-    `  <url><loc>https://northstars.my/en${path}</loc>${altLinks(path)}</url>`,
-    `  <url><loc>https://northstars.my/ms${path}</loc>${altLinks(path)}</url>`
+    `  <url><loc>https://alyafie.my${path}</loc>${altLinks(path)}<xhtml:link rel="alternate" hreflang="x-default" href="https://alyafie.my${path}"/></url>`,
+    `  <url><loc>https://alyafie.my/en${path}</loc>${altLinks(path)}</url>`,
+    `  <url><loc>https://alyafie.my/ms${path}</loc>${altLinks(path)}</url>`
   );
 }
 

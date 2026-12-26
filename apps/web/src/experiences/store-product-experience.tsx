@@ -251,7 +251,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
     description: text.description,
     brand: { '@type': 'Brand', name: 'Alyafie eCommerce' },
     sku: product.variants[0]?.id || product.slug,
-    url: 'https://northstars.my' + getProductHref(product),
+    url: 'https://alyafie.my' + getProductHref(product),
     // No offers block when there is no sellable variant: price must be a real
     // number (JSON.stringify(Infinity) would emit null and break the snippet).
     ...(minPrice === null
@@ -327,7 +327,7 @@ export function StoreProductExperience({ locale, slug }: { locale: Locale; slug:
                   url={
                     typeof window !== 'undefined'
                       ? window.location.origin + window.location.pathname
-                      : 'https://northstars.my' + getProductHref(product)
+                      : 'https://alyafie.my' + getProductHref(product)
                   }
                   caption={text.name + ' – Alyafie eCommerce'}
                   mediaUrl={product.images[0]?.url}

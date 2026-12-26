@@ -13,8 +13,8 @@ It must NEVER contain secrets – only where to find them.
 ## Project
 
 **Alyafie Group** – multi-business website for an Arabic-first group based in
-Kuala Lumpur, Malaysia. Live: https://northstars.my (Cloudflare Pages).
-Admin panel: https://northstars.my/admin/. API: https://northstars.my/api/*.
+Kuala Lumpur, Malaysia. Live: https://alyafie.my (Cloudflare Pages).
+Admin panel: https://alyafie.my/admin/. API: https://alyafie.my/api/*.
 
 **Group structure:** the mother company **Alyafie Group** is owned and led by
 **Yusof Nasir Al-Gharamah** (founder & CEO) and owns four businesses with
@@ -216,7 +216,7 @@ Never commit or print the Global API Key.
 
 ## Admin panel
 
-Next.js app at `apps/web/src/app/admin/`, live at `https://northstars.my/admin/`.
+Next.js app at `apps/web/src/app/admin/`, live at `https://alyafie.my/admin/`.
 OTP email login and RBAC (super_admin / admin / staff).
 
 UI: shared `AdminShell` (`apps/web/src/components/admin/admin-shell.tsx`) with a
@@ -368,8 +368,8 @@ Notes for future sessions:
   resolves a working copy).
 - PowerShell 5.1 does not support `&&`; chain with `;` or put commands on
   separate lines.
-- After deploying, sanity-check: Pages loads (`https://northstars.my/`),
-  `GET https://northstars.my/api/profile` → `401 {"error":"not_authenticated"}`.
+- After deploying, sanity-check: Pages loads (`https://alyafie.my/`),
+  `GET https://alyafie.my/api/profile` → `401 {"error":"not_authenticated"}`.
 
 ### Schema gotcha (`ensureSchema`)
 

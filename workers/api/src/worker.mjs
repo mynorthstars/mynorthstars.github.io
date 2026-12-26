@@ -455,7 +455,7 @@ function allowedOrigins(env) {
   const raw =
     typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
       ? env.ALLOWED_ORIGIN
-      : 'https://northstars.my,https://alyafie.my,https://www.alyafie.my';
+      : 'https://alyafie.my,https://www.alyafie.my,https://northstars.my';
   return String(raw)
     .split(',')
     .map((origin) => origin.trim())
@@ -465,7 +465,7 @@ function allowedOrigins(env) {
 /** Echo the request Origin when it is allowlisted; otherwise the primary origin. */
 function corsOriginFor(request, origins) {
   const origin = request.headers.get('origin') || '';
-  return origins.includes(origin) ? origin : origins[0] || 'https://northstars.my';
+  return origins.includes(origin) ? origin : origins[0] || 'https://alyafie.my';
 }
 
 async function readBody(request) {
@@ -1801,7 +1801,7 @@ function otpEmailHtml(otp) {
         </tr>
         <tr>
           <td style="background-color:#f7f5f0;padding:16px 32px;text-align:center;color:#8a9aa3;font-size:11px;line-height:1.6;">
-            Alyafie Group &ndash; Management Team<br>northstars.my
+            Alyafie Group &ndash; Management Team<br>alyafie.my
           </td>
         </tr>
       </table>
@@ -2846,7 +2846,7 @@ async function sendStoreOrderConfirmation(env, ORDERS, order, items) {
     '',
     'سنتواصل معكم عند شحن الطلب. / We will email you again when it ships.',
     'متابعة الطلب / Track your order:',
-    'https://northstars.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
+    'https://alyafie.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
   ].join(NL);
   return sendEmail(
     env,
@@ -2879,7 +2879,7 @@ async function sendShipmentEmail(env, ORDERS, order, shipment) {
     shipment.trackingUrl ? 'التتبع / Track: ' + shipment.trackingUrl : '',
     '',
     'متابعة الطلب / Order page:',
-    'https://northstars.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
+    'https://alyafie.my/ecommerce/order/?ref=' + encodeURIComponent(order.ref)
   ]
     .filter((line) => line !== '')
     .join(NL);
@@ -3441,7 +3441,7 @@ function buildReportText(r) {
       r.funnel.dropAfterStart +
       ' · توقفوا عند الدفع: ' +
       r.funnel.dropAtPayment,
-    '👉 https://northstars.my/admin.html'
+    '👉 https://alyafie.my/admin.html'
   ].join('\n');
 }
 
@@ -3981,7 +3981,7 @@ async function buildAnalyticsReport(env) {
       activity.orders +
       ' paid orders',
     '',
-    'Admin panel: https://northstars.my/admin/'
+    'Admin panel: https://alyafie.my/admin/'
   ].join(NL);
 
   // ---- Email building blocks (tables + inline styles for email clients) ----
@@ -4177,7 +4177,7 @@ async function buildAnalyticsReport(env) {
     '</tr></table>' +
     '</div>' +
     '<p style="margin-top:20px;font-size:12px;color:#64748b;text-align:center;">' +
-    '<a href="https://northstars.my/admin/" style="color:#146a8e;font-weight:700;">Admin panel</a>' +
+    '<a href="https://alyafie.my/admin/" style="color:#146a8e;font-weight:700;">Admin panel</a>' +
     '</p>' +
     '</div></div>';
 
@@ -4733,10 +4733,10 @@ async function handleRequest(request, env, _ctx) {
                   'سلتكم بانتظاركم – NorthStar / Your cart is waiting',
                   [
                     'لم يكتمل طلبكم. يمكنكم إتمامه من المتجر:',
-                    'https://northstars.my/ecommerce/',
+                    'https://alyafie.my/ecommerce/',
                     '',
                     'Your order was not completed – pick it up here:',
-                    'https://northstars.my/ecommerce/',
+                    'https://alyafie.my/ecommerce/',
                     '',
                     'تجاهلوا هذه الرسالة إن لم ترغبوا بها / Ignore this email if you no longer want it.'
                   ].join(NL),
@@ -5276,9 +5276,9 @@ async function handleRequest(request, env, _ctx) {
     form.set('mode', 'payment');
     form.set(
       'success_url',
-      'https://northstars.my/ecommerce/order/?session_id={CHECKOUT_SESSION_ID}'
+      'https://alyafie.my/ecommerce/order/?session_id={CHECKOUT_SESSION_ID}'
     );
-    form.set('cancel_url', 'https://northstars.my/ecommerce/');
+    form.set('cancel_url', 'https://alyafie.my/ecommerce/');
     form.set('client_reference_id', ref);
     if (email) form.set('customer_email', email);
     form.set('phone_number_collection[enabled]', 'true');
@@ -5693,7 +5693,7 @@ async function handleRequest(request, env, _ctx) {
             .bind(makeId(), email, tokenHash, expires)
             .run();
           const link =
-            'https://northstars.my/ecommerce/account/?token=' + encodeURIComponent(token);
+            'https://alyafie.my/ecommerce/account/?token=' + encodeURIComponent(token);
           const NL = String.fromCharCode(10);
           await sendEmail(
             env,
@@ -5979,7 +5979,7 @@ async function handleRequest(request, env, _ctx) {
     form.set('mode', 'payment');
     form.set(
       'success_url',
-      'https://northstars.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
+      'https://alyafie.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
     );
     form.set('client_reference_id', ref);
     if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
@@ -6640,7 +6640,7 @@ async function handleRequest(request, env, _ctx) {
     await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType: fileType } });
     await env.ORDERS.delete('media:usage'); // invalidate cached total
     const mediaBase = (
-      (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
+      (await env.ORDERS.get('config:media_base_url')) || 'https://alyafie.my/api/media'
     ).replace(/\/+$/, '');
     const photoUrl = mediaBase + '/' + key;
 
@@ -7620,7 +7620,7 @@ async function handleRequest(request, env, _ctx) {
       await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
       await env.ORDERS.delete('media:usage'); // the cached total changed
       const mediaBase = (
-        (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
+        (await env.ORDERS.get('config:media_base_url')) || 'https://alyafie.my/api/media'
       ).replace(/\/+$/, '');
       const imageUrl = mediaBase + '/' + key;
       const imageId = makeId();
@@ -8121,7 +8121,7 @@ async function handleRequest(request, env, _ctx) {
       await env.STORE_MEDIA.put(key, buffer, { httpMetadata: { contentType } });
       await env.ORDERS.delete('media:usage');
       const mediaBase = (
-        (await env.ORDERS.get('config:media_base_url')) || 'https://northstars.my/api/media'
+        (await env.ORDERS.get('config:media_base_url')) || 'https://alyafie.my/api/media'
       ).replace(/\/+$/, '');
       const imageUrl = mediaBase + '/' + key;
       await audit(
@@ -12039,7 +12039,7 @@ export default {
             .run();
           if (!claim.meta || claim.meta.changes === 0) continue;
           const NL = String.fromCharCode(10);
-          const page = 'https://northstars.my/products/' + waiter.slug + '/';
+          const page = 'https://alyafie.my/products/' + waiter.slug + '/';
           await sendEmail(
             env,
             env.ORDERS,

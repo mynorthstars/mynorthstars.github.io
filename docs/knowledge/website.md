@@ -13,14 +13,14 @@
 نورث ستارز من مجموعة اليافعي هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، Alyafie eCommerce، Yusof Ventures. المقر: كوالالمبور، ماليزيا.
 المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Gharamah – البريد: yusof@northstars.my.
 القادة الأعلى (Super Admins): Maryam Nasir و Yusof Nasir.
-الموقع الرسمي: https://northstars.my
+الموقع الرسمي: https://alyafie.my
 
 **EN**
 
 Alyafie Group is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, Alyafie eCommerce and Yusof Ventures, headquartered in Kuala Lumpur, Malaysia.
 Founder & CEO: Yusof Nasir Al-Gharamah – yusof@northstars.my.
 Supreme Leaders (super admins): Maryam Nasir and Yusof Nasir.
-Official website: https://northstars.my
+Official website: https://alyafie.my
 
 ## Contact
 

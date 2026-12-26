@@ -94,7 +94,7 @@ test('OPTIONS preflight returns the CORS policy', async () => {
   const { dispatch } = await setup();
   const response = await dispatch(makeRequest('/api/lead', { method: 'OPTIONS' }));
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://northstars.my');
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://alyafie.my');
 });
 
 test('the allowed origin is a deployment setting (preview can differ)', async () => {

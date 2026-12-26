@@ -1127,7 +1127,7 @@ export default function AdminProducts() {
                 {shareFor === p.id && (
                   <div className="border-b border-line-soft p-6">
                     <SharePanel
-                      url={'https://northstars.my' + getProductHref(p)}
+                      url={'https://alyafie.my' + getProductHref(p)}
                       caption={(lang === 'ar' ? p.nameAr : p.nameEn) + ' – Alyafie eCommerce'}
                       mediaUrl={p.images && p.images[0] ? p.images[0].url : undefined}
                       lang={lang}

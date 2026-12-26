@@ -8,7 +8,7 @@
 // enforces every permission on the actual write.
 
 export const SITE_ADMIN_API = (
-  process.env.NEXT_PUBLIC_ADMIN_API || 'https://northstars.my/api/admin'
+  process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin'
 ).replace(/\/+$/, '');
 
 export interface SiteAdminUser {

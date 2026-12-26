@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://northstars.my/sitemap.xml
+Sitemap: https://alyafie.my/sitemap.xml

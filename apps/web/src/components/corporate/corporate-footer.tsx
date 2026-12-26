@@ -30,11 +30,11 @@ export function CorporateFooter() {
                 Alyafie Group&nbsp;®
               </span>
               <a
-                href="https://northstars.my"
+                href="https://alyafie.my"
                 className="text-sm text-emerald-600 underline underline-offset-2 hover:text-emerald-700"
                 dir="ltr"
               >
-                northstars.my
+                alyafie.my
               </a>
             </div>
           </div>
@@ -79,7 +79,7 @@ export function CorporateFooter() {
         </div>
 
         <p className="mt-6 text-center text-[10px] text-ocean-500/80">
-          © {year} Alyafie Group® · Alyafie Group™ · northstars.my
+          © {year} Alyafie Group® · Alyafie Group™ · alyafie.my
         </p>
       </Container>
     </footer>

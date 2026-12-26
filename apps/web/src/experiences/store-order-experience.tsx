@@ -189,7 +189,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
     });
   const paid = order ? order.paymentStatus === 'paid' : false;
   const trackingUrl = order
-    ? 'https://northstars.my/ecommerce/order/?ref=' +
+    ? 'https://alyafie.my/ecommerce/order/?ref=' +
       encodeURIComponent(order.ref) +
       (order.email ? '&email=' + encodeURIComponent(order.email) : '')
     : '';
@@ -569,7 +569,7 @@ export function StoreOrderExperience({ locale }: { locale: Locale }) {
                   <p className="font-display text-sm font-bold text-ocean-700">
                     Alyafie eCommerce
                   </p>
-                  <p dir="ltr">e.sales@northstars.my · northstars.my</p>
+                  <p dir="ltr">e.sales@northstars.my · alyafie.my</p>
                   <p className="mt-1">
                     {t('البائع')}: Alyafie Group, Kuala Lumpur, Malaysia
                   </p>

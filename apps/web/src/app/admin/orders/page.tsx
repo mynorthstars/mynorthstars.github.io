@@ -1962,7 +1962,7 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
     .join(', ');
   // The QR opens the buyer's order page (ref + email lookup) on a phone.
   const orderUrl =
-    'https://northstars.my/ecommerce/order/?ref=' +
+    'https://alyafie.my/ecommerce/order/?ref=' +
     encodeURIComponent(order.ref) +
     (order.email ? '&email=' + encodeURIComponent(order.email) : '');
   const qrMarkup = qrSvg(orderUrl, { margin: 2 }) || '';
@@ -1983,7 +1983,7 @@ function printPackingSlip(order: OrderRecord, lang: 'ar' | 'en') {
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
     <div>
       <h1>Alyafie eCommerce</h1>
-      <p class="muted">northstars.my · e.sales@northstars.my</p>
+      <p class="muted">alyafie.my · e.sales@northstars.my</p>
       <h2 style="font-size:16px;margin-top:18px">${lang === 'ar' ? 'بوليصة تجهيز / تعبئة' : 'Packing slip'} · ${esc(order.ref)}</h2>
       <p class="muted">${esc(order.at ? (parseAdminDate(order.at)?.toLocaleString('en-GB') ?? '') : '')}</p>
     </div>

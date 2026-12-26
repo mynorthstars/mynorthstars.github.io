@@ -2,9 +2,9 @@
 
 Website for **Alyafie Group** (NorthStar Travel, Al-Gharamah Medical Tourism, Alyafie eCommerce and Yusof Ventures), based in Kuala Lumpur, Malaysia.
 
-**Live site:** https://northstars.my
-**Admin panel:** https://northstars.my/admin/ (OTP-protected, RBAC: super_admin / admin / staff)
-**Worker API:** `https://northstars.my/api/*` (Cloudflare Worker + D1)
+**Live site:** https://alyafie.my
+**Admin panel:** https://alyafie.my/admin/ (OTP-protected, RBAC: super_admin / admin / staff)
+**Worker API:** `https://alyafie.my/api/*` (Cloudflare Worker + D1)
 
 ---
 
@@ -253,7 +253,7 @@ Stripe Malaysia (FPX + cards) is wired through the Worker:
 Today all revenue goes to one Stripe account (NORTH STAR SERVICES). The owner has said eCommerce has another bank account and Ventures may follow, so per-thread Stripe accounts may come later. No code change is needed to split:
 
 1. Store the new account's secret key in KV: `config:stripe_key_ecommerce` (or `config:stripe_key_ventures`).
-2. In the new Stripe account, create a webhook endpoint `https://northstars.my/api/stripe-webhook` and store its signing secret as `config:stripe_webhook_secret_ecommerce`.
+2. In the new Stripe account, create a webhook endpoint `https://alyafie.my/api/stripe-webhook` and store its signing secret as `config:stripe_webhook_secret_ecommerce`.
 3. Recreate the fixed Payment Links under the new account and update `PAYMENT_LINKS`.
 
 ---
@@ -277,8 +277,8 @@ Today all revenue goes to one Stripe account (NORTH STAR SERVICES). The owner ha
 - Deploy the site: `wrangler pages deploy apps/web/out/ --project-name=northstars-my --branch=main`
 - Deploy the Worker: `cd workers/api; pnpm deploy`
 - Local dev: `pnpm dev` → http://localhost:3000
-- Check live: `Invoke-WebRequest https://northstars.my/ -UseBasicParsing`
-- Check API: `Invoke-RestMethod https://northstars.my/api/order/NS-XXXXXX-XXX` → 404 = unknown order
+- Check live: `Invoke-WebRequest https://alyafie.my/ -UseBasicParsing`
+- Check API: `Invoke-RestMethod https://alyafie.my/api/order/NS-XXXXXX-XXX` → 404 = unknown order
 
 ---
 

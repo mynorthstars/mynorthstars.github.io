@@ -3,7 +3,7 @@
 Alyafie Group website monorepo: a Next.js site (`apps/web`), a Cloudflare Worker API
 (`workers/api`) and shared TypeScript packages (`packages`).
 
-Live site: **https://northstars.my** (Cloudflare Pages, Next.js static export)
+Live site: **https://alyafie.my** (Cloudflare Pages, Next.js static export)
 
 ---
 

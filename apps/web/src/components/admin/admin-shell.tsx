@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 
 /** Base URL of the admin API on the Cloudflare Worker (override for local/preview). */
-export const ADMIN_API = process.env.NEXT_PUBLIC_ADMIN_API || 'https://northstars.my/api/admin';
+export const ADMIN_API = process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin';
 
 export type AdminLang = 'ar' | 'en';
 

@@ -40,7 +40,7 @@ const tajawal = Tajawal({
 export const fontClassName = `${sora.variable} ${manrope.variable} ${cairo.variable} ${tajawal.variable}`;
 
 export const rootMetadata: Metadata = {
-  metadataBase: new URL('https://northstars.my'),
+  metadataBase: new URL('https://alyafie.my'),
   title: { default: 'Alyafie Group', template: '%s · Alyafie Group' },
   description:
     'Alyafie Group – the parent company of NorthStar Travel, Alyafie eCommerce and Yusof Ventures.'
@@ -48,7 +48,7 @@ export const rootMetadata: Metadata = {
 
 /**
  * Web Analytics is injected automatically by Cloudflare (auto-install is on
- * for the northstars.my zone), so no manual beacon or token is added here –
+ * for the alyafie.my zone), so no manual beacon or token is added here –
  * pasting a second snippet would double-count page views.
  */
 
