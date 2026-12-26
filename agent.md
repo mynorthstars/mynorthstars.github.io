@@ -99,10 +99,15 @@ Supreme Leader, no deleting or editing a Supreme Leader). The catalogue is
 - Server: `POST /api/chin-chao` in `workers/api/src/worker.mjs` using Workers AI
   `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 - Prompt and data: `apps/web/src/data/chinChaoPrompt.ts`, `packages.ts`,
-  `storeProducts.ts`, `navigationTargets.ts`, `company.ts`, `knowledgeVault.ts`.
+  `storeProducts.ts`, `navigationTargets.ts`, `company.ts`, `knowledgeVault.ts`,
+  `chatFaq.ts`.
 - Language-specific prompts (Arabic-only for `/`, English-only for `/en/` and `/ms/`),
   local greeting fast-path and leader facts, typo-tolerant knowledge retrieval,
   and Arabic stripping on non-Arabic pages.
+- Common visitor FAQ intents (`chatFaq.ts`) are answered instantly on the client
+  (fuzzy, Arabic-normalized) without a Workers AI call — including polite
+  handling for romantic/sensitive messages — and are also part of the vault
+  used by the model.
 - Full record: `KHADEM_ZURBIAN_CHATBOT.md`.
 
 ### Keeping the chatbot's knowledge current (required)
@@ -119,6 +124,7 @@ something the vault covers, do it in the same change:
 | Company, CEO, leaders, address | `apps/web/src/data/company.ts` |
 | Mailbox addresses | `packages/branding/src/index.ts` |
 | Policies or other prose facts | `apps/web/src/data/knowledgeVault.ts` |
+| Common FAQ intents / instant answers | `apps/web/src/data/chatFaq.ts` |
 
 Then regenerate the snapshot and commit it:
 

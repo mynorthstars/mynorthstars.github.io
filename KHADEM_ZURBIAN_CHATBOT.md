@@ -237,6 +237,7 @@ Errors: `400 missing_messages` · `503 ai_not_configured` · `502 ai_error` ·
 | `apps/web/src/data/knowledgeVault.ts` | Knowledge vault builder, lexical retrieval and markdown snapshot |
 | `docs/knowledge/website.md` | Generated vault snapshot (never edited by hand) |
 | `apps/web/src/data/chatIntents.ts` | Greeting detection, Arabic stripping, email segments, off-topic lead cleanup |
+| `apps/web/src/data/chatFaq.ts` | Bilingual FAQ intents + fuzzy matcher for instant, no-model replies (incl. romance/sensitive-topic handling); also feeds the vault |
 | `apps/web/src/data/chinChaoFallbackConfig.ts` | Static backup configuration (not used at runtime) |
 | `apps/web/src/workers/chinChao.worker.ts` | Unused local WebGPU worker |
 | `apps/web/src/workers/chinChao.protocol.ts` | Message types for the local worker |
