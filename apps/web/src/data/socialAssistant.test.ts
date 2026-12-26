@@ -77,9 +77,9 @@ describe('parseSocialDrafts', () => {
     expect(parseSocialDrafts('[{"caption":"Hello","platforms":"instagram"}]')).toEqual([
       { caption: 'Hello', platforms: ['instagram'] }
     ]);
-    expect(
-      parseSocialDrafts('{"posts":[{"caption":"Hi","platforms":["linkedin"]}]}')
-    ).toEqual([{ caption: 'Hi', platforms: ['linkedin'] }]);
+    expect(parseSocialDrafts('{"posts":[{"caption":"Hi","platforms":["linkedin"]}]}')).toEqual([
+      { caption: 'Hi', platforms: ['linkedin'] }
+    ]);
   });
 
   it('skips malformed entries and unsafe urls', () => {

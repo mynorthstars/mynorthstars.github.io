@@ -80,6 +80,10 @@ pattern = "ventures.alyafie.my/api/*"
 zone_name = "alyafie.my"
 
 [[routes]]
+pattern = "venture.alyafie.my/api/*"
+zone_name = "alyafie.my"
+
+[[routes]]
 pattern = "ecommerce.alyafie.my/api/*"
 zone_name = "alyafie.my"
 

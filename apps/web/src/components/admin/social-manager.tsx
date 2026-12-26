@@ -25,12 +25,7 @@ const DEFAULT_MODEL = 'onnx-community/Qwen3.5-4B-ONNX';
 const GENERATION_MAX_TOKENS = 1100;
 
 const QUICK_BRIEFS: Record<'ar' | 'en', string[]> = {
-  ar: [
-    'خطة محتوى أسبوعية للمجموعة',
-    'ترويج باقات ماليزيا',
-    'ترويج متجر التراث',
-    'عرض حليب الصويا'
-  ],
+  ar: ['خطة محتوى أسبوعية للمجموعة', 'ترويج باقات ماليزيا', 'ترويج متجر التراث', 'عرض حليب الصويا'],
   en: [
     'Weekly content plan for the group',
     'Promote our Malaysia packages',
@@ -133,7 +128,10 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
       if (!res.ok) {
         setFlash(
           data.error === 'invalid_social_endpoint'
-            ? t('رابط خدمة النشر غير صالح (يجب أن يبدأ بـ https://)', 'Invalid publisher endpoint (must start with https://)')
+            ? t(
+                'رابط خدمة النشر غير صالح (يجب أن يبدأ بـ https://)',
+                'Invalid publisher endpoint (must start with https://)'
+              )
             : t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.')
         );
         return;
@@ -325,7 +323,10 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
       if (res.status === 502) {
         setFlash(
           data.reason === 'social_not_configured'
-            ? t('خدمة النشر غير مهيأة – أضيفوا المفتاح في الإعدادات.', 'Publishing is not configured – add the key in settings.')
+            ? t(
+                'خدمة النشر غير مهيأة – أضيفوا المفتاح في الإعدادات.',
+                'Publishing is not configured – add the key in settings.'
+              )
             : t('حدث خطأ، يُرجى المحاولة مرة أخرى.', 'An error occurred. Please try again.')
         );
       }
@@ -358,7 +359,13 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
           : t('مجدول', 'Scheduled');
 
   const statusTone = (status: string): 'emerald' | 'red' | 'ocean' | 'gold' =>
-    status === 'sent' ? 'emerald' : status === 'failed' ? 'red' : status === 'cancelled' ? 'ocean' : 'gold';
+    status === 'sent'
+      ? 'emerald'
+      : status === 'failed'
+        ? 'red'
+        : status === 'cancelled'
+          ? 'ocean'
+          : 'gold';
 
   return (
     <div className="space-y-6">
@@ -534,15 +541,16 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
             className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {generating
-              ? t('جارٍ التوليد…', 'Generating…')
-              : t('توليد المنشورات', 'Generate posts')}
+            {generating ? t('جارٍ التوليد…', 'Generating…') : t('توليد المنشورات', 'Generate posts')}
           </button>
           {progress && <span className="text-xs font-bold text-gold-600">{progress}</span>}
           {flash && <span className="text-xs font-bold text-ocean-600">{flash}</span>}
         </div>
         {generating && streamText && (
-          <pre className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-sand-50 p-3 text-[11px] text-ocean-500" dir="auto">
+          <pre
+            className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-sand-50 p-3 text-[11px] text-ocean-500"
+            dir="auto"
+          >
             {streamText}
           </pre>
         )}
@@ -613,9 +621,7 @@ export function SocialManager({ lang }: { lang: 'ar' | 'en' }) {
         </h3>
         <ul className="divide-y divide-line-soft text-sm">
           {posts.length === 0 ? (
-            <li className="py-6 text-center text-ocean-400">
-              {t('لا توجد منشورات', 'No posts')}
-            </li>
+            <li className="py-6 text-center text-ocean-400">{t('لا توجد منشورات', 'No posts')}</li>
           ) : (
             posts.map((post) => (
               <li key={post.id} className="flex flex-wrap items-center gap-2 py-3">

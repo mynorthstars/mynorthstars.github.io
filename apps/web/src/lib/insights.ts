@@ -144,7 +144,7 @@ export function scoreCustomer(
   const validEvents = events.filter((e) => e.at);
   const frequency = validEvents.length;
   const monetary = validEvents.reduce(
-    (sum, e) => sum + (e.kind === 'booking' || e.kind === 'order' ? (e.amount || 0) : 0),
+    (sum, e) => sum + (e.kind === 'booking' || e.kind === 'order' ? e.amount || 0 : 0),
     0
   );
   const latest = validEvents.reduce(
@@ -154,7 +154,8 @@ export function scoreCustomer(
   const recencyDays = Math.max(0, Math.round((now.getTime() - latest.getTime()) / 86400000));
 
   // RFM scoring, each 0-100 then weighted.
-  const recencyScore = recencyDays <= 7 ? 100 : recencyDays <= 30 ? 70 : recencyDays <= 90 ? 40 : 10;
+  const recencyScore =
+    recencyDays <= 7 ? 100 : recencyDays <= 30 ? 70 : recencyDays <= 90 ? 40 : 10;
   const frequencyScore = Math.min(100, frequency * 25);
   const monetaryScore = Math.min(100, Math.round(monetary / 5000)); // 5000 cents = 50 MYR per point
 
@@ -255,8 +256,7 @@ export function unifyCustomers(
     g.totalBookings += e.kind === 'booking' ? 1 : 0;
     g.totalInquiries += e.kind === 'inquiry' ? 1 : 0;
     g.totalOrders += e.kind === 'order' ? 1 : 0;
-    g.totalSpentCents +=
-      (e.kind === 'booking' || e.kind === 'order' ? e.amount || 0 : 0);
+    g.totalSpentCents += e.kind === 'booking' || e.kind === 'order' ? e.amount || 0 : 0;
     const at = new Date(e.at || 0);
     if (!g.lastSeen || at > new Date(g.lastSeen)) g.lastSeen = e.at || '';
     if (!g.firstSeen || at < new Date(g.firstSeen)) g.firstSeen = e.at || '';
@@ -274,9 +274,7 @@ export function unifyCustomers(
       recencyDays,
       frequency,
       monetaryCents: monetary,
-      events: g.events.sort(
-        (a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime()
-      )
+      events: g.events.sort((a, b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime())
     };
   });
 }
@@ -295,9 +293,29 @@ export interface ConversionAnalysis {
   totalRevenueCents: number;
   leadToBookingRate: number;
   visitorToLeadRate: number;
-  byPackage: Array<{ packageId: string; label: string; views: number; leads: number; bookings: number; revenueCents: number; conversionRate: number }>;
-  byChannel: Array<{ channel: string; label: string; leads: number; bookings: number; revenueCents: number }>;
-  byCountry: Array<{ country: string; sessions: number; leads: number; bookings: number; revenueCents: number }>;
+  byPackage: Array<{
+    packageId: string;
+    label: string;
+    views: number;
+    leads: number;
+    bookings: number;
+    revenueCents: number;
+    conversionRate: number;
+  }>;
+  byChannel: Array<{
+    channel: string;
+    label: string;
+    leads: number;
+    bookings: number;
+    revenueCents: number;
+  }>;
+  byCountry: Array<{
+    country: string;
+    sessions: number;
+    leads: number;
+    bookings: number;
+    revenueCents: number;
+  }>;
   monthly: Array<{ month: string; leads: number; bookings: number; revenueCents: number }>;
   funnel: FunnelBreakdown[];
 }
@@ -315,9 +333,24 @@ export function defaultConversionAnalysis(_lang: InsightLang): ConversionAnalysi
     byCountry: [],
     monthly: [],
     funnel: [
-      { stage: 'visit', label: { ar: 'زيارات', en: 'Visits' }, count: 0, conversionFromPrevious: 100 },
-      { stage: 'lead', label: { ar: 'استفسارات', en: 'Leads' }, count: 0, conversionFromPrevious: 0 },
-      { stage: 'booking', label: { ar: 'حجوزات', en: 'Bookings' }, count: 0, conversionFromPrevious: 0 },
+      {
+        stage: 'visit',
+        label: { ar: 'زيارات', en: 'Visits' },
+        count: 0,
+        conversionFromPrevious: 100
+      },
+      {
+        stage: 'lead',
+        label: { ar: 'استفسارات', en: 'Leads' },
+        count: 0,
+        conversionFromPrevious: 0
+      },
+      {
+        stage: 'booking',
+        label: { ar: 'حجوزات', en: 'Bookings' },
+        count: 0,
+        conversionFromPrevious: 0
+      },
       { stage: 'paid', label: { ar: 'مدفوع', en: 'Paid' }, count: 0, conversionFromPrevious: 0 }
     ]
   };
@@ -439,7 +472,8 @@ export function formatDate(value: string | undefined, lang: InsightLang): string
 export const INSIGHT_TR = {
   ar: {
     title: 'تحليلات العملاء والتحويل',
-    subtitle: 'عرض موحد لكل بيانات العملاء من الحجوزات والاستفسارات والمتجر والProfiles – مع مقترحات إجراء فورية',
+    subtitle:
+      'عرض موحد لكل بيانات العملاء من الحجوزات والاستفسارات والمتجر والProfiles – مع مقترحات إجراء فورية',
     customersTitle: 'العملاء',
     customersSub: 'تصنيف العملاء حسب القيمة والتفاعل، مع إجراءات مقترحة لكل عميل',
     conversionTitle: 'تحليل التحويل',
@@ -532,7 +566,8 @@ export const INSIGHT_TR = {
   },
   en: {
     title: 'Customer Intelligence & Conversion',
-    subtitle: 'Unified customer data from bookings, inquiries, store orders and profiles – with immediate action suggestions',
+    subtitle:
+      'Unified customer data from bookings, inquiries, store orders and profiles – with immediate action suggestions',
     customersTitle: 'Customers',
     customersSub: 'Classify customers by value and engagement, with suggested actions per customer',
     conversionTitle: 'Conversion Analysis',

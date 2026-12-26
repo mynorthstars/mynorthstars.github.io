@@ -7,8 +7,9 @@ import { useRouter } from 'next/navigation';
 export default function AdminIndex() {
   const router = useRouter();
   useEffect(() => {
-    const token = localStorage.getItem('ns_admin_token');
-    router.replace(token ? '/admin/dashboard/' : '/admin/login/');
+    // The dashboard verifies the HttpOnly session cookie and bounces to the
+    // login page when there is none.
+    router.replace('/admin/dashboard/');
   }, [router]);
   return (
     <main className="min-h-screen flex items-center justify-center bg-sand-100">

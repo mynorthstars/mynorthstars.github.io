@@ -1,9 +1,11 @@
 # API map – Northstar Worker
 
 Every route served by `workers/api/src/worker.mjs` (audited from the source,
-2026-12-23). Base URL: `https://northstars.my/api`. Admin routes use a Bearer
-session token (OTP login) and an RBAC permission; `super_admin` bypasses all
-permission checks. Permissions are documented in `docs/access-control.md`.
+2026-12-23). Base URL: `https://northstars.my/api`. Admin routes use an
+HttpOnly `ns_admin_session` cookie set by OTP login (a Bearer session token is
+still accepted for API clients/tests) and an RBAC permission; `super_admin`
+bypasses all permission checks. Permissions are documented in
+`docs/access-control.md`.
 
 ## Public – store
 

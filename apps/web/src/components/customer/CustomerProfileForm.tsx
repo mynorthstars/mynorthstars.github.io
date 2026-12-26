@@ -114,9 +114,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
 
   const handleRemovePhoto = () => {
     setPhotoFile(null);
-    setProfile((prev) =>
-      prev ? { ...prev, profilePhotoUrl: undefined } : null
-    );
+    setProfile((prev) => (prev ? { ...prev, profilePhotoUrl: undefined } : null));
   };
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -135,7 +133,9 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
         familySize: profile?.familySize || undefined,
         interestedInSecondHome: interestedSecondHome || undefined,
         interestedInVenture: interestedVenture || undefined,
-        investmentAmountRange: showInvestment ? profile?.investmentAmountRange || undefined : undefined,
+        investmentAmountRange: showInvestment
+          ? profile?.investmentAmountRange || undefined
+          : undefined,
         investmentDomain: showInvestment ? profile?.investmentDomain || undefined : undefined
       });
       if (!result.ok) {
@@ -184,7 +184,9 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
     return (
       <div className="rounded-xl border border-line bg-white p-6 md:p-8 text-center">
         <p className="mb-4 text-sm text-ocean-600">
-          {t('الرجاء تسجيل الدخول عبر زر "دخول العملاء" في الرأس الأعلى، ثم افتح هذه الصفحة مرة أخرى.')}
+          {t(
+            'الرجاء تسجيل الدخول عبر زر "دخول العملاء" في الرأس الأعلى، ثم افتح هذه الصفحة مرة أخرى.'
+          )}
         </p>
       </div>
     );
@@ -261,7 +263,9 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                 </button>
               )}
               <p className={HINT}>
-                {t('تُقَصّ وتُضغَط الصورة تلقائيًا إلى مربع ٢٥٦×٢٥٦ بكسل بحجم أقل من ٥٠ كيلو بايت (حتى لو كانت الصورة الأصلية ١٥ ميغابايت).')}
+                {t(
+                  'تُقَصّ وتُضغَط الصورة تلقائيًا إلى مربع ٢٥٦×٢٥٦ بكسل بحجم أقل من ٥٠ كيلو بايت (حتى لو كانت الصورة الأصلية ١٥ ميغابايت).'
+                )}
               </p>
             </div>
           </div>
@@ -327,9 +331,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                   value="yes"
                   checked={interestedSecondHome === 'yes'}
                   onChange={() =>
-                    setProfile((prev) =>
-                      prev ? { ...prev, interestedInSecondHome: 'yes' } : null
-                    )
+                    setProfile((prev) => (prev ? { ...prev, interestedInSecondHome: 'yes' } : null))
                   }
                   className="rounded border-emerald-600 text-emerald-600 focus:ring-emerald-600"
                 />
@@ -342,9 +344,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                   value="no"
                   checked={interestedSecondHome === 'no'}
                   onChange={() =>
-                    setProfile((prev) =>
-                      prev ? { ...prev, interestedInSecondHome: 'no' } : null
-                    )
+                    setProfile((prev) => (prev ? { ...prev, interestedInSecondHome: 'no' } : null))
                   }
                   className="rounded border-line text-ocean-600 focus:ring-emerald-600"
                 />
@@ -363,9 +363,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                   value="yes"
                   checked={interestedVenture === 'yes'}
                   onChange={() =>
-                    setProfile((prev) =>
-                      prev ? { ...prev, interestedInVenture: 'yes' } : null
-                    )
+                    setProfile((prev) => (prev ? { ...prev, interestedInVenture: 'yes' } : null))
                   }
                   className="rounded border-emerald-600 text-emerald-600 focus:ring-emerald-600"
                 />
@@ -378,9 +376,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
                   value="no"
                   checked={interestedVenture === 'no'}
                   onChange={() =>
-                    setProfile((prev) =>
-                      prev ? { ...prev, interestedInVenture: 'no' } : null
-                    )
+                    setProfile((prev) => (prev ? { ...prev, interestedInVenture: 'no' } : null))
                   }
                   className="rounded border-line text-ocean-600 focus:ring-emerald-600"
                 />

@@ -2834,6 +2834,31 @@ test('the admin orders list is searchable and paginated server-side', async () =
   assert.equal(data.orders.length, 2);
 });
 
+test('the admin orders list pushes the business-unit scope into D1', async () => {
+  const db = sessionD1({ role: 'staff', business: 'travel' }, (sql, _args, kind) => {
+    const s = normalizeSql(sql);
+    if (sql.includes('FROM admin_sessions s')) return undefined;
+    if (s.startsWith('SELECT id FROM product_variants')) return { results: [] };
+    if (kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(makeRequest('/api/admin/orders', { headers: AUTH_HEADER }));
+  assert.equal(response.status, 200);
+  const ordersQuery = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith('SELECT * FROM orders WHERE business = ?')
+  );
+  assert.ok(ordersQuery, 'orders query is scoped in SQL');
+  assert.equal(ordersQuery.args[0], 'travel');
+  const itemQuery = db.calls.find((c) =>
+    normalizeSql(c.sql).startsWith('SELECT * FROM order_items WHERE order_id IN')
+  );
+  assert.ok(itemQuery, 'order items follow the scoped order ids');
+  assert.equal(itemQuery.args[0], 'travel');
+});
+
 test('an SST rate adds a tax line to the store checkout', async () => {
   const db = createMockD1((sql, args, kind) => {
     const s = normalizeSql(sql);
@@ -3809,6 +3834,48 @@ test('JSON responses carry baseline security headers and CORS varies on Origin',
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
   assert.equal(res.headers.get('Vary'), 'Origin');
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://alyafie.my');
+  assert.equal(res.headers.get('Access-Control-Allow-Credentials'), 'true');
+});
+
+test('admin session cookie authenticates without an Authorization header', async () => {
+  const db = superAdminD1();
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/auth/me', {
+      headers: { Cookie: 'ns_admin_session=cookie-session-token' }
+    })
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.user.email, 'boss@northstars.my');
+  // The token must come from the cookie, hashed like a Bearer token.
+  const sessionQuery = db.calls.find((c) => c.sql.includes('FROM admin_sessions s'));
+  assert.ok(sessionQuery);
+  assert.equal(
+    sessionQuery.args[0],
+    createHash('sha256').update('cookie-session-token').digest('hex')
+  );
+});
+
+test('admin logout clears the session cookie', async () => {
+  const db = superAdminD1((sql) => {
+    if (sql.includes('SELECT user_id FROM admin_sessions')) return { user_id: 'admin_test' };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/auth/logout', {
+      method: 'POST',
+      headers: { Cookie: 'ns_admin_session=cookie-session-token', Origin: 'https://alyafie.my' }
+    })
+  );
+  assert.equal(res.status, 200);
+  const cookie = res.headers.get('Set-Cookie') || '';
+  assert.match(cookie, /^ns_admin_session=;.*HttpOnly.*Secure.*SameSite=Strict.*Max-Age=0/);
 });
 
 test('oversized request bodies are rejected with 413 before parsing', async () => {

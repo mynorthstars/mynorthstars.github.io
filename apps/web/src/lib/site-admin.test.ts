@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   adminEditTarget,
   clearSiteAdminCache,
-  getSiteAdminToken,
+  getCachedSiteAdminUser,
   normalisePublicPath,
   siteAdminCan,
   siteAdminFetch,
@@ -84,7 +84,7 @@ describe('verifySiteAdmin', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns null without a stored token', async () => {
+  it('returns null without a cached user and never calls the API', async () => {
     clearSiteAdminCache();
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -92,37 +92,39 @@ describe('verifySiteAdmin', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('returns the verified user and refreshes the cached user', async () => {
-    localStorage.setItem('ns_admin_token', 'tok');
+  it('verifies the cookie session and refreshes the cached user', async () => {
+    localStorage.setItem('ns_admin_user', JSON.stringify({ id: 'u1', role: 'staff' }));
     const user = { id: 'u1', email: 'boss@northstars.my', role: 'super_admin' };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ user }), { status: 200 }))
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ user }), { status: 200 })
     );
+    vi.stubGlobal('fetch', fetchMock);
     const verified = await verifySiteAdmin();
     expect(verified?.email).toBe('boss@northstars.my');
     expect(JSON.parse(localStorage.getItem('ns_admin_user') || '{}').role).toBe('super_admin');
+    // The cookie is sent explicitly (works for subdomain pages too).
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include' });
   });
 
   it('clears a stale session on 401 so no controls ever show', async () => {
-    localStorage.setItem('ns_admin_token', 'expired');
     localStorage.setItem('ns_admin_user', JSON.stringify({ role: 'super_admin' }));
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 401 }))
     );
     expect(await verifySiteAdmin()).toBeNull();
-    expect(getSiteAdminToken()).toBeNull();
+    expect(getCachedSiteAdminUser()).toBeNull();
   });
 
   it('an admin write that answers 401 also clears the session', async () => {
-    localStorage.setItem('ns_admin_token', 'expired');
+    localStorage.setItem('ns_admin_user', JSON.stringify({ role: 'super_admin' }));
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 401 }))
     );
     const res = await siteAdminFetch('/products/soya');
     expect(res.status).toBe(401);
-    expect(getSiteAdminToken()).toBeNull();
+    expect(getCachedSiteAdminUser()).toBeNull();
   });
 });

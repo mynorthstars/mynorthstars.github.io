@@ -39,9 +39,7 @@ export function GroupExperience({ locale }: { locale: Locale }) {
     <>
       <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 max-w-2xl text-center">
-          <p className="mb-3 font-display text-sm font-bold text-gold-600">
-            Alyafie Group
-          </p>
+          <p className="mb-3 font-display text-sm font-bold text-gold-600">Alyafie Group</p>
           <h1 className="mb-4 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
             {t('مجموعة اليافعي')}
           </h1>

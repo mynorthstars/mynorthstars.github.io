@@ -183,7 +183,9 @@ describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
     expect(JSON.parse(post?.body || '{}').caption).toBe('Edited caption for Malaysia ✈️');
 
     // The unqueued draft is still there for later.
-    expect(screen.getByDisplayValue('Fresh soy milk delivered across Malaysia')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('Fresh soy milk delivered across Malaysia')
+    ).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Edited caption for Malaysia ✈️')).not.toBeInTheDocument();
   });
 
@@ -269,9 +271,7 @@ describe('SocialManager (mocked Qwen 3.5 4B flow)', () => {
         fetchCalls.some((call) => call.url.endsWith('/settings') && call.method === 'PUT')
       ).toBe(true);
     });
-    const put = fetchCalls.find(
-      (call) => call.url.endsWith('/settings') && call.method === 'PUT'
-    );
+    const put = fetchCalls.find((call) => call.url.endsWith('/settings') && call.method === 'PUT');
     const body = JSON.parse(put?.body || '{}');
     expect(body.socialApiEndpoint).toBe('https://api.ayrshare.com/api/post');
     expect(body.socialApiKey).toBe('sk-test-key');

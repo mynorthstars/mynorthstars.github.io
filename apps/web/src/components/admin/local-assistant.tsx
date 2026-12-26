@@ -119,11 +119,10 @@ export function LocalAssistant({ lang }: { lang: 'ar' | 'en' }) {
     setSpeechSupported(Boolean(getRecognitionCtor()));
   }, []);
 
-  // Model id + fallback mirror are admin settings (read with the session).
+  // Model id + fallback mirror are admin settings (read with the session cookie).
   useEffect(() => {
-    const token = window.localStorage.getItem('ns_admin_token');
     const api = process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin';
-    fetch(api + '/settings', { headers: token ? { Authorization: 'Bearer ' + token } : {} })
+    fetch(api + '/settings', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { localLlmModel?: string; localLlmFallbackHost?: string } | null) => {
         if (!data) return;

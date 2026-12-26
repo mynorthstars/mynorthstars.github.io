@@ -50,9 +50,7 @@ test.describe('business tabs', () => {
       'page'
     );
     await expect(page.locator('main h1')).toContainText('متجر اليافعي');
-    await expect(
-      page.locator('header').first().getByText('Alyafie Group')
-    ).toBeVisible();
+    await expect(page.locator('header').first().getByText('Alyafie Group')).toBeVisible();
   });
 
   test('direct navigation and refresh keep the active business', async ({ page }) => {

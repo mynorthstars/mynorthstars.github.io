@@ -491,10 +491,48 @@ function cors(allowedOrigin) {
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE, PUT',
     'Access-Control-Allow-Headers': 'Content-Type, Stripe-Signature, Authorization',
+    // Admin/customer sessions ride on HttpOnly cookies, so the allowlisted
+    // origin must be allowed to send credentials.
+    'Access-Control-Allow-Credentials': 'true',
     // The allowed origin is echoed from the request, so shared caches must
     // key on Origin to avoid serving one origin's CORS headers to another.
     Vary: 'Origin'
   };
+}
+
+// ---------- Admin session cookie ----------
+
+const ADMIN_SESSION_COOKIE = 'ns_admin_session';
+
+function readCookie(request, name) {
+  const header = request.headers.get('cookie') || '';
+  for (const part of String(header).split(';')) {
+    const eq = part.indexOf('=');
+    if (eq > 0 && part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
+  }
+  return '';
+}
+
+/**
+ * Admin session token: the HttpOnly cookie is the primary transport (never
+ * readable by page scripts). A Bearer header is still accepted for API
+ * clients and tests.
+ */
+function adminTokenFromRequest(request) {
+  const auth = request.headers.get('authorization') || '';
+  const bearer = auth.replace(/^Bearer\s/i, '').trim();
+  if (bearer) return bearer;
+  return readCookie(request, ADMIN_SESSION_COOKIE);
+}
+
+function adminSessionCookie(token, maxAgeSeconds) {
+  return (
+    ADMIN_SESSION_COOKIE +
+    '=' +
+    token +
+    '; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=' +
+    maxAgeSeconds
+  );
 }
 
 /** Browser origins allowed to call the API (comma-separated env, with defaults). */
@@ -502,7 +540,7 @@ function allowedOrigins(env) {
   const raw =
     typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
       ? env.ALLOWED_ORIGIN
-      : 'https://alyafie.my,https://www.alyafie.my,https://medical.alyafie.my,https://ventures.alyafie.my,https://ecommerce.alyafie.my,https://northstars.my,https://travel.northstars.my';
+      : 'https://alyafie.my,https://www.alyafie.my,https://medical.alyafie.my,https://ventures.alyafie.my,https://venture.alyafie.my,https://ecommerce.alyafie.my,https://northstars.my,https://travel.northstars.my';
   return String(raw)
     .split(',')
     .map((origin) => origin.trim())
@@ -4923,6 +4961,28 @@ async function handleRequest(request, env, _ctx) {
     const key = 'stat:' + name;
     const current = parseInt((await env.ORDERS.get(key)) || '0', 10);
     await env.ORDERS.put(key, String(current + 1));
+    // Client-side exceptions are also raised to the ops channel, throttled to
+    // one alert per hour so a bad deploy cannot flood the inbox.
+    if (name === 'js_error') {
+      try {
+        const body = await readBody(request);
+        const stamp = 'alert:js_error:' + new Date().toISOString().slice(0, 13);
+        if (!(await env.ORDERS.get(stamp))) {
+          await env.ORDERS.put(stamp, '1', { expirationTtl: 7200 });
+          await opsAlert(
+            env,
+            env.ORDERS,
+            'Client JS error on the website',
+            String(body.message || 'unknown error').slice(0, 200) +
+              ' @ ' +
+              String(body.filename || '').slice(0, 200),
+            'group'
+          );
+        }
+      } catch {
+        /* alerting is best effort */
+      }
+    }
     return json({ ok: true }, 200, corsHeaders);
   }
 
@@ -7039,21 +7099,23 @@ async function handleRequest(request, env, _ctx) {
         business: user.business || 'group'
       };
       loginUser.permissions = await permissionsFor(env.ADMIN_DB, loginUser);
+      // The session token lives in an HttpOnly cookie only – page scripts
+      // never receive it, so an XSS cannot exfiltrate the session.
       return json(
         {
           ok: true,
-          token,
           user: loginUser,
           expires_at: sessionExpires
         },
         200,
-        corsHeaders
+        Object.assign({}, corsHeaders, {
+          'Set-Cookie': adminSessionCookie(token, SESSION_TTL_HOURS * 3600)
+        })
       );
     }
 
     if (path === '/api/admin/auth/logout' && method === 'POST') {
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
+      const token = adminTokenFromRequest(request);
       if (token) {
         const tokenHash = await sha256Hex(token);
         const row = await env.ADMIN_DB.prepare(
@@ -7076,7 +7138,11 @@ async function handleRequest(request, env, _ctx) {
           );
         }
       }
-      return json({ ok: true }, 200, corsHeaders);
+      return json(
+        { ok: true },
+        200,
+        Object.assign({}, corsHeaders, { 'Set-Cookie': adminSessionCookie('', 0) })
+      );
     }
 
     if (path === '/api/admin/auth/me' && method === 'GET') {
@@ -7088,9 +7154,7 @@ async function handleRequest(request, env, _ctx) {
         accessSession.permissions = await permissionsFor(env.ADMIN_DB, accessSession);
         return json({ ok: true, user: accessSession }, 200, corsHeaders);
       }
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
-      const user = await getSessionUser(env.ADMIN_DB, token);
+      const user = await getSessionUser(env.ADMIN_DB, adminTokenFromRequest(request));
       if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
       const profile = await env.ADMIN_DB.prepare(
         'SELECT id, email, alias_email, name, role, business, profile_photo_url FROM admin_users WHERE id = ?'
@@ -7108,9 +7172,7 @@ async function handleRequest(request, env, _ctx) {
     }
 
     if (path === '/api/admin/auth/me' && method === 'PUT') {
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
-      const user = await getSessionUser(env.ADMIN_DB, token);
+      const user = await getSessionUser(env.ADMIN_DB, adminTokenFromRequest(request));
       if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
       const body = await readBody(request);
       const fields = [];
@@ -7170,8 +7232,7 @@ async function handleRequest(request, env, _ctx) {
 
     // Sliding session: extend the current session by another full TTL.
     if (path === '/api/admin/auth/refresh' && method === 'POST') {
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
+      const token = adminTokenFromRequest(request);
       const user = await getSessionUser(env.ADMIN_DB, token);
       if (!user) return json({ error: 'unauthenticated' }, 401, corsHeaders);
       const newExpiry = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000).toISOString();
@@ -7187,11 +7248,18 @@ async function handleRequest(request, env, _ctx) {
         'Extended session',
         clientIP(request)
       );
-      return json({ ok: true, expires_at: newExpiry }, 200, corsHeaders);
+      return json(
+        { ok: true, expires_at: newExpiry },
+        200,
+        // Keep the cookie in step with the sliding session.
+        Object.assign({}, corsHeaders, {
+          'Set-Cookie': adminSessionCookie(token, SESSION_TTL_HOURS * 3600)
+        })
+      );
     }
 
     // ----- RBAC middleware -----
-    // Priority: Cloudflare Zero Trust Access headers > Bearer session token
+    // Priority: Cloudflare Zero Trust Access headers > session cookie / Bearer
     let sessionUser;
     const accessUser = await getAccessUser(request, env);
     if (accessUser) {
@@ -7204,9 +7272,7 @@ async function handleRequest(request, env, _ctx) {
       };
       sessionUser.permissions = await permissionsFor(env.ADMIN_DB, sessionUser);
     } else {
-      const auth = request.headers.get('authorization') || '';
-      const token = auth.replace(/^Bearer\s/i, '').trim();
-      sessionUser = await getSessionUser(env.ADMIN_DB, token);
+      sessionUser = await getSessionUser(env.ADMIN_DB, adminTokenFromRequest(request));
       if (!sessionUser) return json({ error: 'unauthenticated' }, 401, corsHeaders);
     }
 
@@ -9169,19 +9235,39 @@ async function handleRequest(request, env, _ctx) {
       const scope = sessionUser.business || 'group';
       const seesAll = isLeader || scope === 'group';
 
+      // Business-unit staff only ever receive their own unit's orders, so the
+      // scope filter is pushed into D1 (and the child tables follow it via a
+      // subquery) instead of loading every unit's rows and discarding them.
+      const scopeWhere = seesAll ? '' : ' WHERE business = ?';
+      const scopeBinds = seesAll ? [] : [scope];
       const d1Rows = await env.ADMIN_DB.prepare(
         // Ceiling for one request; the list is paginated server-side below.
-        'SELECT * FROM orders ORDER BY created_at DESC LIMIT 2000'
-      ).all();
+        'SELECT * FROM orders' + scopeWhere + ' ORDER BY created_at DESC LIMIT 2000'
+      )
+        .bind(...scopeBinds)
+        .all();
       const allD1 = d1Rows.results || [];
       const d1Refs = new Set(allD1.map((o) => o.ref));
-      const itemRows = await env.ADMIN_DB.prepare('SELECT * FROM order_items ORDER BY rowid').all();
+      const orderIdSubquery = 'SELECT id FROM orders' + scopeWhere;
+      const itemRows = await env.ADMIN_DB.prepare(
+        'SELECT * FROM order_items WHERE order_id IN (' + orderIdSubquery + ') ORDER BY rowid'
+      )
+        .bind(...scopeBinds)
+        .all();
       const shipmentRows = await env.ADMIN_DB.prepare(
-        'SELECT * FROM shipments ORDER BY created_at DESC'
-      ).all();
+        'SELECT * FROM shipments WHERE order_id IN (' +
+          orderIdSubquery +
+          ') ORDER BY created_at DESC'
+      )
+        .bind(...scopeBinds)
+        .all();
       const eventRows = await env.ADMIN_DB.prepare(
-        'SELECT * FROM order_events ORDER BY created_at DESC LIMIT 500'
-      ).all();
+        'SELECT * FROM order_events WHERE order_id IN (' +
+          orderIdSubquery +
+          ') ORDER BY created_at DESC LIMIT 500'
+      )
+        .bind(...scopeBinds)
+        .all();
       const itemsByOrder = {};
       for (const item of itemRows.results || []) {
         if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
@@ -11999,23 +12085,47 @@ async function handleRequest(request, env, _ctx) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Correlate every log line / alert / error report with one request id.
+    const requestId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
     // Any unexpected throw (malformed URL escape, KV/D1 hiccup, a bug in one
     // route) must still answer JSON with CORS instead of a 500 error page.
     try {
-      return await handleRequest(request, env, ctx);
+      const res = await handleRequest(request, env, ctx);
+      try {
+        res.headers.set('X-Request-Id', requestId);
+      } catch {
+        /* some responses have immutable headers */
+      }
+      return res;
     } catch (err) {
+      const path = new URL(request.url).pathname;
+      const detail = String((err && err.message) || err).slice(0, 300);
+      // Structured console line for Cloudflare Workers Logs / Tail Workers.
+      console.error(
+        JSON.stringify({
+          event: 'request_failed',
+          requestId,
+          path,
+          method: request.method,
+          error: detail
+        })
+      );
       try {
         await opsAlert(
           env,
           env.ORDERS,
           'Worker request failed',
-          new URL(request.url).pathname + ': ' + String((err && err.message) || err).slice(0, 300)
+          path + ' [' + requestId + ']: ' + detail
         );
       } catch {
         /* alerting is best effort */
       }
       const allowedOrigin = corsOriginFor(request, allowedOrigins(env));
-      return json({ error: 'internal_error' }, 500, cors(allowedOrigin));
+      const headers = Object.assign({}, cors(allowedOrigin), { 'X-Request-Id': requestId });
+      return json({ error: 'internal_error', requestId }, 500, headers);
     }
   },
 

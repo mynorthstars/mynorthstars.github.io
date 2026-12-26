@@ -177,7 +177,9 @@ export default function AdminInsights() {
   // KPIs
   const totalCustomers = customerProfiles.length;
   const vipCount = customerProfiles.filter((c) => c.segment.id === 'vip').length;
-  const atRiskCount = customerProfiles.filter((c) => c.segment.id === 'at-risk' || c.segment.id === 'cold').length;
+  const atRiskCount = customerProfiles.filter(
+    (c) => c.segment.id === 'at-risk' || c.segment.id === 'cold'
+  ).length;
   const totalRevenueCents = customerProfiles.reduce((sum, c) => sum + c.totalSpentCents, 0);
   const avgScore =
     customerProfiles.length > 0
@@ -211,14 +213,10 @@ export default function AdminInsights() {
         const iRows: AdminOrderRow[] = Array.isArray(iData.rows) ? iData.rows : [];
 
         setBookings(
-          bRows
-            .filter((r) => r.type === 'order' && r.order)
-            .map((r) => r.order as RawBooking)
+          bRows.filter((r) => r.type === 'order' && r.order).map((r) => r.order as RawBooking)
         );
         setInquiries(
-          iRows
-            .filter((r) => r.type === 'lead' && r.lead)
-            .map((r) => r.lead as RawInquiry)
+          iRows.filter((r) => r.type === 'lead' && r.lead).map((r) => r.lead as RawInquiry)
         );
         // Store orders come from ecommerce analytics; we keep a best-effort fetch below.
         setStoreOrders(Array.isArray(sData.orders) ? sData.orders : []);
@@ -248,9 +246,7 @@ export default function AdminInsights() {
             <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-600">
               {t('title')}
             </p>
-            <h2 className="font-display text-2xl font-black text-ocean-900">
-              {t('subtitle')}
-            </h2>
+            <h2 className="font-display text-2xl font-black text-ocean-900">{t('subtitle')}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -261,7 +257,10 @@ export default function AdminInsights() {
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-sand-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               {t('refresh')}
             </button>
             <button
@@ -302,12 +301,7 @@ export default function AdminInsights() {
             hint={t('segmentAtRisk')}
             tone={atRiskCount > 0 ? 'gold' : 'emerald'}
           />
-          <Kpi
-            icon={Target}
-            label={t('avgScore')}
-            value={avgScore.toLocaleString()}
-            tone="gold"
-          />
+          <Kpi icon={Target} label={t('avgScore')} value={avgScore.toLocaleString()} tone="gold" />
           <Kpi
             icon={Wallet}
             label={t('totalRevenue')}
@@ -333,7 +327,8 @@ export default function AdminInsights() {
               href="/admin/insights/customers/"
               className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
             >
-              {t('customerTimeline')} <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              {t('customerTimeline')}{' '}
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -356,9 +351,17 @@ export default function AdminInsights() {
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${
-                        tone === 'emerald' ? 'bg-emerald-600' : tone === 'gold' ? 'bg-gold-500' : tone === 'ocean' ? 'bg-ocean-600' : 'bg-red-500'
-                      }`} />
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          tone === 'emerald'
+                            ? 'bg-emerald-600'
+                            : tone === 'gold'
+                              ? 'bg-gold-500'
+                              : tone === 'ocean'
+                                ? 'bg-ocean-600'
+                                : 'bg-red-500'
+                        }`}
+                      />
                       <span className="font-bold text-sm text-ocean-800">{seg.label[lang]}</span>
                     </span>
                     <span className="text-[11px] font-bold text-ocean-500">{pct}%</span>
@@ -385,23 +388,26 @@ export default function AdminInsights() {
               href="/admin/insights/customers/"
               className="flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
             >
-              {t('customerTimeline')} <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              {t('customerTimeline')}{' '}
+              <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
             </Link>
           </div>
           {loading ? (
             <div className="grid grid-cols-1 gap-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-12 animate-pulse rounded-xl border border-line-soft bg-white" />
+                <div
+                  key={i}
+                  className="h-12 animate-pulse rounded-xl border border-line-soft bg-white"
+                />
               ))}
             </div>
           ) : actionItems.length === 0 ? (
-            <div className="p-8 text-center text-sm text-ocean-400">
-              {t('noActions')}
-            </div>
+            <div className="p-8 text-center text-sm text-ocean-400">{t('noActions')}</div>
           ) : (
             <div className="space-y-2">
               {actionItems.slice(0, 5).map((a) => {
-                const tone = a.priority === 'high' ? 'red' : a.priority === 'medium' ? 'gold' : 'emerald';
+                const tone =
+                  a.priority === 'high' ? 'red' : a.priority === 'medium' ? 'gold' : 'emerald';
                 return (
                   <div
                     key={a.id}
@@ -416,12 +422,24 @@ export default function AdminInsights() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <AdminBadge tone={tone}>{a.priority === 'high' ? t('high') : a.priority === 'medium' ? t('medium') : t('low')}</AdminBadge>
+                      <AdminBadge tone={tone}>
+                        {a.priority === 'high'
+                          ? t('high')
+                          : a.priority === 'medium'
+                            ? t('medium')
+                            : t('low')}
+                      </AdminBadge>
                       <button
                         onClick={() => {}}
                         className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                       >
-                        {a.type === 'follow-up' ? t('followUp') : a.type === 're-engagement' ? t('reEngagement') : a.type === 'flag' ? t('flag') : t('review')}
+                        {a.type === 'follow-up'
+                          ? t('followUp')
+                          : a.type === 're-engagement'
+                            ? t('reEngagement')
+                            : a.type === 'flag'
+                              ? t('flag')
+                              : t('review')}
                       </button>
                       {a.customer.phone ? (
                         <a
@@ -448,7 +466,10 @@ export default function AdminInsights() {
         {loading && (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-48 animate-pulse rounded-2xl border border-line-soft bg-white" />
+              <div
+                key={i}
+                className="h-48 animate-pulse rounded-2xl border border-line-soft bg-white"
+              />
             ))}
           </div>
         )}
@@ -486,12 +507,17 @@ function Kpi({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold text-ocean-400">{label}</p>
-          <p className="mt-2 font-display text-2xl font-black tracking-tight text-ocean-900" dir="ltr">
+          <p
+            className="mt-2 font-display text-2xl font-black tracking-tight text-ocean-900"
+            dir="ltr"
+          >
             {value}
           </p>
           {hint && <p className="mt-1 truncate text-[11px] font-semibold text-ocean-400">{hint}</p>}
         </div>
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${palette.chip}`}>
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${palette.chip}`}
+        >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
       </div>

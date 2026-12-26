@@ -50,9 +50,10 @@ const PRODUCT = {
 };
 
 async function asAdmin(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem('ns_admin_token', 'test-token');
-  });
+  await page.addInitScript((user) => {
+    // The session itself is an HttpOnly cookie; this is the UI cache hint.
+    localStorage.setItem('ns_admin_user', JSON.stringify(user));
+  }, ADMIN);
   await page.route('**/api/admin/auth/me', (route) =>
     route.fulfill({
       status: 200,

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  getSiteAdminToken,
+  getCachedSiteAdminUser,
   SITE_ADMIN_EVENT,
   siteAdminCan,
   verifySiteAdmin,
@@ -28,7 +28,9 @@ export function useSiteAdmin(): SiteAdminState {
   useEffect(() => {
     let cancelled = false;
     const check = async () => {
-      if (!getSiteAdminToken()) {
+      // No cached admin user means this visitor never signed in – skip the
+      // /auth/me call entirely.
+      if (!getCachedSiteAdminUser()) {
         if (!cancelled) {
           setUser(null);
           setReady(true);

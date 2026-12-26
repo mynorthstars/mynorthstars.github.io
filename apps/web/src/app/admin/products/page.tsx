@@ -27,7 +27,6 @@ import {
   adminFetch,
   adminLogout,
   can,
-  getAdminToken,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
@@ -743,12 +742,11 @@ export default function AdminProducts() {
         }
         const form = new FormData();
         form.append('file', compressed, compressedName(file.name, compressed));
-        const token = getAdminToken();
         const res = await fetch(
           ADMIN_API + '/products/' + encodeURIComponent(productId) + '/images',
           {
             method: 'POST',
-            headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+            credentials: 'include',
             body: form
           }
         );
@@ -950,8 +948,11 @@ export default function AdminProducts() {
             className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
+              <label htmlFor="p_newId" className="mb-1.5 block text-xs font-bold text-ocean-500">
+                {t('id')}
+              </label>
               <input
+                id="p_newId"
                 required
                 value={newId}
                 onChange={(e) => setNewId(e.target.value)}
@@ -961,8 +962,11 @@ export default function AdminProducts() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('slug')}</label>
+              <label htmlFor="p_newSlug" className="mb-1.5 block text-xs font-bold text-ocean-500">
+                {t('slug')}
+              </label>
               <input
+                id="p_newSlug"
                 required
                 value={newSlug}
                 onChange={(e) => setNewSlug(e.target.value)}
@@ -972,8 +976,14 @@ export default function AdminProducts() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('nameAr')}</label>
+              <label
+                htmlFor="p_newNameAr"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
+                {t('nameAr')}
+              </label>
               <input
+                id="p_newNameAr"
                 required
                 value={newNameAr}
                 onChange={(e) => setNewNameAr(e.target.value)}
@@ -981,8 +991,14 @@ export default function AdminProducts() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('nameEn')}</label>
+              <label
+                htmlFor="p_newNameEn"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
+                {t('nameEn')}
+              </label>
               <input
+                id="p_newNameEn"
                 required
                 value={newNameEn}
                 onChange={(e) => setNewNameEn(e.target.value)}
@@ -990,10 +1006,14 @@ export default function AdminProducts() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label
+                htmlFor="p_newCategory"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
                 {t('category')}
               </label>
               <input
+                id="p_newCategory"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
@@ -1138,10 +1158,14 @@ export default function AdminProducts() {
                 {editing === p.id && (
                   <div className="border-b border-line-soft bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editSlug"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('slug')}
                       </label>
                       <input
+                        id="p_editSlug"
                         value={editSlug}
                         onChange={(e) => setEditSlug(e.target.value)}
                         dir="ltr"
@@ -1149,50 +1173,70 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editNameAr"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('nameAr')}
                       </label>
                       <input
+                        id="p_editNameAr"
                         value={editNameAr}
                         onChange={(e) => setEditNameAr(e.target.value)}
                         className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editNameEn"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('nameEn')}
                       </label>
                       <input
+                        id="p_editNameEn"
                         value={editNameEn}
                         onChange={(e) => setEditNameEn(e.target.value)}
                         className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editCategory"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('category')}
                       </label>
                       <input
+                        id="p_editCategory"
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value)}
                         className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editNameMs"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('nameMs')}
                       </label>
                       <input
+                        id="p_editNameMs"
                         value={editNameMs}
                         onChange={(e) => setEditNameMs(e.target.value)}
                         className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                       />
                     </div>
                     <div className="sm:col-span-2 lg:col-span-5">
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editDescAr"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('descAr')}
                       </label>
                       <textarea
+                        id="p_editDescAr"
                         value={editDescAr}
                         onChange={(e) => setEditDescAr(e.target.value)}
                         rows={2}
@@ -1200,10 +1244,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div className="sm:col-span-2 lg:col-span-5">
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editDescEn"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('descEn')}
                       </label>
                       <textarea
+                        id="p_editDescEn"
                         value={editDescEn}
                         onChange={(e) => setEditDescEn(e.target.value)}
                         rows={2}
@@ -1212,10 +1260,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div className="sm:col-span-2 lg:col-span-5">
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editDescMs"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('descMs')}
                       </label>
                       <textarea
+                        id="p_editDescMs"
                         value={editDescMs}
                         onChange={(e) => setEditDescMs(e.target.value)}
                         rows={2}
@@ -1224,10 +1276,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editTags"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('tags')}
                       </label>
                       <input
+                        id="p_editTags"
                         value={editTags}
                         onChange={(e) => setEditTags(e.target.value)}
                         placeholder="flash-deals, under-rm50"
@@ -1245,10 +1301,14 @@ export default function AdminProducts() {
                       {t('freeShipping')}
                     </label>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editStorefront"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('storefront')}
                       </label>
                       <select
+                        id="p_editStorefront"
                         value={editStorefront}
                         onChange={(e) => setEditStorefront(e.target.value)}
                         className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
@@ -1260,10 +1320,14 @@ export default function AdminProducts() {
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editOrigin"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('originCountry')}
                       </label>
                       <input
+                        id="p_editOrigin"
                         value={editOrigin}
                         onChange={(e) => setEditOrigin(e.target.value.toUpperCase().slice(0, 2))}
                         placeholder="SA"
@@ -1281,10 +1345,14 @@ export default function AdminProducts() {
                       {t('sampleItem')}
                     </label>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_editStatus"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('status')}
                       </label>
                       <select
+                        id="p_editStatus"
                         value={editStatus}
                         onChange={(e) => setEditStatus(e.target.value)}
                         className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
@@ -1315,10 +1383,14 @@ export default function AdminProducts() {
                 {variantForm?.productId === p.id && (
                   <div className="border-b border-line-soft bg-sand-50 p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_variantId"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('variantId')}
                       </label>
                       <input
+                        id="p_variantId"
                         value={variantForm.variantId || vNewId}
                         disabled={Boolean(variantForm.variantId)}
                         onChange={(e) => setVNewId(e.target.value)}
@@ -1328,10 +1400,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_vNameAr"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('variantNameAr')}
                       </label>
                       <input
+                        id="p_vNameAr"
                         value={vNameAr}
                         onChange={(e) => setVNameAr(e.target.value)}
                         placeholder="250 مل"
@@ -1339,10 +1415,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_vNameEn"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('variantNameEn')}
                       </label>
                       <input
+                        id="p_vNameEn"
                         value={vNameEn}
                         onChange={(e) => setVNameEn(e.target.value)}
                         placeholder="250 ml"
@@ -1351,10 +1431,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_vPrice"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('price')}
                       </label>
                       <input
+                        id="p_vPrice"
                         type="number"
                         step="0.01"
                         min="0"
@@ -1365,10 +1449,14 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+                      <label
+                        htmlFor="p_vLink"
+                        className="mb-1.5 block text-xs font-bold text-ocean-500"
+                      >
                         {t('link')}
                       </label>
                       <input
+                        id="p_vLink"
                         value={vLink}
                         onChange={(e) => setVLink(e.target.value)}
                         placeholder="https://buy.stripe.com/…"

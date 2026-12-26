@@ -16,7 +16,8 @@ import { defaultConversionAnalysis, formatMoneyCents } from '@/lib/insights';
 const TR = {
   ar: {
     title: 'تحليل التحويل',
-    subtitle: 'من الزيارة إلى الاستفسار إلى الحجز – كشف نقاط التسرب والفرص حسب الباقة والقناة والدولة',
+    subtitle:
+      'من الزيارة إلى الاستفسار إلى الحجز – كشف نقاط التسرب والفرص حسب الباقة والقناة والدولة',
     refresh: 'تحديث',
     export: 'تصدير CSV',
     loading: 'جاري التحميل...',
@@ -58,7 +59,8 @@ const TR = {
   },
   en: {
     title: 'Conversion Analysis',
-    subtitle: 'From visit to inquiry to booking – uncover drop-off points and opportunities by package, channel and country',
+    subtitle:
+      'From visit to inquiry to booking – uncover drop-off points and opportunities by package, channel and country',
     refresh: 'Refresh',
     export: 'Export CSV',
     loading: 'Loading...',
@@ -142,10 +144,7 @@ export default function AdminInsightsConversion() {
     const leads = rows.filter((r) => r.type === 'lead' && r.lead);
     const totalBookings = orders.length;
     const totalLeads = leads.length;
-    const totalRevenueCents = orders.reduce(
-      (sum, r) => sum + Number(r.order?.amount || 0),
-      0
-    );
+    const totalRevenueCents = orders.reduce((sum, r) => sum + Number(r.order?.amount || 0), 0);
 
     // Visitor estimate: we don't have raw pageview counts in /orders, so we derive
     // a proxy from leads + bookings with a typical visitor-to-lead ratio assumption.
@@ -156,7 +155,10 @@ export default function AdminInsightsConversion() {
     const leadToBookingRate = totalLeads > 0 ? (totalBookings / totalLeads) * 100 : 0;
 
     // By package
-    const pkgMap = new Map<string, { views: number; leads: number; bookings: number; revenueCents: number }>();
+    const pkgMap = new Map<
+      string,
+      { views: number; leads: number; bookings: number; revenueCents: number }
+    >();
     orders.forEach((r) => {
       const pid = r.order!.packageId || 'unknown';
       const cur = pkgMap.get(pid) || { views: 0, leads: 0, bookings: 0, revenueCents: 0 };
@@ -199,14 +201,26 @@ export default function AdminInsightsConversion() {
     });
     const byChannel = Array.from(chanMap.entries()).map(([channel, v]) => ({
       channel,
-      label: channel === 'online' ? 'الدفع الإلكتروني' : channel === 'transfer' ? 'التحويل البنكي' : channel === 'call' ? 'هاتف / مكتب' : channel === 'email' ? 'بريد إلكتروني' : 'واتساب',
+      label:
+        channel === 'online'
+          ? 'الدفع الإلكتروني'
+          : channel === 'transfer'
+            ? 'التحويل البنكي'
+            : channel === 'call'
+              ? 'هاتف / مكتب'
+              : channel === 'email'
+                ? 'بريد إلكتروني'
+                : 'واتساب',
       leads: v.leads,
       bookings: v.bookings,
       revenueCents: v.revenueCents
     }));
 
     // By country (best-effort: we don't store country on orders/leads directly; use phone prefix as proxy)
-    const countryMap = new Map<string, { sessions: number; leads: number; bookings: number; revenueCents: number }>();
+    const countryMap = new Map<
+      string,
+      { sessions: number; leads: number; bookings: number; revenueCents: number }
+    >();
     const phoneToCountry = (phone: string | undefined): string => {
       if (!phone) return 'غير معروف';
       const p = phone.replace(/[^0-9+]/g, '');
@@ -267,10 +281,38 @@ export default function AdminInsightsConversion() {
 
     // Funnel
     const funnel = [
-      { stage: 'visit', label: { ar: 'زيارات', en: 'Visits' }, count: estimatedVisits, conversionFromPrevious: 100 },
-      { stage: 'lead', label: { ar: 'استفسارات', en: 'Leads' }, count: totalLeads, conversionFromPrevious: estimatedVisits > 0 ? Math.round((totalLeads / estimatedVisits) * 100) : 0 },
-      { stage: 'booking', label: { ar: 'حجوزات', en: 'Bookings' }, count: totalBookings, conversionFromPrevious: totalLeads > 0 ? Math.round((totalBookings / totalLeads) * 100) : 0 },
-      { stage: 'paid', label: { ar: 'مدفوع', en: 'Paid' }, count: orders.filter((o) => (o.order?.status || 'paid') === 'paid').length, conversionFromPrevious: totalBookings > 0 ? Math.round((orders.filter((o) => (o.order?.status || 'paid') === 'paid').length / totalBookings) * 100) : 0 }
+      {
+        stage: 'visit',
+        label: { ar: 'زيارات', en: 'Visits' },
+        count: estimatedVisits,
+        conversionFromPrevious: 100
+      },
+      {
+        stage: 'lead',
+        label: { ar: 'استفسارات', en: 'Leads' },
+        count: totalLeads,
+        conversionFromPrevious:
+          estimatedVisits > 0 ? Math.round((totalLeads / estimatedVisits) * 100) : 0
+      },
+      {
+        stage: 'booking',
+        label: { ar: 'حجوزات', en: 'Bookings' },
+        count: totalBookings,
+        conversionFromPrevious: totalLeads > 0 ? Math.round((totalBookings / totalLeads) * 100) : 0
+      },
+      {
+        stage: 'paid',
+        label: { ar: 'مدفوع', en: 'Paid' },
+        count: orders.filter((o) => (o.order?.status || 'paid') === 'paid').length,
+        conversionFromPrevious:
+          totalBookings > 0
+            ? Math.round(
+                (orders.filter((o) => (o.order?.status || 'paid') === 'paid').length /
+                  totalBookings) *
+                  100
+              )
+            : 0
+      }
     ];
 
     return {
@@ -333,9 +375,13 @@ export default function AdminInsightsConversion() {
       rowsCsv.push([p.packageId, p.views, p.leads, p.bookings, p.revenueCents, p.conversionRate])
     );
     rowsCsv.push([], ['channel', 'leads', 'bookings', 'revenue_cents']);
-    analysis.byChannel.forEach((c) => rowsCsv.push([c.channel, c.leads, c.bookings, c.revenueCents]));
+    analysis.byChannel.forEach((c) =>
+      rowsCsv.push([c.channel, c.leads, c.bookings, c.revenueCents])
+    );
     rowsCsv.push([], ['country', 'sessions', 'leads', 'bookings', 'revenue_cents']);
-    analysis.byCountry.forEach((c) => rowsCsv.push([c.country, c.sessions, c.leads, c.bookings, c.revenueCents]));
+    analysis.byCountry.forEach((c) =>
+      rowsCsv.push([c.country, c.sessions, c.leads, c.bookings, c.revenueCents])
+    );
     const csv = rowsCsv.map((r) => r.map(esc).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -346,7 +392,11 @@ export default function AdminInsightsConversion() {
     URL.revokeObjectURL(url);
   };
 
-  const pct = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pct = (n: number) =>
+    n.toLocaleString(lang === 'ar' ? 'ar-SA' : 'en-US', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
 
   return (
     <AdminShell
@@ -368,7 +418,10 @@ export default function AdminInsightsConversion() {
             <h2 className="font-display text-2xl font-black text-ocean-900">{t('subtitle')}</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-xl border border-line-soft bg-white p-0.5" role="group">
+            <div
+              className="flex items-center rounded-xl border border-line-soft bg-white p-0.5"
+              role="group"
+            >
               {[7, 28, 90].map((range) => (
                 <button
                   key={range}
@@ -376,7 +429,9 @@ export default function AdminInsightsConversion() {
                   onClick={() => setDays(range)}
                   aria-pressed={days === range}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                    days === range ? 'bg-emerald-600 text-white shadow-sm' : 'text-ocean-500 hover:text-ocean-800'
+                    days === range
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-ocean-500 hover:text-ocean-800'
                   }`}
                 >
                   {range === 7 ? t('day7') : range === 28 ? t('day28') : t('day90')}
@@ -390,7 +445,10 @@ export default function AdminInsightsConversion() {
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-line-soft bg-white px-3 py-2 text-xs font-bold text-ocean-600 transition-colors hover:bg-sand-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               {t('refresh')}
             </button>
             <button
@@ -417,19 +475,54 @@ export default function AdminInsightsConversion() {
         {loading && rows.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-48 animate-pulse rounded-2xl border border-line-soft bg-white" />
+              <div
+                key={i}
+                className="h-48 animate-pulse rounded-2xl border border-line-soft bg-white"
+              />
             ))}
           </div>
         ) : (
           <>
             {/* KPI cards */}
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
-              <Kpi icon={Eye} label={t('totalVisits')} value={analysis.totalVisits.toLocaleString()} tone="ocean" />
-              <Kpi icon={Users} label={t('totalLeads')} value={analysis.totalLeads.toLocaleString()} tone="emerald" hint={`${pct(analysis.visitorToLeadRate)}% ${t('visitorToLead')}`} />
-              <Kpi icon={Target} label={t('totalBookings')} value={analysis.totalBookings.toLocaleString()} tone="emerald" hint={`${pct(analysis.leadToBookingRate)}% ${t('leadToBooking')}`} />
-              <Kpi icon={Wallet} label={t('totalRevenue')} value={formatMoneyCents(analysis.totalRevenueCents, lang)} tone="ocean" />
-              <Kpi icon={BarChart3} label={t('overallConversion')} value={pct(analysis.funnel[3]?.conversionFromPrevious || 0) + '%'} tone="gold" />
-              <Kpi icon={Clock} label={t('funnel')} value={analysis.funnel.length.toString()} tone="ocean" />
+              <Kpi
+                icon={Eye}
+                label={t('totalVisits')}
+                value={analysis.totalVisits.toLocaleString()}
+                tone="ocean"
+              />
+              <Kpi
+                icon={Users}
+                label={t('totalLeads')}
+                value={analysis.totalLeads.toLocaleString()}
+                tone="emerald"
+                hint={`${pct(analysis.visitorToLeadRate)}% ${t('visitorToLead')}`}
+              />
+              <Kpi
+                icon={Target}
+                label={t('totalBookings')}
+                value={analysis.totalBookings.toLocaleString()}
+                tone="emerald"
+                hint={`${pct(analysis.leadToBookingRate)}% ${t('leadToBooking')}`}
+              />
+              <Kpi
+                icon={Wallet}
+                label={t('totalRevenue')}
+                value={formatMoneyCents(analysis.totalRevenueCents, lang)}
+                tone="ocean"
+              />
+              <Kpi
+                icon={BarChart3}
+                label={t('overallConversion')}
+                value={pct(analysis.funnel[3]?.conversionFromPrevious || 0) + '%'}
+                tone="gold"
+              />
+              <Kpi
+                icon={Clock}
+                label={t('funnel')}
+                value={analysis.funnel.length.toString()}
+                tone="ocean"
+              />
             </div>
 
             {/* Funnel */}
@@ -437,7 +530,9 @@ export default function AdminInsightsConversion() {
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 className="font-display text-base font-black text-ocean-900">{t('funnel')}</h3>
                 <span className="text-[11px] font-bold text-ocean-400">
-                  {analysis.totalVisits > 0 ? `${pct((analysis.totalBookings / analysis.totalVisits) * 100)}% ${t('overallConversion')}` : '–'}
+                  {analysis.totalVisits > 0
+                    ? `${pct((analysis.totalBookings / analysis.totalVisits) * 100)}% ${t('overallConversion')}`
+                    : '–'}
                 </span>
               </div>
               <div className="space-y-3">
@@ -447,14 +542,24 @@ export default function AdminInsightsConversion() {
                   const drop = i > 0 ? analysis.funnel[i - 1]!.count - s.count : 0;
                   return (
                     <div key={s.stage} className="flex items-center gap-3">
-                      <span className="w-28 shrink-0 truncate text-xs font-bold text-ocean-600">{s.label[lang]}</span>
+                      <span className="w-28 shrink-0 truncate text-xs font-bold text-ocean-600">
+                        {s.label[lang]}
+                      </span>
                       <div className="h-3 flex-1 overflow-hidden rounded-full bg-sand-100">
-                        <div className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: Math.max(pct, s.count > 0 ? 3 : 0) + '%' }} />
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400"
+                          style={{ width: Math.max(pct, s.count > 0 ? 3 : 0) + '%' }}
+                        />
                       </div>
-                      <div className="flex items-center gap-2 text-xs font-black text-ocean-800" dir="ltr">
+                      <div
+                        className="flex items-center gap-2 text-xs font-black text-ocean-800"
+                        dir="ltr"
+                      >
                         <span>{s.count.toLocaleString()}</span>
                         {i > 0 && drop > 0 && (
-                          <span className="text-red-600">▼ {drop} {t('dropOff')}</span>
+                          <span className="text-red-600">
+                            ▼ {drop} {t('dropOff')}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -466,7 +571,9 @@ export default function AdminInsightsConversion() {
             {/* By package / channel / country */}
             <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
               <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
-                <h3 className="mb-4 font-display text-base font-black text-ocean-900">{t('byPackage')}</h3>
+                <h3 className="mb-4 font-display text-base font-black text-ocean-900">
+                  {t('byPackage')}
+                </h3>
                 {analysis.byPackage.length === 0 ? (
                   <p className="text-sm text-ocean-400 text-center py-8">{t('noData')}</p>
                 ) : (
@@ -484,21 +591,27 @@ export default function AdminInsightsConversion() {
                       <tbody className="divide-y divide-line-soft">
                         {analysis.byPackage.slice(0, 10).map((p) => (
                           <tr key={p.packageId}>
-                            <td className="px-4 py-2 font-bold text-ocean-800 truncate" dir="ltr">{p.label}</td>
+                            <td className="px-4 py-2 font-bold text-ocean-800 truncate" dir="ltr">
+                              {p.label}
+                            </td>
                             <td className="px-3 py-2 text-end">{p.leads}</td>
                             <td className="px-3 py-2 text-end">{p.bookings}</td>
-                            <td className="px-5 py-2 text-end font-bold" dir="ltr">{formatMoneyCents(p.revenueCents, lang)}</td>
+                            <td className="px-5 py-2 text-end font-bold" dir="ltr">
+                              {formatMoneyCents(p.revenueCents, lang)}
+                            </td>
                             <td className="px-5 py-2 text-end">{pct(p.conversionRate)}%</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  )}
+                )}
               </section>
 
               <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
-                <h3 className="mb-4 font-display text-base font-black text-ocean-900">{t('byChannel')}</h3>
+                <h3 className="mb-4 font-display text-base font-black text-ocean-900">
+                  {t('byChannel')}
+                </h3>
                 {analysis.byChannel.length === 0 ? (
                   <p className="text-sm text-ocean-400 text-center py-8">{t('noData')}</p>
                 ) : (
@@ -506,25 +619,39 @@ export default function AdminInsightsConversion() {
                     {analysis.byChannel.map((c) => {
                       const total = c.leads + c.bookings;
                       return (
-                        <div key={c.channel} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-line-soft bg-sand-50/50">
+                        <div
+                          key={c.channel}
+                          className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-line-soft bg-sand-50/50"
+                        >
                           <div>
                             <p className="text-xs font-bold text-ocean-800">{c.label}</p>
-                            <p className="text-[11px] text-ocean-400">{t('channel')} · {t('sessions')}: {total}</p>
+                            <p className="text-[11px] text-ocean-400">
+                              {t('channel')} · {t('sessions')}: {total}
+                            </p>
                           </div>
-                          <div className="flex items-center gap-2 text-xs font-bold text-ocean-800" dir="ltr">
-                            <span>{c.bookings} {t('bookings')}</span>
+                          <div
+                            className="flex items-center gap-2 text-xs font-bold text-ocean-800"
+                            dir="ltr"
+                          >
+                            <span>
+                              {c.bookings} {t('bookings')}
+                            </span>
                             <span className="text-ocean-400">·</span>
-                            <span>{pct(c.revenueCents / 100)} {lang === 'ar' ? 'ر.م' : 'RM'}</span>
+                            <span>
+                              {pct(c.revenueCents / 100)} {lang === 'ar' ? 'ر.م' : 'RM'}
+                            </span>
                           </div>
                         </div>
                       );
                     })}
                   </div>
-                  )}
+                )}
               </section>
 
               <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
-                <h3 className="mb-4 font-display text-base font-black text-ocean-900">{t('byCountry')}</h3>
+                <h3 className="mb-4 font-display text-base font-black text-ocean-900">
+                  {t('byCountry')}
+                </h3>
                 {analysis.byCountry.length === 0 ? (
                   <p className="text-sm text-ocean-400 text-center py-8">{t('noData')}</p>
                 ) : (
@@ -544,19 +671,23 @@ export default function AdminInsightsConversion() {
                             <td className="px-4 py-2 font-bold text-ocean-800">{c.country}</td>
                             <td className="px-3 py-2 text-end">{c.leads}</td>
                             <td className="px-3 py-2 text-end">{c.bookings}</td>
-                            <td className="px-5 py-2 text-end font-bold" dir="ltr">{formatMoneyCents(c.revenueCents, lang)}</td>
+                            <td className="px-5 py-2 text-end font-bold" dir="ltr">
+                              {formatMoneyCents(c.revenueCents, lang)}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  )}
+                )}
               </section>
             </div>
 
             {/* Monthly */}
             <section className="rounded-2xl border border-line-soft bg-white p-5 shadow-sm sm:p-6">
-              <h3 className="mb-4 font-display text-base font-black text-ocean-900">{t('monthly')}</h3>
+              <h3 className="mb-4 font-display text-base font-black text-ocean-900">
+                {t('monthly')}
+              </h3>
               {analysis.monthly.length === 0 ? (
                 <p className="text-sm text-ocean-400 text-center py-8">{t('noData')}</p>
               ) : (
@@ -573,16 +704,20 @@ export default function AdminInsightsConversion() {
                     <tbody className="divide-y divide-line-soft">
                       {analysis.monthly.map((m) => (
                         <tr key={m.month}>
-                          <td className="px-4 py-2 font-bold text-ocean-800" dir="ltr">{m.month}</td>
+                          <td className="px-4 py-2 font-bold text-ocean-800" dir="ltr">
+                            {m.month}
+                          </td>
                           <td className="px-3 py-2 text-end">{m.leads}</td>
                           <td className="px-3 py-2 text-end">{m.bookings}</td>
-                          <td className="px-5 py-2 text-end font-bold" dir="ltr">{formatMoneyCents(m.revenueCents, lang)}</td>
+                          <td className="px-5 py-2 text-end font-bold" dir="ltr">
+                            {formatMoneyCents(m.revenueCents, lang)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  </div>
-                  )}
+                </div>
+              )}
             </section>
           </>
         )}
@@ -591,7 +726,19 @@ export default function AdminInsightsConversion() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, hint, tone }: { icon: React.ElementType; label: string; value: string | number; hint?: string; tone: 'emerald' | 'gold' | 'ocean' | 'red' }) {
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  tone
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone: 'emerald' | 'gold' | 'ocean' | 'red';
+}) {
   const TONES = {
     emerald: { chip: 'bg-emerald-50 text-emerald-600', bar: 'from-emerald-500 to-emerald-400' },
     gold: { chip: 'bg-gold-50 text-gold-600', bar: 'from-gold-500 to-gold-300' },
@@ -601,14 +748,24 @@ function Kpi({ icon: Icon, label, value, hint, tone }: { icon: React.ElementType
   const palette = TONES[tone];
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-line-soft bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ocean-900/5">
-      <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${palette.bar} opacity-80`} aria-hidden="true" />
+      <div
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${palette.bar} opacity-80`}
+        aria-hidden="true"
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold text-ocean-400">{label}</p>
-          <p className="mt-2 font-display text-2xl font-black tracking-tight text-ocean-900" dir="ltr">{value}</p>
+          <p
+            className="mt-2 font-display text-2xl font-black tracking-tight text-ocean-900"
+            dir="ltr"
+          >
+            {value}
+          </p>
           {hint && <p className="mt-1 truncate text-[11px] font-semibold text-ocean-400">{hint}</p>}
         </div>
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${palette.chip}`}>
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${palette.chip}`}
+        >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
       </div>

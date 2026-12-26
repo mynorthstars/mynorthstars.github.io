@@ -259,6 +259,7 @@ export default function AdminLogin() {
     try {
       const res = await fetch(`${API_BASE}/verify-otp`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         // Empty OTP boxes are stored as spaces so positions stay fixed.
         body: JSON.stringify({
@@ -274,14 +275,14 @@ export default function AdminLogin() {
         resetTurnstile();
         return;
       }
-      if (data.token) {
-        try {
-          localStorage.setItem('ns_admin_token', data.token);
-          localStorage.setItem('ns_admin_user', JSON.stringify(data.user));
-          localStorage.setItem('ns_admin_expires', data.expires_at || '');
-        } catch {
-          /* storage unavailable */
-        }
+      // The session is now an HttpOnly cookie set by the Worker response;
+      // only the non-sensitive UI cache goes into localStorage.
+      try {
+        localStorage.removeItem('ns_admin_token');
+        localStorage.setItem('ns_admin_user', JSON.stringify(data.user));
+        localStorage.setItem('ns_admin_expires', data.expires_at || '');
+      } catch {
+        /* storage unavailable */
       }
       setStep('success');
       setTimeout(() => {

@@ -210,7 +210,7 @@ export async function compressImageFile(
   const maxBytes = options.maxBytes ?? 51200;
   const targetSize = options.targetSize ?? 256;
   const startQuality = options.startQuality ?? 0.82;
-  const minQuality = options.minQuality ?? 0.30;
+  const minQuality = options.minQuality ?? 0.3;
   const qualityStep = options.qualityStep ?? 0.06;
   const maxInputBytes = options.maxInputBytes ?? 20 * 1024 * 1024; // 20 MB
 

@@ -81,16 +81,13 @@ function normalizePlatform(raw: unknown): SocialPlatform | null {
     .toLowerCase()
     .replace(/^@/, '');
   const alias = PLATFORM_ALIASES[value] || value;
-  return (SOCIAL_PLATFORMS as readonly string[]).includes(alias)
-    ? (alias as SocialPlatform)
-    : null;
+  return (SOCIAL_PLATFORMS as readonly string[]).includes(alias) ? (alias as SocialPlatform) : null;
 }
 
 /** Grounding facts from the live website catalogue (never invented by the model). */
 function catalogueFacts(): string {
   const packageLines = PACKAGES.map(
-    (pkg) =>
-      `- ${pkg.name} / ${pkg.nameEn} — ${pkg.priceMyr} RM (${pkg.country})`
+    (pkg) => `- ${pkg.name} / ${pkg.nameEn} — ${pkg.priceMyr} RM (${pkg.country})`
   ).join('\n');
   const storeLines = STORE_PRODUCTS.map(
     (product) => `- ${product.name} / ${product.nameEn} — ${product.priceMyr} RM`

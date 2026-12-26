@@ -1,11 +1,10 @@
 // Admin session helpers for the PUBLIC website ("admin mode").
 //
-// The admin panel and the public pages share the same origin, so the session
-// token saved by /admin/login/ (localStorage `ns_admin_token`) is available
-// here too. Public pages only ever show editing controls after this module
-// verifies the token against GET /api/admin/auth/me – a forged
-// `ns_admin_user` in localStorage never unlocks anything, and the Worker
-// enforces every permission on the actual write.
+// The admin session is an HttpOnly cookie set by /admin/login/ (the Worker
+// verifies it on GET /api/admin/auth/me). Public pages only ever show editing
+// controls after this module verifies the session – a forged `ns_admin_user`
+// in localStorage never unlocks anything, and the Worker enforces every
+// permission on the actual write.
 
 export const SITE_ADMIN_API = (
   process.env.NEXT_PUBLIC_ADMIN_API || 'https://alyafie.my/api/admin'
@@ -22,7 +21,8 @@ export interface SiteAdminUser {
   profile_photo_url?: string;
 }
 
-const TOKEN_KEY = 'ns_admin_token';
+// Legacy key from the bearer-token era; cleared on sign-out.
+const LEGACY_TOKEN_KEY = 'ns_admin_token';
 const USER_KEY = 'ns_admin_user';
 
 /** Fired on window whenever the stored admin session changes or expires. */
@@ -71,15 +71,6 @@ export function siteAdminCan(user: SiteAdminUser | null | undefined, permission:
   return user.role === 'admin';
 }
 
-export function getSiteAdminToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export function getCachedSiteAdminUser(): SiteAdminUser | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -93,7 +84,7 @@ export function getCachedSiteAdminUser(): SiteAdminUser | null {
 export function clearSiteAdminCache(): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem('ns_admin_expires');
   } catch {
@@ -106,34 +97,34 @@ export function clearSiteAdminCache(): void {
   }
 }
 
-/** fetch() against the admin API with the session token, WITHOUT the login redirect. */
+/** fetch() against the admin API using the HttpOnly session cookie, WITHOUT the login redirect. */
 export async function siteAdminFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  const token = getSiteAdminToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
   if (init.body && !isForm && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const res = await fetch(SITE_ADMIN_API + path, { ...init, headers });
-  // An expired/revoked session drops the cached token and hides all admin
+  const res = await fetch(SITE_ADMIN_API + path, {
+    credentials: 'include',
+    ...init,
+    headers
+  });
+  // An expired/revoked session drops the cached user and hides all admin
   // controls immediately (the hook listens for the event).
   if (res.status === 401) clearSiteAdminCache();
   return res;
 }
 
 /**
- * Validate the stored session with the server. Returns the live user (and its
- * fresh permission list) only when the token is genuine; a 401 clears the
- * stale cache. Network errors hide the controls but keep the token.
+ * Validate the session with the server. Returns the live user (and its fresh
+ * permission list) only when the HttpOnly cookie is genuine; a 401 clears the
+ * cache. The cached user is only a hint that someone signed in on this
+ * browser – visitors never trigger an API call.
  */
 export async function verifySiteAdmin(): Promise<SiteAdminUser | null> {
-  const token = getSiteAdminToken();
-  if (!token) return null;
+  if (!getCachedSiteAdminUser()) return null;
   try {
-    const res = await fetch(SITE_ADMIN_API + '/auth/me', {
-      headers: { Authorization: `Bearer ${token}` }
-    });
+    const res = await fetch(SITE_ADMIN_API + '/auth/me', { credentials: 'include' });
     if (res.status === 401) {
       clearSiteAdminCache();
       return null;

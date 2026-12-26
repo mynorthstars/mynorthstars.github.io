@@ -10,14 +10,7 @@ import { COMPANY } from './company';
 import { PACKAGES } from './packages';
 
 export type ChatFaqTopic =
-  | 'identity'
-  | 'romance'
-  | 'booking'
-  | 'contact'
-  | 'store'
-  | 'travel'
-  | 'company'
-  | 'smalltalk';
+  'identity' | 'romance' | 'booking' | 'contact' | 'store' | 'travel' | 'company' | 'smalltalk';
 
 export interface ChatFaqIntent {
   id: string;
@@ -41,9 +34,9 @@ function honeymoonPicks() {
 
 const HONEYMOON = honeymoonPicks();
 const HONEYMOON_AR = HONEYMOON.map((pkg) => `${pkg.name} — ${pkg.priceMyr} RM للشخصين`).join('، ');
-const HONEYMOON_EN = HONEYMOON.map(
-  (pkg) => `${pkg.nameEn} — ${pkg.priceMyr} RM for two`
-).join('; ');
+const HONEYMOON_EN = HONEYMOON.map((pkg) => `${pkg.nameEn} — ${pkg.priceMyr} RM for two`).join(
+  '; '
+);
 
 const ROMANCE_AR =
   'أرى أنك في مزاج رومانسي! رتّب علاقتك أولًا ثم احجز معنا باقة شهر عسل أو رحلة رومانسية. ' +
@@ -54,8 +47,7 @@ const ROMANCE_EN =
 const INTIMATE_AR = 'يرجى طلب أي أدوات شخصية أو حميمية من فريقنا مسبقًا.';
 const INTIMATE_EN = 'Please request any personal or intimate items from our staff in advance.';
 
-const EXPLICIT_AR =
-  'أرى حماسك! رتّب علاقتك أولًا واحجز رحلة معنا لتستمتع بحياتك وعلاقتك الرومانسية.';
+const EXPLICIT_AR = 'أرى حماسك! رتّب علاقتك أولًا واحجز رحلة معنا لتستمتع بحياتك وعلاقتك الرومانسية.';
 const EXPLICIT_EN =
   'I can see your passion! Settle your relationship first and book a trip with us so you can enjoy your life and romantic relationship.';
 
@@ -426,15 +418,7 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
     id: 'visa',
     title: 'Visa and travel documents',
     topic: 'travel',
-    keywords: [
-      'visa',
-      'passport',
-      'entry',
-      'تأشيرة',
-      'فيزا',
-      'جواز السفر',
-      'دخول ماليزيا'
-    ],
+    keywords: ['visa', 'passport', 'entry', 'تأشيرة', 'فيزا', 'جواز السفر', 'دخول ماليزيا'],
     answer: {
       ar: 'نرتب التأشيرة ضمن خدمات السياحة العلاجية، ونساعدك في إجراءات السفر للباقات. تواصل معنا على group@northstars.my أو واتساب +60 11-5782 9925.',
       en: 'We arrange visas as part of medical tourism and help with travel procedures for packages. Contact us at group@northstars.my or WhatsApp +60 11-5782 9925.'

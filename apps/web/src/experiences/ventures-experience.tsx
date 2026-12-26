@@ -206,7 +206,10 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
 
           <article className="space-y-8">
             {/* Trust + Process block – moved directly below the hero */}
-            <section id="trust-process" className="rounded-2xl border border-line-soft bg-white p-7 md:p-8 grid sm:grid-cols-2 gap-6">
+            <section
+              id="trust-process"
+              className="rounded-2xl border border-line-soft bg-white p-7 md:p-8 grid sm:grid-cols-2 gap-6"
+            >
               <div>
                 <h2 className="mb-3 font-display text-2xl font-bold text-ocean-700">
                   {t('لماذا نورث ستار')}
@@ -247,7 +250,10 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* #business-track */}
-            <section id="business-track" className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
+            <section
+              id="business-track"
+              className="rounded-2xl border border-line-soft bg-white p-7 md:p-8"
+            >
               <h2 className="mb-5 font-display text-2xl font-bold text-ocean-700">
                 {t('خدماتنا')}
               </h2>
@@ -297,9 +303,7 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="mb-2 font-bold text-ocean-700">
-                      {t('فوائد الحزمة المزدوجة')}
-                    </h3>
+                    <h3 className="mb-2 font-bold text-ocean-700">{t('فوائد الحزمة المزدوجة')}</h3>
                     <ul className="space-y-2 text-sm text-ocean-600 list-disc pl-5">
                       {BENEFITS.map((item) => (
                         <li key={item}>{t(item)}</li>
@@ -311,15 +315,16 @@ export function VenturesExperience({ locale }: { locale: Locale }) {
             </section>
 
             {/* #second-home-track */}
-            <section id="second-home-track" className="rounded-2xl border border-line-soft bg-white p-7 md:p-8">
+            <section
+              id="second-home-track"
+              className="rounded-2xl border border-line-soft bg-white p-7 md:p-8"
+            >
               <SecondHomePackages locale={locale} />
             </section>
 
             {/* MM2H rules – Second Home (tucked inside a closed toggle) */}
             <details className="group" open={false}>
-              <summary
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-soft bg-white p-4 font-display font-bold text-ocean-700 transition-colors hover:text-emerald-700 marker:content-none"
-              >
+              <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-soft bg-white p-4 font-display font-bold text-ocean-700 transition-colors hover:text-emerald-700 marker:content-none">
                 {t('قواعد ورسوم تأشيرة ماليزيا بيتك الثاني (MM2H)')}
                 <span
                   className="text-emerald-600 transition-transform group-open:rotate-45"

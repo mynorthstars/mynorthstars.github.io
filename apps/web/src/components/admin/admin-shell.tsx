@@ -59,11 +59,6 @@ export function can(user: AdminUser | null, permission: string): boolean {
   return user.role === 'admin';
 }
 
-export function getAdminToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('ns_admin_token');
-}
-
 export function getStoredAdminUser(): AdminUser | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -76,19 +71,27 @@ export function getStoredAdminUser(): AdminUser | null {
 
 export function clearAdminSession() {
   if (typeof window === 'undefined') return;
+  // The session itself is an HttpOnly cookie; only non-sensitive UI cache
+  // lives in localStorage (plus the legacy key from before cookie sessions).
   localStorage.removeItem('ns_admin_token');
   localStorage.removeItem('ns_admin_user');
+  localStorage.removeItem('ns_admin_expires');
 }
 
-/** fetch() against the admin API with the session token attached. */
+/**
+ * fetch() against the admin API. The HttpOnly session cookie is sent
+ * automatically (credentials: include covers subdomain admin pages too).
+ */
 export async function adminFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  const token = getAdminToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const res = await fetch(ADMIN_API + path, { ...init, headers });
+  const res = await fetch(ADMIN_API + path, {
+    credentials: 'include',
+    ...init,
+    headers
+  });
   // One place handles expired sessions: clear locally and bounce to login.
-  if (res.status === 401 && token && typeof window !== 'undefined') {
+  if (res.status === 401 && typeof window !== 'undefined') {
     clearAdminSession();
     if (!window.location.pathname.startsWith('/admin/login')) {
       window.location.replace('/admin/login/');
@@ -127,16 +130,12 @@ export function useRequireAdmin(): AdminUser | null {
   const router = useRouter();
   const [user, setUser] = useState<AdminUser | null>(null);
   useEffect(() => {
-    if (!getAdminToken()) {
-      router.replace('/admin/login/');
-      return;
-    }
     const stored = getStoredAdminUser();
     if (stored) {
       setUser(stored);
       return;
     }
-    // Token exists but the cached user is missing – hydrate it from the API.
+    // No cached user – ask the server (the HttpOnly cookie is the session).
     // Retry once on transient failures, then fall back to the login page so
     // the page can never sit in a permanent loading state.
     let cancelled = false;

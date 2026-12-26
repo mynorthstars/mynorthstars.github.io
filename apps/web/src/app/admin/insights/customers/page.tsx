@@ -150,8 +150,7 @@ export default function AdminInsightsCustomers() {
     const q = search.toLowerCase();
     return unified.filter((c) => {
       const matchSearch = !q || [c.name, c.email, c.phone].join(' ').toLowerCase().includes(q);
-      const matchSegment =
-        segmentFilter === 'all' || c.segment.id === segmentFilter;
+      const matchSegment = segmentFilter === 'all' || c.segment.id === segmentFilter;
       return matchSearch && matchSegment;
     });
   }, [unified, search, segmentFilter]);
@@ -228,19 +227,27 @@ export default function AdminInsightsCustomers() {
 
   const eventLabel = (e: CustomerEvent): string => {
     switch (e.kind) {
-      case 'booking': return t('eventBooking');
-      case 'inquiry': return t('eventInquiry');
-      case 'order': return t('eventOrder');
-      case 'profile': return t('eventProfile');
+      case 'booking':
+        return t('eventBooking');
+      case 'inquiry':
+        return t('eventInquiry');
+      case 'order':
+        return t('eventOrder');
+      case 'profile':
+        return t('eventProfile');
     }
   };
 
   const eventTone = (e: CustomerEvent): 'emerald' | 'gold' | 'ocean' | 'red' => {
     switch (e.kind) {
-      case 'booking': return 'emerald';
-      case 'inquiry': return 'gold';
-      case 'order': return 'ocean';
-      case 'profile': return 'ocean';
+      case 'booking':
+        return 'emerald';
+      case 'inquiry':
+        return 'gold';
+      case 'order':
+        return 'ocean';
+      case 'profile':
+        return 'ocean';
     }
   };
 
@@ -350,15 +357,33 @@ export default function AdminInsightsCustomers() {
               <table className="w-full text-sm">
                 <thead className="bg-sand-100 text-ocean-600">
                   <tr>
-                    <th scope="col" className="px-4 py-3 font-bold text-start">{t('customer')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-start">{t('email')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-start">{t('phone')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">{t('segmentBadge')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">{t('score')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">{t('frequency')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">{t('monetary')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-start">{t('recency')}</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-start">{t('actions')}</th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('customer')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('email')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('phone')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('segmentBadge')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('score')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('frequency')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {t('monetary')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('recency')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-start">
+                      {t('actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-soft">
@@ -368,183 +393,225 @@ export default function AdminInsightsCustomers() {
                     const highPending = pending.some((a) => a.priority === 'high');
                     return (
                       <>
-                      <tr
-                        key={c.key}
-                        onClick={() => setExpanded(expanded === c.key ? null : c.key)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setExpanded(expanded === c.key ? null : c.key);
-                          }
-                        }}
-                        tabIndex={0}
-                        aria-expanded={expanded === c.key}
-                        className={`hover:bg-emerald-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 ${highPending ? 'bg-red-10/50' : ''}`}
-                      >
-                        <td className="px-4 py-3 font-bold text-ocean-800">
-                          {c.name}
-                          {c.name === '-' ? <span className="text-xs text-ocean-400"> –</span> : null}
-                        </td>
-                        <td className="px-4 py-3 text-ocean-700" dir="ltr">
-                          {c.email ? (
-                            <a href={`mailto:${c.email}`} className="text-emerald-700 hover:underline">
-                              {c.email}
-                            </a>
-                          ) : '-'}
-                        </td>
-                        <td className="px-4 py-3 text-ocean-600" dir="ltr">
-                          {c.phone || '-'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <AdminBadge tone={seg.color as 'emerald' | 'gold' | 'ocean' | 'red'}>
-                            {seg.label[lang]}
-                          </AdminBadge>
-                        </td>
-                        <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
-                          {c.score}
-                        </td>
-                        <td className="px-4 py-3" dir="ltr">
-                          {c.frequency}
-                        </td>
-                        <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
-                          {formatMoneyCents(c.monetaryCents, lang)}
-                        </td>
-                        <td className="px-4 py-3 text-ocean-500" dir="ltr">
-                          {c.recencyDays === 0 ? t('recency') : c.recencyDays + ' ' + (lang === 'ar' ? 'يوم' : 'days')}
-                          <br />
-                          <span className="text-[10px] text-ocean-400">{formatDate(c.lastSeen, lang)}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {c.phone ? (
-                              <a
-                                href={waLink(c.phone)}
-                                target="_blank"
-                                rel="noopener"
-                                className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
-                              >
-                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t('whatsapp')}
-                              </a>
-                            ) : (
-                              <span className="rounded-lg border border-line px-3 py-1.5 text-xs text-ocean-400">
-                                {t('whatsapp')}
-                              </span>
-                            )}
+                        <tr
+                          key={c.key}
+                          onClick={() => setExpanded(expanded === c.key ? null : c.key)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setExpanded(expanded === c.key ? null : c.key);
+                            }
+                          }}
+                          tabIndex={0}
+                          aria-expanded={expanded === c.key}
+                          className={`hover:bg-emerald-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 ${highPending ? 'bg-red-10/50' : ''}`}
+                        >
+                          <td className="px-4 py-3 font-bold text-ocean-800">
+                            {c.name}
+                            {c.name === '-' ? (
+                              <span className="text-xs text-ocean-400"> –</span>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 text-ocean-700" dir="ltr">
                             {c.email ? (
                               <a
                                 href={`mailto:${c.email}`}
-                                className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
+                                className="text-emerald-700 hover:underline"
                               >
-                                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t('email')}
+                                {c.email}
                               </a>
-                            ) : null}
-                            <button
-                              onClick={() => setExpanded(expanded === c.key ? null : c.key)}
-                              className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
-                            >
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              {t('customerTimeline')}
-                            </button>
-                            {pending.length > 0 && (
-                              <span className="h-5 w-5 shrink-0 rounded-full bg-red-100 flex items-center justify-center">
-                                <span className="text-[10px] font-bold text-red-700">{pending.length}</span>
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                      {expanded === c.key && (
-                        <tr className="bg-sand-50">
-                          <td colSpan={9} className="px-6 py-4">
-                            <div className="mb-4 border-b border-line-soft pb-2 flex flex-wrap items-center justify-between gap-2">
-                              <div>
-                                <p className="text-xs font-bold text-ocean-400">{t('customerTimeline')}</p>
-                                <span className="text-sm font-bold text-ocean-800">{c.name}</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {c.email && (
-                                  <button
-                                    onClick={() => {}}
-                                    className="text-xs font-bold text-emerald-700 underline-offset-2 hover:underline"
-                                  >
-                                    {t('exportData')}
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => {}}
-                                  className="text-xs font-bold text-red-600 underline-offset-2 hover:underline"
-                                >
-                                  {t('anonymize')}
-                                </button>
-                              </div>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
-                              <StatMini label={t('totalBookings')} value={c.totalBookings} icon="booking" />
-                              <StatMini label={t('totalLeads')} value={c.totalInquiries} icon="inquiry" />
-                              <StatMini label={t('frequency')} value={c.frequency} icon="clock" />
-                              <StatMini label={t('monetary')} value={formatMoneyCents(c.totalSpentCents, lang)} icon="wallet" />
-                            </div>
-                            <div className="space-y-2">
-                              {c.events.length === 0 ? (
-                                <p className="text-xs text-ocean-400 text-center py-4">{t('noData')}</p>
-                              ) : (
-                                <ul className="space-y-1.5">
-                                  {c.events.slice(0, 10).map((e, i) => (
-                                    <li key={i} className="flex items-start gap-2 text-xs text-ocean-600">
-                                      <span className="shrink-0 mt-0.5">
-                                        <AdminBadge tone={eventTone(e)}>{eventLabel(e)}</AdminBadge>
-                                      </span>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-bold text-ocean-800 truncate">
-                                          {e.kind === 'booking'
-                                            ? (e.packageLabel || e.ref)
-                                            : e.kind === 'inquiry'
-                                              ? (e.dest || e.ref || '-')
-                                              : e.kind === 'order'
-                                                ? (e.ref || '-')
-                                                : '-'}
-                                        </p>
-                                        <p className="text-[11px] text-ocean-400 truncate" dir="ltr">
-                                          {formatDate(e.at, lang)}
-                                          {e.kind === 'booking' && e.travelDate ? ` · ${t('travelDate')}: ${e.travelDate}` : ''}
-                                          {e.kind === 'booking' && e.amount ? ` · ${formatMoneyCents(e.amount, lang)}` : ''}
-                                        </p>
-                                      </div>
-                                    </li>
-                                  ))}
-                                  {c.events.length > 10 && (
-                                    <p className="text-xs text-ocean-400 text-center py-2">
-                                      +{c.events.length - 10} {lang === 'ar' ? 'أحداث إضافية' : 'more events'}
-                                    </p>
-                                  )}
-                                </ul>
-                              )}
-                            </div>
-                            {c.email && (
-                              <div className="mt-4 rounded-xl border border-line-soft bg-white p-3">
-                                <label className="mb-1 block text-xs font-bold text-ocean-400">
-                                  {t('addNote')}
-                                </label>
-                                <textarea
-                                  value={noteDraft}
-                                  onChange={(e) => setNoteDraft(e.target.value)}
-                                  rows={2}
-                                  className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
-                                />
-                                <button
-                                  onClick={() => saveCustomerNote(c.email)}
-                                  disabled={savingNote}
-                                  className="mt-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-                                >
-                                  {savingNote ? 'جاري الحفظ...' : t('save')}
-                                </button>
-                              </div>
+                            ) : (
+                              '-'
                             )}
                           </td>
+                          <td className="px-4 py-3 text-ocean-600" dir="ltr">
+                            {c.phone || '-'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <AdminBadge tone={seg.color as 'emerald' | 'gold' | 'ocean' | 'red'}>
+                              {seg.label[lang]}
+                            </AdminBadge>
+                          </td>
+                          <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
+                            {c.score}
+                          </td>
+                          <td className="px-4 py-3" dir="ltr">
+                            {c.frequency}
+                          </td>
+                          <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
+                            {formatMoneyCents(c.monetaryCents, lang)}
+                          </td>
+                          <td className="px-4 py-3 text-ocean-500" dir="ltr">
+                            {c.recencyDays === 0
+                              ? t('recency')
+                              : c.recencyDays + ' ' + (lang === 'ar' ? 'يوم' : 'days')}
+                            <br />
+                            <span className="text-[10px] text-ocean-400">
+                              {formatDate(c.lastSeen, lang)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {c.phone ? (
+                                <a
+                                  href={waLink(c.phone)}
+                                  target="_blank"
+                                  rel="noopener"
+                                  className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {t('whatsapp')}
+                                </a>
+                              ) : (
+                                <span className="rounded-lg border border-line px-3 py-1.5 text-xs text-ocean-400">
+                                  {t('whatsapp')}
+                                </span>
+                              )}
+                              {c.email ? (
+                                <a
+                                  href={`mailto:${c.email}`}
+                                  className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
+                                >
+                                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {t('email')}
+                                </a>
+                              ) : null}
+                              <button
+                                onClick={() => setExpanded(expanded === c.key ? null : c.key)}
+                                className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ocean-600 hover:bg-ocean-50"
+                              >
+                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('customerTimeline')}
+                              </button>
+                              {pending.length > 0 && (
+                                <span className="h-5 w-5 shrink-0 rounded-full bg-red-100 flex items-center justify-center">
+                                  <span className="text-[10px] font-bold text-red-700">
+                                    {pending.length}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          </td>
                         </tr>
-                      )}
+                        {expanded === c.key && (
+                          <tr className="bg-sand-50">
+                            <td colSpan={9} className="px-6 py-4">
+                              <div className="mb-4 border-b border-line-soft pb-2 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <p className="text-xs font-bold text-ocean-400">
+                                    {t('customerTimeline')}
+                                  </p>
+                                  <span className="text-sm font-bold text-ocean-800">{c.name}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {c.email && (
+                                    <button
+                                      onClick={() => {}}
+                                      className="text-xs font-bold text-emerald-700 underline-offset-2 hover:underline"
+                                    >
+                                      {t('exportData')}
+                                    </button>
+                                  )}
+                                  <button
+                                    onClick={() => {}}
+                                    className="text-xs font-bold text-red-600 underline-offset-2 hover:underline"
+                                  >
+                                    {t('anonymize')}
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
+                                <StatMini
+                                  label={t('totalBookings')}
+                                  value={c.totalBookings}
+                                  icon="booking"
+                                />
+                                <StatMini
+                                  label={t('totalLeads')}
+                                  value={c.totalInquiries}
+                                  icon="inquiry"
+                                />
+                                <StatMini label={t('frequency')} value={c.frequency} icon="clock" />
+                                <StatMini
+                                  label={t('monetary')}
+                                  value={formatMoneyCents(c.totalSpentCents, lang)}
+                                  icon="wallet"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                {c.events.length === 0 ? (
+                                  <p className="text-xs text-ocean-400 text-center py-4">
+                                    {t('noData')}
+                                  </p>
+                                ) : (
+                                  <ul className="space-y-1.5">
+                                    {c.events.slice(0, 10).map((e, i) => (
+                                      <li
+                                        key={i}
+                                        className="flex items-start gap-2 text-xs text-ocean-600"
+                                      >
+                                        <span className="shrink-0 mt-0.5">
+                                          <AdminBadge tone={eventTone(e)}>
+                                            {eventLabel(e)}
+                                          </AdminBadge>
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-sm font-bold text-ocean-800 truncate">
+                                            {e.kind === 'booking'
+                                              ? e.packageLabel || e.ref
+                                              : e.kind === 'inquiry'
+                                                ? e.dest || e.ref || '-'
+                                                : e.kind === 'order'
+                                                  ? e.ref || '-'
+                                                  : '-'}
+                                          </p>
+                                          <p
+                                            className="text-[11px] text-ocean-400 truncate"
+                                            dir="ltr"
+                                          >
+                                            {formatDate(e.at, lang)}
+                                            {e.kind === 'booking' && e.travelDate
+                                              ? ` · ${t('travelDate')}: ${e.travelDate}`
+                                              : ''}
+                                            {e.kind === 'booking' && e.amount
+                                              ? ` · ${formatMoneyCents(e.amount, lang)}`
+                                              : ''}
+                                          </p>
+                                        </div>
+                                      </li>
+                                    ))}
+                                    {c.events.length > 10 && (
+                                      <p className="text-xs text-ocean-400 text-center py-2">
+                                        +{c.events.length - 10}{' '}
+                                        {lang === 'ar' ? 'أحداث إضافية' : 'more events'}
+                                      </p>
+                                    )}
+                                  </ul>
+                                )}
+                              </div>
+                              {c.email && (
+                                <div className="mt-4 rounded-xl border border-line-soft bg-white p-3">
+                                  <label className="mb-1 block text-xs font-bold text-ocean-400">
+                                    {t('addNote')}
+                                  </label>
+                                  <textarea
+                                    value={noteDraft}
+                                    onChange={(e) => setNoteDraft(e.target.value)}
+                                    rows={2}
+                                    className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                                  />
+                                  <button
+                                    onClick={() => saveCustomerNote(c.email)}
+                                    disabled={savingNote}
+                                    className="mt-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                  >
+                                    {savingNote ? 'جاري الحفظ...' : t('save')}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        )}
                       </>
                     );
                   })}
@@ -567,19 +634,41 @@ export default function AdminInsightsCustomers() {
           ) : (
             <div className="space-y-2">
               {actionItems.slice(0, 10).map((a) => {
-                const tone = a.priority === 'high' ? 'red' : a.priority === 'medium' ? 'gold' : 'emerald';
+                const tone =
+                  a.priority === 'high' ? 'red' : a.priority === 'medium' ? 'gold' : 'emerald';
                 return (
-                  <div key={a.id} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-line-soft bg-sand-50/50">
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-line-soft bg-sand-50/50"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <span className={`text-xs font-bold ${tone === 'red' ? 'text-red-700' : tone === 'gold' ? 'text-gold-700' : 'text-emerald-700'}`}>
-                          {a.type === 'follow-up' ? t('followUp') : a.type === 're-engagement' ? t('reEngagement') : a.type === 'flag' ? t('flag') : t('review')}
+                        <span
+                          className={`text-xs font-bold ${tone === 'red' ? 'text-red-700' : tone === 'gold' ? 'text-gold-700' : 'text-emerald-700'}`}
+                        >
+                          {a.type === 'follow-up'
+                            ? t('followUp')
+                            : a.type === 're-engagement'
+                              ? t('reEngagement')
+                              : a.type === 'flag'
+                                ? t('flag')
+                                : t('review')}
                         </span>
-                        <AdminBadge tone={tone}>{a.priority === 'high' ? t('high') : a.priority === 'medium' ? t('medium') : t('low')}</AdminBadge>
+                        <AdminBadge tone={tone}>
+                          {a.priority === 'high'
+                            ? t('high')
+                            : a.priority === 'medium'
+                              ? t('medium')
+                              : t('low')}
+                        </AdminBadge>
                       </div>
-                      <p className="text-sm font-bold text-ocean-800 truncate">{a.customer.name || '-'}</p>
+                      <p className="text-sm font-bold text-ocean-800 truncate">
+                        {a.customer.name || '-'}
+                      </p>
                       <p className="text-[11px] text-ocean-500 truncate">{a.reason[lang]}</p>
-                      <p className="text-[11px] text-ocean-400 truncate">{a.suggestedAction[lang]}</p>
+                      <p className="text-[11px] text-ocean-400 truncate">
+                        {a.suggestedAction[lang]}
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {a.customer.phone ? (

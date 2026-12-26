@@ -470,7 +470,9 @@ export default function AdminStock() {
             className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
           >
             <div>
-              <label htmlFor="newStockId" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
+              <label htmlFor="newStockId" className="mb-1.5 block text-xs font-bold text-ocean-500">
+                {t('id')}
+              </label>
               <input
                 id="newStockId"
                 required
@@ -482,7 +484,12 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label htmlFor="newStockName" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('name')}</label>
+              <label
+                htmlFor="newStockName"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
+                {t('name')}
+              </label>
               <input
                 id="newStockName"
                 required
@@ -492,7 +499,12 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label htmlFor="newStockType" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('type')}</label>
+              <label
+                htmlFor="newStockType"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
+                {t('type')}
+              </label>
               <select
                 id="newStockType"
                 value={newType}
@@ -505,7 +517,10 @@ export default function AdminStock() {
               </select>
             </div>
             <div>
-              <label htmlFor="newStockQty" className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label
+                htmlFor="newStockQty"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
                 {t('quantity')}
               </label>
               <input
@@ -518,7 +533,10 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label htmlFor="newStockThreshold" className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label
+                htmlFor="newStockThreshold"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
                 {t('threshold')}
               </label>
               <input
@@ -531,7 +549,10 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label htmlFor="newStockCost" className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label
+                htmlFor="newStockCost"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
                 {t('unitCost')}
               </label>
               <input
@@ -545,7 +566,10 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label htmlFor="newStockSupplier" className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label
+                htmlFor="newStockSupplier"
+                className="mb-1.5 block text-xs font-bold text-ocean-500"
+              >
                 {t('supplier')}
               </label>
               <input

@@ -67,10 +67,7 @@ export function CorporateFooter() {
                 </Link>
               </li>
               <li>
-                <Link
-                  href={localizePath('/ecommerce/', locale)}
-                  className="hover:text-emerald-600"
-                >
+                <Link href={localizePath('/ecommerce/', locale)} className="hover:text-emerald-600">
                   {t('زيارة المتجر')}
                 </Link>
               </li>

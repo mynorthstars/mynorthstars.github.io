@@ -599,10 +599,14 @@ export default function AdminUsers() {
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
               >
                 <div>
-                  <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  <label
+                    htmlFor="u_newEmail"
+                    className="mb-2 block text-sm font-bold text-ocean-700"
+                  >
                     {t('newEmail')}
                   </label>
                   <input
+                    id="u_newEmail"
                     type="email"
                     required
                     value={newEmail}
@@ -613,20 +617,28 @@ export default function AdminUsers() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  <label
+                    htmlFor="u_newName"
+                    className="mb-2 block text-sm font-bold text-ocean-700"
+                  >
                     {t('newName')}
                   </label>
                   <input
+                    id="u_newName"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     className="w-full rounded-xl border border-line px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  <label
+                    htmlFor="u_newAlias"
+                    className="mb-2 block text-sm font-bold text-ocean-700"
+                  >
                     {t('newAlias')}
                   </label>
                   <input
+                    id="u_newAlias"
                     type="email"
                     value={newAlias}
                     onChange={(e) => setNewAlias(e.target.value)}
@@ -635,10 +647,14 @@ export default function AdminUsers() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-bold text-ocean-700">
+                  <label
+                    htmlFor="u_newRole"
+                    className="mb-2 block text-sm font-bold text-ocean-700"
+                  >
                     {t('newRole')}
                   </label>
                   <select
+                    id="u_newRole"
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value)}
                     className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"
@@ -650,10 +666,14 @@ export default function AdminUsers() {
                 </div>
                 {isSupreme && (
                   <div>
-                    <label className="mb-2 block text-sm font-bold text-ocean-700">
+                    <label
+                      htmlFor="u_newBusiness"
+                      className="mb-2 block text-sm font-bold text-ocean-700"
+                    >
                       {t('business')}
                     </label>
                     <select
+                      id="u_newBusiness"
                       value={newBusiness}
                       onChange={(e) => setNewBusiness(e.target.value)}
                       className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm focus:border-emerald-600 focus:outline-none"

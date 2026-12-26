@@ -19,6 +19,7 @@ import { BusinessIcon } from './business-icon';
 const SUBDOMAIN_BUSINESS: Record<string, BusinessKey> = {
   'medical.alyafie.my': 'medical',
   'ventures.alyafie.my': 'ventures',
+  'venture.alyafie.my': 'ventures',
   'ecommerce.alyafie.my': 'ecommerce'
 };
 

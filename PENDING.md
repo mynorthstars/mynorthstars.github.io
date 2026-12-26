@@ -99,11 +99,9 @@ Last updated: 2026-12-26
 
 ## 🟢 Audit follow-ups (known, not blocking)
 
-Recorded after the 2026-12-23 audit round so they are not lost:
+Recorded after the 2026-12-23 audit round so they are not lost (full report:
+`docs/enterprise-audit-2026-12-26.md`):
 
-- **Admin form labels** – the create/edit forms on Products, Stock and Users use
-  visual `<label>` siblings without `htmlFor`/`id`. Adding ids would give every
-  field a programmatic name (screen readers, label clicks).
 - **Orders list query** – `/api/admin/orders` still reads up to 2,000 orders and
   the whole `order_items`/`shipments` tables per request before paginating in
   memory. Fine at the current volume; move to SQL `LIMIT/OFFSET` plus
@@ -113,6 +111,13 @@ Recorded after the 2026-12-23 audit round so they are not lost:
   an estimate; refresh lines from `/api/products` on mount if it matters.
 - **Optional hardening** – set the `AUTH_PEPPER` Worker secret (see the table
   above) so OTP/backup-code digests in D1 cannot be reversed.
+- **Observability** – request ids + structured error logs and the client
+  `js_error` ops alert are in place; add Sentry or a Tail Worker consumer for
+  full trace/error aggregation.
+- **CSP `'unsafe-inline'`** – the static export inlines Next.js bootstrap
+  scripts; replacing it needs per-page hashes/nonces (or an edge transform).
+- **Worker module size** – `worker.mjs` (~12k lines) should be split into
+  `src/routes/*` + `src/lib/*`.
 
 ---
 
@@ -235,6 +240,8 @@ Recorded after the 2026-12-23 audit round so they are not lost:
 | 2026-12-26 | **AI social media coordinator & manager (Qwen3.5 4B)** — new `/admin/social/` page (nav: Social media, `settings.manage`): `data/socialAssistant.ts` builds the social-coordinator prompt from the live catalogue (packages/store/prices + site links), asks the local model for JSON post drafts (`posts[]`: caption/platforms/url/scheduledAt), `parseSocialDrafts` validates them (platform aliases, https-url safety, ISO dates), the admin edits/queues via `POST /api/admin/social/posts` or adds all; publishing queue with publish-now/cancel on the same page. Worker protocol gains `maxNewTokens` (32–2048) for longer content plans. Mock tests: `socialAssistant.test.ts`, `social-manager.test.tsx` (fake Worker = simulated Qwen reply + mocked fetch), worker API tests for social create/list/publish/cancel. All green (203 web + 100 worker tests). |
 | 2026-12-26 | **Social publishing: expanded platforms + admin key panel + provider mapping** — shared `SOCIAL_PLATFORMS` (facebook, instagram, tiktok, youtube, x, linkedin, telegram, whatsapp, pinterest, snapchat, wechat, threads, bluesky, reddit, line) in the worker and web; the `/admin/social/` page now lets the owner paste the unified publisher endpoint + API key and pick allowed platforms (saved via `PUT /api/admin/settings`); Ayrshare endpoints get `x` mapped to `twitter`; the share endpoint and queue use the same list. Mock tests extended (settings save, platform validation, Ayrshare mapping). All green (204 web + 101 worker tests). |
 | 2026-12-26 | **Social AI audit + deep mock tests** — quality fixes: server now enforces the configured allowed-platforms list on queue creation and the share endpoint (`allowedSocialPlatforms()`); "Add all to queue" keeps only the drafts that actually failed (was slicing by count); invalid first-date values are ignored safely; platform lists verified in sync web↔worker. Deep mock tests added: draft caption edit + single queue, partial failure handling, queue rendering with publish-now/cancel, parser edge cases (mediaUrl, string platforms, caption cap, 20-post cap), worker tests for unconfigured publish (502), failed publisher status, settings PUT filtering, allowed-platform enforcement. All green (209 web + 105 worker tests). |
+| 2026-12-26 | **Enterprise audit round** — full report in `docs/enterprise-audit-2026-12-26.md`: Worker baseline security headers + `Vary: Origin`; 1 MiB request body cap (`413`); per-IP rate limits for customer auth/profile + admin refresh/backfill/report; customer password (8–200) & email validation caps; 10 s timeout on every outbound fetch; cron report isolated from analytics/retention failures; schema-init error logging. Public site: CSP `frame-ancestors`/HSTS/COOP; 52 EN+MS translations; MM2H table translated; valid `<dl>` markup; admin form labels with `htmlFor`/`id`. Delivery: CI format check + desktop Playwright e2e; Dependabot for Actions; `SECURITY.md`; Prettier drift fixed. All green (209 web + 109 worker tests, 102 desktop e2e). |
+| 2026-12-26 | **Enterprise audit follow-up** — admin sessions moved to `HttpOnly; Secure; SameSite=Strict` cookies (token no longer in localStorage or the login JSON; Bearer kept as an API-client fallback); CORS `Access-Control-Allow-Credentials` for allowlisted origins; `X-Request-Id` on every API response, structured Worker error logs and requestId in 500/ops alerts; throttled (1/h) ops alert on client `js_error`; admin-panel e2e + axe spec (`e2e/admin-panel.spec.ts`). All green (209 web + 111 worker tests, 105 desktop e2e). |
 
 ---
 
