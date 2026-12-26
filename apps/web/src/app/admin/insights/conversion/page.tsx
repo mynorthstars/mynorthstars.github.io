@@ -5,15 +5,13 @@ import { useRouter } from 'next/navigation';
 import { BarChart3, Clock, Download, Eye, RefreshCw, Target, Users, Wallet } from 'lucide-react';
 
 import {
-  AdminBadge,
   AdminShell,
   adminFetch,
   adminLogout,
-  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
-import { defaultConversionAnalysis, formatMoneyCents, type InsightLang } from '@/lib/insights';
+import { defaultConversionAnalysis, formatMoneyCents } from '@/lib/insights';
 
 const TR = {
   ar: {
@@ -111,6 +109,7 @@ interface RawRow {
     currency?: string;
     status?: string;
     packageId?: string;
+    payChannel?: string;
     email?: string;
     phone?: string;
   };
@@ -155,7 +154,6 @@ export default function AdminInsightsConversion() {
 
     const visitorToLeadRate = estimatedVisits > 0 ? (totalLeads / estimatedVisits) * 100 : 0;
     const leadToBookingRate = totalLeads > 0 ? (totalBookings / totalLeads) * 100 : 0;
-    const overallConversion = estimatedVisits > 0 ? (totalBookings / estimatedVisits) * 100 : 0;
 
     // By package
     const pkgMap = new Map<string, { views: number; leads: number; bookings: number; revenueCents: number }>();
@@ -187,7 +185,7 @@ export default function AdminInsightsConversion() {
     // By channel (derived from payChannel on orders, 'whatsapp' for leads without email)
     const chanMap = new Map<string, { leads: number; bookings: number; revenueCents: number }>();
     orders.forEach((r) => {
-      const ch = (r.order as any).payChannel || 'online';
+      const ch = r.order?.payChannel || 'online';
       const cur = chanMap.get(ch) || { leads: 0, bookings: 0, revenueCents: 0 };
       cur.bookings += 1;
       cur.revenueCents += Number(r.order!.amount || 0);
@@ -302,8 +300,8 @@ export default function AdminInsightsConversion() {
       const bData = bRes.ok ? await bRes.json() : {};
       const iData = iRes.ok ? await iRes.json() : {};
       const all: RawRow[] = [
-        ...((bData.rows || []).filter((r: any) => r.type === 'order') as RawRow[]),
-        ...((iData.rows || []).filter((r: any) => r.type === 'lead') as RawRow[])
+        ...((bData.rows || []) as RawRow[]).filter((r) => r.type === 'order'),
+        ...((iData.rows || []) as RawRow[]).filter((r) => r.type === 'lead')
       ];
       setRows(all);
     } catch {
@@ -507,7 +505,6 @@ export default function AdminInsightsConversion() {
                   <div className="space-y-2.5">
                     {analysis.byChannel.map((c) => {
                       const total = c.leads + c.bookings;
-                      const conv = total > 0 ? Math.round((c.bookings / total) * 100) : 0;
                       return (
                         <div key={c.channel} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-line-soft bg-sand-50/50">
                           <div>

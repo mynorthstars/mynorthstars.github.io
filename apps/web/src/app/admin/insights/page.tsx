@@ -9,12 +9,7 @@ import {
   BarChart3,
   Clock,
   Download,
-  Eye,
-  Globe,
-  Monitor,
   RefreshCw,
-  Smartphone,
-  Tablet,
   Target,
   Users,
   Wallet,
@@ -26,21 +21,18 @@ import {
   AdminShell,
   adminFetch,
   adminLogout,
-  can,
   useAdminLang,
   useRequireAdmin
 } from '@/components/admin/admin-shell';
 import {
   CUSTOMER_SEGMENTS,
-  formatDate,
   formatMoneyCents,
   generateActionItems,
   INSIGHT_TR,
-  segmentFor,
-  scoreCustomer,
-  type CustomerEvent,
-  type InsightLang,
-  type UnifiedCustomer,
+  type BookingEvent,
+  type InquiryEvent,
+  type OrderEvent,
+  type ProfileEvent,
   unifyCustomers
 } from '@/lib/insights';
 
@@ -102,7 +94,11 @@ interface RawProfile {
   updated_at?: string;
 }
 
-const DEFAULT_SAMPLE: Record<string, unknown> = {};
+interface AdminOrderRow {
+  type?: string;
+  order?: RawBooking;
+  lead?: RawInquiry;
+}
 
 export default function AdminInsights() {
   const router = useRouter();
@@ -112,7 +108,6 @@ export default function AdminInsights() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'overview' | 'customers' | 'conversion' | 'revenue'>('overview');
 
   // Raw data pulled from existing admin API endpoints.
   const [bookings, setBookings] = useState<RawBooking[]>([]);
@@ -121,8 +116,8 @@ export default function AdminInsights() {
   const [profiles, setProfiles] = useState<RawProfile[]>([]);
 
   // Derived insights.
-  const customers = useMemo(() => {
-    const bEvents: CustomerEvent[] = bookings.map((b) => ({
+  const customerProfiles = useMemo(() => {
+    const bEvents: BookingEvent[] = bookings.map((b) => ({
       kind: 'booking',
       ref: b.ref,
       at: b.at,
@@ -141,7 +136,7 @@ export default function AdminInsights() {
       addons: b.addons ? Object.fromEntries(b.addons.map((a) => [a, true])) : undefined,
       marketing: b.marketing
     }));
-    const iEvents: CustomerEvent[] = inquiries.map((i) => ({
+    const iEvents: InquiryEvent[] = inquiries.map((i) => ({
       kind: 'inquiry',
       ref: i.ref || `inq-${i.email || i.phone || ''}-${i.at || ''}`,
       at: i.at || '',
@@ -153,7 +148,7 @@ export default function AdminInsights() {
       name: i.name,
       marketing: i.marketing
     }));
-    const oEvents: CustomerEvent[] = storeOrders.map((o) => ({
+    const oEvents: OrderEvent[] = storeOrders.map((o) => ({
       kind: 'order',
       ref: o.ref,
       at: o.at,
@@ -164,79 +159,18 @@ export default function AdminInsights() {
       email: o.email,
       phone: o.phone
     }));
-    const pEvents: CustomerEvent[] = profiles.map((p) => ({
+    const pEvents: ProfileEvent[] = profiles.map((p) => ({
       kind: 'profile',
       at: p.updated_at || '',
       countryOfOrigin: p.profile?.countryOfOrigin,
       familySize: p.profile?.familySize,
-      interestedInSecondHome: p.profile?.interestedInSecondHome as any,
-      interestedInVenture: p.profile?.interestedInVenture as any,
+      interestedInSecondHome: p.profile?.interestedInSecondHome as 'yes' | 'no' | undefined,
+      interestedInVenture: p.profile?.interestedInVenture as 'yes' | 'no' | undefined,
       investmentAmountRange: p.profile?.investmentAmountRange,
       investmentDomain: p.profile?.investmentDomain
     }));
-    return [...bEvents, ...iEvents, ...oEvents, ...pEvents];
+    return unifyCustomers(bEvents, iEvents, oEvents, pEvents);
   }, [bookings, inquiries, storeOrders, profiles]);
-
-  const unified = useMemo(() => {
-    const b: CustomerEvent[] = bookings.map((b) => ({
-      kind: 'booking',
-      ref: b.ref,
-      at: b.at,
-      packageId: b.packageId || '',
-      packageLabel: b.packageLabel,
-      travelDate: b.travelDate,
-      amount: Number(b.amount || 0),
-      currency: b.currency || 'myr',
-      status: b.status || 'paid',
-      payMode: b.mode || 'full',
-      payChannel: b.payChannel || 'online',
-      email: b.email,
-      phone: b.phone,
-      name: b.customerName,
-      guestsIndex: b.guestsIndex,
-      addons: b.addons ? Object.fromEntries(b.addons.map((a) => [a, true])) : undefined,
-      marketing: b.marketing
-    }));
-    const i: CustomerEvent[] = inquiries.map((inq) => ({
-      kind: 'inquiry',
-      ref: inq.ref || `inq-${inq.email || inq.phone || ''}-${inq.at || ''}`,
-      at: inq.at || '',
-      dest: inq.dest,
-      packageSlug: inq.packageSlug,
-      message: inq.message,
-      email: inq.email,
-      phone: inq.phone,
-      name: inq.name,
-      marketing: inq.marketing
-    }));
-    const o: CustomerEvent[] = storeOrders.map((o) => ({
-      kind: 'order',
-      ref: o.ref,
-      at: o.at,
-      items: Number(o.items || 1),
-      amount: Number(o.amount || 0),
-      currency: o.currency || 'myr',
-      status: o.status || 'paid',
-      email: o.email,
-      phone: o.phone
-    }));
-    const p: CustomerEvent[] = profiles.map((pr) => ({
-      kind: 'profile',
-      at: pr.updated_at || '',
-      countryOfOrigin: pr.profile?.countryOfOrigin,
-      familySize: pr.profile?.familySize,
-      interestedInSecondHome: pr.profile?.interestedInSecondHome as any,
-      interestedInVenture: pr.profile?.interestedInVenture as any,
-      investmentAmountRange: pr.profile?.investmentAmountRange,
-      investmentDomain: pr.profile?.investmentDomain
-    }));
-    return [...b, ...i, ...o, ...p];
-  }, [bookings, inquiries, storeOrders, profiles]);
-
-  const customerProfiles = useMemo(
-    () => unifyCustomers(bookings as any, inquiries as any, storeOrders as any, profiles as any),
-    [bookings, inquiries, storeOrders, profiles]
-  );
 
   const actionItems = useMemo(() => generateActionItems(customerProfiles), [customerProfiles]);
 
@@ -249,8 +183,6 @@ export default function AdminInsights() {
     customerProfiles.length > 0
       ? Math.round(customerProfiles.reduce((sum, c) => sum + c.score, 0) / customerProfiles.length)
       : 0;
-  const totalBookings = customerProfiles.reduce((sum, c) => sum + c.totalBookings, 0);
-  const totalLeads = customerProfiles.reduce((sum, c) => sum + c.totalInquiries, 0);
   const highPriorityActions = actionItems.filter((a) => a.priority === 'high').length;
 
   const segmentCounts = useMemo(() => {
@@ -269,16 +201,25 @@ export default function AdminInsights() {
     Promise.all([
       adminFetch('/orders?type=order&limit=500'),
       adminFetch('/orders?type=lead&limit=500'),
-      adminFetch('/analytics/ecommerce?days=90'), // store orders summary
-      adminFetch('/customers/export?email=') // not valid; profiles come from a separate source
+      adminFetch('/analytics/ecommerce?days=90') // store orders summary
     ])
       .then(async ([bRes, iRes, sRes]) => {
         const bData = bRes.ok ? await bRes.json() : {};
         const iData = iRes.ok ? await iRes.json() : {};
         const sData = sRes.ok ? await sRes.json() : {};
+        const bRows: AdminOrderRow[] = Array.isArray(bData.rows) ? bData.rows : [];
+        const iRows: AdminOrderRow[] = Array.isArray(iData.rows) ? iData.rows : [];
 
-        setBookings((bData.rows || []).filter((r: any) => r.type === 'order').map((r: any) => r.order));
-        setInquiries((bData.rows || []).filter((r: any) => r.type === 'lead').map((r: any) => r.lead));
+        setBookings(
+          bRows
+            .filter((r) => r.type === 'order' && r.order)
+            .map((r) => r.order as RawBooking)
+        );
+        setInquiries(
+          iRows
+            .filter((r) => r.type === 'lead' && r.lead)
+            .map((r) => r.lead as RawInquiry)
+        );
         // Store orders come from ecommerce analytics; we keep a best-effort fetch below.
         setStoreOrders(Array.isArray(sData.orders) ? sData.orders : []);
         setProfiles([]);
@@ -289,20 +230,6 @@ export default function AdminInsights() {
         setLoading(false);
       });
   }, [user]);
-
-  // Store orders: try ecommerce endpoint for recent orders detail.
-  useEffect(() => {
-    if (!user) return;
-    adminFetch('/analytics/ecommerce?days=90')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        // ecommerce endpoint returns aggregate analytics, not order list. We already have
-        // orders from /orders above, so this is a best-effort supplemental source.
-      })
-      .catch(() => {});
-  }, [user]);
-
-  const activeSegment = CUSTOMER_SEGMENTS.find((s) => s.id === tab as any) || CUSTOMER_SEGMENTS[0];
 
   return (
     <AdminShell

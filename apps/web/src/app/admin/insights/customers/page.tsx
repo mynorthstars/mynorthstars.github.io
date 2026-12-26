@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Users2, Mail, MessageCircle, Download, Pencil, Flag, Clock, Wallet } from 'lucide-react';
+import { Search, Users2, Mail, MessageCircle, Download, Clock } from 'lucide-react';
 
 import {
   AdminBadge,
@@ -18,11 +18,10 @@ import {
   formatMoneyCents,
   generateActionItems,
   INSIGHT_TR,
-  segmentFor,
-  scoreCustomer,
+  type BookingEvent,
   type CustomerEvent,
-  type InsightLang,
-  type UnifiedCustomer,
+  type InquiryEvent,
+  type ProfileEvent,
   unifyCustomers
 } from '@/lib/insights';
 
@@ -57,17 +56,6 @@ interface RawInquiry {
   at?: string;
 }
 
-interface RawStoreOrder {
-  ref: string;
-  at: string;
-  email?: string;
-  phone?: string;
-  amount?: number;
-  currency?: string;
-  status?: string;
-  items?: number;
-}
-
 interface RawProfile {
   email: string;
   profile?: {
@@ -100,11 +88,10 @@ export default function AdminInsightsCustomers() {
 
   const [bookings, setBookings] = useState<RawBooking[]>([]);
   const [inquiries, setInquiries] = useState<RawInquiry[]>([]);
-  const [storeOrders, setStoreOrders] = useState<RawStoreOrder[]>([]);
   const [profiles, setProfiles] = useState<RawProfile[]>([]);
 
-  const customers = useMemo(() => {
-    const b: CustomerEvent[] = bookings.map((b) => ({
+  const unified = useMemo(() => {
+    const b: BookingEvent[] = bookings.map((b) => ({
       kind: 'booking',
       ref: b.ref,
       at: b.at,
@@ -123,7 +110,7 @@ export default function AdminInsightsCustomers() {
       addons: b.addons ? Object.fromEntries(b.addons.map((a) => [a, true])) : undefined,
       marketing: b.marketing
     }));
-    const i: CustomerEvent[] = inquiries.map((inq) => ({
+    const i: InquiryEvent[] = inquiries.map((inq) => ({
       kind: 'inquiry',
       ref: inq.ref || `inq-${inq.email || inq.phone || ''}-${inq.at || ''}`,
       at: inq.at || '',
@@ -135,34 +122,18 @@ export default function AdminInsightsCustomers() {
       name: inq.name,
       marketing: inq.marketing
     }));
-    const o: CustomerEvent[] = storeOrders.map((o) => ({
-      kind: 'order',
-      ref: o.ref,
-      at: o.at,
-      items: Number(o.items || 1),
-      amount: Number(o.amount || 0),
-      currency: o.currency || 'myr',
-      status: o.status || 'paid',
-      email: o.email,
-      phone: o.phone
-    }));
-    const p: CustomerEvent[] = profiles.map((pr) => ({
+    const p: ProfileEvent[] = profiles.map((pr) => ({
       kind: 'profile',
       at: pr.updated_at || '',
       countryOfOrigin: pr.profile?.countryOfOrigin,
       familySize: pr.profile?.familySize,
-      interestedInSecondHome: pr.profile?.interestedInSecondHome as any,
-      interestedInVenture: pr.profile?.interestedInVenture as any,
+      interestedInSecondHome: pr.profile?.interestedInSecondHome as 'yes' | 'no' | undefined,
+      interestedInVenture: pr.profile?.interestedInVenture as 'yes' | 'no' | undefined,
       investmentAmountRange: pr.profile?.investmentAmountRange,
       investmentDomain: pr.profile?.investmentDomain
     }));
-    return [...b, ...i, ...o, ...p];
-  }, [bookings, inquiries, storeOrders, profiles]);
-
-  const unified = useMemo(
-    () => unifyCustomers(bookings as any, inquiries as any, storeOrders as any, profiles as any),
-    [bookings, inquiries, storeOrders, profiles]
-  );
+    return unifyCustomers(b, i, [], p);
+  }, [bookings, inquiries, profiles]);
 
   const actionItems = useMemo(() => generateActionItems(unified), [unified]);
   const actionByCustomer = useMemo(() => {
@@ -196,8 +167,20 @@ export default function AdminInsightsCustomers() {
       .then(async ([bRes, iRes]) => {
         const bData = bRes.ok ? await bRes.json() : {};
         const iData = iRes.ok ? await iRes.json() : {};
-        setBookings((bData.rows || []).filter((r: any) => r.type === 'order').map((r: any) => r.order));
-        setInquiries((bData.rows || []).filter((r: any) => r.type === 'lead').map((r: any) => r.lead));
+        const bRows = (Array.isArray(bData.rows) ? bData.rows : []) as Array<{
+          type?: string;
+          order?: RawBooking;
+        }>;
+        const iRows = (Array.isArray(iData.rows) ? iData.rows : []) as Array<{
+          type?: string;
+          lead?: RawInquiry;
+        }>;
+        setBookings(
+          bRows.filter((r) => r.type === 'order' && r.order).map((r) => r.order as RawBooking)
+        );
+        setInquiries(
+          iRows.filter((r) => r.type === 'lead' && r.lead).map((r) => r.lead as RawInquiry)
+        );
         // Profiles: best-effort from a customer profile endpoint if available.
         try {
           const pRes = await adminFetch('/customers/profiles?limit=500');
@@ -413,7 +396,9 @@ export default function AdminInsightsCustomers() {
                           {c.phone || '-'}
                         </td>
                         <td className="px-4 py-3">
-                          <AdminBadge tone={seg.color as any}>{seg.label[lang]}</AdminBadge>
+                          <AdminBadge tone={seg.color as 'emerald' | 'gold' | 'ocean' | 'red'}>
+                            {seg.label[lang]}
+                          </AdminBadge>
                         </td>
                         <td className="px-4 py-3 font-bold text-ocean-800" dir="ltr">
                           {c.score}
@@ -632,14 +617,7 @@ export default function AdminInsightsCustomers() {
   );
 }
 
-function StatMini({ label, value, icon }: { label: string; value: string | number; icon: string }) {
-  const ICONS: Record<string, React.ElementType> = {
-    booking: Wallet,
-    inquiry: MessageCircle,
-    clock: Clock,
-    wallet: Wallet
-  };
-  const Icon = ICONS[icon] || Wallet;
+function StatMini({ label, value }: { label: string; value: string | number; icon: string }) {
   return (
     <div className="rounded-xl border border-line-soft bg-white p-3">
       <p className="text-[10px] font-bold text-ocean-400 uppercase">{label}</p>

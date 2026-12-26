@@ -247,7 +247,7 @@ export function unifyCustomers(
       totalOrders: 0,
       totalSpentCents: 0
     };
-    const evt = e as any;
+    const evt = e as CustomerEvent & { name?: string; email?: string; phone?: string };
     g.name = g.name || evt.name || '-';
     g.email = g.email || evt.email || '';
     g.phone = g.phone || evt.phone || '';
@@ -302,7 +302,7 @@ export interface ConversionAnalysis {
   funnel: FunnelBreakdown[];
 }
 
-export function defaultConversionAnalysis(lang: InsightLang): ConversionAnalysis {
+export function defaultConversionAnalysis(_lang: InsightLang): ConversionAnalysis {
   return {
     totalVisits: 0,
     totalLeads: 0,
@@ -338,7 +338,6 @@ export function generateActionItems(customers: UnifiedCustomer[]): ActionItem[] 
   const items: ActionItem[] = [];
 
   for (const c of customers) {
-    const lastEvent = c.events[0];
     const daysSinceLast = c.recencyDays;
 
     // High-value customer who hasn't returned in 30+ days -> re-engagement

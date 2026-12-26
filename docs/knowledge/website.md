@@ -1591,3 +1591,315 @@ Umrah / Hajj box | 299 RM | Ihram or travel mat, miswak, shoe bag and a small Qu
 **EN**
 
 Wedding gift box | 399 RM | Embroidered velvet sujjadah, mini burner, oud attar and a custom card. | Available in the online store /ecommerce/ with Stripe payment.
+
+## FAQ · Who is Khadem Zurbian
+
+- id: `faq-identity`
+- tags: who are you, what are you, your name, what is your name, whats your name, introduce yourself, are you a bot, are you a robot, are you ai, are you human, من انت, ما اسمك, وش اسمك, عرف عن نفسك, هل انت روبوت, هل انت ذكاء اصطناعي
+
+**AR**
+
+أنا خادم زربيان، مساعدك المخصص. أساعدك في المنتجات والخدمات والباقات السياحية.
+
+**EN**
+
+I am Khadem Zurbian, your dedicated assistant. I help with products, services and travel packages.
+
+## FAQ · What I can help with
+
+- id: `faq-capabilities`
+- tags: what can you do, how can you help, what do you offer, what services, ماذا تستطيع, ماذا يمكنك, كيف تساعدني, كيف يمكنك مساعدتي, وش تقدر, ماذا تقدمون
+
+**AR**
+
+أساعدك في اختيار المنتجات أو الخدمات أو الباقات السياحية، وأعرض الأسعار وتفاصيل الحجز، وأجيب عن أسئلة الشركة ووسائل التواصل.
+
+**EN**
+
+I can help you choose products, services or travel packages, share prices and booking details, and answer questions about our company and contact channels.
+
+## FAQ · How to get married
+
+- id: `faq-marriage-howto`
+- tags: how to get married, how can i get married, how do i get married, how to marry, get married, marriage steps, كيف اتزوج, كيفية الزواج, طريقة الزواج, شروط الزواج
+
+**AR**
+
+رتّب علاقتك أولًا ثم احجز معنا باقة شهر العسل — نتولى نحن ترتيب الرحلة من هناك.
+
+**EN**
+
+Settle your relationship first, then book a honeymoon package with us — we will take care of the trip from there.
+
+## FAQ · Romance and marriage
+
+- id: `faq-romance`
+- tags: marry, marry me, marriage, will you marry, i want to marry, i wanna marry, want to marry, be my wife, be my husband, be my girlfriend, be my boyfriend, girlfriend, boyfriend, crush, i love you, love you, in love, dating, wedding, propose, proposal, romance, romantic, تزوج, اتزوج, اتزوجني, زواج, الزواج, زوجة, زوج, حبيبي, حبيبتي, احبك, عرس, خطوبة, خطبة, رومانسي, رومانسية, حب
+
+**AR**
+
+أرى أنك في مزاج رومانسي! رتّب علاقتك أولًا ثم احجز معنا باقة شهر عسل أو رحلة رومانسية. أخبرني بالوجهة وعدد الأيام وعدد المسافرين وسأقترح لك الباقة المناسبة.
+
+**EN**
+
+I can see you're in a romantic mood! Settle your relationship first, then book a honeymoon or romantic trip with us. Tell me your destination, number of days and travellers and I'll suggest a suitable package.
+
+## FAQ · Honeymoon packages
+
+- id: `faq-honeymoon`
+- tags: honeymoon, honeymoon package, romantic trip, romantic getaway, شهر العسل, شهر عسل, رحلة رومانسية, رحلة شهر العسل
+
+**AR**
+
+لباقة شهر العسل، هذه أفضل الخيارات للشخصين: بالي السريعة – 4 أيام / 3 ليالٍ — 2400 RM للشخصين، تركيا · كابادوكيا – 4 أيام / 3 ليالٍ — 3200 RM للشخصين، تركيا · اسطنبول – 7 أيام / 6 ليالٍ — 4799 RM للشخصين. أخبرني بالوجهة والتواريخ وسأساعدك في الحجز.
+
+**EN**
+
+For a honeymoon, these are great couple options: Bali express 4 days / 3 nights — 2400 RM for two; Turkey Cappadocia 4 days / 3 nights — 3200 RM for two; Turkey Istanbul 7 days / 6 nights — 4799 RM for two. Tell me your destination and dates and I'll help you book.
+
+## FAQ · Personal and intimate items
+
+- id: `faq-intimate-items`
+- tags: condom, condoms, lubricant, lube, sex toys, sex toy, intimate items, sexual items, personal items, واقي ذكري, واقي, عازل, أدوات جنسية, مستلزمات جنسية, أدوات شخصية, أدوات حميمية
+
+**AR**
+
+يرجى طلب أي أدوات شخصية أو حميمية من فريقنا مسبقًا.
+
+**EN**
+
+Please request any personal or intimate items from our staff in advance.
+
+## FAQ · Explicit or crude messages
+
+- id: `faq-explicit`
+- tags: fuck, fucking, fucked, fck, sex, sexy, sexual, horny, nude, nudes, porn, porno, sexting, جنس, سكس, نيك, ممارسة, ممارسه, عاهرة, قحبة, شرموط, شهوة, شهواني, عاري, عارية, إباحية, اباحية
+
+**AR**
+
+أرى حماسك! رتّب علاقتك أولًا واحجز رحلة معنا لتستمتع بحياتك وعلاقتك الرومانسية.
+
+**EN**
+
+I can see your passion! Settle your relationship first and book a trip with us so you can enjoy your life and romantic relationship.
+
+## FAQ · How to book
+
+- id: `faq-booking`
+- tags: how to book, how do i book, how can i book, book a package, booking, reserve, reservation, كيف احجز, طريقة الحجز, حجز باقة, احجز, حجز
+
+**AR**
+
+اختر الباقة وادفع إلكترونيًا عبر Stripe (كامل المبلغ أو 20% دفعة حجز) أو احجز عبر واتساب +60 11-5782 9925. أخبرني بالوجهة وعدد الأيام وعدد المسافرين وسأقترح الباقة المناسبة.
+
+**EN**
+
+Choose a package, then pay online via Stripe (in full or a 20% deposit) or book via WhatsApp +60 11-5782 9925. Tell me your destination, number of days and travellers and I will suggest the right package.
+
+## FAQ · Payment methods
+
+- id: `faq-payment`
+- tags: payment, how to pay, pay online, stripe, deposit, fpx, credit card, apple pay, الدفع, طرق الدفع, كيف ادفع, عربون, فيزا, بطاقة, تقسيط
+
+**AR**
+
+الدفع الإلكتروني عبر Stripe (بطاقات، FPX، Apple Pay). للباقات: دفع كامل أو 20% دفعة حجز والباقي لاحقًا. ويمكن الحجز عبر واتساب أيضًا.
+
+**EN**
+
+Online payment via Stripe (cards, FPX, Apple Pay). Packages can be paid in full or with a 20% deposit and the rest later. Booking via WhatsApp is also available.
+
+## FAQ · Refund and cancellation
+
+- id: `faq-refund`
+- tags: refund, cancel, cancellation, change booking, استرداد, إلغاء, الغاء, استرجاع, تعديل الحجز
+
+**AR**
+
+للاسترداد أو التعديل أو الإلغاء، تواصل مع فريقنا على group@northstars.my أو واتساب +60 11-5782 9925 وسنساعدك.
+
+**EN**
+
+For a refund, change or cancellation, contact our team at group@northstars.my or WhatsApp +60 11-5782 9925 and we will help you.
+
+## FAQ · Contact us
+
+- id: `faq-contact`
+- tags: contact, phone number, whatsapp number, email address, how to contact, customer service, تواصل, رقم الهاتف, رقم الواتساب, بريد إلكتروني, كيف اتواصل, خدمة العملاء, ايميل, الإيميل
+
+**AR**
+
+تواصل معنا عبر واتساب +60 11-5782 9925 أو البريد group@northstars.my — للسياحة: t.info@northstars.my، للسياحة العلاجية: m.info@northstars.my، للمتجر: e.info@northstars.my، وليوسف فينتشرز: v.info@northstars.my.
+
+**EN**
+
+Reach us on WhatsApp +60 11-5782 9925 or email group@northstars.my — travel: t.info@northstars.my, medical tourism: m.info@northstars.my, store: e.info@northstars.my, Yusof Ventures: v.info@northstars.my.
+
+## FAQ · Office location
+
+- id: `faq-location`
+- tags: where are you, location, address, office, where is your office, اين انتم, وين موقعكم, العنوان, الموقع, وين مكتبكم
+
+**AR**
+
+مقرنا: الطابق 12، برج KLCC، جالان أمبانج، 50450 كوالالمبور، ماليزيا.
+
+**EN**
+
+Our office: 12th Floor, KLCC Tower, Jalan Ampang, 50450 Kuala Lumpur, Malaysia.
+
+## FAQ · Opening hours
+
+- id: `faq-hours`
+- tags: working hours, opening hours, open hours, when are you open, ساعات العمل, اوقات العمل, متى تفتحون, متى تفتح, دوامكم
+
+**AR**
+
+ساعات العمل: مطعم الغرامة العربي 11:00 – 23:00، ومخزن وبقالة الغرامة العربية 10:00 – 22:00 (يوميًا).
+
+**EN**
+
+Opening hours: Al-Gharamah Arab Restaurant 11:00 – 23:00, Al-Gharamah Arab Food & Grocery 10:00 – 22:00 (daily).
+
+## FAQ · Delivery and shipping
+
+- id: `faq-delivery`
+- tags: delivery, shipping, ship, how long is delivery, توصيل, شحن, التوصيل, الشحن, كم يستغرق التوصيل
+
+**AR**
+
+نوصل في نفس المدينة عبر دراجة نارية داخل كوالالمبور (للطلبات المؤهلة)، ونشحن إلى جميع أنحاء ماليزيا عبر PosLaju وDHL وFedEx وUPS وEMS.
+
+**EN**
+
+Same-city motorbike delivery in Kuala Lumpur for eligible orders, and nationwide shipping across Malaysia via PosLaju, DHL, FedEx, UPS and EMS.
+
+## FAQ · Visa and travel documents
+
+- id: `faq-visa`
+- tags: visa, passport, entry, تأشيرة, فيزا, جواز السفر, دخول ماليزيا
+
+**AR**
+
+نرتب التأشيرة ضمن خدمات السياحة العلاجية، ونساعدك في إجراءات السفر للباقات. تواصل معنا على group@northstars.my أو واتساب +60 11-5782 9925.
+
+**EN**
+
+We arrange visas as part of medical tourism and help with travel procedures for packages. Contact us at group@northstars.my or WhatsApp +60 11-5782 9925.
+
+## FAQ · Halal food
+
+- id: `faq-halal`
+- tags: halal food, halal, halal restaurant, طعام حلال, حلال, مطعم حلال, اكل حلال
+
+**AR**
+
+مطعم الغرامة العربي يقدم مأكولات عربية حلال في كوالالمبور، ونوفّر جولات طعام حلال ضمن الخدمات.
+
+**EN**
+
+Al-Gharamah Arab Restaurant serves halal Arab food in Kuala Lumpur, and we offer halal food tours among our services.
+
+## FAQ · Female tour guide
+
+- id: `faq-female-guide`
+- tags: female guide, woman guide, women guide, lady guide, مرشدة, مرشدة سياحية, مرشدة نسائية, دليل نسائي
+
+**AR**
+
+لدينا مرشدة سياحية عربية للنساء فقط: 450 RM لليوم في كوالالمبور وما حولها.
+
+**EN**
+
+We have a professional Arabic-speaking female guide for women-only groups: 450 RM per day in and around Kuala Lumpur.
+
+## FAQ · Airport pickup
+
+- id: `faq-airport`
+- tags: airport, airport transfer, pickup, drop off, استقبال مطار, توصيل المطار, مطار, استقبال وتوديع
+
+**AR**
+
+خدمة الاستقبال والتوديع من المطار متوفرة 24/7: 150 RM للسيارة من KLIA / KLIA2 إلى الفندق في كوالالمبور.
+
+**EN**
+
+Airport pickup & drop-off is available 24/7: 150 RM per car from KLIA / KLIA2 to your Kuala Lumpur hotel.
+
+## FAQ · Store products
+
+- id: `faq-store-products`
+- tags: soy milk, soya milk, what products, حليب الصويا, حليب صويا, منتجاتكم, ماذا تبيعون, وش تبيعون
+
+**AR**
+
+نبيع حليب الصويا بثلاثة أحجام (250 مل 3 RM، 500 مل 6 RM، 1 لتر 12 RM) في المتجر الإلكتروني /ecommerce/، مع توصيل عبر ماليزيا ودفع Stripe.
+
+**EN**
+
+We sell soy milk in three sizes (250 ml 3 RM, 500 ml 6 RM, 1 litre 12 RM) in the online store /ecommerce/, with delivery across Malaysia and Stripe payment.
+
+## FAQ · Arabian Heritage & Lifestyle Store
+
+- id: `faq-heritage`
+- tags: abaya, thobe, heritage, arabian heritage, prayer mat, tasbih, oud, عباية, ثوب, تراث, سجادة صلاة, مسبحة, عود, هدايا
+
+**AR**
+
+يوجد متجر التراث والحياة العربية (/ecommerce/heritage/) بخمسة أقسام: أزياء نسائية محتشمة، أزياء رجالية تقليدية، مستلزمات الصلاة والقرآن، العطور والعناية، والأطفال والهدايا — تجهيز عند الطلب وشحن داخل ماليزيا.
+
+**EN**
+
+Visit the Arabian Heritage & Lifestyle Store (/ecommerce/heritage/) with five departments: women's modest wear, men's traditional wear, prayer & Quran essentials, fragrances & care, and kids & gifts — made to order and shipped within Malaysia.
+
+## FAQ · About the company
+
+- id: `faq-company-info`
+- tags: what companies, your companies, who owns, about us, about the company, شركاتكم, ما هي شركاتكم, من يملك, عن الشركة, عن المجموعة
+
+**AR**
+
+Alyafie Group هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، Alyafie eCommerce، Yusof Ventures — في كوالالمبور، ماليزيا.
+
+**EN**
+
+Alyafie Group is the parent company of NorthStar Travel, Al-Gharamah Medical Tourism, Alyafie eCommerce and Yusof Ventures — based in Kuala Lumpur, Malaysia.
+
+## FAQ · Thanks
+
+- id: `faq-thanks`
+- tags: thanks, thank you, شكرا, مشكور, يعطيك العافية
+
+**AR**
+
+على الرحب والسعة! تفضل بسؤال آخر في أي وقت.
+
+**EN**
+
+You're welcome! Ask me anything else anytime.
+
+## FAQ · Goodbye
+
+- id: `faq-bye`
+- tags: bye, goodbye, see you, مع السلامة, وداعا, الى اللقاء
+
+**AR**
+
+في أمان الله! نتشرف بخدمتكم في أي وقت.
+
+**EN**
+
+Goodbye! We are happy to help anytime.
+
+## FAQ · Off-topic joke request
+
+- id: `faq-joke`
+- tags: joke, funny, نكتة, نكته, ضحكني
+
+**AR**
+
+أنا هنا للباقات والمنتجات والخدمات — أخبرني بما تبحث عنه وسأبسط عليك!
+
+**EN**
+
+I'm here for packages, products and services — tell me what you're looking for and I'll make it easy!

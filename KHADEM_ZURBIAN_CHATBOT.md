@@ -82,17 +82,34 @@ builds a set of knowledge sections from the same data the website uses:
 - the online store overview, payment rules, privacy/terms and the site navigation
 - conversation and business-inquiry sections (human handoff, contact, deals,
   partnerships) so the assistant stays useful outside pure package questions
+- the common visitor FAQ intents from `chatFaq.ts` (identity, booking, payment,
+  contact, delivery, hours, visa, halal, heritage, romance/honeymoon, ...)
 
 The vault is deliberately compact. Dumping hundreds of kilobytes of generic
 small talk would cost latency and dilute retrieval for a small model; the few
-high-signal sections plus deterministic fast-paths (greetings, leader facts)
-give better answers with less context.
+high-signal sections plus deterministic fast-paths (greetings, leader facts,
+FAQ intents) give better answers with less context.
 
 For each user message the client scores those sections lexically (tag hits weigh
 most, then title, then content; Arabic is normalized for diacritics and
 alef/ya/ta-marbuta variants) and appends the best 6 to the system prompt under
 "Current website information". This keeps a small model focused and lets it
 answer company, team, contact and page questions it would otherwise refuse.
+
+### FAQ quick answers (no model call)
+
+`apps/web/src/data/chatFaq.ts` also powers an instant, client-side matcher
+(`matchFaq`) for the predictable things visitors ask. Each intent has
+Arabic/English keywords and a bilingual answer; matching is word-exact plus
+fuzzy (edit distance 1–2 for typos, Arabic normalization) and a match replies
+immediately without hitting Workers AI – saving latency and server cost.
+
+Sensitive or romantic messages are handled politely and deterministically:
+marriage/romance talk → "settle your relationship first, then book a honeymoon
+or romantic trip with us"; requests for personal/intimate items → "please
+request these items from our staff in advance"; explicit/crude messages → a
+calm redirect to the same honeymoon/trip suggestion. The system prompt carries
+the same rules for phrasings the FAQ matcher does not catch.
 
 `docs/knowledge/website.md` is the generated snapshot of the whole vault
 (Arabic + English). It is **not edited by hand**:
@@ -131,6 +148,9 @@ Arabic text. Package chips and matching capsules are localized too.
 | --- | --- |
 | "Hi", "hello", "مرحبا", "السلام عليكم" | Instant local reply (no model call, no navigation tag) |
 | "What is your name?" / "اسمك؟" | "أنا خادم زربيان، مساعدك المخصص." / "I am Khadem Zurbian, your dedicated assistant." |
+| "Will you marry me?" / "تزوجني" | Romantic redirect: settle your relationship, then book a honeymoon/romantic trip with us |
+| "Do you have condoms?" / "واقي ذكري" | "Please request any personal or intimate items from our staff in advance." |
+| Explicit/crude message | "I can see your passion! Settle your relationship first and book a trip with us..." |
 
 ### Package requests
 

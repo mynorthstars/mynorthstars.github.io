@@ -6428,7 +6428,7 @@ async function handleRequest(request, env, _ctx) {
       }
       return generic();
     } catch {
-      return generic();
+      return json(RESET_GENERIC, 200, corsHeaders);
     }
   }
 

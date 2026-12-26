@@ -1,14 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { Camera, Image, Mail, MapPin, Users } from 'lucide-react';
+import { Camera } from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
 import {
   changePassword,
-  compressImageFile,
   fetchProfile,
   updateProfile,
   uploadProfilePhoto
@@ -209,6 +208,7 @@ export function CustomerProfileForm({ locale }: CustomerProfileFormProps) {
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
               {profile.profilePhotoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   id="profilePhotoPreview"
                   src={profile.profilePhotoUrl}

@@ -7,6 +7,7 @@ import { Loader2, MapPin, MessageCircle, Send, ShoppingBag, X } from 'lucide-rea
 import { localizePath } from '@northstars/i18n';
 
 import { buildSystemPrompt } from '@/data/chinChaoPrompt';
+import { matchFaq } from '@/data/chatFaq';
 import {
   detectLeaderQuestion,
   dropOffTopicLead,
@@ -363,6 +364,14 @@ export function ChinChaoChat() {
     if (leader) {
       setSuggestedPackages([]);
       setMessages([...next, { role: 'assistant', content: LEADER_REPLY[uiLang][leader] }]);
+      return;
+    }
+    // Common visitor questions (identity, booking, contact, romance/honeymoon
+    // jokes...) are answered instantly from the FAQ vault — no model call.
+    const faq = matchFaq(content);
+    if (faq) {
+      setSuggestedPackages([]);
+      setMessages([...next, { role: 'assistant', content: faq.answer[uiLang] }]);
       return;
     }
     setGenerating(true);

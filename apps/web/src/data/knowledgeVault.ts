@@ -8,6 +8,7 @@
 // or if any catalogue item is missing from the vault.
 import { EMAILS } from '@northstars/branding';
 
+import { CHAT_FAQ } from './chatFaq';
 import { COMPANY } from './company';
 import { HERITAGE_PRODUCTS } from './heritageCatalogue';
 import { MEDICAL_HOSPITALS, MEDICAL_PACKAGES } from './medicalCatalogue';
@@ -352,6 +353,17 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
       tags: [product.name, product.nameEn, 'soy', 'soya', 'milk', 'buy', 'صويا', 'حليب', 'شراء'],
       ar: `${product.name} | ${product.priceMyr} RM | ${product.summary} | متاح في المتجر الإلكتروني /ecommerce/ مع الدفع عبر Stripe.`,
       en: `${product.nameEn} | ${product.priceMyr} RM | ${product.summaryEn} | Available in the online store /ecommerce/ with Stripe payment.`
+    });
+  }
+
+  // Common visitor questions and intents (also answered instantly client-side).
+  for (const faq of CHAT_FAQ) {
+    sections.push({
+      id: 'faq-' + faq.id,
+      title: 'FAQ · ' + faq.title,
+      tags: faq.keywords,
+      ar: faq.answer.ar,
+      en: faq.answer.en
     });
   }
 
