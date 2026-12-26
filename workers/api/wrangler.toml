@@ -60,6 +60,11 @@ bucket_name = "northstar-media"
 pattern = "northstars.my/api/*"
 zone_name = "northstars.my"
 
+# Dedicated partner URL for NorthStar Travel (same site + API).
+[[routes]]
+pattern = "travel.northstars.my/api/*"
+zone_name = "northstars.my"
+
 # Second domain: same site + API on alyafie.my (zone created 2026-12-26).
 [[routes]]
 pattern = "alyafie.my/api/*"

@@ -455,7 +455,7 @@ function allowedOrigins(env) {
   const raw =
     typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
       ? env.ALLOWED_ORIGIN
-      : 'https://alyafie.my,https://www.alyafie.my,https://northstars.my';
+      : 'https://alyafie.my,https://www.alyafie.my,https://northstars.my,https://travel.northstars.my';
   return String(raw)
     .split(',')
     .map((origin) => origin.trim())
@@ -5276,9 +5276,9 @@ async function handleRequest(request, env, _ctx) {
     form.set('mode', 'payment');
     form.set(
       'success_url',
-      'https://alyafie.my/ecommerce/order/?session_id={CHECKOUT_SESSION_ID}'
+      'https://northstars.my/ecommerce/order/?session_id={CHECKOUT_SESSION_ID}'
     );
-    form.set('cancel_url', 'https://alyafie.my/ecommerce/');
+    form.set('cancel_url', 'https://northstars.my/ecommerce/');
     form.set('client_reference_id', ref);
     if (email) form.set('customer_email', email);
     form.set('phone_number_collection[enabled]', 'true');
@@ -5979,7 +5979,7 @@ async function handleRequest(request, env, _ctx) {
     form.set('mode', 'payment');
     form.set(
       'success_url',
-      'https://alyafie.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
+      'https://northstars.my/booking-confirmed/?session_id={CHECKOUT_SESSION_ID}'
     );
     form.set('client_reference_id', ref);
     if (body.email) form.set('customer_email', String(body.email).slice(0, 120));
