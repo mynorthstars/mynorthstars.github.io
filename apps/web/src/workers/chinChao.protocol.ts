@@ -17,7 +17,13 @@ export interface ProgressEvent {
 
 export type ChinChaoInbound =
   | { type: 'load'; modelId?: string; fallbackHost?: string }
-  | { type: 'generate'; messages: ChatTurn[]; systemPrompt?: string };
+  | {
+      type: 'generate';
+      messages: ChatTurn[];
+      systemPrompt?: string;
+      /** Override the default 160-token cap (clamped to 32–2048 in the worker). */
+      maxNewTokens?: number;
+    };
 
 export type ChinChaoErrorCode = 'no_webgpu' | 'quota' | 'load_failed' | 'unknown';
 

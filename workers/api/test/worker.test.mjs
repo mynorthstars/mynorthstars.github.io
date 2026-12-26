@@ -3505,3 +3505,107 @@ test('oversized collect payloads are rejected before parsing', async () => {
   );
   assert.equal(response.status, 413);
 });
+
+// ---------- Social media queue (AI coordinator target API) ----------
+
+test('social posts: create, list, publish now and cancel through the admin API', async () => {
+  const posts = [];
+  const db = superAdminD1((sql, args) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO social_posts')) {
+      posts.push({
+        id: args[0],
+        caption: args[1],
+        url: args[2],
+        media_url: args[3],
+        platforms: args[4],
+        scheduled_at: args[5],
+        created_by: args[6]
+      });
+      return {};
+    }
+    if (s.startsWith('SELECT * FROM social_posts ORDER BY scheduled_at DESC')) {
+      return { results: posts.map((p) => ({ ...p, status: 'pending' })) };
+    }
+    if (s.startsWith('SELECT * FROM social_posts WHERE id = ? AND status')) {
+      const found = posts.find((p) => p.id === args[0]);
+      return found ? { ...found, status: 'pending' } : null;
+    }
+    if (s.startsWith("UPDATE social_posts SET status = 'cancelled'")) {
+      return { meta: { changes: 1 } };
+    }
+    return undefined;
+  });
+
+  const kv = createMockKV({
+    'config:social_api_endpoint': 'https://publisher.example/api/post',
+    'config:social_api_key': 'secret-key'
+  });
+  const fetchCalls = [];
+  const fetchMock = async (url, init) => {
+    fetchCalls.push({ url, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  const { dispatch } = await setup({
+    kv,
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db },
+    fetchMock
+  });
+
+  const create = await dispatch(
+    makeRequest('/api/admin/social/posts', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({
+        caption: 'Hello social world',
+        url: 'https://alyafie.my/',
+        platforms: ['Instagram', 'facebook'],
+        scheduledAt: '2026-12-27T09:00:00.000Z'
+      })
+    })
+  );
+  assert.equal(create.status, 200);
+  const created = await create.json();
+  assert.equal(created.ok, true);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].platforms, 'instagram,facebook');
+
+  const list = await dispatch(makeRequest('/api/admin/social/posts', { headers: AUTH_HEADER }));
+  assert.equal(list.status, 200);
+  assert.equal((await list.json()).posts.length, 1);
+
+  const published = await dispatch(
+    makeRequest('/api/admin/social/posts/' + created.id + '/publish', {
+      method: 'POST',
+      headers: AUTH_HEADER
+    })
+  );
+  assert.equal(published.status, 200);
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls[0].body.post, 'Hello social world https://alyafie.my/');
+  assert.deepEqual(fetchCalls[0].body.platforms, ['instagram', 'facebook']);
+
+  const cancelled = await dispatch(
+    makeRequest('/api/admin/social/posts/' + created.id, {
+      method: 'DELETE',
+      headers: AUTH_HEADER
+    })
+  );
+  assert.equal(cancelled.status, 200);
+});
+
+test('social posts: a post without valid platforms is rejected', async () => {
+  const db = superAdminD1();
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const response = await dispatch(
+    makeRequest('/api/admin/social/posts', {
+      method: 'POST',
+      headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+      body: jsonBody({ caption: 'No platforms', platforms: ['myspace'] })
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'no_platforms');
+});

@@ -138,7 +138,11 @@ async function loadModel(modelId?: string, fallbackHost?: string): Promise<void>
   }
 }
 
-async function generate(messages: ChatTurn[], systemPrompt?: string): Promise<void> {
+async function generate(
+  messages: ChatTurn[],
+  systemPrompt?: string,
+  maxNewTokens?: number
+): Promise<void> {
   if (!model || !processor) await loadModel();
   if (!model || !processor) return;
 
@@ -162,9 +166,10 @@ async function generate(messages: ChatTurn[], systemPrompt?: string): Promise<vo
     callback_function: (text: string) => post({ type: 'token', text })
   });
 
+  const maxTokens = Math.min(Math.max(Math.round(maxNewTokens || MAX_NEW_TOKENS), 32), 2048);
   const output = await model.generate({
     ...inputs,
-    max_new_tokens: MAX_NEW_TOKENS,
+    max_new_tokens: maxTokens,
     do_sample: false,
     repetition_penalty: 1.1,
     streamer
@@ -186,7 +191,7 @@ ctx.onmessage = async (event: MessageEvent<ChinChaoInbound>) => {
     if (data.type === 'load') {
       await loadModel(data.modelId, data.fallbackHost);
     } else if (data.type === 'generate') {
-      await generate(data.messages, data.systemPrompt);
+      await generate(data.messages, data.systemPrompt, data.maxNewTokens);
     }
   } catch (err) {
     // Keep the full error in the browser console for debugging.

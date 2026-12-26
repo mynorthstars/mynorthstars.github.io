@@ -245,6 +245,7 @@ to Cairo / Tajawal (declared in the `@theme` font stacks of `globals.css`).
 |------|------|-------------|
 | Dashboard | `/admin/dashboard/` | KPI stats, recent orders, API health |
 | Assistant | `/admin/assistant/` | On-device WebGPU assistant (AR/EN/MS, voice) |
+| Social media | `/admin/social/` | AI social media coordinator & manager (local Qwen3.5 4B): generate drafts → edit → queue/publish (uses `/admin/social/posts`) |
 | Login | `/admin/login/` | OTP email login with rate limiting and lockout |
 | Orders | `/admin/orders/` | Orders + leads, detail, status lifecycle, notes, search, export |
 | Reports | `/admin/reports/` | Daily funnel reports, WhatsApp share, print, delete (super_admin) |

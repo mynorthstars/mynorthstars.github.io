@@ -20,6 +20,7 @@ import {
   PanelLeftOpen,
   Search,
   ScrollText,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
@@ -190,7 +191,14 @@ const NAV_GROUPS: Array<{ id: string; labelAr: string; labelEn: string; items: N
         labelEn: 'Dashboard',
         icon: LayoutDashboard
       },
-      { href: '/admin/assistant/', labelAr: 'المساعد', labelEn: 'Assistant', icon: Bot }
+      { href: '/admin/assistant/', labelAr: 'المساعد', labelEn: 'Assistant', icon: Bot },
+      {
+        href: '/admin/social/',
+        labelAr: 'وسائل التواصل',
+        labelEn: 'Social media',
+        icon: Share2,
+        permission: 'settings.manage'
+      }
     ]
   },
   {

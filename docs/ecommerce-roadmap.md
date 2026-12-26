@@ -730,6 +730,11 @@ Remaining (not implementable here or P2):
 - [x] **Local management assistant** (`/admin/assistant/`) – Qwen3.5 via WebGPU in the
       existing worker, reply languages Arabic/English/Malay, speech-to-text input with
       optional auto-send, spoken replies, model id and mirror in settings
+- [x] **AI social media coordinator & manager** (`/admin/social/`, 2026-12-26) –
+      `data/socialAssistant.ts` prompt builder + JSON draft parser; Qwen3.5 4B drafts
+      campaign posts for the selected platforms/count/language, the admin edits them and
+      queues them via `POST /api/admin/social/posts`; the publishing queue (publish now /
+      cancel) is on the same page. Mock tests cover parsing and the full UI/queue flow.
 - [x] **Model fallback** – if huggingface.co is unreachable, the load retries once on
       the configured mirror host (same repo layout)
 - [x] **Ventures page** – video section fed from Site settings, lead form routed to
