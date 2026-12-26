@@ -22,7 +22,7 @@ Last updated: 2026-12-26
   4. Give the API key (and the receiving phone number) to the AI assistant.
 - **AI steps when received:** store in Cloudflare KV `northstar-orders`:
   - `config:callmebot_key` = API key
-  - `config:admin_phone` = receiving number, country code, no `+` (e.g. `601157829925`)
+  - `config:admin_phone` = receiving number, country code, no `+` (e.g. `60182518164`)
   - No redeploy needed (Worker reads KV at run time).
 - **Code ready:** `sendCallMeBot()` in `workers/api/src/worker.mjs`.
 

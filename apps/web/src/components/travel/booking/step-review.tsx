@@ -120,7 +120,7 @@ export function StepReview({ booking }: { booking: UseBooking }) {
                 ? t('الدفع الآمن عبر Stripe — بطاقة ائتمانية أو FPX.')
                 : state.payChannel === 'transfer'
                   ? t('سيتواصل معكم الفريق بتفاصيل التحويل البنكي.')
-                  : t('اتصلوا بنا على +60 11-5782 9925 وسنسعد بخدمتكم هاتفيًا.')}
+                  : t('اتصلوا بنا على +60 18-251 8164 وسنسعد بخدمتكم هاتفيًا.')}
           </p>
           {quoted.season ? (
             <p className="mt-1 text-[11px] text-ocean-500">
