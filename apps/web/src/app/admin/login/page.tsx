@@ -50,7 +50,7 @@ const TR = {
     title: 'تسجيل الدخول للإدارة',
     subtitle: 'بوابة الإدارة والموظفين',
     emailLabel: 'البريد الإلكتروني',
-    emailPlaceholder: 'maryam أو maryam@northstars.my',
+    emailPlaceholder: 'sarah أو sarah@northstars.my',
     emailHint: 'اكتب الاسم فقط للبريد @northstars.my، أو البريد الكامل إن كان مختلفًا',
     otpLabel: 'رمز التحقق (6 أرقام)',
     otpPlaceholder: 'أدخل الرمز الذي وصلك',
@@ -84,7 +84,7 @@ const TR = {
     title: 'Admin Login',
     subtitle: 'Admin & Staff Portal',
     emailLabel: 'Email Address',
-    emailPlaceholder: 'maryam or maryam@northstars.my',
+    emailPlaceholder: 'sarah or sarah@northstars.my',
     emailHint: 'Type just the name for @northstars.my, or the full email if different',
     otpLabel: 'Verification Code (6 digits)',
     otpPlaceholder: 'Enter the code you received',
@@ -121,7 +121,7 @@ export default function AdminLogin() {
   const router = useRouter();
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [step, setStep] = useState<Step>('email');
-  // Shorthand: a bare name ("maryam") resolves to maryam@northstars.my.
+  // Shorthand: a bare name ("sarah") resolves to sarah@northstars.my.
   // Any value containing "@" is treated as the full email address.
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -149,7 +149,7 @@ export default function AdminLogin() {
     return code || t('error');
   };
 
-  /** "maryam" → maryam@northstars.my; "x@gmail.com" stays unchanged. */
+  /** "sarah" → sarah@northstars.my; "x@gmail.com" stays unchanged. */
   const resolveEmail = (input: string) => {
     const value = input.trim();
     return value.includes('@') ? value : value ? value + '@northstars.my' : '';
