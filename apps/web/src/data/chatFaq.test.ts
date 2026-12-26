@@ -9,9 +9,13 @@ describe('matchFaq', () => {
     expect(matchFaq('what payment methods do you accept')?.id).toBe('payment');
     expect(matchFaq('where are you located')?.id).toBe('location');
     expect(matchFaq('what are your opening hours?')?.id).toBe('hours');
+    expect(matchFaq('are you open on friday')?.id).toBe('hours');
     expect(matchFaq('is there halal food?')?.id).toBe('halal');
     expect(matchFaq('how much is soy milk')?.id).toBe('store-products');
     expect(matchFaq('do you have abaya')?.id).toBe('heritage');
+    expect(matchFaq('what is your whatsapp')?.id).toBe('contact');
+    expect(matchFaq('can i pay with card')?.id).toBe('payment');
+    expect(matchFaq('i want to book a ticket')?.id).toBe('booking');
   });
 
   it('handles romance, marriage and sensitive messages politely', () => {
@@ -36,6 +40,8 @@ describe('matchFaq', () => {
   it('returns null for unrelated messages so the model can answer', () => {
     expect(matchFaq('lankw')).toBeNull();
     expect(matchFaq('i want a family trip to Malaysia for a week')).toBeNull();
+    expect(matchFaq('merry christmas')).toBeNull();
+    expect(matchFaq('i love this package')).toBeNull();
     expect(matchFaq('')).toBeNull();
   });
 

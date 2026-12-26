@@ -1686,7 +1686,7 @@ I can see your passion! Settle your relationship first and book a trip with us s
 ## FAQ · How to book
 
 - id: `faq-booking`
-- tags: how to book, how do i book, how can i book, book a package, booking, reserve, reservation, كيف احجز, طريقة الحجز, حجز باقة, احجز, حجز
+- tags: how to book, how do i book, how can i book, book a package, book, booking, reserve, reservation, كيف احجز, طريقة الحجز, حجز باقة, احجز, حجز
 
 **AR**
 
@@ -1699,7 +1699,7 @@ Choose a package, then pay online via Stripe (in full or a 20% deposit) or book 
 ## FAQ · Payment methods
 
 - id: `faq-payment`
-- tags: payment, how to pay, pay online, stripe, deposit, fpx, credit card, apple pay, الدفع, طرق الدفع, كيف ادفع, عربون, فيزا, بطاقة, تقسيط
+- tags: payment, how to pay, pay online, pay, card, stripe, deposit, fpx, credit card, apple pay, الدفع, طرق الدفع, كيف ادفع, عربون, فيزا, بطاقة, تقسيط
 
 **AR**
 
@@ -1725,7 +1725,7 @@ For a refund, change or cancellation, contact our team at group@northstars.my or
 ## FAQ · Contact us
 
 - id: `faq-contact`
-- tags: contact, phone number, whatsapp number, email address, how to contact, customer service, تواصل, رقم الهاتف, رقم الواتساب, بريد إلكتروني, كيف اتواصل, خدمة العملاء, ايميل, الإيميل
+- tags: contact, phone number, whatsapp number, whatsapp, phone, email, email address, how to contact, customer service, تواصل, رقم الهاتف, رقم الواتساب, بريد إلكتروني, كيف اتواصل, خدمة العملاء, ايميل, الإيميل
 
 **AR**
 
@@ -1751,7 +1751,7 @@ Our office: 12th Floor, KLCC Tower, Jalan Ampang, 50450 Kuala Lumpur, Malaysia.
 ## FAQ · Opening hours
 
 - id: `faq-hours`
-- tags: working hours, opening hours, open hours, when are you open, ساعات العمل, اوقات العمل, متى تفتحون, متى تفتح, دوامكم
+- tags: working hours, opening hours, open hours, when are you open, are you open, open now, ساعات العمل, اوقات العمل, متى تفتحون, متى تفتح, دوامكم
 
 **AR**
 

@@ -268,6 +268,7 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
       'how do i book',
       'how can i book',
       'book a package',
+      'book',
       'booking',
       'reserve',
       'reservation',
@@ -290,6 +291,8 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
       'payment',
       'how to pay',
       'pay online',
+      'pay',
+      'card',
       'stripe',
       'deposit',
       'fpx',
@@ -336,6 +339,9 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
       'contact',
       'phone number',
       'whatsapp number',
+      'whatsapp',
+      'phone',
+      'email',
       'email address',
       'how to contact',
       'customer service',
@@ -383,6 +389,8 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
       'opening hours',
       'open hours',
       'when are you open',
+      'are you open',
+      'open now',
       'ساعات العمل',
       'اوقات العمل',
       'متى تفتحون',
@@ -621,7 +629,9 @@ function editDistance(a: string, b: string): number {
 
 function wordMatches(queryWord: string, keywordWord: string): boolean {
   if (queryWord === keywordWord) return true;
-  if (queryWord.length < 4 || keywordWord.length < 4) return false;
+  // Only fuzzy-match longer keywords: short words (e.g. "marry") are too
+  // close to unrelated words like "merry".
+  if (queryWord.length < 5 || keywordWord.length < 6) return false;
   const maxDistance = keywordWord.length >= 7 ? 2 : 1;
   if (Math.abs(queryWord.length - keywordWord.length) > maxDistance) return false;
   return editDistance(queryWord, keywordWord) <= maxDistance;
