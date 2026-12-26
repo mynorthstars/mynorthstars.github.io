@@ -1,4 +1,4 @@
--- NorthStars Customer Auth D1 Schema – v2
+﻿-- Alyafie Group Customer Auth D1 Schema â€“ v2
 -- Customer accounts (email + password), sessions and inquiries.
 -- Kept in sync with ensureSchema() in src/worker.mjs (the Worker applies this
 -- schema idempotently at runtime; this file is the canonical reference).

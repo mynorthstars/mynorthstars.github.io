@@ -220,7 +220,7 @@ export default function AdminReports() {
     const text = (
       ar
         ? [
-            '🌙 تقرير نورث ستار اليومي – ' + latest.date,
+            '🌙 تقرير مجموعة اليافعي اليومي – ' + latest.date,
             '👣 الزيارات: ' + (latest.visits || 0) + (top ? ' (' + top + ')' : ''),
             '📦 نقرات الباقات: ' + (f.packageClicks || 0),
             '🧭 بدأوا الحجز: ' + (f.started || 0) + ' · وصلوا للمراجعة: ' + (f.reachedReview || 0),

@@ -47,7 +47,7 @@ export async function sendOtpEmail(env, email, otp) {
   const apiKey = env.BREVO_API_KEY || '';
   const senderEmail = env.BREVO_SENDER_EMAIL || 'no-reply@auth.yourdomain.com';
   const senderName = 'Alyafie Group';
-  const subject = 'رمز إعادة تعيين كلمة المرور – نورث ستار';
+  const subject = 'رمز إعادة تعيين كلمة المرور – مجموعة اليافعي';
   const textContent =
     'رمز إعادة تعيين كلمة المرور الخاص بك هو: ' +
     otp +

@@ -1,4 +1,4 @@
-// NorthStars staff app service worker.
+// Alyafie Group staff app service worker.
 // Registered ONLY from the admin layout with scope "/admin/" – the public
 // website never registers a service worker.
 // API responses are never cached: chat polling and admin actions must be fresh.

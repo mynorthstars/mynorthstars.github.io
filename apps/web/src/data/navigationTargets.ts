@@ -98,7 +98,7 @@ const targets: Record<string, NavigationTarget> = {
     sectionId: 'second-home-packages'
   },
   group: {
-    label: 'نورث ستارز من مجموعة اليافعي',
+    label: 'مجموعة اليافعي',
     labelEn: 'Alyafie Group',
     href: '/group/',
     sectionId: 'top'

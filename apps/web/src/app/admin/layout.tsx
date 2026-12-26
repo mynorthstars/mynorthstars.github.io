@@ -9,7 +9,7 @@ import { StaffPwa } from '@/components/admin/staff-pwa';
 
 export const metadata: Metadata = {
   title: 'Northstar Admin',
-  description: 'NorthStar Travel administration panel',
+  description: 'Alyafie Group administration panel',
   robots: { index: false, follow: false },
   // Staff app PWA – scoped to /admin/ only, never the public website.
   manifest: '/staff-manifest.webmanifest'

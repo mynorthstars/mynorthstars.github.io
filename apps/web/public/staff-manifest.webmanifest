@@ -1,7 +1,7 @@
 {
-  "name": "NorthStars Staff – فريق نورث ستار",
-  "short_name": "NorthStars",
-  "description": "NorthStars staff portal: team chat, inquiries, orders and reports.",
+  "name": "Alyafie Group Staff – فريق مجموعة اليافعي",
+  "short_name": "Alyafie Group",
+  "description": "Alyafie Group staff portal: team chat, inquiries, orders and reports.",
   "start_url": "/admin/dashboard/",
   "scope": "/admin/",
   "display": "standalone",

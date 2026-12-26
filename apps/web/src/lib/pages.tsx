@@ -37,7 +37,7 @@ export const PAGES = {
     description: 'الاستثمار والأعمال: تأسيس الشركات والاستشارات والشراكات في ماليزيا.'
   },
   group: {
-    title: 'نورث ستارز من مجموعة اليافعي',
+    title: 'مجموعة اليافعي',
     description:
       'Alyafie Group – الشركة الأم التي تضم NorthStar Travel و Al-Gharamah Medical Tourism و eCommerce و Ventures.'
   },

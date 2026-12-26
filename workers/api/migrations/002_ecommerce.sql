@@ -1,10 +1,10 @@
--- NorthStars eCommerce Schema – Phase 1
+﻿-- Alyafie eCommerce Schema â€“ Phase 1
 -- Store catalogue (products, variants, images) and Stripe webhook idempotency.
 -- Kept in sync with ensureSchema() in src/worker.mjs (the Worker applies this
 -- schema idempotently at runtime; this file is the canonical reference).
 -- See docs/ecommerce-roadmap.md for the full data model and later phases.
 
--- Product family as shown in the store («حليب الصويا»).
+-- Product family as shown in the store (Â«Ø­Ù„ÙŠØ¨ Ø§Ù„ØµÙˆÙŠØ§Â»).
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,

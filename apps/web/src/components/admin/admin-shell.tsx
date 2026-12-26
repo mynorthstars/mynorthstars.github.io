@@ -557,7 +557,7 @@ export function AdminShell({
         {(!collapsed || isMobile) && (
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-sm font-black leading-tight text-ocean-900">
-              NorthStars
+              Alyafie Group
             </p>
             <p className="truncate text-[11px] font-semibold text-ocean-400">
               {t('لوحة الإدارة', 'Admin Console')}

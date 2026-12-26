@@ -10,7 +10,7 @@ import { TravelFooter } from './travel-footer';
 import { TravelHeader } from './travel-header';
 
 /**
- * Travel-specific layout inside the NorthStars corporate shell:
+ * Travel-specific layout inside the Alyafie Group corporate shell:
  * Travel header/navigation, content, Travel footer and mobile actions.
  */
 export function TravelLayout({ locale, children }: { locale: Locale; children: ReactNode }) {

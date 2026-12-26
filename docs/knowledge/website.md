@@ -1,4 +1,4 @@
-# NorthStars website knowledge vault
+# Alyafie Group website knowledge vault
 
 > Generated from the website data by `vaultMarkdown()`. Do not edit by hand –
 > run `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault` to refresh.
@@ -10,7 +10,7 @@
 
 **AR**
 
-نورث ستارز من مجموعة اليافعي هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، Alyafie eCommerce، Yusof Ventures. المقر: كوالالمبور، ماليزيا.
+مجموعة اليافعي هي الشركة الأم لأربع شركات: NorthStar Travel، Al-Gharamah Medical Tourism، Alyafie eCommerce، Yusof Ventures. المقر: كوالالمبور، ماليزيا.
 المؤسس والرئيس التنفيذي (CEO): Yusof Nasir Al-Gharamah – البريد: yusof@northstars.my.
 القادة الأعلى (Super Admins): Maryam Nasir و Yusof Nasir.
 الموقع الرسمي: https://alyafie.my
@@ -123,13 +123,13 @@ For business deals, partnerships, investment or wholesale: Yusof Ventures – v.
 
 **AR**
 
-أنا خادم زربيان، مساعد نورث ستار. أساعدك في الباقات والسفر والحجوزات والمتجر، وأجيب عن أسئلة الشركة والفريق والتواصل.
+أنا خادم زربيان، مساعدك المخصص. أساعدك في المنتجات والخدمات والباقات والسفر والحجوزات والمتجر، وأجيب عن أسئلة الشركة والفريق والتواصل.
 للتحدث مع إنسان: group@northstars.my أو واتساب +60 11-5782 9925.
 اللغات: العربية والإنجليزية. المقر: كوالالمبور، ماليزيا.
 
 **EN**
 
-I am Khadem Zurbian, the NorthStar assistant. I help with packages, travel, bookings and the store, and I answer questions about the company, team and contact.
+I am Khadem Zurbian, your dedicated assistant. I help with products, services, packages, travel, bookings and the store, and I answer questions about the company, team and contact.
 To talk to a human: group@northstars.my or WhatsApp +60 11-5782 9925.
 Languages: Arabic and English. Office: Kuala Lumpur, Malaysia.
 
@@ -192,7 +192,7 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - ecommerce: المتجر الإلكتروني (/ecommerce/)
 - ventures: الاستثمار والأعمال والسكن الثاني (/ventures/)
 - ventures-packages: باقة استكشاف السكن الثاني (/ventures/#second-home-packages)
-- group: نورث ستارز من مجموعة اليافعي (/group/)
+- group: مجموعة اليافعي (/group/)
 - travel-guide: دليل السفر (/travel-guide/)
 - tab-malaysia: تبويب ماليزيا (/?tab=malaysia#packages)
 - tab-thailand: تبويب تايلاند (/?tab=thailand#packages)

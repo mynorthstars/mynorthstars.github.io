@@ -1,7 +1,7 @@
 # Access control – business units, roles and permissions
 
 Recorded 2026-12-23. This is the authoritative description of who can see and
-do what across the NorthStars platform. It complements
+do what across the Alyafie Group platform. It complements
 [`email-architecture.md`](./email-architecture.md) (mailboxes) and
 [`company-structure.md`](./company-structure.md) (group hierarchy).
 

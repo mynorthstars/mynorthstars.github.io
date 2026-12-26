@@ -1816,7 +1816,7 @@ async function sendOtpEmail(env, email, otp, purpose = 'login') {
   const from = env.EMAIL_FROM || 'Alyafie Group <' + GROUP_EMAIL + '>';
   if (!apiKey) return { sent: false, reason: 'email_not_configured' };
   const subject =
-    purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – نورث ستار' : 'رمز التحقق – نورث ستار';
+    purpose === 'login' ? 'رمز تسجيل الدخول المؤقت – مجموعة اليافعي' : 'رمز التحقق – مجموعة اليافعي';
   const text =
     'رمز التحقق الخاص بك هو: ' +
     otp +
@@ -2837,7 +2837,7 @@ async function sendStoreOrderConfirmation(env, ORDERS, order, items) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
   const NL = String.fromCharCode(10);
   const text = [
-    'شكرًا لطلبكم من نورث ستار! / Thank you for your NorthStar order!',
+    'شكرًا لطلبكم من اليافعي! / Thank you for your Alyafie eCommerce order!',
     '',
     'رقم الطلب / Order: ' + order.ref,
     ...orderEmailLines(items),
@@ -2851,7 +2851,7 @@ async function sendStoreOrderConfirmation(env, ORDERS, order, items) {
   return sendEmail(
     env,
     ORDERS,
-    'تم تأكيد طلبكم ' + order.ref + ' – NorthStar / Order confirmed',
+    'تم تأكيد طلبكم ' + order.ref + ' – Alyafie eCommerce / Order confirmed',
     text,
     [email],
     {
@@ -2871,7 +2871,7 @@ async function sendShipmentEmail(env, ORDERS, order, shipment) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, reason: 'no_email' };
   const NL = String.fromCharCode(10);
   const text = [
-    'طلبكم في الطريق! / Your NorthStar order is on its way!',
+    'طلبكم في الطريق! / Your Alyafie eCommerce order is on its way!',
     '',
     'رقم الطلب / Order: ' + order.ref,
     'شركة الشحن / Carrier: ' + shipment.carrier,
@@ -2886,7 +2886,7 @@ async function sendShipmentEmail(env, ORDERS, order, shipment) {
   return sendEmail(
     env,
     ORDERS,
-    'تم شحن طلبكم ' + order.ref + ' – NorthStar / Order shipped',
+    'تم شحن طلبكم ' + order.ref + ' – Alyafie eCommerce / Order shipped',
     text,
     [email],
     {
@@ -2917,7 +2917,7 @@ async function sendDeliveredEmail(env, ORDERS, order) {
   return sendEmail(
     env,
     ORDERS,
-    'تم تسليم طلبكم ' + order.ref + ' – NorthStar / Delivered',
+    'تم تسليم طلبكم ' + order.ref + ' – Alyafie eCommerce / Delivered',
     text,
     [email],
     {
@@ -3364,18 +3364,18 @@ async function sendLeadAcknowledgement(env, ORDERS, record, business = 'travel')
   const text = [
     'مرحبًا ' + (name || 'بكم') + '،',
     '',
-    'تم استلام طلبكم بنجاح. سيتواصل معكم فريق نورث ستار خلال 24 ساعة.',
+    'تم استلام طلبكم بنجاح. سيتواصل معكم فريق مجموعة اليافعي خلال 24 ساعة.',
     'يمكنكم الرد مباشرة على هذه الرسالة أو الكتابة إلى ' + replyTo + '.',
     '',
     'Hello' + (name ? ' ' + name : '') + ',',
     '',
-    'We received your request. The NorthStar team will get back to you within 24 hours.',
+    'We received your request. The Alyafie Group team will get back to you within 24 hours.',
     'Reply to this email or write to ' + replyTo + '.'
   ].join('\n');
   const result = await sendEmail(
     env,
     ORDERS,
-    'تم استلام طلبكم – NorthStar / We received your request',
+    'تم استلام طلبكم – Alyafie Group / We received your request',
     text,
     [email],
     { business, kind: 'info', channel: 'resend', replyTo }
@@ -3432,7 +3432,7 @@ function buildReportText(r) {
     .map(([c, n]) => flag(c) + ' ' + c + ': ' + n)
     .join(' · ');
   return [
-    '🌙 تقرير نورث ستار اليومي – ' + r.date,
+    '🌙 تقرير مجموعة اليافعي اليومي – ' + r.date,
     '👣 الزيارات: ' + r.visits + (top ? ' (' + top + ')' : ''),
     '📦 نقرات الباقات: ' + r.funnel.packageClicks,
     '🧭 بدأوا الحجز: ' + r.funnel.started + ' · وصلوا للمراجعة: ' + r.funnel.reachedReview,
@@ -3578,7 +3578,7 @@ async function runDailyReport(env, ORDERS) {
   const results = [];
   results.push(Object.assign({ channel: 'meta' }, await sendWhatsApp(env, ORDERS, text)));
   results.push(await sendCallMeBot(env, ORDERS, text));
-  results.push(await sendEmail(env, ORDERS, 'تقرير نورث ستار اليومي – ' + day, text, GROUP_EMAIL));
+  results.push(await sendEmail(env, ORDERS, 'تقرير مجموعة اليافعي اليومي – ' + day, text, GROUP_EMAIL));
   report.channels = results;
   report.sent = results.some((r) => r.sent);
   report.sendNote = results
@@ -3930,7 +3930,7 @@ async function buildAnalyticsReport(env) {
     ? { label: 'Top countries (RUM visitors)', items: rum.countries }
     : { label: 'Top countries (Edge requests)', items: topCountries };
 
-  const subject = 'NorthStars analytics report – ' + new Date(now).toISOString().slice(0, 10);
+  const subject = 'Alyafie Group analytics report – ' + new Date(now).toISOString().slice(0, 10);
   const NL = String.fromCharCode(10);
   const text = [
     subject,
@@ -4730,7 +4730,7 @@ async function handleRequest(request, env, _ctx) {
                 await sendEmail(
                   env,
                   env.ORDERS,
-                  'سلتكم بانتظاركم – NorthStar / Your cart is waiting',
+                  'سلتكم بانتظاركم – Alyafie eCommerce / Your cart is waiting',
                   [
                     'لم يكتمل طلبكم. يمكنكم إتمامه من المتجر:',
                     'https://alyafie.my/ecommerce/',
@@ -5698,7 +5698,7 @@ async function handleRequest(request, env, _ctx) {
           await sendEmail(
             env,
             env.ORDERS,
-            'رابط الدخول إلى طلباتكم – NorthStar / Sign-in link',
+            'رابط الدخول إلى طلباتكم – Alyafie eCommerce / Sign-in link',
             [
               'مرحبًا،',
               '',
@@ -11210,7 +11210,7 @@ async function handleRequest(request, env, _ctx) {
       return json({ iceServers }, 200, corsHeaders);
     }
 
-    // ----- Staff messaging (NorthStarsApp Stage 1) -----
+    // ----- Staff messaging (Alyafie Group app Stage 1) -----
     // Every staff route below (messages, calls, rooms) needs chat.use.
     if (path.startsWith('/api/admin/staff/') && !can(sessionUser, 'chat.use')) {
       return json({ error: 'forbidden' }, 403, corsHeaders);
@@ -12002,14 +12002,14 @@ export default {
           if (items.length) {
             const NL = String.fromCharCode(10);
             const text =
-              '⚠️ تنبيه نورث ستار: مخزون منخفض' +
+              '⚠️ تنبيه متجر اليافعي: مخزون منخفض' +
               NL +
               items.map((i) => '• ' + i.name + ': ' + i.available).join(NL);
             await sendWhatsApp(env, env.ORDERS, text);
             await sendEmail(
               env,
               env.ORDERS,
-              'تنبيه المخزون المنخفض – نورث ستار',
+              'تنبيه المخزون المنخفض – متجر اليافعي',
               text,
               [businessEmail('ecommerce', 'sales')],
               { business: 'ecommerce', kind: 'sales' }

@@ -27,7 +27,7 @@ import { StoreCartPanel } from './store-cart-panel';
 const WHATSAPP = 'https://wa.me/601157829925';
 
 /**
- * Arabian Heritage & Lifestyle Store – the curated extension of NorthStar
+ * Arabian Heritage & Lifestyle Store – the curated extension of Alyafie
  * eCommerce. Products are sourced on demand through the Arab importer
  * connection, so every item is sellable without a local stock row.
  */

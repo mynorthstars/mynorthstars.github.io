@@ -1,4 +1,4 @@
-# NorthStars Platform Governance & Ownership
+# Alyafie Group Platform Governance & Ownership
 
 **Date:** 2026-12-23
 **Platform:** Next.js 16 + Cloudflare Workers + Cloudflare Pages + D1

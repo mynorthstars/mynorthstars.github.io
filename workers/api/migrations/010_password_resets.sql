@@ -1,4 +1,4 @@
--- NorthStars Customer Password-Reset OTP Schema – v10
+﻿-- Alyafie Group Customer Password-Reset OTP Schema â€“ v10
 -- One-time reset codes delivered via Brevo (customer auth, separate from
 -- the Resend admin/staff mail flow).
 -- Timestamps are Unix seconds (Math.floor(Date.now() / 1000)).

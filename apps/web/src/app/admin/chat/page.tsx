@@ -46,7 +46,7 @@ const TR = {
     archive: 'أرشفة',
     archiveConfirm: 'هل تريد أرشفة هذه المحادثة؟',
     pickThread: 'اختر محادثة من القائمة',
-    systemNote: 'الرسائل تُحفظ في قاعدة بيانات نورث ستار ولا تُرسل لأي خدمة خارجية.'
+    systemNote: 'الرسائل تُحفظ في قاعدة بيانات مجموعة اليافعي ولا تُرسل لأي خدمة خارجية.'
   },
   en: {
     title: 'Team Chat',
@@ -75,7 +75,7 @@ const TR = {
     archive: 'Archive',
     archiveConfirm: 'Archive this conversation?',
     pickThread: 'Pick a conversation',
-    systemNote: 'Messages are stored in NorthStar’s database and never sent to third parties.'
+    systemNote: 'Messages are stored in Alyafie Group’s database and never sent to third parties.'
   }
 };
 

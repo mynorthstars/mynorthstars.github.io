@@ -39,7 +39,7 @@ const TR = {
     yes: 'نعم',
     no: 'لا',
     close: 'إغلاق',
-    emailNote: 'يُرسل عبر خدمة بريد نورث ستار (Cloudflare Email أو Resend).',
+    emailNote: 'يُرسل عبر خدمة بريد مجموعة اليافعي (Cloudflare Email أو Resend).',
     forbidden: 'الرد بالبريد متاح للمدير العام والمدير فقط.',
     defaultSubject: 'رد على استفسارك – نورث ستار للسياحة والسفر'
   },
@@ -66,7 +66,7 @@ const TR = {
     yes: 'Yes',
     no: 'No',
     close: 'Close',
-    emailNote: 'Sent via NorthStar’s email service (Cloudflare Email or Resend).',
+    emailNote: 'Sent via Alyafie Group’s email service (Cloudflare Email or Resend).',
     forbidden: 'Email replies are available to super admins and admins only.',
     defaultSubject: 'Re: your inquiry – Northstar Travel'
   }

@@ -2,7 +2,7 @@
 
 export const COMPANY = {
   name: 'Alyafie Group',
-  nameAr: 'نورث ستارز من مجموعة اليافعي',
+  nameAr: 'مجموعة اليافعي',
   website: 'https://alyafie.my',
   ceo: {
     name: 'Yusof Nasir Al-Gharamah',

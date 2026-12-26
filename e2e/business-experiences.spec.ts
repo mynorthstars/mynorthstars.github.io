@@ -52,7 +52,7 @@ test('Ventures keeps its contact channels', async ({ page }) => {
 
 test('the Group page shows the hierarchy without being a business tab', async ({ page }) => {
   await page.goto('/group/');
-  await expect(page.locator('h1')).toContainText('نورث ستارز من مجموعة اليافعي');
+  await expect(page.locator('h1')).toContainText('مجموعة اليافعي');
   await expect(page.getByText('الشركة الأم').first()).toBeVisible();
   await expect(page.locator('main a[href="/ecommerce/"]').first()).toBeVisible();
 

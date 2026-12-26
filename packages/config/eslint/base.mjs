@@ -1,4 +1,4 @@
-// Shared ESLint flat-config base for every NorthStars package.
+// Shared ESLint flat-config base for every Alyafie Group package.
 // Apps extend it with framework-specific rules (e.g. Next.js).
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';

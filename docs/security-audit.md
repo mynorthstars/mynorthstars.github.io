@@ -1,4 +1,4 @@
-# NorthStars System Audit – Issues, Bugs, Gaps & Vulnerabilities
+# Alyafie Group System Audit – Issues, Bugs, Gaps & Vulnerabilities
 
 > **Historical record.** Several findings below have since been fixed (see
 > `PENDING.md`). The legacy static site is retired. Current state: `README.md`,

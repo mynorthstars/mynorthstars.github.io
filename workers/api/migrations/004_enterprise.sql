@@ -1,4 +1,4 @@
--- NorthStars eCommerce Schema – Phase 3
+﻿-- Alyafie eCommerce Schema â€“ Phase 3
 -- Discounts, returns/RMA and moderated product reviews.
 -- Kept in sync with ensureSchema() in src/worker.mjs (the Worker applies this
 -- schema idempotently at runtime; this file is the canonical reference).

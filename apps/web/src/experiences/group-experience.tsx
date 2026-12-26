@@ -43,15 +43,10 @@ export function GroupExperience({ locale }: { locale: Locale }) {
             Alyafie Group
           </p>
           <h1 className="mb-4 font-display text-3xl font-extrabold text-ocean-700 md:text-5xl">
-            {t('نورث ستارز من مجموعة اليافعي')}
+            {t('مجموعة اليافعي')}
           </h1>
-          <p className="mb-3 font-display text-sm font-black uppercase tracking-widest text-emerald-700">
-            {locale === 'ar'
-              ? t('نورث ستارز علامة تجارية معتمدة من مجموعة اليافعي')
-              : 'NorthStars is an endorsed brand of Alyafie Group'}
-          </p>
           <p className="leading-relaxed text-ocean-600">
-            {t('نورث ستارز من مجموعة اليافعي — الشركة الأم المملوكة لـ')}{' '}
+            {t('مجموعة اليافعي — الشركة الأم المملوكة لـ')}{' '}
             <strong className="text-ocean-700">Yusof Nasir Al-Gharamah</strong>
             {t(
               '، الرئيس التنفيذي (CEO) للمجموعة، وتضم تحتها أربع شركات لكل منها مجالها وإيراداتها المستقلة.'

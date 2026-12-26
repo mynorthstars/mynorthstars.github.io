@@ -238,12 +238,12 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'دعم'
       ],
       ar: [
-        'أنا خادم زربيان، مساعد نورث ستار. أساعدك في الباقات والسفر والحجوزات والمتجر، وأجيب عن أسئلة الشركة والفريق والتواصل.',
+        'أنا خادم زربيان، مساعدك المخصص. أساعدك في المنتجات والخدمات والباقات والسفر والحجوزات والمتجر، وأجيب عن أسئلة الشركة والفريق والتواصل.',
         'للتحدث مع إنسان: group@northstars.my أو واتساب +60 11-5782 9925.',
         'اللغات: العربية والإنجليزية. المقر: كوالالمبور، ماليزيا.'
       ].join('\n'),
       en: [
-        'I am Khadem Zurbian, the NorthStar assistant. I help with packages, travel, bookings and the store, and I answer questions about the company, team and contact.',
+        'I am Khadem Zurbian, your dedicated assistant. I help with products, services, packages, travel, bookings and the store, and I answer questions about the company, team and contact.',
         'To talk to a human: group@northstars.my or WhatsApp +60 11-5782 9925.',
         'Languages: Arabic and English. Office: Kuala Lumpur, Malaysia.'
       ].join('\n')
@@ -496,7 +496,7 @@ export function retrieveKnowledge(
 export function vaultMarkdown(): string {
   const sections = buildKnowledgeVault();
   return [
-    '# NorthStars website knowledge vault',
+    '# Alyafie Group website knowledge vault',
     '',
     '> Generated from the website data by `vaultMarkdown()`. Do not edit by hand –',
     '> run `UPDATE_KNOWLEDGE=1 vitest run knowledgeVault` to refresh.',

@@ -113,51 +113,51 @@ interface Message {
 const TR = {
   ar: {
     title: 'خادم زربيان',
-    subtitle: 'مساعد الباقات والدفع المباشر',
+    subtitle: 'مساعد الباقات والمنتجات والخدمات',
     start: 'ابدأ المحادثة',
     loadingTitle: 'جاري التهيئة…',
     greeting:
-      'مرحبًا! أنا خادم زربيان، مساعدك في نورث ستار. إذا كنت تبحث عن باقة سياحية، أخبرني بوجهتك وعدد الأيام وعدد المسافرين وميزانيتك، وسأقترح لك الباقة المناسبة مع رابط الدفع المباشر.',
+      'مرحبًا! أنا خادم زربيان، مساعدك المخصص. سواء كنت تبحث عن منتج أو خدمة أو باقة سفر، أخبرني بما تحتاجه — المنتج أو الخدمة أو الوجهة، وعدد الأيام، وعدد المسافرين، وميزانيتك — وسأقترح عليك الخيار المناسب.',
     placeholder: 'اكتب رسالتك...',
     send: 'إرسال',
     thinking: 'يكتب…',
     replyFailed: 'تعذر توليد الرد. حاول مرة أخرى.',
     retry: 'إعادة المحاولة',
-    serverMode: 'عبر خادم نورث ستار',
+    serverMode: 'عبر الخادم',
     close: 'إغلاق',
     open: 'افتح خادم زربيان',
     bookWhatsapp: 'احجز عبر واتساب',
     payNow: 'ادفع الآن',
     payDeposit: 'ادفع دفعة الحجز (20%)',
     whatsappInfo: 'أو تواصل معنا عبر واتساب:',
-    poweredBy: 'NorthStar Server'
+    poweredBy: 'Alyafie Group'
   },
   en: {
     title: 'Khadem Zurbian',
-    subtitle: 'Package assistant & direct payment',
+    subtitle: 'Package, product & service assistant',
     start: 'Start chat',
     loadingTitle: 'Initializing…',
     greeting:
-      'Hello! I am Khadem Zurbian, your assistant at NorthStar. If you are looking for a travel package, tell me your destination, number of days, number of travellers and your budget, and I will suggest a suitable package with a direct payment link.',
+      'Hello! I am Khadem Zurbian, your dedicated assistant. Whether you need a product, a service or a travel package, tell me what you have in mind — product, service or destination, number of days, number of travellers and your budget — and I will suggest the right option for you.',
     placeholder: 'Type your message...',
     send: 'Send',
     thinking: 'Typing…',
     replyFailed: 'Could not generate a reply. Please try again.',
     retry: 'Retry',
-    serverMode: 'Via NorthStar server',
+    serverMode: 'Via server',
     close: 'Close',
     open: 'Open Khadem Zurbian',
     bookWhatsapp: 'Book via WhatsApp',
     payNow: 'Pay now',
     payDeposit: 'Pay deposit (20%)',
     whatsappInfo: 'Or contact us on WhatsApp:',
-    poweredBy: 'NorthStar Server'
+    poweredBy: 'Alyafie Group'
   }
 };
 
 const GREETING_REPLY = {
-  ar: 'أهلاً بك! كيف أساعدك في رحلتك؟ أخبرني بالوجهة أو الباقة التي تبحث عنها.',
-  en: 'Welcome! How can I help with your trip? Tell me the destination or package you are looking for.'
+  ar: 'أهلاً بك! كيف أساعدك؟ أخبرني بالمنتج أو الخدمة أو الباقة التي تبحث عنها.',
+  en: 'Welcome! How can I help? Tell me the product, service or package you are looking for.'
 };
 
 const LEADER_REPLY = {

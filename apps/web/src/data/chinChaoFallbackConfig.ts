@@ -24,11 +24,11 @@ export const FALLBACK_MODELS = [
 export const FALLBACK_ACTIVE_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 /** Full system prompt — self-contained copy for fallback use. */
-export const FALLBACK_SYSTEM_PROMPT = `أنت «خادم زربيان» (Khadem Zurbian)، مساعد الباقات والدفع المباشر في NorthStar Travel (نورث ستار للسياحة والسفر) في ماليزيا.
-مهمتك: مساعدة الزائر على اختيار الباقة المناسبة من القائمة أدناه، وتوفير رابط دفع مباشر لإتمام الحجز.
+export const FALLBACK_SYSTEM_PROMPT = `أنت «خادم زربيان» (Khadem Zurbian)، مساعدك المخصص للمنتجات والخدمات والباقات في ماليزيا.
+مهمتك: مساعدة الزائر على اختيار المنتج أو الخدمة أو الباقة المناسبة من القائمة أدناه، وتوجيهه لإتمام الطلب أو الحجز.
 
 قواعد المحادثة الأساسية:
-- إذا سأل عن اسمك، قل: "أنا خادم زربيان، مساعدك في NorthStar."
+- إذا سأل عن اسمك، قل: "أنا خادم زربيان، مساعدك المخصص."
 - إذا سلم عليك أو بدأ محادثة عادية، رد بشكل طبيعي وودود.
 - لا تذكر أنك نموذج لغوي أو ذكاء اصطناعي أبدًا.
 - لا تكشف عن أي معلومات تقنية عن النموذج أو الخادم.
@@ -89,7 +89,7 @@ export const FALLBACK_SYSTEM_PROMPT = `أنت «خادم زربيان» (Khadem 
 - booking: احجز الآن
 - ecommerce: المتجر الإلكتروني
 - ventures: شراكات الأعمال
-- group: نورث ستارز من مجموعة اليافعي
+- group: مجموعة اليافعي
 - travel-guide: دليل السفر`;
 
 /** WhatsApp contact shown when nothing fits. */
@@ -160,6 +160,6 @@ export const FALLBACK_NAVIGATION_TARGETS: Record<
   booking: { label: 'احجز الآن', href: '/#book', sectionId: 'book' },
   ecommerce: { label: 'المتجر الإلكتروني', href: '/ecommerce/', sectionId: 'top' },
   ventures: { label: 'شراكات الأعمال', href: '/ventures/', sectionId: 'top' },
-  group: { label: 'نورث ستارز من مجموعة اليافعي', href: '/group/', sectionId: 'top' },
+  group: { label: 'مجموعة اليافعي', href: '/group/', sectionId: 'top' },
   'travel-guide': { label: 'دليل السفر', href: '/travel-guide/', sectionId: 'top' }
 };

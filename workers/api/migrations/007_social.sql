@@ -1,4 +1,4 @@
--- NorthStars eCommerce Schema – social media queue
+﻿-- Alyafie eCommerce Schema â€“ social media queue
 -- Kept in sync with ensureSchema() in src/worker.mjs.
 -- (customer_flags, newsletter_subscribers and stock_notifications are in 006.)
 

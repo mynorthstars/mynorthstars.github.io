@@ -1,4 +1,4 @@
--- NorthStars Admin D1 Schema – v1
+﻿-- Alyafie Group Admin D1 Schema â€“ v1
 -- Enterprise-grade admin system with RBAC, OTP auth, stock management, audit logs.
 -- Kept in sync with ensureSchema() in src/worker.mjs (the Worker applies this
 -- schema idempotently at runtime; this file is the canonical reference).
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Staff messaging (NorthStarsApp Stage 1).
+-- Staff messaging (Alyafie Group app Stage 1).
 CREATE TABLE IF NOT EXISTS staff_threads (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,

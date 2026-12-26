@@ -1,4 +1,4 @@
--- NorthStars eCommerce Schema – storefront discovery & account access
+﻿-- Alyafie eCommerce Schema â€“ storefront discovery & account access
 -- Mirror of the ensureSchema() additions (ALTER loop + CREATE TABLE).
 -- Run once per database (ALTER TABLE is not idempotent; ensureSchema guards it).
 

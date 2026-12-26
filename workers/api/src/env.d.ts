@@ -1,4 +1,4 @@
-// Ambient type declarations for the NorthStar API Worker bindings.
+// Ambient type declarations for the Alyafie Group API Worker bindings.
 //
 // The Worker entry point is plain ES modules (src/worker.mjs) and is not
 // typechecked by the package tsconfig, so this file is for IDE intellisense

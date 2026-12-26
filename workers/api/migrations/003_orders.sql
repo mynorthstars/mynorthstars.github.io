@@ -1,4 +1,4 @@
--- NorthStars eCommerce Schema – Phase 2
+﻿-- Alyafie eCommerce Schema â€“ Phase 2
 -- D1 order management (orders, items, events, shipments) and stock reservations.
 -- Kept in sync with ensureSchema() in src/worker.mjs (the Worker applies this
 -- schema idempotently at runtime; this file is the canonical reference).
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   line_total_cents INTEGER NOT NULL
 );
 
--- Human and system timeline for one order (status, notes, refund, shipment…).
+-- Human and system timeline for one order (status, notes, refund, shipmentâ€¦).
 CREATE TABLE IF NOT EXISTS order_events (
   id TEXT PRIMARY KEY,
   order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,

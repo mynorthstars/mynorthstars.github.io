@@ -130,7 +130,7 @@ Arabic text. Package chips and matching capsules are localized too.
 | User says | Bot responds |
 | --- | --- |
 | "Hi", "hello", "مرحبا", "السلام عليكم" | Instant local reply (no model call, no navigation tag) |
-| "What is your name?" / "اسمك؟" | "أنا خادم زربيان، مساعدك في NorthStar." / "I am Khadem Zurbian, your assistant at NorthStar." |
+| "What is your name?" / "اسمك؟" | "أنا خادم زربيان، مساعدك المخصص." / "I am Khadem Zurbian, your dedicated assistant." |
 
 ### Package requests
 

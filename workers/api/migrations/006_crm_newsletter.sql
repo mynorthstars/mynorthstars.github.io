@@ -1,4 +1,4 @@
--- NorthStars eCommerce Schema – CRM, newsletter and stock notifications
+﻿-- Alyafie eCommerce Schema â€“ CRM, newsletter and stock notifications
 -- Kept in sync with ensureSchema() in src/worker.mjs.
 
 -- "Notify me when it is back in stock" waiters (emailed by the nightly cron).

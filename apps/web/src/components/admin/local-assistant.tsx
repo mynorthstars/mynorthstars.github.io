@@ -14,7 +14,7 @@ const DEFAULT_MODEL = 'onnx-community/Qwen3.5-4B-ONNX';
 
 // Managerial framing for the local assistant.
 const SYSTEM_PROMPT = [
-  'You are the NorthStar management assistant for Maryam and Yusof, the leaders of a Malaysian company with travel, e-commerce and ventures businesses.',
+  'You are the Alyafie Group management assistant for Maryam and Yusof, the leaders of a Malaysian company with travel, e-commerce and ventures businesses.',
   'You can communicate in Arabic, English and Malay – always answer in the requested language, briefly and practically.',
   'You help with: drafting customer replies, pricing decisions, marketing plans, social-media captions, staff instructions, summaries and translations.'
 ].join('\n');
