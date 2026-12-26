@@ -70,6 +70,19 @@ zone_name = "northstars.my"
 pattern = "alyafie.my/api/*"
 zone_name = "alyafie.my"
 
+# Business subdomain aliases (medical / ventures / ecommerce).
+[[routes]]
+pattern = "medical.alyafie.my/api/*"
+zone_name = "alyafie.my"
+
+[[routes]]
+pattern = "ventures.alyafie.my/api/*"
+zone_name = "alyafie.my"
+
+[[routes]]
+pattern = "ecommerce.alyafie.my/api/*"
+zone_name = "alyafie.my"
+
 # Daily jobs at 21:00 Malaysia time (13:00 UTC):
 #   - the existing operations report (WhatsApp/email)
 #   - the analytics email report (GraphQL Analytics → insights → email)

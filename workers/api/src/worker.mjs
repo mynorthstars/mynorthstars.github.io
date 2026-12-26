@@ -502,7 +502,7 @@ function allowedOrigins(env) {
   const raw =
     typeof env.ALLOWED_ORIGIN !== 'undefined' && env.ALLOWED_ORIGIN
       ? env.ALLOWED_ORIGIN
-      : 'https://alyafie.my,https://www.alyafie.my,https://northstars.my,https://travel.northstars.my';
+      : 'https://alyafie.my,https://www.alyafie.my,https://medical.alyafie.my,https://ventures.alyafie.my,https://ecommerce.alyafie.my,https://northstars.my,https://travel.northstars.my';
   return String(raw)
     .split(',')
     .map((origin) => origin.trim())

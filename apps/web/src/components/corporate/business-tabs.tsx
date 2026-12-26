@@ -4,11 +4,23 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { BUSINESSES, BUSINESS_ORDER, businessForPath } from '@northstars/branding';
+import {
+  BUSINESSES,
+  BUSINESS_ORDER,
+  businessForPath,
+  type BusinessKey
+} from '@northstars/branding';
 import { localizePath, stripLocale } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 
 import { BusinessIcon } from './business-icon';
+
+/** Subdomain aliases whose root is rewritten to a business section at the edge. */
+const SUBDOMAIN_BUSINESS: Record<string, BusinessKey> = {
+  'medical.alyafie.my': 'medical',
+  'ventures.alyafie.my': 'ventures',
+  'ecommerce.alyafie.my': 'ecommerce'
+};
 
 /**
  * Level 2 – the three sibling businesses as one horizontal tab row.
@@ -23,9 +35,11 @@ export function BusinessTabs() {
     setHost(window.location.hostname);
   }, []);
   const plain = stripLocale(pathname);
-  // alyafie.my's root is rewritten to the eCommerce page at the edge.
-  const alyafieRoot = (host === 'alyafie.my' || host === 'www.alyafie.my') && plain === '/';
-  const active = alyafieRoot ? 'ecommerce' : businessForPath(plain);
+  // alyafie.my and the business subdomains serve their section at the root
+  // (Cloudflare URL rewrite).
+  const hostBusiness =
+    host === 'alyafie.my' || host === 'www.alyafie.my' ? 'ecommerce' : SUBDOMAIN_BUSINESS[host];
+  const active = plain === '/' && hostBusiness ? hostBusiness : businessForPath(plain);
 
   return (
     <nav

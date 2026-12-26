@@ -470,8 +470,9 @@ export default function AdminStock() {
             className="mb-6 bg-white rounded-2xl shadow-sm border border-line-soft p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
+              <label htmlFor="newStockId" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('id')}</label>
               <input
+                id="newStockId"
                 required
                 value={newId}
                 onChange={(e) => setNewId(e.target.value)}
@@ -481,8 +482,9 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('name')}</label>
+              <label htmlFor="newStockName" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('name')}</label>
               <input
+                id="newStockName"
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -490,8 +492,9 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">{t('type')}</label>
+              <label htmlFor="newStockType" className="mb-1.5 block text-xs font-bold text-ocean-500">{t('type')}</label>
               <select
+                id="newStockType"
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as 'package' | 'service' | 'product')}
                 className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
@@ -502,10 +505,11 @@ export default function AdminStock() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label htmlFor="newStockQty" className="mb-1.5 block text-xs font-bold text-ocean-500">
                 {t('quantity')}
               </label>
               <input
+                id="newStockQty"
                 type="number"
                 value={newQty}
                 onChange={(e) => setNewQty(e.target.value)}
@@ -514,10 +518,11 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label htmlFor="newStockThreshold" className="mb-1.5 block text-xs font-bold text-ocean-500">
                 {t('threshold')}
               </label>
               <input
+                id="newStockThreshold"
                 type="number"
                 value={newThreshold}
                 onChange={(e) => setNewThreshold(e.target.value)}
@@ -526,10 +531,11 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label htmlFor="newStockCost" className="mb-1.5 block text-xs font-bold text-ocean-500">
                 {t('unitCost')}
               </label>
               <input
+                id="newStockCost"
                 type="number"
                 step="0.01"
                 value={newCost}
@@ -539,10 +545,11 @@ export default function AdminStock() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-ocean-500">
+              <label htmlFor="newStockSupplier" className="mb-1.5 block text-xs font-bold text-ocean-500">
                 {t('supplier')}
               </label>
               <input
+                id="newStockSupplier"
                 value={newSupplier}
                 onChange={(e) => setNewSupplier(e.target.value)}
                 className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
