@@ -1,34 +1,41 @@
 'use client';
 
-import { CalendarCheck, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { CalendarCheck, Menu, MessageCircle, Phone, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 import { BUSINESSES } from '@northstars/branding';
-import { localizePath } from '@northstars/i18n';
+import { localizePath, type Locale } from '@northstars/i18n';
 import { useLanguage } from '@northstars/i18n/react';
 import { BrandMark, ButtonLink } from '@northstars/ui';
 
 import { CURRENCIES, CURRENCY_SYMBOLS, useCurrency } from './currency-context';
 
-/** Same labels and targets as the legacy Travel header. */
+/** Travel navigation – real pages plus home-page section anchors. */
 export const TRAVEL_NAV = [
-  { label: 'الرئيسية', href: '#top' },
-  { label: 'وجهاتنا', href: '#destinations' },
-  { label: 'باقات السفر', href: '#packages' },
-  { label: 'خدماتنا', href: '#services' },
-  { label: 'لماذا نحن؟', href: '#why-us' },
-  { label: 'اتصل بنا', href: '#book' }
+  { label: 'الرئيسية', href: '/' },
+  { label: 'وجهاتنا', href: '/destinations/' },
+  { label: 'العروض', href: '/offers/' },
+  { label: 'باقات السفر', href: '/#packages' },
+  { label: 'المدونة', href: '/blog/' },
+  { label: 'معلومات المسافر', href: '/travel-info/' }
 ] as const;
 
 const WHATSAPP = 'https://wa.me/601157829925';
 const PHONE = 'tel:+60182518164';
+
+function navHref(href: string, locale: Locale): string {
+  if (href.startsWith('/#')) return localizePath('/', locale) + href.slice(1);
+  if (href.startsWith('/')) return localizePath(href, locale);
+  return href;
+}
 
 export function TravelHeader() {
   const { t, locale } = useLanguage();
   const { currency, setCurrency } = useCurrency();
   const [open, setOpen] = useState(false);
   const brand = BUSINESSES.travel;
+  const bookHref = navHref('/#book', locale);
 
   return (
     <nav
@@ -48,20 +55,27 @@ export function TravelHeader() {
           />
         </Link>
 
-        <ul className="hidden list-none items-center gap-6 lg:flex">
+        <ul className="hidden list-none items-center gap-5 lg:flex">
           {TRAVEL_NAV.map((item) => (
             <li key={item.href}>
-              <a
-                href={item.href}
+              <Link
+                href={navHref(item.href, locale)}
                 className="font-display text-[15px] font-semibold text-ocean-600 transition-colors hover:text-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold-400"
               >
                 {t(item.label)}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <Link
+            href={localizePath('/search/', locale)}
+            aria-label={t('البحث')}
+            className="hidden h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 md:inline-flex"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </Link>
           <a
             href={PHONE}
             aria-label={t('اتصال هاتفي')}
@@ -93,7 +107,7 @@ export function TravelHeader() {
               ))}
             </select>
           </label>
-          <ButtonLink href="#book" size="sm" className="hidden md:inline-flex">
+          <ButtonLink href={bookHref} size="sm" className="hidden md:inline-flex">
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {t('احجز الآن')}
           </ButtonLink>
@@ -121,23 +135,33 @@ export function TravelHeader() {
         >
           {TRAVEL_NAV.map((item) => (
             <li key={item.href}>
-              <a
-                href={item.href}
+              <Link
+                href={navHref(item.href, locale)}
                 onClick={() => setOpen(false)}
                 className="block border-b border-line-soft py-3 font-display font-semibold text-ocean-600 last:border-0"
               >
                 {t(item.label)}
-              </a>
+              </Link>
             </li>
           ))}
+          <li>
+            <Link
+              href={localizePath('/search/', locale)}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 border-b border-line-soft py-3 font-display font-semibold text-ocean-600"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {t('البحث')}
+            </Link>
+          </li>
           <li className="mt-2">
-            <a
-              href="#book"
+            <Link
+              href={bookHref}
               onClick={() => setOpen(false)}
               className="block rounded-full bg-gold-400 px-5 py-3 text-center font-display font-bold text-ocean-900"
             >
               {t('احجز الآن')}
-            </a>
+            </Link>
           </li>
         </ul>
       ) : null}

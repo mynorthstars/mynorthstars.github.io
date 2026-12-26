@@ -9,12 +9,14 @@ const INSTAGRAM = 'https://instagram.com/northstar1_travel';
 const TRAVEL_EMAILS = EMAILS.travel;
 
 const QUICK_LINKS = [
-  { label: 'الرئيسية', href: '#top' },
-  { label: 'وجهاتنا', href: '#destinations' },
-  { label: 'باقات السفر', href: '#packages' },
-  { label: 'لماذا نحن؟', href: '#why-us' },
-  { label: 'احجز الآن', href: '#book' },
-  { label: 'الأسئلة الشائعة', href: '#faq' },
+  { label: 'الرئيسية', href: '/' },
+  { label: 'وجهاتنا', href: '/destinations/' },
+  { label: 'العروض السياحية', href: '/offers/' },
+  { label: 'باقات السفر', href: '/#packages' },
+  { label: 'المدونة', href: '/blog/' },
+  { label: 'معلومات المسافر', href: '/travel-info/' },
+  { label: 'شروط الحجز', href: '/booking-terms/' },
+  { label: 'التراخيص والوثائق', href: '/credentials/' },
   { label: 'دليل السفر', href: '/travel-guide/' },
   { label: 'المنتجات', href: '/ecommerce/' },
   { label: 'شراكات الأعمال', href: '/ventures/' },
@@ -22,15 +24,18 @@ const QUICK_LINKS = [
 ] as const;
 
 const DESTINATION_LINKS = [
-  { label: 'رحلات كوالالمبور', href: '#destinations' },
-  { label: 'رحلات لنكاوي', href: '#destinations' },
-  { label: 'رحلات بينانج', href: '#destinations' },
-  { label: 'رحلات بورنيو', href: '#destinations' },
-  { label: 'رحلات تايلاند', href: '#packages' },
-  { label: 'رحلات إندونيسيا', href: '#packages' },
-  { label: 'رحلات سنغافورة', href: '#packages' },
-  { label: 'رحلات تركيا', href: '#packages' },
-  { label: 'باقات ماليزيا', href: '#packages' }
+  { label: 'ماليزيا', href: '/destinations/malaysia/' },
+  { label: 'إندونيسيا', href: '/destinations/indonesia/' },
+  { label: 'تايلاند', href: '/destinations/thailand/' },
+  { label: 'سنغافورة', href: '/destinations/singapore/' },
+  { label: 'تركيا', href: '/destinations/turkey/' },
+  { label: 'المالديف', href: '/destinations/maldives/' },
+  { label: 'سريلانكا', href: '/destinations/sri-lanka/' },
+  { label: 'فيتنام', href: '/destinations/vietnam/' },
+  { label: 'مصر', href: '/destinations/egypt/' },
+  { label: 'الصين', href: '/destinations/china/' },
+  { label: 'بريطانيا', href: '/destinations/united-kingdom/' },
+  { label: 'روسيا', href: '/destinations/russia/' }
 ] as const;
 
 export function TravelFooter({ locale }: { locale: Locale }) {
@@ -116,15 +121,9 @@ export function TravelFooter({ locale }: { locale: Locale }) {
             <ul className="space-y-2.5 text-sm text-sand-100/60">
               {QUICK_LINKS.map((link) => (
                 <li key={link.label}>
-                  {link.href.startsWith('#') ? (
-                    <a href={link.href} className="transition-colors hover:text-gold-300">
-                      {t(link.label)}
-                    </a>
-                  ) : (
-                    <Link href={href(link.href)} className="transition-colors hover:text-gold-300">
-                      {t(link.label)}
-                    </Link>
-                  )}
+                  <Link href={href(link.href)} className="transition-colors hover:text-gold-300">
+                    {t(link.label)}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -136,9 +135,9 @@ export function TravelFooter({ locale }: { locale: Locale }) {
             <ul className="space-y-2.5 text-sm text-sand-100/60">
               {DESTINATION_LINKS.map((link) => (
                 <li key={link.label}>
-                  <a href={link.href} className="transition-colors hover:text-gold-300">
+                  <Link href={href(link.href)} className="transition-colors hover:text-gold-300">
                     {t(link.label)}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -231,7 +230,13 @@ export function TravelFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-end gap-4 border-t border-white/10 pt-6 text-xs text-sand-100/70">
-          <div className="flex gap-5">
+          <div className="flex flex-wrap gap-5">
+            <Link href={href('/booking-terms/')} className="transition-colors hover:text-gold-300">
+              {t('شروط الحجز')}
+            </Link>
+            <Link href={href('/credentials/')} className="transition-colors hover:text-gold-300">
+              {t('التراخيص والوثائق')}
+            </Link>
             <Link href={href('/privacy/')} className="transition-colors hover:text-gold-300">
               {t('سياسة الخصوصية')}
             </Link>

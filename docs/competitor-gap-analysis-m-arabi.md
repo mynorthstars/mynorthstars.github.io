@@ -6,6 +6,41 @@ our Travel site (`apps/web`, alyafie.my) and the Worker/admin platform.
 
 ---
 
+## Implementation status (2026-12-26)
+
+All P0/P1 gaps below are implemented in the codebase:
+
+| Gap | Implemented as |
+|---|---|
+| Destination hubs (12 countries) | `/destinations/` + `/destinations/<country>/` (AR/EN/MS) from `apps/web/src/content/travel/destinations.ts` |
+| City SEO pages (33) | `/destinations/<country>/<city>/` with attractions, hotels, restaurants, malls, weather, FAQ, reviews, offers |
+| Attractions directory | 38 POI pages at `/places/<slug>/` (TouristAttraction / Restaurant / ShoppingCenter JSON-LD) |
+| Hotel directory | 10 hotel pages at `/hotels/<slug>/` (rooms, nearby places, stars, Hotel JSON-LD) |
+| Restaurants & malls | included in `/places/<slug>/` and city pages |
+| Blog / travel tips | `/blog/` + 6 article pages (`/blog/<slug>/`, Article JSON-LD) |
+| Offers pages | `/offers/` + `/offers/<country>/` (per destination, linked to wizard) |
+| Practical info | `/travel-info/` (transport, airlines, embassies, numbers, events) |
+| Booking terms | `/booking-terms/` (deposit 20 %, cancellation, Maybank transfer details) |
+| Credentials & branches | `/credentials/` (MOTAC/MATTA placeholders stay blank until owner supplies numbers, HQ map link) |
+| Weather + local time | `WeatherWidget` on destination + city pages (Open-Meteo, CSP updated in `_headers`) |
+| Reviews & ratings | `travel_reviews` D1 table (`011_travel_reviews.sql`), `GET/POST /api/reviews`, admin moderation API + `/admin/reviews/` |
+| FAQPage / BreadcrumbList schema | on every hub page; plus FAQPage added to the Travel homepage JSON-LD |
+| Site search | `/search/` (client-side over all content; header search icon) |
+| More destinations in catalogue | 7 new packages: Maldives, Sri Lanka, Vietnam, Egypt, China, UK, Russia (`catalogue/index.ts`, `data/packages.ts`, `price_map.json`) |
+| Sitemap | `scripts/sync-travel-sitemap.mjs` added 342 travel content URLs (114 paths × 3 locales) |
+| Header/footer nav | links to destinations, offers, blog, traveller info, booking terms, credentials, search |
+
+Still owner-dependent (unchanged): real MOTAC/MATTA licence numbers, real video
+testimonials (section hidden while `VIDEO_TESTIMONIALS` is empty), extra branch
+details, non-Malaysian bank accounts. Deployment checklist is at the bottom of
+this file.
+
+---
+
+## Original analysis
+
+---
+
 ## 1. What m-arabi.com is (crawl summary)
 
 Crawled: homepage, 264 pages in the first pass plus the XML sitemap
@@ -230,3 +265,20 @@ Public API: `GET /api/content/{type}/{slug}` + list endpoints (cacheable, ETag);
 admin CRUD pages under `/admin/content/…` with the existing RBAC pattern.
 All new routes must be generated for `ar`, `en`, `ms` and added to `sitemap.xml`
 with hreflang alternates.
+
+---
+
+## Deployment checklist for the implemented gaps
+
+1. Apply the D1 migration:
+   `wrangler d1 execute <db> --file=workers/api/migrations/011_travel_reviews.sql --remote`
+   (or let `ensureSchemaOnce` create `travel_reviews` automatically on the next Worker request).
+2. Deploy the Worker (`cd workers/api; pnpm deploy`) so `/api/reviews` and
+   `/api/admin/travel-reviews` are live.
+3. Sync the edge CSP Transform Rule with `apps/web/public/_headers`
+   (`connect-src` now includes `https://api.open-meteo.com`).
+4. Rebuild + deploy Pages (`pnpm build` then `wrangler pages deploy apps/web/out/ --project-name=northstars-my --branch=main`).
+5. Update the KV price map with `price_map.json` (`config:price_map`) so the 7 new
+   packages can be paid via dynamic checkout. Fixed Stripe Payment Links are not
+   created for them yet — the wizard falls back to WhatsApp until created.
+6. Optional: run `node scripts/sync-travel-sitemap.mjs` after editing content.

@@ -271,6 +271,77 @@ export const PACKAGES: readonly PackageInfo[] = [
     summary: 'كابادوكيا · بالونات الهواء الساخن · وادي غوريم – فندق كهفي',
     tags: ['مغامرة', 'شهر عسل', 'قصيرة']
   },
+  // ---- Maldives / Sri Lanka / Vietnam / Egypt / China / UK / Russia ----
+  {
+    id: 'maldives-0',
+    name: 'المالديف · 5 أيام / 4 ليالٍ',
+    nameEn: 'Maldives 5 days / 4 nights',
+    country: 'المالديف',
+    priceMyr: 6900,
+    unit: TWO,
+    summary: 'ماليه · فيَلّات مائية · شعاب مرجانية – إفطار وعشاء',
+    tags: ['شهر عسل', 'بحر', 'فخم']
+  },
+  {
+    id: 'srilanka-0',
+    name: 'سريلانكا · 7 أيام / 6 ليالٍ',
+    nameEn: 'Sri Lanka 7 days / 6 nights',
+    country: 'سريلانكا',
+    priceMyr: 5200,
+    unit: TWO,
+    summary: 'كولومبو · كاندي · نوراليا – مزارع شاي ومعابد',
+    tags: ['طبيعة', 'عائلة', 'اقتصادي']
+  },
+  {
+    id: 'vietnam-0',
+    name: 'فيتنام · 7 أيام / 6 ليالٍ',
+    nameEn: 'Vietnam 7 days / 6 nights',
+    country: 'فيتنام',
+    priceMyr: 5100,
+    unit: TWO,
+    summary: 'هانوي · خليج هالونغ · هوي أن',
+    tags: ['طبيعة', 'ثقافة', 'اقتصادي']
+  },
+  {
+    id: 'egypt-0',
+    name: 'مصر · 7 أيام / 6 ليالٍ',
+    nameEn: 'Egypt 7 days / 6 nights',
+    country: 'مصر',
+    priceMyr: 4800,
+    unit: TWO,
+    summary: 'القاهرة · شرم الشيخ – أهرامات وبحر',
+    tags: ['تاريخي', 'بحر', 'عائلة']
+  },
+  {
+    id: 'china-0',
+    name: 'الصين · 7 أيام / 6 ليالٍ',
+    nameEn: 'China 7 days / 6 nights',
+    country: 'الصين',
+    priceMyr: 6200,
+    unit: TWO,
+    summary: 'بكين · شنغهاي – سور الصين العظيم وأفق المدينة',
+    tags: ['تاريخي', 'تسوق', 'عائلة']
+  },
+  {
+    id: 'uk-0',
+    name: 'بريطانيا · لندن – 6 أيام / 5 ليالٍ',
+    nameEn: 'United Kingdom London 6 days / 5 nights',
+    country: 'بريطانيا',
+    priceMyr: 7400,
+    unit: TWO,
+    summary: 'لندن – فندق 4 نجوم + جولات المدينة',
+    tags: ['عائلة', 'ثقافة', 'تسوق']
+  },
+  {
+    id: 'russia-0',
+    name: 'روسيا · موسكو وسانت بطرسبرغ – 7 أيام / 6 ليالٍ',
+    nameEn: 'Russia Moscow and St Petersburg 7 days / 6 nights',
+    country: 'روسيا',
+    priceMyr: 6600,
+    unit: TWO,
+    summary: 'موسكو · سانت بطرسبرغ – الساحة الحمراء ومتحف الإرميتاج',
+    tags: ['ثقافة', 'تاريخي', 'عائلة']
+  },
   // ---- Standalone services ----
   {
     id: 'services-0',

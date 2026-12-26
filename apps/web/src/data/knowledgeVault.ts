@@ -32,7 +32,14 @@ const COUNTRY_EN: Record<string, string> = {
   تايلاند: 'Thailand',
   إندونيسيا: 'Indonesia',
   سنغافورة: 'Singapore',
-  تركيا: 'Turkey'
+  تركيا: 'Turkey',
+  المالديف: 'Maldives',
+  سريلانكا: 'Sri Lanka',
+  فيتنام: 'Vietnam',
+  مصر: 'Egypt',
+  الصين: 'China',
+  بريطانيا: 'United Kingdom',
+  روسيا: 'Russia'
 };
 
 function businessEmails(key: keyof typeof EMAILS): string {
@@ -163,7 +170,9 @@ export function buildKnowledgeVault(): KnowledgeSection[] {
         'Al-Gharamah Medical Tourism – full coordination of treatment in Malaysia: health screening and specialised packages, hospitals, visa, airport pickup, accommodation, an Arabic-speaking companion and follow-up. Hospitals: ' +
         MEDICAL_HOSPITALS.map((h) => h.name).join(', ') +
         '. Packages: ' +
-        MEDICAL_PACKAGES.map((p) => `${translate(p.title, 'en')} (from ${p.priceFrom} RM)`).join(', ') +
+        MEDICAL_PACKAGES.map((p) => `${translate(p.title, 'en')} (from ${p.priceFrom} RM)`).join(
+          ', '
+        ) +
         '. Email: ' +
         businessEmails('medical') +
         '. Page: /medical/'

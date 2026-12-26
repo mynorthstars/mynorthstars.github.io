@@ -11,7 +11,19 @@
 // references) stay in @northstars/travel-core.
 import type { PaymentLinks } from '@northstars/travel-core';
 
-export type CountryKey = 'malaysia' | 'thailand' | 'indonesia' | 'singapore' | 'turkey';
+export type CountryKey =
+  | 'malaysia'
+  | 'thailand'
+  | 'indonesia'
+  | 'singapore'
+  | 'turkey'
+  | 'maldives'
+  | 'srilanka'
+  | 'vietnam'
+  | 'egypt'
+  | 'china'
+  | 'uk'
+  | 'russia';
 
 export interface Country {
   key: CountryKey;
@@ -23,7 +35,14 @@ export const COUNTRIES: readonly Country[] = [
   { key: 'thailand', label: 'تايلاند' },
   { key: 'indonesia', label: 'إندونيسيا' },
   { key: 'singapore', label: 'سنغافورة' },
-  { key: 'turkey', label: 'تركيا' }
+  { key: 'turkey', label: 'تركيا' },
+  { key: 'maldives', label: 'المالديف' },
+  { key: 'srilanka', label: 'سريلانكا' },
+  { key: 'vietnam', label: 'فيتنام' },
+  { key: 'egypt', label: 'مصر' },
+  { key: 'china', label: 'الصين' },
+  { key: 'uk', label: 'بريطانيا' },
+  { key: 'russia', label: 'روسيا' }
 ];
 
 export type PriceUnit = 'person' | 'two-travellers' | 'car' | 'day' | 'product';
@@ -423,6 +442,96 @@ export const PACKAGES: readonly PackageProduct[] = [
       inc('فندق كهفي (Cave Hotel)', 'building-2'),
       inc('نقل خاص وجولات سياحية', 'car')
     ]
+  },
+
+  // ---- Maldives / Sri Lanka / Vietnam / Egypt / China / UK / Russia ----
+  {
+    id: 'maldives-0',
+    kind: 'package',
+    country: 'maldives',
+    title: 'المالديف – 5 أيام / 4 ليالٍ',
+    cities: 'ماليه · فيَلّات مائية · شعاب مرجانية',
+    myr: 6900,
+    priceUnit: 'two-travellers',
+    badge: 'شهر العسل',
+    stock: 25,
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فيلا مائية', 'building-2'),
+      inc('طيران مائي وانتقالات', 'car'),
+      inc('إفطار وعشاء', 'utensils')
+    ]
+  },
+  {
+    id: 'srilanka-0',
+    kind: 'package',
+    country: 'srilanka',
+    title: 'سريلانكا – 7 أيام / 6 ليالٍ',
+    cities: 'كولومبو · كاندي · نوراليا',
+    myr: 5200,
+    priceUnit: 'two-travellers',
+    stock: 35,
+    includes: STANDARD_INCLUDES
+  },
+  {
+    id: 'vietnam-0',
+    kind: 'package',
+    country: 'vietnam',
+    title: 'فيتنام – 7 أيام / 6 ليالٍ',
+    cities: 'هانوي · خليج هالونغ · هوي أن',
+    myr: 5100,
+    priceUnit: 'two-travellers',
+    stock: 35,
+    includes: STANDARD_INCLUDES
+  },
+  {
+    id: 'egypt-0',
+    kind: 'package',
+    country: 'egypt',
+    title: 'مصر – 7 أيام / 6 ليالٍ',
+    cities: 'القاهرة · شرم الشيخ',
+    myr: 4800,
+    priceUnit: 'two-travellers',
+    stock: 40,
+    includes: STANDARD_INCLUDES
+  },
+  {
+    id: 'china-0',
+    kind: 'package',
+    country: 'china',
+    title: 'الصين – 7 أيام / 6 ليالٍ',
+    cities: 'بكين · شنغهاي',
+    myr: 6200,
+    priceUnit: 'two-travellers',
+    stock: 30,
+    includes: STANDARD_INCLUDES
+  },
+  {
+    id: 'uk-0',
+    kind: 'package',
+    country: 'uk',
+    title: 'بريطانيا – 6 أيام / 5 ليالٍ',
+    cities: 'لندن',
+    myr: 7400,
+    priceUnit: 'two-travellers',
+    stock: 25,
+    includes: [
+      inc('طيران ذهاب وإياب', 'plane'),
+      inc('فندق 4 نجوم', 'building-2'),
+      inc('جولات المدينة', 'car'),
+      inc('استقبال وتوديع من المطار', 'user-check')
+    ]
+  },
+  {
+    id: 'russia-0',
+    kind: 'package',
+    country: 'russia',
+    title: 'روسيا – 7 أيام / 6 ليالٍ',
+    cities: 'موسكو · سانت بطرسبرغ',
+    myr: 6600,
+    priceUnit: 'two-travellers',
+    stock: 30,
+    includes: STANDARD_INCLUDES
   }
 ];
 
@@ -642,6 +751,13 @@ export const DESTINATION_COUNTRIES: Record<string, CountryKey | 'all'> = {
   إندونيسيا: 'indonesia',
   سنغافورة: 'singapore',
   تركيا: 'turkey',
+  المالديف: 'maldives',
+  سريلانكا: 'srilanka',
+  فيتنام: 'vietnam',
+  مصر: 'egypt',
+  الصين: 'china',
+  بريطانيا: 'uk',
+  روسيا: 'russia',
   'جميع الوجهات': 'all'
 };
 

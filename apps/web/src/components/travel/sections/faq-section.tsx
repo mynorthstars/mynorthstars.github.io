@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 
 import { translate, type Locale } from '@northstars/i18n';
 
-const FAQS = [
+export const FAQS = [
   {
     question: 'هل الرحلات مناسبة للعائلات والأطفال؟',
     answer:

@@ -1,4 +1,4 @@
-# PENDING.md – Open tasks for Northstar Travel
+﻿# PENDING.md – Open tasks for Northstar Travel
 
 > **For AI assistants:** read this file at the start of every session (see `agent.md`).
 > Complete what you can, then move finished items to the "Completed" section with the date.
@@ -62,6 +62,11 @@ Last updated: 2026-12-26
 
 - **Owner:** provide photos of real trips, guides and the team; real customer reviews.
 - **AI:** replace stock images, replace initials-avatars with real testimonials.
+- **New (2026-12-26):** video testimonials are supported — add entries to
+  `VIDEO_TESTIMONIALS` in `apps/web/src/content/travel/info.ts` (name, origin,
+  YouTube ID) and the section appears on the Travel homepage and `/credentials/`.
+- Travel content hub photos currently reuse the 4 existing `/travel/*` images;
+  replace with real destination photos in `apps/web/src/content/travel/*.ts`.
 
 ---
 
@@ -245,6 +250,7 @@ Recorded after the 2026-12-23 audit round so they are not lost (full report:
 | 2026-12-26 | **Enterprise audit follow-up** — admin sessions moved to `HttpOnly; Secure; SameSite=Strict` cookies (token no longer in localStorage or the login JSON; Bearer kept as an API-client fallback); CORS `Access-Control-Allow-Credentials` for allowlisted origins; `X-Request-Id` on every API response, structured Worker error logs and requestId in 500/ops alerts; throttled (1/h) ops alert on client `js_error`; admin-panel e2e + axe spec (`e2e/admin-panel.spec.ts`). All green (209 web + 111 worker tests, 105 desktop e2e). |
 | 2026-12-26 | **Stripe sandbox verification + orders query scope** — real Stripe test-mode Payment Link purchase verified end-to-end (test card 4242…, success page, Visa ••••4242) and automated as opt-in `e2e/stripe-sandbox.spec.ts` (`E2E_STRIPE=1 pnpm test:stripe-sandbox`). `/api/admin/orders` now pushes the business-unit filter into the D1 orders query and scopes order_items/shipments/order_events via a subquery (112 worker tests). |
 | 2026-12-26 | **Chatbot covers medical tourism, ecommerce and ventures** — fixed "i am sick" being refused as out-of-scope: new FAQ intents `medical` (sick/ill/pain/doctor/hospital/surgery/checkup/IVF… → medical tourism answer with the six programme prices, m.info@northstars.my, /medical/), `restaurant`, `grocery`, `ventures-business` (company setup/partnership/investment) and `second-home` (MM2H); the system prompt (AR/EN + fallback) gained a medical/ventures section with the approved medical programmes, and the out-of-scope message now names all four businesses; the medical vault section was enriched (prices, new tags, translated English titles) and ecommerce/ventures tags extended; snapshot regenerated and tests added. All green (211 web + 112 worker tests). |
+| 2026-12-26 | **Travel content hub (competitor gap closeout)** - added 12 destination hubs, 33 city pages, 38 POIs (`/places/<slug>`), 10 hotel pages, 13 offer pages, 6 blog articles, `/travel-info/`, `/booking-terms/`, `/credentials/`, and `/search/` in AR/EN/MS via `apps/web/src/content/travel/*` + `apps/web/src/lib/travel-content-routes.tsx`; weather/time widget (Open-Meteo; CSP updated), FAQPage/Breadcrumb/TouristAttraction/Hotel/Article JSON-LD, reviews (`travel_reviews` migration + `/api/reviews` + `/admin/reviews` moderation), homepage FAQPage schema, sitemap sync script (+342 URLs), header/footer links, 7 new destination packages (Maldives, Sri Lanka, Vietnam, Egypt, China, UK, Russia) and dictionary translations (84 keys). 211 web tests + 116 worker tests green. See `docs/competitor-gap-analysis-m-arabi.md`. |
 
 ---
 

@@ -1,7 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
-import { translate, type Locale } from '@northstars/i18n';
+import { localizePath, translate, type Locale } from '@northstars/i18n';
 
 const DESTINATIONS = [
   {
@@ -10,7 +11,8 @@ const DESTINATIONS = [
     title: 'كوالالمبور',
     body: 'صخب المدينة، التسوق الفاخر، وأبراج بتروناس الشهيرة في قلب العاصمة.',
     badge: 'الأكثر طلبًا',
-    badgeClass: 'bg-gold-400 text-ocean-900'
+    badgeClass: 'bg-gold-400 text-ocean-900',
+    href: '/destinations/malaysia/kuala-lumpur/'
   },
   {
     image: '/travel/dest-langkawi.jpg',
@@ -18,7 +20,8 @@ const DESTINATIONS = [
     title: 'لنكاوي',
     body: 'جزيرة الشواطئ الفيروزية والمنتجعات الفاخرة المطلة على البحر.',
     badge: 'مثالي لشهر العسل',
-    badgeClass: 'bg-white/90 text-ocean-800'
+    badgeClass: 'bg-white/90 text-ocean-800',
+    href: '/destinations/malaysia/langkawi/'
   },
   {
     image: '/travel/dest-penang.jpg',
@@ -26,7 +29,8 @@ const DESTINATIONS = [
     title: 'بينانج',
     body: 'جورج تاون التاريخية، فن الشوارع، وأشهر المأكولات المحلية الحلال.',
     badge: 'تراث وثقافة',
-    badgeClass: 'bg-white/90 text-ocean-800'
+    badgeClass: 'bg-white/90 text-ocean-800',
+    href: '/destinations/malaysia/penang/'
   },
   {
     image: '/travel/dest-borneo.jpg',
@@ -34,7 +38,8 @@ const DESTINATIONS = [
     title: 'بورنيو',
     body: 'غابات مطيرة عمرها ملايين السنين، وحياة برية نادرة كإنسان الغاب.',
     badge: 'مغامرة طبيعية',
-    badgeClass: 'bg-white/90 text-ocean-800'
+    badgeClass: 'bg-white/90 text-ocean-800',
+    href: '/destinations/malaysia/kota-kinabalu/'
   }
 ];
 
@@ -87,15 +92,23 @@ export function DestinationsSection({ locale }: { locale: Locale }) {
                   {t(destination.title)}
                 </h3>
                 <p className="mb-4 text-sm leading-relaxed text-ocean-500">{t(destination.body)}</p>
-                <a
-                  href="#packages"
+                <Link
+                  href={localizePath(destination.href, locale)}
                   className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-emerald-600 hover:text-emerald-800"
                 >
-                  {t('استعرض الباقات')} <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </a>
+                  {t('اكتشف الوجهة')} <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
             </article>
           ))}
+        </div>
+        <div className="mt-8 text-center">
+          <Link
+            href={localizePath('/destinations/', locale)}
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-display text-sm font-bold text-white transition-colors hover:bg-white/10"
+          >
+            {t('جميع الوجهات')} <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>

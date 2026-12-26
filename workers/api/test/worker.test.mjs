@@ -3947,3 +3947,94 @@ test('customer passwords are length-capped to bound PBKDF2 work', async () => {
   assert.equal(res.status, 400);
   assert.equal((await res.json()).error, 'password_too_long');
 });
+
+test('travel reviews: public read validates the entity params', async () => {
+  const db = createMockD1();
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(makeRequest('/api/reviews?entity_type=invalid&entity_id=x'));
+  assert.equal(res.status, 400);
+});
+
+test('travel reviews: valid submissions are stored as pending', async () => {
+  const db = createMockD1((sql, args, kind) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('INSERT INTO travel_reviews')) return {};
+    if (kind === 'all') return { results: [] };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://alyafie.my' },
+      body: jsonBody({
+        entity_type: 'hotel',
+        entity_id: 'impiana-klcc',
+        name: 'أحمد',
+        rating: 5,
+        comment: 'فندق ممتاز وقريب من البرجين',
+        locale: 'ar'
+      })
+    })
+  );
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).ok, true);
+  const insert = db.calls.find((c) => c.sql.includes('INSERT INTO travel_reviews'));
+  assert.ok(insert, 'review should be inserted');
+  assert.equal(insert.args[1], 'hotel');
+  assert.equal(insert.args[2], 'impiana-klcc');
+  assert.equal(insert.args[4], 5);
+});
+
+test('travel reviews: invalid rating or entity is rejected', async () => {
+  const db = createMockD1((sql, args, kind) => (kind === 'all' ? { results: [] } : undefined));
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://alyafie.my' },
+      body: jsonBody({
+        entity_type: 'hotel',
+        entity_id: 'impiana-klcc',
+        name: 'Test',
+        rating: 9,
+        comment: 'bad rating'
+      })
+    })
+  );
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'invalid_review');
+});
+
+test('travel reviews: admin moderation updates the status', async () => {
+  const db = superAdminD1((sql) => {
+    const s = normalizeSql(sql);
+    if (s.startsWith('UPDATE travel_reviews')) return { meta: { changes: 1 } };
+    return undefined;
+  });
+  const { dispatch } = await setup({
+    bindings: { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, ADMIN_DB: db }
+  });
+  const res = await dispatch(
+    makeRequest('/api/admin/travel-reviews/rev_1', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://alyafie.my',
+        Authorization: 'Bearer test-session-token'
+      },
+      body: jsonBody({ status: 'approved' })
+    })
+  );
+  assert.equal(res.status, 200);
+  assert.match(
+    db.calls.find((c) => c.sql.includes('UPDATE travel_reviews'))?.sql || '',
+    /status = \?/
+  );
+});

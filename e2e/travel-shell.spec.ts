@@ -3,12 +3,12 @@
 import { expect, test } from '@playwright/test';
 
 const TRAVEL_NAV = [
-  ['الرئيسية', '#top'],
-  ['وجهاتنا', '#destinations'],
-  ['باقات السفر', '#packages'],
-  ['خدماتنا', '#services'],
-  ['لماذا نحن؟', '#why-us'],
-  ['اتصل بنا', '#book']
+  ['الرئيسية', '/'],
+  ['وجهاتنا', '/destinations/'],
+  ['العروض', '/offers/'],
+  ['باقات السفر', '/#packages'],
+  ['المدونة', '/blog/'],
+  ['معلومات المسافر', '/travel-info/']
 ] as const;
 
 test.describe('Travel shell', () => {
@@ -34,7 +34,7 @@ test.describe('Travel shell', () => {
     if (width < 768) await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await expect(travelHeader.getByRole('link', { name: 'احجز الآن' }).first()).toHaveAttribute(
       'href',
-      '#book'
+      '/#book'
     );
   });
 
@@ -65,7 +65,7 @@ test.describe('Travel shell', () => {
 
     await page.getByRole('button', { name: 'فتح القائمة' }).click();
     await expect(page.locator('#travel-mobile-menu')).toBeVisible();
-    await expect(page.locator('#travel-mobile-menu a[href="#packages"]')).toBeVisible();
+    await expect(page.locator('#travel-mobile-menu a[href="/#packages"]')).toBeVisible();
 
     await page.getByRole('button', { name: 'إغلاق القائمة' }).click();
     await expect(page.locator('#travel-mobile-menu')).toHaveCount(0);
@@ -89,20 +89,20 @@ test.describe('Travel shell', () => {
     await page.locator('header select').selectOption('en');
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(
-      page.getByTestId('travel-header').locator('a[href="#packages"]').first()
+      page.getByTestId('travel-header').locator('a[href="/en/#packages"]').first()
     ).toHaveText('Travel packages');
     await expect(page.locator('footer').last().getByText('Quick links')).toBeVisible();
 
     await page.locator('header select').selectOption('ms');
     await expect(page).toHaveURL(/\/ms\/$/);
     await expect(
-      page.getByTestId('travel-header').locator('a[href="#packages"]').first()
+      page.getByTestId('travel-header').locator('a[href="/ms/#packages"]').first()
     ).toHaveText('Pakej perjalanan');
 
     await page.locator('header select').selectOption('ar');
     await expect(page).toHaveURL(/\/$/);
     await expect(
-      page.getByTestId('travel-header').locator('a[href="#packages"]').first()
+      page.getByTestId('travel-header').locator('a[href="/#packages"]').first()
     ).toHaveText('باقات السفر');
   });
 

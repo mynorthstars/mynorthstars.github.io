@@ -624,6 +624,7 @@ const RATE_LIMITS = {
   '/api/store/notify-me': { max: 5, window: 300 },
   '/api/store/newsletter': { max: 5, window: 300 },
   '/api/products': { max: 10, window: 60 },
+  '/api/reviews': { max: 10, window: 300 },
   '/api/visit': { max: 30, window: 60 },
   '/api/track': { max: 60, window: 60 },
   '/api/collect': { max: 120, window: 60 },
@@ -1213,6 +1214,20 @@ CREATE TABLE IF NOT EXISTS content_overrides (
   updated_by TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_content_overrides_scope ON content_overrides(scope);
+CREATE TABLE IF NOT EXISTS travel_reviews (
+  id TEXT PRIMARY KEY,
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('destination', 'city', 'hotel', 'attraction', 'restaurant', 'mall')),
+  entity_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL,
+  locale TEXT NOT NULL DEFAULT 'ar',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  moderated_by TEXT,
+  moderated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_travel_reviews_entity ON travel_reviews(entity_type, entity_id, status);
 `;
   // Run each statement individually – D1's exec() is unreliable with
   // multi-statement scripts in some environments.
@@ -5212,6 +5227,72 @@ async function handleRequest(request, env, _ctx) {
     return json({ scope, overrides }, 200, { ...corsHeaders, 'Cache-Control': 'no-store' });
   }
 
+  // Travel content reviews (hotels, attractions, restaurants, malls, cities,
+  // destinations). Public read returns approved reviews only; submissions are
+  // rate-limited, validated and stored as pending for admin moderation.
+  const TRAVEL_REVIEW_TYPES = ['destination', 'city', 'hotel', 'attraction', 'restaurant', 'mall'];
+  if (path === '/api/reviews' && method === 'GET') {
+    if (!env.ADMIN_DB) return json({ reviews: [] }, 200, corsHeaders);
+    const entityType = String(url.searchParams.get('entity_type') || '').trim();
+    const entityId = String(url.searchParams.get('entity_id') || '')
+      .trim()
+      .slice(0, 80);
+    if (!TRAVEL_REVIEW_TYPES.includes(entityType) || !/^[a-z0-9-]{1,80}$/.test(entityId)) {
+      return json({ error: 'invalid_entity' }, 400, corsHeaders);
+    }
+    const rows = await env.ADMIN_DB.prepare(
+      "SELECT id, name, rating, comment, created_at FROM travel_reviews WHERE entity_type = ? AND entity_id = ? AND status = 'approved' ORDER BY created_at DESC LIMIT 50"
+    )
+      .bind(entityType, entityId)
+      .all();
+    return json({ reviews: rows.results || [] }, 200, {
+      ...corsHeaders,
+      'Cache-Control': 'no-store'
+    });
+  }
+
+  if (path === '/api/reviews' && method === 'POST') {
+    if (!env.ADMIN_DB) return json({ error: 'reviews_not_configured' }, 503, corsHeaders);
+    try {
+      const body = await readBody(request);
+      // Honeypot: silently accept bot submissions without storing them.
+      if (body.website) return json({ ok: true }, 200, corsHeaders);
+      const entityType = String(body.entity_type || '').trim();
+      const entityId = String(body.entity_id || '')
+        .trim()
+        .slice(0, 80);
+      const name = String(body.name || '')
+        .trim()
+        .slice(0, 80);
+      const comment = String(body.comment || '')
+        .trim()
+        .slice(0, 1200);
+      const rating = parseInt(body.rating, 10);
+      const locale = ['ar', 'en', 'ms'].includes(body.locale) ? body.locale : 'ar';
+      if (
+        !TRAVEL_REVIEW_TYPES.includes(entityType) ||
+        !/^[a-z0-9-]{1,80}$/.test(entityId) ||
+        name.length < 2 ||
+        comment.length < 2 ||
+        !Number.isInteger(rating) ||
+        rating < 1 ||
+        rating > 5
+      ) {
+        return json({ error: 'invalid_review' }, 400, corsHeaders);
+      }
+      const id = makeId();
+      await env.ADMIN_DB.prepare(
+        `INSERT INTO travel_reviews (id, entity_type, entity_id, name, rating, comment, locale, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`
+      )
+        .bind(id, entityType, entityId, name, rating, comment, locale)
+        .run();
+      return json({ ok: true, id }, 200, corsHeaders);
+    } catch {
+      return json({ error: 'invalid_payload' }, 400, corsHeaders);
+    }
+  }
+
   if (path === '/api/store/checkout' && method === 'POST') {
     if (!env.ADMIN_DB) return json({ error: 'store_not_configured' }, 503, corsHeaders);
     const body = await readBody(request);
@@ -8644,6 +8725,76 @@ async function handleRequest(request, env, _ctx) {
         'product_review',
         reviewId,
         'Review ' + status,
+        clientIP(request)
+      );
+      return json({ ok: true }, 200, corsHeaders);
+    }
+
+    // ----- Travel content reviews (hotels, places, cities, destinations) -----
+    if (path === '/api/admin/travel-reviews' && method === 'GET') {
+      if (!can(sessionUser, 'reviews.moderate'))
+        return json({ error: 'forbidden' }, 403, corsHeaders);
+      const status = String(url.searchParams.get('status') || '');
+      const allowed = ['pending', 'approved', 'rejected'];
+      const rows = allowed.includes(status)
+        ? await env.ADMIN_DB.prepare(
+            'SELECT * FROM travel_reviews WHERE status = ? ORDER BY created_at DESC LIMIT 200'
+          )
+            .bind(status)
+            .all()
+        : await env.ADMIN_DB.prepare(
+            'SELECT * FROM travel_reviews ORDER BY created_at DESC LIMIT 200'
+          ).all();
+      return json({ reviews: rows.results || [] }, 200, corsHeaders);
+    }
+
+    const travelReviewMatch = path.match(/^\/api\/admin\/travel-reviews\/([^/]+)$/);
+    if (travelReviewMatch && method === 'PUT') {
+      if (!can(sessionUser, 'reviews.moderate'))
+        return json({ error: 'forbidden' }, 403, corsHeaders);
+      const body = await readBody(request);
+      const status = String(body.status || '');
+      if (!['approved', 'rejected', 'pending'].includes(status)) {
+        return json({ error: 'invalid_status' }, 400, corsHeaders);
+      }
+      const reviewId = decodeURIComponent(travelReviewMatch[1]);
+      const upd = await env.ADMIN_DB.prepare(
+        "UPDATE travel_reviews SET status = ?, moderated_by = ?, moderated_at = datetime('now') WHERE id = ?"
+      )
+        .bind(status, sessionUser.id, reviewId)
+        .run();
+      if (!upd.meta || upd.meta.changes === 0) {
+        return json({ error: 'review_not_found' }, 404, corsHeaders);
+      }
+      await audit(
+        env.ADMIN_DB,
+        sessionUser,
+        'moderate_travel_review',
+        'travel_review',
+        reviewId,
+        'Travel review ' + status,
+        clientIP(request)
+      );
+      return json({ ok: true }, 200, corsHeaders);
+    }
+
+    if (travelReviewMatch && method === 'DELETE') {
+      if (!can(sessionUser, 'reviews.moderate'))
+        return json({ error: 'forbidden' }, 403, corsHeaders);
+      const reviewId = decodeURIComponent(travelReviewMatch[1]);
+      const del = await env.ADMIN_DB.prepare('DELETE FROM travel_reviews WHERE id = ?')
+        .bind(reviewId)
+        .run();
+      if (!del.meta || del.meta.changes === 0) {
+        return json({ error: 'review_not_found' }, 404, corsHeaders);
+      }
+      await audit(
+        env.ADMIN_DB,
+        sessionUser,
+        'delete_travel_review',
+        'travel_review',
+        reviewId,
+        'Deleted travel review',
         clientIP(request)
       );
       return json({ ok: true }, 200, corsHeaders);

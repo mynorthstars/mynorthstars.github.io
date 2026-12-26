@@ -221,6 +221,13 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - pkg-turkey-0: تركيا · اسطنبول – 7 أيام / 6 ليالٍ (/?tab=turkey#pkg-turkey-0)
 - pkg-turkey-1: تركيا · طرابزون – 7 أيام / 6 ليالٍ (/?tab=turkey#pkg-turkey-1)
 - pkg-turkey-2: تركيا · كابادوكيا – 4 أيام / 3 ليالٍ (/?tab=turkey#pkg-turkey-2)
+- pkg-maldives-0: المالديف · 5 أيام / 4 ليالٍ (/?tab=maldives#pkg-maldives-0)
+- pkg-srilanka-0: سريلانكا · 7 أيام / 6 ليالٍ (/?tab=srilanka#pkg-srilanka-0)
+- pkg-vietnam-0: فيتنام · 7 أيام / 6 ليالٍ (/?tab=vietnam#pkg-vietnam-0)
+- pkg-egypt-0: مصر · 7 أيام / 6 ليالٍ (/?tab=egypt#pkg-egypt-0)
+- pkg-china-0: الصين · 7 أيام / 6 ليالٍ (/?tab=china#pkg-china-0)
+- pkg-uk-0: بريطانيا · لندن – 6 أيام / 5 ليالٍ (/?tab=uk#pkg-uk-0)
+- pkg-russia-0: روسيا · موسكو وسانت بطرسبرغ – 7 أيام / 6 ليالٍ (/?tab=russia#pkg-russia-0)
 - pkg-services-0: جولة الطعام الحلال (/#svc-services-0)
 - pkg-services-1: سائق خاص ليوم كامل (/#svc-services-1)
 - pkg-services-2: تخطيط رحلة مخصص (/#svc-services-2)
@@ -272,6 +279,13 @@ Privacy policy: /privacy/ · Terms: /terms/. The site sets no first-party cookie
 - pkg-turkey-0: Turkey Istanbul 7 days / 6 nights (/?tab=turkey#pkg-turkey-0)
 - pkg-turkey-1: Turkey Trabzon 7 days / 6 nights (/?tab=turkey#pkg-turkey-1)
 - pkg-turkey-2: Turkey Cappadocia 4 days / 3 nights (/?tab=turkey#pkg-turkey-2)
+- pkg-maldives-0: Maldives 5 days / 4 nights (/?tab=maldives#pkg-maldives-0)
+- pkg-srilanka-0: Sri Lanka 7 days / 6 nights (/?tab=srilanka#pkg-srilanka-0)
+- pkg-vietnam-0: Vietnam 7 days / 6 nights (/?tab=vietnam#pkg-vietnam-0)
+- pkg-egypt-0: Egypt 7 days / 6 nights (/?tab=egypt#pkg-egypt-0)
+- pkg-china-0: China 7 days / 6 nights (/?tab=china#pkg-china-0)
+- pkg-uk-0: United Kingdom London 6 days / 5 nights (/?tab=uk#pkg-uk-0)
+- pkg-russia-0: Russia Moscow and St Petersburg 7 days / 6 nights (/?tab=russia#pkg-russia-0)
 - pkg-services-0: Halal food tour (/#svc-services-0)
 - pkg-services-1: Private driver for a full day (/#svc-services-1)
 - pkg-services-2: Custom trip planning (/#svc-services-2)
@@ -564,6 +578,97 @@ Turkey Trabzon 7 days / 6 nights | Turkey | 4799 RM | Pay in full or 20% deposit
 **EN**
 
 Turkey Cappadocia 4 days / 3 nights | Turkey | 3200 RM | Pay in full or 20% deposit. Book: /?tab=turkey#pkg-turkey-2 or WhatsApp +60 11-5782 9925.
+
+## Maldives 5 days / 4 nights
+
+- id: `package-maldives-0`
+- tags: المالديف · 5 أيام / 4 ليالٍ, Maldives 5 days / 4 nights, المالديف, Maldives, ماليه · فيَلّات مائية · شعاب مرجانية – إفطار وعشاء, شهر عسل, بحر, فخم
+
+**AR**
+
+المالديف · 5 أيام / 4 ليالٍ (Maldives 5 days / 4 nights) | المالديف | 6900 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | ماليه · فيَلّات مائية · شعاب مرجانية – إفطار وعشاء. الحجز والدفع: /?tab=maldives#pkg-maldives-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Maldives 5 days / 4 nights | Maldives | 6900 RM | Pay in full or 20% deposit. Book: /?tab=maldives#pkg-maldives-0 or WhatsApp +60 11-5782 9925.
+
+## Sri Lanka 7 days / 6 nights
+
+- id: `package-srilanka-0`
+- tags: سريلانكا · 7 أيام / 6 ليالٍ, Sri Lanka 7 days / 6 nights, سريلانكا, Sri Lanka, كولومبو · كاندي · نوراليا – مزارع شاي ومعابد, طبيعة, عائلة, اقتصادي
+
+**AR**
+
+سريلانكا · 7 أيام / 6 ليالٍ (Sri Lanka 7 days / 6 nights) | سريلانكا | 5200 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | كولومبو · كاندي · نوراليا – مزارع شاي ومعابد. الحجز والدفع: /?tab=srilanka#pkg-srilanka-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Sri Lanka 7 days / 6 nights | Sri Lanka | 5200 RM | Pay in full or 20% deposit. Book: /?tab=srilanka#pkg-srilanka-0 or WhatsApp +60 11-5782 9925.
+
+## Vietnam 7 days / 6 nights
+
+- id: `package-vietnam-0`
+- tags: فيتنام · 7 أيام / 6 ليالٍ, Vietnam 7 days / 6 nights, فيتنام, Vietnam, هانوي · خليج هالونغ · هوي أن, طبيعة, ثقافة, اقتصادي
+
+**AR**
+
+فيتنام · 7 أيام / 6 ليالٍ (Vietnam 7 days / 6 nights) | فيتنام | 5100 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | هانوي · خليج هالونغ · هوي أن. الحجز والدفع: /?tab=vietnam#pkg-vietnam-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Vietnam 7 days / 6 nights | Vietnam | 5100 RM | Pay in full or 20% deposit. Book: /?tab=vietnam#pkg-vietnam-0 or WhatsApp +60 11-5782 9925.
+
+## Egypt 7 days / 6 nights
+
+- id: `package-egypt-0`
+- tags: مصر · 7 أيام / 6 ليالٍ, Egypt 7 days / 6 nights, مصر, Egypt, القاهرة · شرم الشيخ – أهرامات وبحر, تاريخي, بحر, عائلة
+
+**AR**
+
+مصر · 7 أيام / 6 ليالٍ (Egypt 7 days / 6 nights) | مصر | 4800 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | القاهرة · شرم الشيخ – أهرامات وبحر. الحجز والدفع: /?tab=egypt#pkg-egypt-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Egypt 7 days / 6 nights | Egypt | 4800 RM | Pay in full or 20% deposit. Book: /?tab=egypt#pkg-egypt-0 or WhatsApp +60 11-5782 9925.
+
+## China 7 days / 6 nights
+
+- id: `package-china-0`
+- tags: الصين · 7 أيام / 6 ليالٍ, China 7 days / 6 nights, الصين, China, بكين · شنغهاي – سور الصين العظيم وأفق المدينة, تاريخي, تسوق, عائلة
+
+**AR**
+
+الصين · 7 أيام / 6 ليالٍ (China 7 days / 6 nights) | الصين | 6200 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | بكين · شنغهاي – سور الصين العظيم وأفق المدينة. الحجز والدفع: /?tab=china#pkg-china-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+China 7 days / 6 nights | China | 6200 RM | Pay in full or 20% deposit. Book: /?tab=china#pkg-china-0 or WhatsApp +60 11-5782 9925.
+
+## United Kingdom London 6 days / 5 nights
+
+- id: `package-uk-0`
+- tags: بريطانيا · لندن – 6 أيام / 5 ليالٍ, United Kingdom London 6 days / 5 nights, بريطانيا, United Kingdom, لندن – فندق 4 نجوم + جولات المدينة, عائلة, ثقافة, تسوق
+
+**AR**
+
+بريطانيا · لندن – 6 أيام / 5 ليالٍ (United Kingdom London 6 days / 5 nights) | بريطانيا | 7400 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | لندن – فندق 4 نجوم + جولات المدينة. الحجز والدفع: /?tab=uk#pkg-uk-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+United Kingdom London 6 days / 5 nights | United Kingdom | 7400 RM | Pay in full or 20% deposit. Book: /?tab=uk#pkg-uk-0 or WhatsApp +60 11-5782 9925.
+
+## Russia Moscow and St Petersburg 7 days / 6 nights
+
+- id: `package-russia-0`
+- tags: روسيا · موسكو وسانت بطرسبرغ – 7 أيام / 6 ليالٍ, Russia Moscow and St Petersburg 7 days / 6 nights, روسيا, Russia, موسكو · سانت بطرسبرغ – الساحة الحمراء ومتحف الإرميتاج, ثقافة, تاريخي, عائلة
+
+**AR**
+
+روسيا · موسكو وسانت بطرسبرغ – 7 أيام / 6 ليالٍ (Russia Moscow and St Petersburg 7 days / 6 nights) | روسيا | 6600 RM للشخصين (طيران + فندق + سائق خاص + جولات + استقبال مطار + شريحة إنترنت) | موسكو · سانت بطرسبرغ – الساحة الحمراء ومتحف الإرميتاج. الحجز والدفع: /?tab=russia#pkg-russia-0 أو عبر واتساب +60 11-5782 9925.
+
+**EN**
+
+Russia Moscow and St Petersburg 7 days / 6 nights | Russia | 6600 RM | Pay in full or 20% deposit. Book: /?tab=russia#pkg-russia-0 or WhatsApp +60 11-5782 9925.
 
 ## Halal food tour
 

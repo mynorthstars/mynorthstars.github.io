@@ -4,6 +4,8 @@ import type { Locale } from '@northstars/i18n';
 import { EMAILS, GROUP_EMAIL } from '@northstars/branding';
 import { localizePath, translate } from '@northstars/i18n';
 
+import { FAQS } from '@/components/travel/sections/faq-section';
+
 export interface PageDefinition {
   /** Arabic source title (also the dictionary key). */
   title: string;
@@ -225,33 +227,44 @@ export function pageJsonLd(key: PageKey, locale: Locale): Record<string, unknown
   }
 
   // Every referenced @id is defined in the same graph.
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': orgId,
-        name: 'Alyafie Group',
-        email: GROUP_EMAIL,
-        url: 'https://alyafie.my',
-        logo: 'https://alyafie.my/brand/alyafie-group-mark.png',
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
-          addressLocality: 'Kuala Lumpur',
-          postalCode: '50450',
-          addressCountry: 'MY'
-        }
-      },
-      {
-        '@type': 'WebSite',
-        '@id': siteId,
-        url: 'https://alyafie.my',
-        name: 'Alyafie Group',
-        publisher: { '@id': orgId },
-        inLanguage
-      },
-      node
-    ]
-  };
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'Organization',
+      '@id': orgId,
+      name: 'Alyafie Group',
+      email: GROUP_EMAIL,
+      url: 'https://alyafie.my',
+      logo: 'https://alyafie.my/brand/alyafie-group-mark.png',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12th Floor, KLCC Tower, Jalan Ampang',
+        addressLocality: 'Kuala Lumpur',
+        postalCode: '50450',
+        addressCountry: 'MY'
+      }
+    },
+    {
+      '@type': 'WebSite',
+      '@id': siteId,
+      url: 'https://alyafie.my',
+      name: 'Alyafie Group',
+      publisher: { '@id': orgId },
+      inLanguage
+    },
+    node
+  ];
+
+  // FAQ rich results for the Travel homepage FAQ section.
+  if (key === '' && FAQS.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: FAQS.map((faq) => ({
+        '@type': 'Question',
+        name: translate(faq.question, locale),
+        acceptedAnswer: { '@type': 'Answer', text: translate(faq.answer, locale) }
+      }))
+    });
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph };
 }

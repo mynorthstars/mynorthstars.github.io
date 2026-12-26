@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
+  Star,
   Store,
   Sun,
   Target,
@@ -228,6 +229,13 @@ const NAV_GROUPS: Array<{ id: string; labelAr: string; labelEn: string; items: N
         labelEn: 'Stock',
         icon: Box,
         permission: 'stock.view'
+      },
+      {
+        href: '/admin/reviews/',
+        labelAr: 'تقييمات الزوار',
+        labelEn: 'Visitor reviews',
+        icon: Star,
+        permission: 'reviews.moderate'
       }
     ]
   },

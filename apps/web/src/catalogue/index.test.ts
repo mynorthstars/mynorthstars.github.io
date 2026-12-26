@@ -16,7 +16,7 @@ import {
 
 const EXPECTED_PRICE_ARRAY = [
   4900, 5900, 7900, 180, 150, 1200, 10, 2500, 2200, 5199, 5999, 9599, 2200, 5299, 6199, 8599, 2400,
-  5699, 1800, 4799, 4799, 3200
+  5699, 1800, 4799, 4799, 3200, 6900, 5200, 5100, 4800, 6200, 7400, 6600
 ];
 
 const EXPECTED_BOOKABLE_IDS = [
@@ -39,6 +39,13 @@ const EXPECTED_BOOKABLE_IDS = [
   'turkey-0',
   'turkey-1',
   'turkey-2',
+  'maldives-0',
+  'srilanka-0',
+  'vietnam-0',
+  'egypt-0',
+  'china-0',
+  'uk-0',
+  'russia-0',
   'services-0',
   'services-1',
   'services-2',
@@ -48,12 +55,12 @@ const EXPECTED_BOOKABLE_IDS = [
 ];
 
 describe('catalogue structure', () => {
-  it('has 22 packages, 15 services and 25 bookable Travel products', () => {
-    expect(PACKAGES).toHaveLength(22);
+  it('has 29 packages, 15 services and 32 bookable Travel products', () => {
+    expect(PACKAGES).toHaveLength(29);
     expect(SERVICES).toHaveLength(15);
-    expect(CATALOGUE).toHaveLength(37);
-    expect(BOOKABLE_PRODUCTS).toHaveLength(25);
-    expect(COUNTRIES).toHaveLength(5);
+    expect(CATALOGUE).toHaveLength(44);
+    expect(BOOKABLE_PRODUCTS).toHaveLength(32);
+    expect(COUNTRIES).toHaveLength(12);
   });
 
   it('keeps the 3 second-home explorer packages for Yusof Ventures only', () => {
@@ -85,6 +92,13 @@ describe('catalogue structure', () => {
     expect(packagesByCountry('indonesia')).toHaveLength(4);
     expect(packagesByCountry('singapore')).toHaveLength(2);
     expect(packagesByCountry('turkey')).toHaveLength(3);
+    expect(packagesByCountry('maldives')).toHaveLength(1);
+    expect(packagesByCountry('srilanka')).toHaveLength(1);
+    expect(packagesByCountry('vietnam')).toHaveLength(1);
+    expect(packagesByCountry('egypt')).toHaveLength(1);
+    expect(packagesByCountry('china')).toHaveLength(1);
+    expect(packagesByCountry('uk')).toHaveLength(1);
+    expect(packagesByCountry('russia')).toHaveLength(1);
   });
 
   it('finds products by id', () => {

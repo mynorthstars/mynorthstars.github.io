@@ -234,6 +234,7 @@ The admin panel is part of the Next.js app at `apps/web/src/app/admin/`:
 | Customers | `/admin/customers/` | Aggregate orders + leads by customer (email/phone matching), WhatsApp contact links, export |
 | Chat | `/admin/chat/` | 1:1 real-time chat between admin users via WebRTC signaling through the Worker |
 | Inquiries | `/admin/inquiries/` | View quote leads, reply by email |
+| Reviews | `/admin/reviews/` | Moderate visitor reviews for destinations, cities, hotels, attractions, restaurants and malls |
 
 Authentication: OTP email login with rate limiting (5 wrong codes → 15-minute lockout) and sliding session refresh (24-hour TTL with 15-minute warning).
 
@@ -302,6 +303,7 @@ Today all revenue goes to one Stripe account (NORTH STAR SERVICES). The owner ha
 | `travel-booking-boundary.md` | Booking system boundaries |
 | `travel-inventory.md` | Travel product inventory |
 | `travel-wizard-spec.md` | Booking wizard specification |
+| `competitor-gap-analysis-m-arabi.md` | Competitor crawl + gap analysis (implemented 2026-12-26) |
 
 ---
 

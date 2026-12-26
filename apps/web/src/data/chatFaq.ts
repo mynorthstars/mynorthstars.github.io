@@ -50,9 +50,9 @@ const HONEYMOON_EN = HONEYMOON.map((pkg) => `${pkg.nameEn} — ${pkg.priceMyr} R
   '; '
 );
 
-const MEDICAL_AR = MEDICAL_PACKAGES.map(
-  (pkg) => `${pkg.title} — من ${pkg.priceFrom} RM`
-).join('، ');
+const MEDICAL_AR = MEDICAL_PACKAGES.map((pkg) => `${pkg.title} — من ${pkg.priceFrom} RM`).join(
+  '، '
+);
 const MEDICAL_EN = MEDICAL_PACKAGES.map(
   (pkg) => `${translate(pkg.title, 'en')} — from ${pkg.priceFrom} RM`
 ).join('; ');
@@ -631,7 +631,15 @@ export const CHAT_FAQ: readonly ChatFaqIntent[] = [
     id: 'grocery',
     title: 'Al-Gharamah Arab Food & Grocery',
     topic: 'store',
-    keywords: ['grocery', 'grocery store', 'storeroom', 'supermarket', 'بقالة', 'مخزن', 'سوبرماركت'],
+    keywords: [
+      'grocery',
+      'grocery store',
+      'storeroom',
+      'supermarket',
+      'بقالة',
+      'مخزن',
+      'سوبرماركت'
+    ],
     answer: {
       ar: `مخزن وبقالة الغرامة العربية في كوالالمبور: منتجات عربية مستوردة وتوصيل فوري داخل المدينة (${GROCERY_STORE.hours}). الصفحة /ecommerce/ — للطلب عبر واتساب +60 11-5782 9925.`,
       en: `Al-Gharamah Arab Food & Grocery in Kuala Lumpur: imported Arab products and instant city delivery (${GROCERY_STORE.hours}). See /ecommerce/ — order via WhatsApp +60 11-5782 9925.`
